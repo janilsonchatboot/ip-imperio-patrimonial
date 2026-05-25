@@ -145,3 +145,25 @@ func test_public_land_auction_lifecycle():
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
+
+func test_npcs_can_cover_public_land_auction_bid():
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var auction_result := GameState.start_public_land_auction(lot_id)
+	assert(bool(auction_result.get("ok")))
+
+	var auction_id := str(auction_result.get("auction", {}).get("id", ""))
+	var npc_result := GameState.process_npc_auction_bids(auction_id, 2)
+	assert(bool(npc_result.get("ok")))
+	assert(npc_result.get("bids", []).size() > 0)
+	assert(str(GameState.get_auction_state(auction_id).get("highest_bidder_id", "")).begins_with("npc_"))
+
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs

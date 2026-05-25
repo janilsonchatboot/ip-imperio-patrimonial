@@ -201,6 +201,7 @@ func _on_start_auction_button_pressed() -> void:
 
 	var auction: Dictionary = result.get("auction", {})
 	print("Leilão público aberto para %s: %s" % [lot_id, str(auction.get("id", ""))])
+	_process_npc_bids(str(auction.get("id", "")))
 	_refresh()
 
 func _on_bid_button_pressed() -> void:
@@ -224,6 +225,7 @@ func _on_bid_button_pressed() -> void:
 		return
 
 	print("Lance registrado em %s: R$ %.2f" % [lot_id, bid_amount])
+	_process_npc_bids(str(auction.get("id", "")))
 	_refresh()
 
 func _on_finalize_auction_button_pressed() -> void:
@@ -250,6 +252,20 @@ func _on_finalize_auction_button_pressed() -> void:
 
 	print("Leilão finalizado para %s." % lot_id)
 	_refresh()
+
+func _process_npc_bids(auction_id: String) -> void:
+	var npc_result: Dictionary = GameState.process_npc_auction_bids(auction_id)
+	if not bool(npc_result.get("ok", false)):
+		return
+
+	var bids: Array = npc_result.get("bids", [])
+	for bid in bids:
+		if typeof(bid) != TYPE_DICTIONARY:
+			continue
+		print("NPC cobriu lance: %s por R$ %.2f" % [
+			str(bid.get("name", bid.get("participant_id", ""))),
+			float(bid.get("amount", 0.0))
+		])
 
 func _on_build_button_pressed() -> void:
 	if selected_lot == null:

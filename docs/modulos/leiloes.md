@@ -25,8 +25,9 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - `GameState.auctions` guarda leilões persistidos no snapshot.
 - `GameState.start_public_land_auction(lot_id, requested_by)` cria leilão público imperial para lote disponível e muda o lote para `in_auction`.
 - `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa, lance mínimo e limite operacional de leilão.
+- `GameState.process_npc_auction_bids(auction_id, max_rounds)` processa lances simples de NPCs conforme caixa, limite operacional, personalidade, classe e vocação do lote.
 - `GameState.finalize_auction(auction_id)` transfere o terreno ao vencedor, desconta caixa, registra ativo e extrato financeiro.
-- O painel do lote já permite abrir leilão, dar lance mínimo e finalizar leilão manualmente.
+- O painel do lote já permite abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar leilão manualmente.
 - Leilão comum não exige reputação limpa; o bloqueio por reputação fica reservado a concessões, serviços essenciais e leilões institucionais.
 
 ## Regras consolidadas
@@ -45,7 +46,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 ## Pendências principais
 
 - Criar prazos, encerramento automático e incrementos mínimos configuráveis.
-- Integrar NPCs dando lances.
+- Evoluir lances de NPCs com rivalidade, parceria, estratégia por região e risco.
 - Criar leilão privado a partir de oferta abaixo do preço pedido.
 - Criar leilão forçado/execução com lance inicial próximo de 50% do valor real.
 - Criar concessões temporárias com reputação limpa, prazo e renovação.

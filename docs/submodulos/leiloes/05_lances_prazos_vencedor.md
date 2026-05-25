@@ -15,6 +15,7 @@ Mecânica central de oferta e encerramento.
 - A liquidação manual ocorre em `GameState.finalize_auction()`.
 - O painel do lote permite lance mínimo e finalização manual.
 - Lances validam caixa, lance mínimo e limite operacional do participante.
+- NPCs já podem cobrir lances de forma simples em `GameState.process_npc_auction_bids()`.
 - Leilão comum não exige reputação limpa; concessões e leilões institucionais devem exigir.
 - Ainda não há prazo, encerramento automático ou painel dedicado de leilões.
 
@@ -41,7 +42,7 @@ Mecânica central de oferta e encerramento.
 - Criar prazos e encerramento automático.
 - Criar incrementos mínimos por tipo de leilão.
 - Criar painel de acompanhamento de lance atual e vencedor provável.
-- Integrar NPCs, rivalidade, reputação institucional para concessões, governança, notificações e Gazeta.
+- Evoluir NPCs com rivalidade, parceria, reputação institucional para concessões, governança, notificações e Gazeta.
 
 ## Critério de conclusão
 

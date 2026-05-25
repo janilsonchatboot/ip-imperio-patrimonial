@@ -601,6 +601,73 @@ func place_auction_bid(auction_id: String, participant_id: String, amount: float
 	EventBus.emit("auction_bid_placed", result)
 	return result
 
+func process_npc_auction_bids(auction_id: String, max_rounds: int = 3) -> Dictionary:
+	var auction := get_auction_state(auction_id)
+	if auction.is_empty():
+		return {"ok": false, "reason": "Leilao inexistente.", "auction_id": auction_id, "bids": []}
+	if str(auction.get("status", "")) != "active":
+		return {"ok": false, "reason": "Leilao nao esta ativo.", "auction_id": auction_id, "bids": []}
+
+	var lot := get_lot_state(str(auction.get("lot_id", "")))
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "auction_id": auction_id, "bids": []}
+
+	var npc_bids: Array = []
+	for _round_index in range(max(0, max_rounds)):
+		auction = get_auction_state(auction_id)
+		var best_npc: Dictionary = {}
+		var best_bid := 0.0
+		var required_bid: float = max(
+			float(auction.get("minimum_bid", 0.0)),
+			float(auction.get("current_bid", 0.0)) + 1.0
+		)
+
+		for npc in npcs:
+			if typeof(npc) != TYPE_DICTIONARY:
+				continue
+			var npc_id := str(npc.get("id", ""))
+			if npc_id.is_empty() or npc_id == str(auction.get("highest_bidder_id", "")):
+				continue
+
+			var operation_check := Participant.can_start_operation(
+				npc,
+				Participant.OPERATION_PURCHASE_AUCTION,
+				get_active_purchase_auction_count(npc_id)
+			)
+			if not bool(operation_check.get("allowed", false)):
+				continue
+
+			var bid_limit := _get_npc_auction_bid_limit(npc, lot)
+			if bid_limit < required_bid or not Participant.can_afford(npc, required_bid):
+				continue
+
+			var proposed_bid: float = min(bid_limit, required_bid)
+			if proposed_bid > best_bid:
+				best_bid = proposed_bid
+				best_npc = npc
+
+		if best_npc.is_empty():
+			break
+
+		var bid_result := place_auction_bid(auction_id, str(best_npc.get("id", "")), best_bid)
+		if not bool(bid_result.get("ok", false)):
+			break
+
+		npc_bids.append({
+			"participant_id": str(best_npc.get("id", "")),
+			"name": str(best_npc.get("name", "")),
+			"amount": best_bid
+		})
+
+	var result := {
+		"ok": true,
+		"auction": get_auction_state(auction_id),
+		"bids": npc_bids
+	}
+	if not npc_bids.is_empty():
+		EventBus.emit("npc_auction_bids_processed", result)
+	return result
+
 func finalize_auction(auction_id: String) -> Dictionary:
 	var auction := get_auction_state(auction_id)
 	if auction.is_empty():
@@ -1071,6 +1138,54 @@ func _set_participant_by_id(participant_id: String, participant: Dictionary) -> 
 		if str(npcs[index].get("id", "")) == participant_id:
 			npcs[index] = Participant.refresh_financials(participant)
 			return
+
+func _get_npc_auction_bid_limit(npc: Dictionary, lot: Dictionary) -> float:
+	var lot_price := float(lot.get("price", 0.0))
+	var cash := float(npc.get("cash", 0.0))
+	var personality_id := str(npc.get("personality_id", ""))
+	var multiplier := 1.0
+
+	match personality_id:
+		"agressivo_leiloes":
+			multiplier = 1.35
+		"imobiliario_patrimonialista":
+			multiplier = 1.25
+		"especulador":
+			multiplier = 1.18
+		"concessionario_infraestrutura":
+			multiplier = 1.12
+		"gestor_organizado", "empresarial":
+			multiplier = 1.10
+		"turistico_hoteleiro":
+			multiplier = 1.08
+		"investidor", "institucional":
+			multiplier = 1.05
+		"conservador", "filantropo":
+			multiplier = 0.95
+		"problematico_legal":
+			multiplier = 1.15
+
+	var location_class := str(lot.get("location_class", "C"))
+	match location_class:
+		"S":
+			multiplier += 0.18
+		"A":
+			multiplier += 0.12
+		"B":
+			multiplier += 0.06
+		"D":
+			multiplier -= 0.08
+
+	var vocation := str(lot.get("regional_vocation", ""))
+	if personality_id == "turistico_hoteleiro" and vocation.contains("tur"):
+		multiplier += 0.18
+	if personality_id == "imobiliario_patrimonialista" and vocation.contains("residencial"):
+		multiplier += 0.12
+	if personality_id == "concessionario_infraestrutura" and vocation.contains("logistica"):
+		multiplier += 0.10
+
+	var max_cash_commitment := cash * 0.65
+	return min(max_cash_commitment, lot_price * multiplier)
 
 func _create_auction_id(lot_id: String) -> String:
 	var normalized_lot_id := lot_id.to_lower()
