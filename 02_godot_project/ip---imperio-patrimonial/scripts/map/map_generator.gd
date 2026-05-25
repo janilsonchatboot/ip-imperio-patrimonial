@@ -1,5 +1,7 @@
 extends Node3D
 
+signal lot_selected(lot: Node)
+
 const Lot := preload("res://scripts/map/lot.gd")
 
 @export var grid_width: int = 8
@@ -75,3 +77,5 @@ func select_lot(lot: StaticBody3D) -> void:
 
 	if selected_lot != null and selected_lot.has_method("get_summary"):
 		print("Lote selecionado: " + selected_lot.get_summary())
+
+	lot_selected.emit(selected_lot)

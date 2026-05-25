@@ -1,9 +1,11 @@
 extends Node3D
 
 const MapGenerator := preload("res://scripts/map/map_generator.gd")
+const LotInfoPanelScene := preload("res://scenes/ui/LotInfoPanel.tscn")
 
 var map: Node3D
 var camera: Camera3D
+var lot_info_panel: Control
 
 func _ready() -> void:
 	print("IP — Império Patrimonial iniciado.")
@@ -13,8 +15,11 @@ func _ready() -> void:
 	_setup_world()
 
 func _setup_world() -> void:
+	_setup_ui()
+
 	map = MapGenerator.new()
 	map.name = "Map"
+	map.lot_selected.connect(_on_lot_selected)
 	add_child(map)
 
 	var light := DirectionalLight3D.new()
@@ -29,6 +34,21 @@ func _setup_world() -> void:
 	camera.current = true
 	add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
+
+func _setup_ui() -> void:
+	var ui_layer := get_node_or_null("UI") as CanvasLayer
+
+	if ui_layer == null:
+		ui_layer = CanvasLayer.new()
+		ui_layer.name = "UI"
+		add_child(ui_layer)
+
+	lot_info_panel = LotInfoPanelScene.instantiate()
+	ui_layer.add_child(lot_info_panel)
+
+func _on_lot_selected(lot: Node) -> void:
+	if lot_info_panel != null and lot_info_panel.has_method("show_lot"):
+		lot_info_panel.show_lot(lot)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
