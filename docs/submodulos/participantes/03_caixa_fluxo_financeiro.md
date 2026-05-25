@@ -23,8 +23,8 @@ O caixa real fica em `GameState.player.cash`. As movimentações passam a regist
 ## Integrações
 
 - Compra de terreno e construção consomem caixa.
-- Fechamento mensal adiciona renda ao caixa.
-- Fechamento mensal processa renda dos NPCs vivos.
+- Fechamento mensal adiciona renda líquida positiva ao caixa ou desconta resultado mensal negativo.
+- Fechamento mensal processa fluxo líquido dos NPCs vivos.
 - HUD exibe caixa atual.
 
 ## Pendências

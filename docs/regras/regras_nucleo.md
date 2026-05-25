@@ -125,7 +125,7 @@ Eventos já usados ou reservados para o MVP:
 
 - `calendar.gd` usa 30 dias por mês e 12 meses por ano.
 - `GameState.advance_day()` é a autoridade atual do avanço temporal.
-- `EconomyProcessor.process_monthly_income()` processa renda mensal positiva.
+- `EconomyProcessor.process_monthly_cash_flow()` processa fluxo mensal líquido positivo ou negativo.
 - `EventBus` possui `subscribe`, `unsubscribe`, `emit`, evita inscrição duplicada e guarda histórico simples.
 - `Persistence` salva/carrega JSON.
 - Save/load já inclui participantes, mapa/lotes, leilões e notícias da Gazeta.

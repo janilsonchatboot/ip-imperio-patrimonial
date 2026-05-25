@@ -26,14 +26,14 @@ O Núcleo coordena tempo, ciclos e comunicação, mas não deve concentrar a reg
 
 - `calendar.gd` controla dias, meses e anos.
 - `GameState.advance_day()` orquestra virada de dia, mês e ano.
-- `economy_processor.gd` processa renda mensal básica.
+- `economy_processor.gd` processa fluxo mensal líquido básico.
 - `event_bus.gd` comunica módulos, evita inscrição duplicada e guarda histórico simples.
 - `persistence.gd` salva/carrega JSON.
 - `GameState.save_game()` e `load_game()` salvam participantes, mapa/lotes, leilões e Gazeta.
 
 ## Pendências macro
 
-- Expandir ciclo mensal para custos, impostos, dívidas, multas, manutenção e obrigações.
+- Expandir ciclo mensal para custos detalhados, impostos, dívidas, multas, manutenção e obrigações.
 - Criar ciclo diário de obras, vencimentos, notificações e encerramento de leilões.
 - Criar ciclo anual/sazonal para turismo, concessões, rankings e auditorias.
 - Definir lista final de eventos oficiais do MVP.

@@ -13,9 +13,9 @@ O ciclo mensal está embutido em:
 
 Quando o dia avança de 30 para 1, o jogo:
 
-- processa renda mensal positiva;
-- soma a renda ao caixa;
-- emite o evento `month_processed`.
+- processa o fluxo mensal líquido do jogador e dos NPCs;
+- soma renda líquida positiva ao caixa ou desconta renda líquida negativa;
+- emite o evento `month_processed` com `monthly_result`, `income_received` e `expense_paid`.
 
 ## Regra oficial
 
@@ -40,9 +40,9 @@ Ordem inicial recomendada:
 
 ## Pendências
 
-- Processar custos mensais completos.
+- Separar custos mensais completos por categoria.
 - Processar impostos, dívidas, multas, manutenção e obrigações.
-- Registrar extrato mensal.
+- Expandir o extrato mensal com origem detalhada de receitas, despesas e obrigações.
 - Permitir que módulos futuros reajam ao fechamento mensal.
 - Integrar profissionais, utilidades, governança, notificações e Gazeta.
 

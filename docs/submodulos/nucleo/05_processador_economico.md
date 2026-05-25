@@ -12,7 +12,10 @@ Arquivo principal:
 
 Regra ativa:
 
-- renda mensal positiva é somada ao caixa.
+- `process_monthly_cash_flow()` aplica o fluxo mensal líquido;
+- fluxo positivo aumenta o caixa;
+- fluxo negativo reduz o caixa;
+- o resultado retorna `monthly_result`, `income_received` e `expense_paid`.
 
 ## Regra oficial
 
@@ -34,17 +37,17 @@ No MVP, o fechamento mensal deve evoluir para:
 
 - Chamado por `GameState.advance_day()` no fechamento mensal.
 - Usa `player_monthly_income`.
-- Retorna novo caixa e renda recebida no mês.
+- Retorna novo caixa, resultado mensal líquido, renda recebida e despesa paga.
 
 ## Pendências
 
-- Processar custos mensais.
+- Separar custos mensais por origem.
 - Processar impostos.
 - Processar dívidas e juros.
 - Processar multas.
 - Processar manutenção de ativos.
 - Gerar extrato econômico mensal.
-- Separar cálculo bruto, líquido e lançamento no extrato.
+- Separar cálculo bruto, líquido, origem da despesa e lançamento no extrato.
 
 ## Critério de conclusão
 

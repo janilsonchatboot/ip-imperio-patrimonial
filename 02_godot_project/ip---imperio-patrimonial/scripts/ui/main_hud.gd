@@ -26,7 +26,10 @@ func _on_advance_day_pressed() -> void:
 
 	print("Dia avançado: " + GameState.get_game_date_text())
 
-	if result.get("income_received", 0.0) > 0:
-		print("Renda mensal recebida: R$ %.2f" % float(result["income_received"]))
+	var monthly_result: float = float(result.get("monthly_result", 0.0))
+	if monthly_result > 0.0:
+		print("Renda mensal recebida: R$ %.2f" % monthly_result)
+	elif monthly_result < 0.0:
+		print("Fechamento mensal negativo: R$ %.2f" % abs(monthly_result))
 
 	_refresh()

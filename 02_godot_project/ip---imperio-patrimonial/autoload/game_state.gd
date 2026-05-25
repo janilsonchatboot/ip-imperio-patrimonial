@@ -214,7 +214,9 @@ func advance_day() -> Dictionary:
 
 	var month_changed: bool = bool(calendar_result["month_changed"])
 	var year_changed: bool = bool(calendar_result["year_changed"])
-	var income_received := 0.0
+	var monthly_result: float = 0.0
+	var income_received: float = 0.0
+	var expense_paid: float = 0.0
 	var completed_constructions := _process_construction_progress()
 	if not completed_constructions.is_empty():
 		EventBus.emit("construction_progress_updated", {
@@ -223,14 +225,21 @@ func advance_day() -> Dictionary:
 		})
 
 	if month_changed:
-		var economy_result := EconomyProcessor.process_monthly_income(player_cash, player_monthly_income)
-		player = Participant.add_cash(player, float(economy_result["income_received"]))
-		player = Participant.record_transaction(player, _create_transaction("monthly_income", float(economy_result["income_received"]), "Fechamento mensal", "income", "core", ""))
-		_process_npc_monthly_income()
+		var economy_result := EconomyProcessor.process_monthly_cash_flow(player_cash, player_monthly_income)
+		monthly_result = float(economy_result["monthly_result"])
 		income_received = float(economy_result["income_received"])
+		expense_paid = float(economy_result["expense_paid"])
+		player = Participant.add_cash(player, monthly_result)
+		if monthly_result != 0.0:
+			var category: String = "monthly_income" if monthly_result > 0.0 else "monthly_expense"
+			var flow_type: String = "income" if monthly_result > 0.0 else "expense"
+			player = Participant.record_transaction(player, _create_transaction(category, monthly_result, "Fechamento mensal", flow_type, "core", ""))
+		_process_npc_monthly_income()
 		EventBus.emit("month_processed", {
 			"date": get_game_date_text(),
+			"monthly_result": monthly_result,
 			"income_received": income_received,
+			"expense_paid": expense_paid,
 			"cash": player_cash
 		})
 
@@ -243,7 +252,9 @@ func advance_day() -> Dictionary:
 	return {
 		"month_changed": month_changed,
 		"year_changed": year_changed,
+		"monthly_result": monthly_result,
 		"income_received": income_received,
+		"expense_paid": expense_paid,
 		"completed_constructions": completed_constructions
 	}
 
@@ -325,12 +336,16 @@ func load_game(path: String = "user://savegame.json") -> bool:
 func _process_npc_monthly_income() -> void:
 	var updated_npcs: Array[Dictionary] = []
 	for npc in npcs:
-		var monthly_income := float(npc.get("monthly_income", 0.0))
-		var updated_npc := Participant.add_cash(npc, monthly_income)
-		if monthly_income != 0.0:
+		var monthly_income: float = float(npc.get("monthly_income", 0.0))
+		var economy_result := EconomyProcessor.process_monthly_cash_flow(float(npc.get("cash", 0.0)), monthly_income)
+		var monthly_result: float = float(economy_result["monthly_result"])
+		var updated_npc := Participant.add_cash(npc, monthly_result)
+		if monthly_result != 0.0:
+			var category: String = "monthly_income" if monthly_result > 0.0 else "monthly_expense"
+			var flow_type: String = "income" if monthly_result > 0.0 else "expense"
 			updated_npc = Participant.record_transaction(
 				updated_npc,
-				_create_transaction("monthly_income", monthly_income, "Fechamento mensal NPC", "income", "core", "")
+				_create_transaction(category, monthly_result, "Fechamento mensal NPC", flow_type, "core", "")
 			)
 		updated_npcs.append(updated_npc)
 	npcs = updated_npcs

@@ -21,7 +21,7 @@ Ele coordena, mas não deve decidir todas as regras de negócio. Ocupação hote
 | 2 | [Ciclos mensais](../submodulos/nucleo/02_ciclos_mensais.md) | Parcial | `GameState.advance_day()` detecta virada de mês e chama `EconomyProcessor`. |
 | 3 | [Ciclos anuais](../submodulos/nucleo/03_ciclos_anuais.md) | Parcial | `Calendar.advance_day()` detecta virada de ano e `GameState` emite `year_started`. |
 | 4 | [Eventos globais](../submodulos/nucleo/04_eventos_globais.md) | Parcial | `GameState` emite eventos globais iniciais: `game_started`, `month_processed`, `year_started`, `game_loaded`. |
-| 5 | [Processador de renda, custos, impostos e obrigações](../submodulos/nucleo/05_processador_economico.md) | Parcial | `scripts/core/economy_processor.gd` processa renda mensal. Custos, impostos, dívidas, multas e obrigações ainda faltam. |
+| 5 | [Processador de renda, custos, impostos e obrigações](../submodulos/nucleo/05_processador_economico.md) | Parcial | `scripts/core/economy_processor.gd` processa fluxo mensal líquido positivo ou negativo. Impostos, dívidas, multas e obrigações ainda faltam. |
 | 6 | [Barramento de eventos entre módulos](../submodulos/nucleo/06_barramento_eventos.md) | Parcial | `scripts/core/event_bus.gd` tem `subscribe`, `unsubscribe` e `emit`. |
 | 7 | [Sistema de salvamento/carregamento](../submodulos/nucleo/07_salvamento_carregamento.md) | Parcial | `scripts/core/persistence.gd`, `GameState.save_game()` e `GameState.load_game()` salvam estado mínimo. |
 
@@ -53,7 +53,7 @@ Regras ativas:
 
 - mês tem 30 dias;
 - ano tem 12 meses;
-- renda mensal líquida entra no caixa no fechamento do mês;
+- renda mensal líquida positiva entra no caixa e renda líquida negativa reduz o caixa no fechamento do mês;
 - `EventBus` evita inscrição duplicada e guarda histórico técnico simples;
 - salvamento atual registra data, participantes, mapa/lotes, leilões e notícias da Gazeta.
 
@@ -83,7 +83,7 @@ Deve processar concessões vencendo, sazonalidade turística, títulos/reputaç�
 
 ## Pendências
 
-- Processar despesas, impostos, dívidas, multas e obrigações.
+- Separar despesas por categoria, impostos, dívidas, multas e obrigações.
 - Criar calendário sazonal real para turismo.
 - Criar ciclo diário de obras, vencimentos e encerramento automático de leilões.
 - Criar lista final de eventos oficiais do MVP.

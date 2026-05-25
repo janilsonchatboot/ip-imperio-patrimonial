@@ -32,7 +32,17 @@ func test_economy_processor_applies_positive_monthly_income():
 	var result := EconomyProcessor.process_monthly_income(1000.0, 250.0)
 
 	assert(result["cash"] == 1250.0)
+	assert(result["monthly_result"] == 250.0)
 	assert(result["income_received"] == 250.0)
+	assert(result["expense_paid"] == 0.0)
+
+func test_economy_processor_applies_negative_monthly_cash_flow():
+	var result := EconomyProcessor.process_monthly_cash_flow(1000.0, -125.0)
+
+	assert(result["cash"] == 875.0)
+	assert(result["monthly_result"] == -125.0)
+	assert(result["income_received"] == 0.0)
+	assert(result["expense_paid"] == 125.0)
 
 func test_game_state_month_cycle_emits_event_and_adds_income():
 	var original_day := GameState.current_day
@@ -54,9 +64,44 @@ func test_game_state_month_cycle_emits_event_and_adds_income():
 
 	assert(result["month_changed"])
 	assert(not result["year_changed"])
+	assert(result["monthly_result"] == 250.0)
 	assert(result["income_received"] == 250.0)
 	assert(GameState.player_cash == 1250.0)
+	assert(_last_month_event.get("monthly_result") == 250.0)
 	assert(_last_month_event.get("income_received") == 250.0)
+
+	EventBus.unsubscribe("month_processed", _on_month_processed)
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.player_cash = original_cash
+	GameState.player_monthly_income = original_income
+
+func test_game_state_month_cycle_charges_negative_monthly_result():
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_cash := GameState.player_cash
+	var original_income := GameState.player_monthly_income
+
+	_last_month_event = {}
+	EventBus.subscribe("month_processed", _on_month_processed)
+
+	GameState.current_day = 30
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.player_cash = 1000.0
+	GameState.player_monthly_income = -150.0
+
+	var result := GameState.advance_day()
+
+	assert(result["month_changed"])
+	assert(result["monthly_result"] == -150.0)
+	assert(result["income_received"] == 0.0)
+	assert(result["expense_paid"] == 150.0)
+	assert(GameState.player_cash == 850.0)
+	assert(_last_month_event.get("monthly_result") == -150.0)
+	assert(_last_month_event.get("expense_paid") == 150.0)
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	GameState.current_day = original_day
