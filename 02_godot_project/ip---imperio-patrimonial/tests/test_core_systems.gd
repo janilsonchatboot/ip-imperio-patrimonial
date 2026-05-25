@@ -4,6 +4,7 @@ const Calendar := preload("res://scripts/core/calendar.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 
 var _last_month_event: Dictionary = {}
+var _last_year_event: Dictionary = {}
 var _event_bus_call_count := 0
 
 func test_calendar_advances_day_month_and_year():
@@ -110,6 +111,46 @@ func test_game_state_month_cycle_charges_negative_monthly_result():
 	GameState.player_cash = original_cash
 	GameState.player_monthly_income = original_income
 
+func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_cash := GameState.player_cash
+	var original_income := GameState.player_monthly_income
+
+	_last_month_event = {}
+	_last_year_event = {}
+	EventBus.subscribe("month_processed", _on_month_processed)
+	EventBus.subscribe("year_started", _on_year_started)
+
+	GameState.current_day = 30
+	GameState.current_month = 12
+	GameState.current_year = 1
+	GameState.player_cash = 1000.0
+	GameState.player_monthly_income = 300.0
+
+	var result := GameState.advance_day()
+
+	assert(result["month_changed"])
+	assert(result["year_changed"])
+	assert(result["monthly_result"] == 300.0)
+	assert(GameState.current_day == 1)
+	assert(GameState.current_month == 1)
+	assert(GameState.current_year == 2)
+	assert(GameState.player_cash == 1300.0)
+	assert(_last_month_event.get("date") == "Ano 2, Mês 1, Dia 1")
+	assert(_last_month_event.get("monthly_result") == 300.0)
+	assert(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1")
+	assert(_last_year_event.get("year") == 2)
+
+	EventBus.unsubscribe("month_processed", _on_month_processed)
+	EventBus.unsubscribe("year_started", _on_year_started)
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.player_cash = original_cash
+	GameState.player_monthly_income = original_income
+
 func test_game_state_snapshot_and_save_load_roundtrip():
 	var path := "user://test_core_save.json"
 	var original_cash := GameState.player_cash
@@ -152,6 +193,9 @@ func test_event_bus_avoids_duplicate_subscription_and_tracks_history():
 
 func _on_month_processed(data: Dictionary) -> void:
 	_last_month_event = data
+
+func _on_year_started(data: Dictionary) -> void:
+	_last_year_event = data
 
 func _on_test_event_bus_event(_data: Dictionary) -> void:
 	_event_bus_call_count += 1
