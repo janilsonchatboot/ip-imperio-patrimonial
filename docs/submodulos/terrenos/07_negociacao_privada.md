@@ -16,6 +16,8 @@ Ofertas diretas, propostas de NPCs e mercado secundário privado.
 - Rivalidade pode fazer NPC cobrir lance para bloquear oportunidade.
 - Parceria pode fazer NPC evitar disputa ou cooperar.
 - A negociação privada deve respeitar caixa, propriedade, limites e estado legal.
+- Se uma disputa privada tiver prazo encerrado, o ativo não é transferido automaticamente ao maior ofertante.
+- A melhor oferta fica aguardando aceite ou recusa do vendedor.
 
 ## Estado atual
 
@@ -35,6 +37,7 @@ Ofertas diretas, propostas de NPCs e mercado secundário privado.
 
 - Criar preço pedido, oferta e aceite.
 - Criar abertura de disputa privada quando houver oferta abaixo.
+- Criar decisão explícita do vendedor após encerramento da disputa privada.
 - Integrar NPCs, rivalidade, parceria, Gazeta e notificações.
 
 ## Critério de conclusão

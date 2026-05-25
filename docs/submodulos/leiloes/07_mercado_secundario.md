@@ -14,6 +14,8 @@ Revenda e disputa de ativos já privados.
 - Compra pelo preço cheio pedido liquida sem disputa.
 - Oferta abaixo do preço pedido pode abrir leilão privado.
 - NPCs podem cobrir ofertas conforme personalidade, rivalidade, interesse estratégico e relação com o jogador.
+- Disputa privada encerrada por prazo não transfere automaticamente o ativo; a melhor oferta fica aguardando decisão do vendedor.
+- Vendedor pode aceitar, recusar ou, futuramente, fazer contraproposta.
 - Relação positiva pode reduzir conflito; rivalidade alta pode aumentar bloqueio, cobertura de lance e provocações públicas.
 - Mercado secundário afeta Gazeta, reputação, papéis, valorização regional e rivalidades.
 
@@ -33,6 +35,7 @@ Revenda e disputa de ativos já privados.
 ## Pendências
 
 - Criar preço pedido, oferta, aceite direto e abertura de disputa.
+- Criar estado de melhor proposta aguardando decisão do vendedor.
 - Criar cobertura de oferta por NPCs/jogadores.
 - Integrar relação com NPCs, rivalidade, parceria, notificações e Gazeta.
 - Integrar impactos em papéis e valorização/degradação regional.

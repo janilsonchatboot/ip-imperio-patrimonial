@@ -36,6 +36,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - Depois da primeira venda, o terreno vira ativo privado e entra no mercado secundário.
 - Ativo privado pode ter compra direta pelo preço cheio, oferta negociada ou disputa privada.
 - Oferta abaixo do preço pedido pode abrir leilão privado com cobertura de NPCs ou jogadores.
+- Leilão privado não liquida automaticamente quando o prazo acaba; ele congela e aguarda aceite ou recusa do vendedor.
 - Áreas bloqueadas não liberam leilões; ao desbloquear, o Império anuncia poucos terrenos, idealmente 3, começando pelos piores ou menos estratégicos.
 - Leilões comuns usam limite por nível: Aprendiz 1, Bronze 2, Prata ou superior 3. Profissional especializado pode ampliar para 4 ou 5.
 - Compra e venda têm limites separados.
@@ -47,7 +48,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 - Criar prazos, encerramento automático e incrementos mínimos configuráveis.
 - Evoluir lances de NPCs com rivalidade, parceria, estratégia por região e risco.
-- Criar leilão privado a partir de oferta abaixo do preço pedido.
+- Criar leilão privado a partir de oferta abaixo do preço pedido, com encerramento aguardando decisão do vendedor.
 - Criar leilão forçado/execução com lance inicial próximo de 50% do valor real.
 - Criar concessões temporárias com reputação limpa, prazo e renovação.
 - Integrar reputação/títulos como avisos, preferência e acesso institucional, sem vitória automática.

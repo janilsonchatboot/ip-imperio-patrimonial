@@ -16,6 +16,48 @@ Disputas privadas entre participantes.
 - O comprador que tenta desconto aceita o risco de chamar concorrentes.
 - Relação com NPCs afeta a chance de disputa: rival pode cobrir, parceiro pode evitar conflito ou cooperar.
 - Leilão privado comum não exige reputação limpa, mas continua exigindo caixa, limite operacional e ausência de bloqueio legal severo.
+- Quando o prazo termina, o leilão privado não transfere automaticamente o ativo ao maior ofertante.
+- O leilão privado entra em estado `aguardando_decisao_vendedor`.
+- A maior oferta vira apenas a melhor proposta disponível.
+- A venda só é concluída se o vendedor aceitar explicitamente a proposta.
+
+## Encerramento correto
+
+Quando o prazo de disputa privada termina, o vendedor recebe uma notificação com:
+
+- maior valor ofertado;
+- comprador interessado;
+- valor justo estimado;
+- preço pedido original;
+- diferença entre oferta e preço pedido;
+- opção de aceitar;
+- opção de recusar;
+- opção futura de contraproposta, se o sistema permitir.
+
+Para NPC vendedor, a decisão deve considerar:
+
+- personalidade;
+- necessidade de caixa;
+- preço pedido;
+- valor justo;
+- rivalidade com comprador;
+- relação comercial;
+- risco financeiro;
+- urgência para vender;
+- potencial de valorização do ativo.
+
+Estados previstos:
+
+| Estado | Significado |
+|---|---|
+| `aberto` | Disputa criada, ainda recebendo primeiras ofertas. |
+| `em_disputa` | Há concorrência ativa entre compradores. |
+| `tempo_encerrado` | Prazo acabou, sem liquidação automática. |
+| `aguardando_decisao_vendedor` | Vendedor precisa aceitar ou recusar a melhor proposta. |
+| `aceito` | Vendedor aceitou a proposta. |
+| `recusado` | Vendedor recusou a proposta. |
+| `cancelado` | Disputa foi cancelada antes da venda. |
+| `finalizado` | Ativo foi transferido após aceite. |
 
 ## Estado atual
 
@@ -34,7 +76,8 @@ Disputas privadas entre participantes.
 ## Pendências
 
 - Criar abertura de disputa a partir de oferta abaixo do preço pedido.
-- Criar lances, prazos, vencedor e liquidação privada.
+- Criar lances, prazos, melhor proposta e decisão do vendedor.
+- Criar aceite/recusa do vendedor antes da liquidação privada.
 - Integrar NPCs cobrindo ofertas conforme personalidade, rivalidade e relação.
 - Integrar notificações e Gazeta para disputas relevantes.
 

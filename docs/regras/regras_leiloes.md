@@ -36,6 +36,43 @@ Módulos relacionados: 4, 13, 14, 15, 19, 20 e 21.
 - Leilão institucional.
 - Leilão filantrópico/social.
 
+## Encerramento por tipo
+
+| Tipo | Fim do prazo | Resultado |
+|---|---|---|
+| Leilão público imperial | Tempo acaba | Maior lance vence automaticamente. |
+| Leilão privado | Tempo acaba | Disputa congela e aguarda decisão do vendedor. |
+| Leilão forçado/execução | Tempo acaba | Maior lance vence, pois é execução. |
+| Concessão pública | Tempo acaba | Maior lance apto vence, se cumprir requisitos. |
+
+## Regra de leilão privado
+
+No leilão privado, o maior lance não compra automaticamente o ativo. Ele vira a melhor proposta disponível ao vendedor.
+
+Quando o prazo da disputa privada termina, o leilão entra em estado `aguardando_decisao_vendedor`. O vendedor, seja jogador ou NPC, recebe uma notificação com:
+
+- maior valor ofertado;
+- comprador interessado;
+- valor justo estimado;
+- preço pedido original;
+- diferença entre oferta e preço pedido;
+- opção de aceitar;
+- opção de recusar;
+- opção futura de contraproposta, se o sistema permitir.
+
+A venda só é concluída se o vendedor aceitar explicitamente a melhor proposta. Para NPC vendedor, a decisão deve considerar personalidade, necessidade de caixa, preço pedido, valor justo, rivalidade com comprador, relação comercial, risco financeiro, urgência para vender e potencial de valorização do ativo.
+
+Estados previstos para leilão privado:
+
+- `aberto`;
+- `em_disputa`;
+- `tempo_encerrado`;
+- `aguardando_decisao_vendedor`;
+- `aceito`;
+- `recusado`;
+- `cancelado`;
+- `finalizado`.
+
 ## Limites operacionais
 
 | Nível | Compra | Venda |
