@@ -1,0 +1,64 @@
+{
+  "Participant": {
+    "id": "string",
+    "name": "string",
+    "type": "player|npc",
+    "cash": "number",
+    "monthly_income": "number",
+    "net_worth": "number",
+    "level": "number",
+    "reputation": {
+      "institutional": "number",
+      "social": "number",
+      "business": "number"
+    },
+    "titles": ["string"],
+    "professionals": ["string"],
+    "assets": ["string"],
+    "debts": ["string"]
+  },
+
+  "Region": {
+    "id": "string",
+    "name": "string",
+    "upt_total": "number",
+    "upt_occupied": "number",
+    "population": "number",
+    "capacity_residential": "number",
+    "vocation": "string",
+    "class_location": "S|A|B|C|D"
+  },
+
+  "LandPlot": {
+    "id": "string",
+    "region_id": "string",
+    "owner_id": "string|null",
+    "state": "public|private|in_auction|blocked",
+    "upt": "number",
+    "location_class": "S|A|B|C|D",
+    "fair_value": "number",
+    "asking_price": "number"
+  },
+
+  "BuildingAsset": {
+    "id": "string",
+    "landplot_id": "string",
+    "owner_id": "string",
+    "type": "string",
+    "level": "number",
+    "visual_state": "empty|building|active|upgraded|abandoned|auction",
+    "upt_occupied": "number",
+    "monthly_revenue": "number",
+    "monthly_cost": "number"
+  },
+
+  "Auction": {
+    "id": "string",
+    "type": "public|private|forced|concession",
+    "asset_id": "string",
+    "seller_id": "string|null",
+    "starting_bid": "number",
+    "current_bid": "number|null",
+    "status": "open|closed"
+  }
+}
