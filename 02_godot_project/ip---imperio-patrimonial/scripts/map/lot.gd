@@ -5,6 +5,9 @@ var grid_z: int = 0
 var lot_id: String = ""
 var price: float = 50000.0
 var status: String = "available"
+var lot_type_id: String = "lot_small"
+var upt_capacity: int = 2
+var upt_occupied: int = 0
 
 var building_type: String = ""
 var building_cost: float = 10000.0
@@ -41,6 +44,7 @@ func setup(
 	building_material = p_building_material
 
 	price = 50000.0 + float(grid_x + grid_z) * 2500.0
+	_apply_lot_upt_type()
 
 	var lot_mesh := BoxMesh.new()
 	lot_mesh.size = Vector3(p_lot_size, 0.18, p_lot_size)
@@ -84,8 +88,11 @@ func is_available() -> bool:
 func can_build() -> bool:
 	return status == "owned" and building_type == ""
 
+func can_build_type(building_id: String) -> bool:
+	return can_build() and GameState.can_build_on_lot(building_id, upt_capacity)
+
 func build(building_id: String) -> bool:
-	if not can_build():
+	if not can_build_type(building_id):
 		return false
 
 	var building_data: Dictionary = GameState.get_building_data(building_id)
@@ -100,6 +107,7 @@ func build(building_id: String) -> bool:
 	monthly_revenue = building_data.get("monthly_revenue", 0.0)
 	monthly_cost = building_data.get("monthly_cost", 0.0)
 	monthly_income = building_data.get("monthly_income", 0.0)
+	upt_occupied = int(building_data.get("upt_cost", 0))
 
 	_create_building_visual(building_data)
 	return true
@@ -135,9 +143,11 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 	add_child(building_instance)
 
 func get_summary() -> String:
-	return "%s | Preço: R$ %.2f | Status: %s | Construção: %s" % [
+	return "%s | Preço: R$ %.2f | UPT: %d/%d | Status: %s | Construção: %s" % [
 		lot_id,
 		price,
+		upt_occupied,
+		upt_capacity,
 		status,
 		get_building_text()
 	]
@@ -147,3 +157,10 @@ func get_building_text() -> String:
 		return "Nenhuma"
 
 	return GameState.get_building_name(building_type)
+
+func _apply_lot_upt_type() -> void:
+	var lot_data := GameState.get_upt_lot_data(lot_type_id)
+	if lot_data.is_empty():
+		return
+
+	upt_capacity = int(lot_data.get("upt_value", upt_capacity))

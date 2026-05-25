@@ -27,8 +27,12 @@ def test_upt_csv_valid():
     columns, rows = read_csv_rows(path)
     assert "id" in columns
     assert "upt_value" in columns
+    assert "max_building_upt" in columns
+    assert "map_share_percent" in columns
     assert len(rows) > 0
     assert all(float(row["upt_value"]) > 0 for row in rows), "Todos os valores de UPT devem ser positivos"
+    assert all(float(row["max_building_upt"]) <= float(row["upt_value"]) for row in rows)
+    assert any(row["id"] == "lot_strategic" and int(row["upt_value"]) == 12 for row in rows)
 
 
 def test_constructions_csv_valid():
@@ -133,15 +137,18 @@ def test_property_types_csv_rent_uses_half_percent_rule():
     """Validar regra de aluguel mensal de 0,5% para imóveis não turísticos"""
     columns, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
 
+    assert "upt_cost" in columns
     assert "construction_cost" in columns
     assert "base_class_b_value" in columns
     assert len(rows) >= 10
     for row in rows:
         construction_cost = Decimal(row["construction_cost"])
         value = Decimal(row["base_class_b_value"])
+        upt_cost = int(row["upt_cost"])
         rent_rate = Decimal(row["rent_rate"])
         rent = Decimal(row["base_monthly_rent"])
 
+        assert upt_cost > 0
         assert construction_cost > 0
         assert construction_cost < value
         assert rent_rate == Decimal("0.005")
@@ -199,6 +206,24 @@ def test_60_month_property_simulation():
 
     assert net_monthly_income > 0
     assert accumulated_cash.quantize(Decimal("0.01")) == Decimal("18562.80")
+
+
+def test_upt_map_share_formula_and_building_fit():
+    """Validar ocupação territorial em UPT contra mapa de 6.000 UPT"""
+    _, property_rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
+    _, lot_rows = read_csv_rows(BALANCE_DATA_DIR / "upt.csv")
+
+    property_upt = {row["id"]: int(row["upt_cost"]) for row in property_rows}
+    lot_capacity = {row["id"]: int(row["upt_value"]) for row in lot_rows}
+
+    assert property_upt["casa_simples"] == 1
+    assert property_upt["hotel_pequeno"] == 12
+    assert lot_capacity["lot_small"] == 2
+    assert lot_capacity["lot_strategic"] == 12
+    assert property_upt["casa_media"] <= lot_capacity["lot_small"]
+    assert property_upt["hotel_pequeno"] > lot_capacity["lot_large"]
+    assert property_upt["hotel_pequeno"] <= lot_capacity["lot_strategic"]
+    assert Decimal(property_upt["hotel_pequeno"]) / Decimal("6000") * Decimal("100") == Decimal("0.200")
 
 
 def test_60_month_stock_portfolio_simulation():

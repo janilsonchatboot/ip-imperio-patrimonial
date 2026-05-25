@@ -3,6 +3,7 @@ extends Node
 const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
 const STOCKS_CSV := "res://data/balance/stocks.csv"
 const RENT_RULES_CSV := "res://data/balance/rent_rules.csv"
+const UPT_CSV := "res://data/balance/upt.csv"
 
 var game_name: String = "IP — Império Patrimonial"
 var current_day: int = 1
@@ -16,12 +17,14 @@ var player_monthly_income: float = 0.0
 var building_types: Dictionary = {}
 var stock_types: Dictionary = {}
 var rent_rules: Dictionary = {}
+var upt_lot_types: Dictionary = {}
 
 func _ready() -> void:
 	load_balance_data()
 
 func load_balance_data() -> void:
 	rent_rules = _load_csv_dictionary(RENT_RULES_CSV, "id")
+	upt_lot_types = _load_csv_dictionary(UPT_CSV, "id")
 	building_types = _load_property_types(PROPERTY_TYPES_CSV)
 	stock_types = _load_csv_dictionary(STOCKS_CSV, "ticker")
 
@@ -30,6 +33,9 @@ func load_balance_data() -> void:
 
 	if stock_types.is_empty():
 		push_error("Nenhuma ação carregada de %s" % STOCKS_CSV)
+
+	if upt_lot_types.is_empty():
+		push_error("Nenhuma regra de UPT carregada de %s" % UPT_CSV)
 
 func _load_csv_rows(path: String) -> Array[Dictionary]:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -88,6 +94,7 @@ func _load_property_types(path: String) -> Dictionary:
 		row["monthly_revenue"] = monthly_revenue
 		row["monthly_cost"] = monthly_cost
 		row["monthly_income"] = monthly_revenue - monthly_cost
+		row["upt_cost"] = int(row.get("upt_cost", 1))
 		row["height"] = float(row.get("visual_height", 1.4))
 		row["color_offset"] = float(row.get("color_offset", 0.0))
 		result[building_id] = row
@@ -165,6 +172,17 @@ func calculate_tourism_monthly_revenue(market_value: float, rent_rate: float, oc
 func calculate_monthly_dividend(invested_value: float, annual_dividend_yield: float) -> float:
 	return invested_value * annual_dividend_yield / 12.0
 
+func calculate_map_share_percent(occupied_upt: int, total_upt: int = 6000) -> float:
+	if total_upt <= 0:
+		return 0.0
+	return float(occupied_upt) / float(total_upt) * 100.0
+
+func can_build_on_lot(building_id: String, lot_upt_capacity: int) -> bool:
+	var building_data := get_building_data(building_id)
+	if building_data.is_empty():
+		return false
+	return int(building_data.get("upt_cost", 0)) <= lot_upt_capacity
+
 func get_cash_text() -> String:
 	return "R$ %.2f" % player_cash
 
@@ -194,3 +212,9 @@ func get_stock_data(ticker: String) -> Dictionary:
 
 func get_all_stock_tickers() -> PackedStringArray:
 	return PackedStringArray(stock_types.keys())
+
+func get_upt_lot_types() -> Dictionary:
+	return upt_lot_types.duplicate()
+
+func get_upt_lot_data(lot_type_id: String) -> Dictionary:
+	return upt_lot_types.get(lot_type_id, {})

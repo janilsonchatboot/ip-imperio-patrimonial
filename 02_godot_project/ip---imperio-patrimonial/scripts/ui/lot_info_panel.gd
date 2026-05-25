@@ -57,6 +57,8 @@ func _refresh() -> void:
 
 	var lot_id: String = str(selected_lot.get("lot_id"))
 	var price: float = float(selected_lot.get("price"))
+	var upt_capacity: int = int(selected_lot.get("upt_capacity"))
+	var upt_occupied: int = int(selected_lot.get("upt_occupied"))
 	var status: String = str(selected_lot.get("status"))
 	var building_text: String = "Nenhuma"
 
@@ -64,7 +66,7 @@ func _refresh() -> void:
 		building_text = selected_lot.get_building_text()
 
 	lot_name_label.text = "Lote: %s" % lot_id
-	price_label.text = "Preço: R$ %.2f" % price
+	price_label.text = "Preço: R$ %.2f | UPT: %d/%d" % [price, upt_occupied, upt_capacity]
 	status_label.text = "Status: %s" % _translate_status(status)
 	building_label.text = "Construção: %s" % building_text
 
@@ -77,6 +79,7 @@ func _refresh() -> void:
 
 	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
 	var building_cost: float = building_data.get("cost", 0.0)
+	var building_upt_cost: int = int(building_data.get("upt_cost", 0))
 	var revenue: float = building_data.get("monthly_revenue", 0.0)
 	var monthly_cost: float = building_data.get("monthly_cost", 0.0)
 	var income: float = building_data.get("monthly_income", 0.0)
@@ -88,7 +91,10 @@ func _refresh() -> void:
 		income
 	]
 	build_button.text = "Construir %s - R$ %.2f" % [building_name, building_cost]
-	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost)
+	if building_upt_cost > upt_capacity:
+		build_button.text = "%s exige %d UPT" % [building_name, building_upt_cost]
+
+	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost) or building_upt_cost > upt_capacity
 
 	buy_button.disabled = status != "available"
 
@@ -141,7 +147,7 @@ func _on_build_button_pressed() -> void:
 	if selected_lot == null:
 		return
 
-	if not selected_lot.has_method("can_build") or not selected_lot.can_build():
+	if not selected_lot.has_method("can_build_type") or not selected_lot.can_build_type(selected_building_type):
 		print("Construção bloqueada: lote indisponível para construir.")
 		_refresh()
 		return

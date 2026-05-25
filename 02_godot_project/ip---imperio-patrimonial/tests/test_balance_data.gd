@@ -25,6 +25,18 @@ func test_stocks_loaded_from_csv_and_dividend_formula():
 	assert(float(energia.get("annual_dividend_yield")) == 0.08)
 	assert(abs(GameState.calculate_monthly_dividend(10000.0, 0.08) - 66.6667) < 0.01)
 
+func test_upt_rules_loaded_from_csv():
+	var lot_types := GameState.get_upt_lot_types()
+
+	assert(lot_types.size() >= 5)
+	assert(GameState.get_upt_lot_data("lot_small").get("upt_value") == 2)
+	assert(GameState.get_upt_lot_data("lot_strategic").get("upt_value") == 12)
+	assert(GameState.can_build_on_lot("casa_simples", 1))
+	assert(GameState.can_build_on_lot("casa_media", 2))
+	assert(not GameState.can_build_on_lot("hotel_pequeno", 8))
+	assert(GameState.can_build_on_lot("hotel_pequeno", 12))
+	assert(abs(GameState.calculate_map_share_percent(10) - 0.1667) < 0.001)
+
 func test_purchase_and_building_accounting_rules():
 	var original_cash := GameState.player_cash
 	var original_net_worth := GameState.player_net_worth
