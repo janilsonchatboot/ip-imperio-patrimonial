@@ -298,8 +298,6 @@ static func get_operational_limits(participant: Dictionary) -> Dictionary:
 		auction_limit = 3
 
 	auction_limit += professional_bonus
-	if float(participant.get("reputation", {}).get("institutional", 0.0)) < -50.0:
-		auction_limit -= 1
 	if str(participant.get("legal_state", LEGAL_REGULAR)) == LEGAL_RESTRICTED:
 		auction_limit -= 1
 	auction_limit = clamp(auction_limit, 1, 5)
@@ -428,12 +426,12 @@ static func can_start_operation(
 	match operation_type:
 		OPERATION_PURCHASE_AUCTION:
 			if has_restriction(participant, RESTRICTION_AUCTIONS):
-				return {"allowed": false, "reason": "Leilões bloqueados por restrição legal ou reputacional."}
+				return {"allowed": false, "reason": "Leilões bloqueados por restrição legal."}
 			if current_active >= int(limits.get("active_purchase_auctions", 1)):
 				return {"allowed": false, "reason": "Limite de leilões de compra atingido."}
 		OPERATION_SALE_AUCTION:
 			if has_restriction(participant, RESTRICTION_AUCTIONS):
-				return {"allowed": false, "reason": "Leilões bloqueados por restrição legal ou reputacional."}
+				return {"allowed": false, "reason": "Leilões bloqueados por restrição legal."}
 			if current_active >= int(limits.get("active_sale_auctions", 1)):
 				return {"allowed": false, "reason": "Limite de leilões de venda atingido."}
 		OPERATION_STOCK_PURCHASE:

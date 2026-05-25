@@ -97,6 +97,8 @@ func test_reputation_legal_state_and_operation_blocking():
 	var distrusted := Participant.adjust_reputation(trusted, "institutional", -80.0)
 	assert(distrusted.get("restrictions").has(Participant.RESTRICTION_CONCESSIONS))
 	assert(not bool(Participant.can_start_operation(distrusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+	assert(bool(Participant.can_start_operation(distrusted, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert(Participant.get_operational_limits(distrusted).get("active_purchase_auctions") == 3)
 
 	var blocked := Participant.set_legal_state(trusted, Participant.LEGAL_BLOCKED)
 	assert(blocked.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))

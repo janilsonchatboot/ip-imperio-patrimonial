@@ -27,12 +27,30 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa, lance mínimo e limite operacional de leilão.
 - `GameState.finalize_auction(auction_id)` transfere o terreno ao vencedor, desconta caixa, registra ativo e extrato financeiro.
 - O painel do lote já permite abrir leilão, dar lance mínimo e finalizar leilão manualmente.
+- Leilão comum não exige reputação limpa; o bloqueio por reputação fica reservado a concessões, serviços essenciais e leilões institucionais.
+
+## Regras consolidadas
+
+- Terreno público pertence ao Império e só pode ser adquirido por leilão público imperial.
+- Depois da primeira venda, o terreno vira ativo privado e entra no mercado secundário.
+- Ativo privado pode ter compra direta pelo preço cheio, oferta negociada ou disputa privada.
+- Oferta abaixo do preço pedido pode abrir leilão privado com cobertura de NPCs ou jogadores.
+- Áreas bloqueadas não liberam leilões; ao desbloquear, o Império anuncia poucos terrenos, idealmente 3, começando pelos piores ou menos estratégicos.
+- Leilões comuns usam limite por nível: Aprendiz 1, Bronze 2, Prata ou superior 3. Profissional especializado pode ampliar para 4 ou 5.
+- Compra e venda têm limites separados.
+- Leilões institucionais, concessões e serviços essenciais exigem reputação limpa.
+- Concessões são raras, caras, temporárias, podem voltar a leilão após 2 ou 5 anos e podem ser perdidas por reputação suja.
+- NPCs obedecem aos mesmos limites, mas podem cobrir ofertas e disputar com intensidade conforme personalidade, eficiência, rivalidade e relação.
 
 ## Pendências principais
 
 - Criar prazos, encerramento automático e incrementos mínimos configuráveis.
 - Integrar NPCs dando lances.
-- Integrar NPCs, reputação, governança, notificações e Gazeta.
+- Criar leilão privado a partir de oferta abaixo do preço pedido.
+- Criar leilão forçado/execução com lance inicial próximo de 50% do valor real.
+- Criar concessões temporárias com reputação limpa, prazo e renovação.
+- Integrar reputação/títulos como avisos, preferência e acesso institucional, sem vitória automática.
+- Integrar governança, notificações, Gazeta e impactos em papéis/mercado.
 
 ## Critério para considerar completo
 

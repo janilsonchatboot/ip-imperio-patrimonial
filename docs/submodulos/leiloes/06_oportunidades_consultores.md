@@ -7,10 +7,18 @@ Referência: Documento mestre seção 16.
 
 Informação antecipada e análise de valor.
 
+## Regras oficiais
+
+- Profissionais especialistas em leilão, gestores patrimoniais e consultores podem ampliar capacidade operacional e revelar oportunidades.
+- O especialista pode avaliar preço contra valor justo, localização, classe, vocação, demanda, potencial de valorização, risco e força provável da disputa.
+- Consultores avançados podem apontar ativos subvalorizados, especialmente em leilões forçados.
+- Reputação e títulos podem gerar avisos institucionais melhores sobre terrenos e concessões, sem garantir vitória automática.
+- A qualidade da dica deve depender do nível do profissional, reputação e complexidade do ativo.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
-- Limites operacionais de leilão já existem no módulo de participantes, mas ainda não bloqueiam ações reais de leilão.
+- Participantes já aceitam bônus operacional de profissionais, usado para elevar limite de leilões.
 
 ## Integrações esperadas
 
@@ -22,9 +30,10 @@ Informação antecipada e análise de valor.
 
 ## Pendências
 
-- Criar entidade Auction persistida.
-- Criar lances, prazos, vencedor e liquidação.
-- Integrar NPCs, reputação, governança, notificações e Gazeta.
+- Criar profissionais especializados em leilões/gestão patrimonial com custo e nível.
+- Criar análise de oportunidade vinculada a preço, classe de localização e vocação regional.
+- Criar dicas de risco, disputa provável e valorização/degradação.
+- Integrar reputação, títulos, notificações e Gazeta.
 
 ## Critério de conclusão
 

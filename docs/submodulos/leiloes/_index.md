@@ -20,11 +20,18 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Limites operacionais de leilão já existem no módulo de participantes, mas ainda não bloqueiam ações reais de leilão.
+- Parcial.
+- `GameState.auctions` já persiste leilões no snapshot.
+- Leilão público imperial de terrenos já possui abertura, lances, validação de caixa/limite e liquidação manual.
+- O painel do lote já permite abrir leilão, dar lance mínimo e finalizar manualmente.
+- Leilão comum não exige reputação limpa; concessões e leilões institucionais continuam dependentes de reputação institucional.
+
+## Regra consolidada
+
+Terrenos públicos pertencem ao Império e só podem ser adquiridos por leilão público imperial. Depois da primeira venda, viram ativos privados e podem ser negociados diretamente ou por disputa privada. Limites de leilão são por nível, separados entre compra e venda, e podem ser ampliados por profissionais. NPCs seguem os mesmos limites do jogador.
 
 ## Pendências macro
 
-- Criar entidade Auction persistida.
-- Criar lances, prazos, vencedor e liquidação.
-- Integrar NPCs, reputação, governança, notificações e Gazeta.
+- Criar prazos, encerramento automático e painel dedicado.
+- Criar leilão privado, leilão forçado e concessões temporárias.
+- Integrar NPCs cobrindo lances, rivalidade, reputação institucional, governança, notificações e Gazeta.

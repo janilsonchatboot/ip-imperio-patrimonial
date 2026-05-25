@@ -33,8 +33,9 @@ O jogo deve ser uma simulação patrimonial, empresarial, urbana e institucional
 
 - O termo oficial é `UPT`.
 - Terrenos públicos começam pertencendo ao Império.
-- Terrenos públicos entram por leilão público.
+- Terrenos públicos entram somente por leilão público imperial.
 - Ativos privados podem ser negociados diretamente ou por disputa privada.
+- Leilões comuns não exigem reputação limpa.
 - Leilões institucionais e concessões exigem reputação limpa.
 - Concessões de serviços essenciais são raras, caras e temporárias.
 - Todo prédio, negócio e casa paga utilidades.
@@ -231,7 +232,15 @@ Tipos de leilão:
 - leilão institucional;
 - leilão filantrópico/social.
 
+Terreno público pertence ao Império e só pode ser adquirido por leilão público imperial. Depois da primeira venda, vira ativo privado e entra no mercado secundário.
+
+Ativo privado pode ser comprado diretamente pelo preço cheio pedido pelo proprietário. Oferta abaixo do preço pedido pode abrir disputa privada, permitindo que NPCs ou outros jogadores cubram a proposta.
+
+Leilão comum não exige reputação limpa; usa caixa disponível, limite operacional, estado legal e limite de compra/venda separado. Leilões institucionais, concessões, serviços essenciais e ativos regulados exigem reputação limpa.
+
 Leilão forçado começa em cerca de 50% do valor real. Disputa pode elevar o preço ao valor justo ou acima dele. Consultores podem indicar boas oportunidades.
+
+Concessões principais duram cerca de 5 anos no tempo do jogo. Concessões menores podem durar cerca de 2 anos. Ao final, podem voltar a leilão; reputação suja pode causar perda ou bloqueio de renovação.
 
 ### NPCs, personalidades e estratégias
 

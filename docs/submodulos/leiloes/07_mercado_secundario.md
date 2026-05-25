@@ -7,10 +7,20 @@ Referência: Documento mestre seção 16.
 
 Revenda e disputa de ativos já privados.
 
+## Regras oficiais
+
+- Mercado secundário começa depois que um terreno ou ativo deixa de pertencer ao Império.
+- Ativos privados podem ser vendidos diretamente, negociados por oferta ou levados a disputa privada.
+- Compra pelo preço cheio pedido liquida sem disputa.
+- Oferta abaixo do preço pedido pode abrir leilão privado.
+- NPCs podem cobrir ofertas conforme personalidade, rivalidade, interesse estratégico e relação com o jogador.
+- Relação positiva pode reduzir conflito; rivalidade alta pode aumentar bloqueio, cobertura de lance e provocações públicas.
+- Mercado secundário afeta Gazeta, reputação, papéis, valorização regional e rivalidades.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
-- Limites operacionais de leilão já existem no módulo de participantes, mas ainda não bloqueiam ações reais de leilão.
+- Base de leilão público persistida já existe em `GameState.auctions`; mercado secundário deve reutilizar essa base com tipos privados.
 
 ## Integrações esperadas
 
@@ -22,9 +32,10 @@ Revenda e disputa de ativos já privados.
 
 ## Pendências
 
-- Criar entidade Auction persistida.
-- Criar lances, prazos, vencedor e liquidação.
-- Integrar NPCs, reputação, governança, notificações e Gazeta.
+- Criar preço pedido, oferta, aceite direto e abertura de disputa.
+- Criar cobertura de oferta por NPCs/jogadores.
+- Integrar relação com NPCs, rivalidade, parceria, notificações e Gazeta.
+- Integrar impactos em papéis e valorização/degradação regional.
 
 ## Critério de conclusão
 

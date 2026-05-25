@@ -7,6 +7,17 @@ Referência: Documento mestre seção 16.
 
 Venda pública de ativos e terrenos do Império.
 
+## Regras oficiais
+
+- Todo terreno inicial pertence originalmente ao Império.
+- Terreno público não pode ser comprado diretamente.
+- Terreno público só pode ser adquirido por leilão público imperial.
+- Depois da primeira venda, o terreno vira ativo privado.
+- Leilão público comum não exige reputação limpa; exige caixa, limite operacional disponível e ausência de bloqueio legal severo.
+- Áreas bloqueadas não liberam terrenos para leilão.
+- Quando uma área é desbloqueada, o Império anuncia poucos terrenos, idealmente 3, começando pelos piores ou menos estratégicos.
+- Terrenos melhores podem surgir por manifestação de interesse do jogador/NPC, reputação, títulos ou aviso institucional.
+
 ## Estado atual
 
 - Parcial.
@@ -29,7 +40,9 @@ Venda pública de ativos e terrenos do Império.
 - Criar painel dedicado/listagem de leilões ativos.
 - Criar duração, prazos e encerramento automático.
 - Integrar lances de NPCs.
-- Integrar NPCs, reputação, governança, notificações e Gazeta.
+- Criar anúncio inicial do Império por área desbloqueada, com poucos terrenos e prioridade para lotes menos estratégicos.
+- Integrar reputação e títulos como aviso/preferência institucional, sem bloquear leilão comum.
+- Integrar NPCs, rivalidade, governança, notificações e Gazeta.
 
 ## Critério de conclusão
 

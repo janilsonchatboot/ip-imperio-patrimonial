@@ -14,7 +14,19 @@ Mecânica central de oferta e encerramento.
 - O vencedor é registrado por maior lance em `highest_bidder_id`.
 - A liquidação manual ocorre em `GameState.finalize_auction()`.
 - O painel do lote permite lance mínimo e finalização manual.
+- Lances validam caixa, lance mínimo e limite operacional do participante.
+- Leilão comum não exige reputação limpa; concessões e leilões institucionais devem exigir.
 - Ainda não há prazo, encerramento automático ou painel dedicado de leilões.
+
+## Regras oficiais
+
+- Participante precisa ter caixa para ofertar e honrar a liquidação.
+- NPCs e jogador seguem as mesmas regras de limite.
+- Compra e venda possuem limites separados.
+- Limite natural: Aprendiz 1, Bronze 2, Prata ou superior 3.
+- Profissional especializado pode ampliar o limite para 4 ou 5.
+- NPC rival pode cobrir lances, inflar preço ou disputar ativo estratégico, mas sempre com caixa, limite e risco real.
+- Títulos/reputação podem dar preferência ou aviso institucional em disputas reguladas, sem vitória automática.
 
 ## Integrações esperadas
 
@@ -29,7 +41,7 @@ Mecânica central de oferta e encerramento.
 - Criar prazos e encerramento automático.
 - Criar incrementos mínimos por tipo de leilão.
 - Criar painel de acompanhamento de lance atual e vencedor provável.
-- Integrar NPCs, reputação, governança, notificações e Gazeta.
+- Integrar NPCs, rivalidade, reputação institucional para concessões, governança, notificações e Gazeta.
 
 ## Critério de conclusão
 

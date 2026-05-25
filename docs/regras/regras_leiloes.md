@@ -5,14 +5,28 @@ Módulos relacionados: 4, 13, 14, 15, 19, 20 e 21.
 ## Regras centrais
 
 - Terrenos públicos pertencem ao Império.
-- Terrenos públicos devem entrar por leilão público.
-- Ativos privados podem ser negociados diretamente ou por disputa privada.
+- Terrenos públicos não podem ser comprados diretamente: devem entrar por leilão público imperial.
+- Depois da primeira venda, o terreno deixa de ser público e vira ativo privado.
+- Ativos privados podem ser negociados diretamente, por oferta ou por disputa privada.
+- Oferta abaixo do preço pedido pode abrir leilão privado; pagar o preço cheio evita disputa.
 - Leilões comuns não exigem reputação limpa.
-- Leilões institucionais, concessões e serviços essenciais exigem reputação limpa.
+- Leilões comuns são limitados por nível, caixa disponível, estado legal e limite operacional.
+- Leilões institucionais, concessões, serviços essenciais e ativos regulados exigem reputação limpa.
 - Área bloqueada não libera terrenos para leilão.
 - Ao desbloquear área, o Império anuncia poucos terrenos, idealmente 3.
 - Os primeiros terrenos anunciados devem ser piores ou menos estratégicos.
 - Terrenos melhores podem exigir manifestação de interesse, reputação, título ou oportunidade especial.
+- NPCs seguem os mesmos limites do jogador, mas podem cobrir ofertas conforme personalidade, eficiência, rivalidade e relação.
+
+## Mercado primário e secundário
+
+| Situação | Regra |
+|---|---|
+| Terreno ainda do Império | Só por leilão público imperial |
+| Terreno já comprado por jogador ou NPC | Vira propriedade privada |
+| Ativo privado com preço cheio pago | Compra direta, sem disputa |
+| Ativo privado com oferta abaixo | Pode abrir disputa/leilão privado |
+| Outros interessados | NPCs ou jogadores podem cobrir oferta |
 
 ## Tipos de leilão
 
@@ -32,16 +46,28 @@ Módulos relacionados: 4, 13, 14, 15, 19, 20 e 21.
 | Profissional especializado nível extra 1 | 4 | 4 |
 | Profissional especializado nível extra 2 | 5 | 5 |
 
+O limite natural máximo do participante é 3 leilões de compra e 3 de venda. Profissionais como gestor patrimonial, especialista em leilões ou consultor avançado podem ampliar esse limite para 4 ou 5. Compra e venda usam contadores separados.
+
+Reputação baixa não bloqueia leilão comum por si só. Ela pode aumentar fiscalização, piorar relação com o Império, remover avisos privilegiados e impedir leilões institucionais ou concessões.
+
 ## Regras de preço
 
 - Leilão forçado começa em cerca de 50% do valor real.
 - Disputa pode elevar o preço ao valor justo ou acima dele.
 - Consultores podem indicar boas oportunidades de leilão.
 - NPCs podem cobrir propostas do jogador conforme personalidade, eficiência e rivalidade.
+- Títulos sociais e reputação podem gerar aviso antecipado, preferência ou tratamento melhor em disputas reguladas, mas não garantem vitória automática.
+
+## Concessões
+
+- Concessões principais duram cerca de 5 anos no tempo do jogo.
+- Concessões menores ou temporárias duram cerca de 2 anos.
+- Ao final do prazo, a concessão pode voltar a leilão.
+- Reputação suja pode causar perda de concessão, bloqueio de renovação e impedimento em novos leilões institucionais.
 
 ## Situação atual no código
 
-O protótipo ainda permite compra direta de lote pelo painel. Isso é simplificação temporária do MVP.
+O protótipo ainda permite compra direta de lote pelo painel. Isso é simplificação temporária do MVP; a regra oficial para terrenos públicos é leilão público imperial.
 
 Já existe base de leilão público simples em `GameState`:
 
@@ -49,4 +75,6 @@ Já existe base de leilão público simples em `GameState`:
 - `place_auction_bid(auction_id, participant_id, amount)`;
 - `finalize_auction(auction_id)`.
 
-O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo e finalizar manualmente. Ainda falta painel dedicado, NPCs, prazos, notificações e Gazeta.
+O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo e finalizar manualmente. O código já aplica limite operacional e caixa disponível. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
+
+Ainda falta painel dedicado, NPCs cobrindo ofertas, prazos, leilão privado, leilão forçado, concessões, notificações e Gazeta.
