@@ -22,6 +22,7 @@ func _ready() -> void:
 	_create_ground()
 	_create_lots()
 	EventBus.subscribe("game_loaded", _on_game_loaded)
+	EventBus.subscribe("construction_progress_updated", _on_construction_progress_updated)
 	print("Mapa base criado: %dx%d lotes." % [grid_width, grid_depth])
 
 func _create_materials() -> void:
@@ -95,6 +96,12 @@ func select_lot(lot: StaticBody3D) -> void:
 	lot_selected.emit(selected_lot)
 
 func _on_game_loaded(_state: Dictionary) -> void:
+	_refresh_lots_from_state()
+
+func _on_construction_progress_updated(_data: Dictionary) -> void:
+	_refresh_lots_from_state()
+
+func _refresh_lots_from_state() -> void:
 	for child in get_children():
 		if child.has_method("apply_lot_state") and child.has_method("persist_state"):
 			var lot_state: Dictionary = GameState.get_lot_state(str(child.get("lot_id")))

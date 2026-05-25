@@ -32,6 +32,9 @@ Construções residenciais atraem população; população cria demanda; demanda
 - A construção está centralizada em `GameState.construct_on_lot(lot_id, building_id, participant_id)`.
 - A regra valida dono do lote, construção existente, tipo de construção, capacidade UPT e caixa.
 - Quando aprovada, a regra desconta caixa, atualiza `building_type`, `building_market_value`, receita/custo/renda mensal e `upt_occupied`, registra o ativo de construção e cria lançamento no extrato financeiro.
+- A UI usa `GameState.start_construction_on_lot(lot_id, building_id, participant_id)` para iniciar obra com prazo em dias.
+- O lote entra em `under_construction`, reserva UPT e guarda `planned_building_type`, `construction_days_total` e `construction_days_remaining`.
+- `GameState.advance_day()` reduz o prazo da obra e conclui a construção ao zerar o contador, emitindo `building_constructed`.
 - O painel do lote apenas chama a regra central e atualiza o visual com o estado retornado.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
@@ -45,7 +48,7 @@ Construções residenciais atraem população; população cria demanda; demanda
 
 ## Pendências
 
-- Criar obra em andamento, tempo de construção e etapas físicas.
+- Evoluir obra em andamento com etapas físicas, atraso e custo adicional.
 - Criar evolução/reforma/expansão como operações separadas.
 - Adicionar capacidade por tipo de ativo.
 - Integrar construção com demanda, população, utilidades, notificações e Gazeta.

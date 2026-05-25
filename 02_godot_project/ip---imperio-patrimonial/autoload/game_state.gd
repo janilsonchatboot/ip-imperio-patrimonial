@@ -215,6 +215,12 @@ func advance_day() -> Dictionary:
 	var month_changed: bool = bool(calendar_result["month_changed"])
 	var year_changed: bool = bool(calendar_result["year_changed"])
 	var income_received := 0.0
+	var completed_constructions := _process_construction_progress()
+	if not completed_constructions.is_empty():
+		EventBus.emit("construction_progress_updated", {
+			"date": get_game_date_text(),
+			"completed": completed_constructions
+		})
 
 	if month_changed:
 		var economy_result := EconomyProcessor.process_monthly_income(player_cash, player_monthly_income)
@@ -237,7 +243,8 @@ func advance_day() -> Dictionary:
 	return {
 		"month_changed": month_changed,
 		"year_changed": year_changed,
-		"income_received": income_received
+		"income_received": income_received,
+		"completed_constructions": completed_constructions
 	}
 
 func get_state_snapshot() -> Dictionary:
@@ -327,6 +334,71 @@ func _process_npc_monthly_income() -> void:
 			)
 		updated_npcs.append(updated_npc)
 	npcs = updated_npcs
+
+func _process_construction_progress() -> Array:
+	var completed: Array = []
+	for lot_id in map_lots.keys():
+		var lot: Dictionary = map_lots.get(lot_id, {})
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("status", "")) != "under_construction":
+			continue
+
+		var remaining := int(lot.get("construction_days_remaining", 0))
+		remaining = max(0, remaining - 1)
+		lot["construction_days_remaining"] = remaining
+		map_lots[lot_id] = lot.duplicate(true)
+
+		if remaining <= 0:
+			var result := _complete_construction_project(str(lot_id))
+			if bool(result.get("ok", false)):
+				completed.append(result)
+	return completed
+
+func _complete_construction_project(lot_id: String) -> Dictionary:
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+
+	var building_id := str(lot.get("planned_building_type", ""))
+	if building_id.is_empty():
+		return {"ok": false, "reason": "Lote sem obra planejada.", "lot_id": lot_id}
+
+	var building_data := get_building_data(building_id)
+	if building_data.is_empty():
+		return {"ok": false, "reason": "Tipo de construcao desconhecido.", "lot_id": lot_id, "building_id": building_id}
+
+	var participant_id := str(lot.get("owner_id", ""))
+	var participant := _get_participant_by_id(participant_id)
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": lot_id, "participant_id": participant_id}
+
+	lot["status"] = "owned"
+	lot["building_type"] = building_id
+	lot["planned_building_type"] = ""
+	lot["construction_days_remaining"] = 0
+	lot["building_market_value"] = float(building_data.get("market_value", 0.0))
+	lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
+	lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
+	lot["monthly_income"] = float(building_data.get("monthly_income", 0.0))
+	lot["upt_occupied"] = int(building_data.get("upt_cost", 0))
+	map_lots[lot_id] = lot.duplicate(true)
+
+	var asset_id := "%s_%s" % [lot_id, building_id]
+	var updated_participant := Participant.add_asset(participant, _create_building_asset(asset_id, lot, building_data))
+	_set_participant_by_id(participant_id, updated_participant)
+
+	var result := {
+		"ok": true,
+		"lot_id": lot_id,
+		"building_id": building_id,
+		"participant_id": participant_id,
+		"cost": float(lot.get("building_cost", building_data.get("cost", 0.0))),
+		"lot": get_lot_state(lot_id),
+		"participant": _get_participant_by_id(participant_id)
+	}
+	EventBus.emit("building_constructed", result)
+	return result
 
 func can_afford(amount: float) -> bool:
 	return Participant.can_afford(player, amount)
@@ -526,6 +598,68 @@ func construct_on_lot(lot_id: String, building_id: String, participant_id: Strin
 		"participant": _get_participant_by_id(participant_id)
 	}
 	EventBus.emit("building_constructed", result)
+	return result
+
+func start_construction_on_lot(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if str(lot.get("status", "")) != "owned":
+		return {"ok": false, "reason": "Lote nao esta livre para obra.", "lot_id": lot_id}
+	if str(lot.get("owner_id", "")) != participant_id:
+		return {"ok": false, "reason": "Participante nao e dono do lote.", "lot_id": lot_id, "participant_id": participant_id}
+	if not str(lot.get("building_type", "")).is_empty():
+		return {"ok": false, "reason": "Lote ja possui construcao.", "lot_id": lot_id}
+	if not str(lot.get("planned_building_type", "")).is_empty():
+		return {"ok": false, "reason": "Lote ja possui obra em andamento.", "lot_id": lot_id}
+
+	var building_data := get_building_data(building_id)
+	if building_data.is_empty():
+		return {"ok": false, "reason": "Tipo de construcao desconhecido.", "lot_id": lot_id, "building_id": building_id}
+	if not can_build_on_lot(building_id, int(lot.get("upt_capacity", 0))):
+		return {"ok": false, "reason": "Construcao excede a capacidade UPT do lote.", "lot_id": lot_id, "building_id": building_id}
+
+	var participant := _get_participant_by_id(participant_id)
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": lot_id, "participant_id": participant_id}
+
+	var cost := float(building_data.get("cost", 0.0))
+	if cost <= 0.0:
+		return {"ok": false, "reason": "Custo invalido.", "lot_id": lot_id, "building_id": building_id}
+	if not Participant.can_afford(participant, cost):
+		return {"ok": false, "reason": "Saldo insuficiente.", "lot_id": lot_id, "building_id": building_id, "required_cash": cost, "current_cash": float(participant.get("cash", 0.0))}
+
+	var updated_participant := Participant.spend_cash(participant, cost)
+	if not bool(updated_participant.get("transaction_ok", false)):
+		return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": lot_id, "building_id": building_id}
+
+	var construction_days := _get_building_construction_days(building_data)
+	lot["status"] = "under_construction"
+	lot["planned_building_type"] = building_id
+	lot["construction_days_total"] = construction_days
+	lot["construction_days_remaining"] = construction_days
+	lot["building_cost"] = cost
+	lot["upt_occupied"] = int(building_data.get("upt_cost", 0))
+	map_lots[lot_id] = lot.duplicate(true)
+
+	updated_participant = Participant.record_transaction(
+		updated_participant,
+		_create_transaction("construction_started", -cost, "Inicio da obra %s em %s" % [str(building_data.get("name", building_id)), lot_id], "expense", "construction", "%s_%s" % [lot_id, building_id])
+	)
+	_set_participant_by_id(participant_id, updated_participant)
+
+	var result := {
+		"ok": true,
+		"lot_id": lot_id,
+		"building_id": building_id,
+		"participant_id": participant_id,
+		"cost": cost,
+		"construction_days": construction_days,
+		"lot": get_lot_state(lot_id),
+		"participant": _get_participant_by_id(participant_id)
+	}
+	EventBus.emit("construction_started", result)
 	return result
 
 func start_public_land_auction(lot_id: String, requested_by: String = "player") -> Dictionary:
@@ -778,6 +912,12 @@ func can_build_on_lot(building_id: String, lot_upt_capacity: int) -> bool:
 		return false
 	return int(building_data.get("upt_cost", 0)) <= lot_upt_capacity
 
+func _get_building_construction_days(building_data: Dictionary) -> int:
+	if building_data.has("construction_days"):
+		return max(1, int(building_data.get("construction_days", 1)))
+	var upt_cost := int(building_data.get("upt_cost", 1))
+	return max(1, upt_cost * 7)
+
 func get_cash_text() -> String:
 	return "R$ %.2f" % player_cash
 
@@ -856,6 +996,9 @@ func create_lot_config(grid_x: int, grid_z: int, grid_depth: int = 8) -> Diction
 		"upt_occupied": 0,
 		"price": price,
 		"building_type": "",
+		"planned_building_type": "",
+		"construction_days_total": 0,
+		"construction_days_remaining": 0,
 		"building_cost": 0.0,
 		"building_market_value": 0.0,
 		"monthly_revenue": 0.0,

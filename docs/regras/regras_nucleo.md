@@ -112,6 +112,8 @@ Eventos já usados ou reservados para o MVP:
 - `month_processed`;
 - `year_started`;
 - `lot_purchased`;
+- `construction_started`;
+- `construction_progress_updated`;
 - `building_constructed`;
 - `public_land_auction_started`;
 - `auction_bid_placed`;

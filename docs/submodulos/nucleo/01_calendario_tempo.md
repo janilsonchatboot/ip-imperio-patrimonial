@@ -17,6 +17,7 @@ Regras ativas:
 - O calendário retorna flags de virada de mês e ano.
 - A formatação atual usa o padrão `Ano X, Mês Y, Dia Z`.
 - `GameState.advance_day()` é a autoridade atual para avançar o relógio do jogo.
+- Obras em andamento já avançam um dia por chamada de `GameState.advance_day()`.
 
 ## Regra oficial
 

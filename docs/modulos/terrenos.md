@@ -34,6 +34,8 @@ Regras detalhadas: `docs/regras/regras_terrenos.md`.
 - Parcial.
 - `GameState.purchase_lot(lot_id, participant_id)` centraliza compra de lote, desconto de caixa, transferência de propriedade, registro de ativo de terreno e extrato financeiro.
 - `GameState.construct_on_lot(lot_id, building_id, participant_id)` centraliza construção, valida dono/capacidade UPT/caixa, atualiza estado do lote, registra ativo de construção e extrato financeiro.
+- `GameState.start_construction_on_lot(lot_id, building_id, participant_id)` inicia obra em andamento com prazo em dias, reserva UPT e desconta caixa.
+- `GameState.advance_day()` processa progresso de obras e conclui construção ao zerar o prazo.
 - A UI de lote chama essas regras centrais em vez de montar ativos manualmente.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 - `Participant.assets` já funciona como carteira inicial de ativos físicos por participante.
@@ -43,7 +45,7 @@ Regras detalhadas: `docs/regras/regras_terrenos.md`.
 
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
 - Calcular aluguel, valorização e depreciação pelo portfólio.
-- Criar obra em andamento com prazo e conclusão pelo ciclo diário do Núcleo.
+- Evoluir obra em andamento com etapas, custos adicionais, atraso e risco.
 - Separar melhor `LandPlot`, `BuildingAsset` e `ConstructionRule` quando o volume de regras crescer.
 - Expandir regras para NPCs comprarem/construírem no mapa usando as mesmas funções.
 - Integrar manutenção, utilidades, degradação, interdição, notificações, governança e Gazeta.

@@ -13,6 +13,8 @@ Eventos já emitidos:
 - `year_started`
 - `game_loaded`
 - `lot_purchased`
+- `construction_started`
+- `construction_progress_updated`
 - `building_constructed`
 - `public_land_auction_started`
 - `auction_bid_placed`

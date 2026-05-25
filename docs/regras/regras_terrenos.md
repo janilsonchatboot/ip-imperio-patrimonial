@@ -191,6 +191,8 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 
 - `GameState.purchase_lot()` transfere lote, desconta caixa, registra ativo de terreno e extrato.
 - `GameState.construct_on_lot()` valida dono, UPT, caixa e tipo de construção, registra ativo de construção e extrato.
+- `GameState.start_construction_on_lot()` inicia obra em andamento com prazo, reserva UPT e desconta caixa.
+- `GameState.advance_day()` reduz `construction_days_remaining` e conclui obras ao chegar a zero.
 - `Participant.assets` já funciona como carteira inicial de ativos físicos.
 - `property_types.csv` define catálogo inicial com custo, valor, renda, custo mensal, sensibilidade turística e UPT.
 - `upt.csv` define lotes e capacidade UPT.
@@ -200,7 +202,7 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 
 - venda de ativos;
 - reforma e expansão;
-- obra em andamento com prazo;
+- etapas visuais e riscos da obra em andamento;
 - manutenção e degradação;
 - interdição e recuperação;
 - negociação privada;

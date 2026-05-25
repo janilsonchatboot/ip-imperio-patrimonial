@@ -23,6 +23,9 @@ var building_market_value: float = 0.0
 var monthly_revenue: float = 0.0
 var monthly_cost: float = 0.0
 var monthly_income: float = 1200.0
+var planned_building_type: String = ""
+var construction_days_total: int = 0
+var construction_days_remaining: int = 0
 
 var mesh_instance: MeshInstance3D
 var building_instance: MeshInstance3D
@@ -102,17 +105,23 @@ func apply_lot_state(lot_state: Dictionary) -> void:
 	monthly_revenue = float(lot_state.get("monthly_revenue", monthly_revenue))
 	monthly_cost = float(lot_state.get("monthly_cost", monthly_cost))
 	monthly_income = float(lot_state.get("monthly_income", monthly_income))
+	planned_building_type = str(lot_state.get("planned_building_type", planned_building_type))
+	construction_days_total = int(lot_state.get("construction_days_total", construction_days_total))
+	construction_days_remaining = int(lot_state.get("construction_days_remaining", construction_days_remaining))
 
 func refresh_visual_from_state(is_selected: bool = false) -> void:
 	set_selected(is_selected)
 
-	if building_type.is_empty():
+	if building_type.is_empty() and planned_building_type.is_empty():
 		if building_instance != null:
 			building_instance.queue_free()
 			building_instance = null
 		return
 
-	_create_building_visual(GameState.get_building_data(building_type))
+	if not building_type.is_empty():
+		_create_building_visual(GameState.get_building_data(building_type))
+	else:
+		_create_building_visual(GameState.get_building_data(planned_building_type))
 
 func get_lot_state() -> Dictionary:
 	return {
@@ -137,7 +146,10 @@ func get_lot_state() -> Dictionary:
 		"building_market_value": building_market_value,
 		"monthly_revenue": monthly_revenue,
 		"monthly_cost": monthly_cost,
-		"monthly_income": monthly_income
+		"monthly_income": monthly_income,
+		"planned_building_type": planned_building_type,
+		"construction_days_total": construction_days_total,
+		"construction_days_remaining": construction_days_remaining
 	}
 
 func persist_state() -> void:
@@ -164,7 +176,7 @@ func is_available() -> bool:
 	return status == "available"
 
 func can_build() -> bool:
-	return status == "owned" and building_type == ""
+	return status == "owned" and building_type == "" and planned_building_type == ""
 
 func can_build_type(building_id: String) -> bool:
 	return can_build() and GameState.can_build_on_lot(building_id, upt_capacity)
@@ -238,8 +250,13 @@ func get_summary() -> String:
 	]
 
 func get_building_text() -> String:
-	if building_type == "":
+	if building_type == "" and planned_building_type == "":
 		return "Nenhuma"
+	if building_type == "" and not planned_building_type.is_empty():
+		return "Obra: %s (%d dias)" % [
+			GameState.get_building_name(planned_building_type),
+			construction_days_remaining
+		]
 
 	return GameState.get_building_name(building_type)
 
@@ -253,6 +270,8 @@ func get_status_text() -> String:
 			return "Bloqueado"
 		"in_auction":
 			return "Em leilão"
+		"under_construction":
+			return "Obra em andamento"
 		_:
 			return status
 
@@ -267,7 +286,7 @@ func _apply_status_material() -> void:
 	if mesh_instance == null:
 		return
 
-	if status == "owned":
+	if status == "owned" or status == "under_construction":
 		mesh_instance.material_override = owned_material
 	elif status == "blocked":
 		var blocked_material: StandardMaterial3D = available_material.duplicate()

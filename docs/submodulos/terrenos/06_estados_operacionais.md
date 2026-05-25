@@ -25,7 +25,8 @@ Esses estados operacionais são representados visualmente pelo Módulo 5.
 ## Estado atual
 
 - Parcial.
-- O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
+- O protótipo já permite compra de lote, construção, obra em andamento e persistência básica do estado do mapa.
+- O estado `under_construction` já é usado para obra em andamento.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
 ## Integrações esperadas
@@ -38,7 +39,7 @@ Esses estados operacionais são representados visualmente pelo Módulo 5.
 
 ## Pendências
 
-- Criar obra em andamento, premium, degradado, abandonado, interditado e recuperação.
+- Criar premium, degradado, abandonado, interditado e recuperação.
 - Integrar estados com renda, manutenção, leilão, governança, notificações e Gazeta.
 
 ## Critério de conclusão

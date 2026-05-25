@@ -25,6 +25,7 @@ func _ready() -> void:
 	finalize_auction_button.pressed.connect(_on_finalize_auction_button_pressed)
 	build_button.pressed.connect(_on_build_button_pressed)
 	build_type_option.item_selected.connect(_on_build_type_selected)
+	EventBus.subscribe("construction_progress_updated", _on_construction_progress_updated)
 	_populate_building_types()
 
 func show_lot(lot: Node) -> void:
@@ -146,6 +147,8 @@ func _translate_status(status: String) -> String:
 			return "Bloqueado"
 		"in_auction":
 			return "Em leilão"
+		"under_construction":
+			return "Obra em andamento"
 		_:
 			return status
 
@@ -281,7 +284,7 @@ func _on_build_button_pressed() -> void:
 	var market_value: float = building_data.get("market_value", cost)
 	var building_name: String = building_data.get("name", "Desconhecido")
 	var lot_id := str(selected_lot.get("lot_id"))
-	var result: Dictionary = GameState.construct_on_lot(lot_id, selected_building_type)
+	var result: Dictionary = GameState.start_construction_on_lot(lot_id, selected_building_type)
 	if not bool(result.get("ok", false)):
 		print("Construção recusada: %s" % str(result.get("reason", "erro desconhecido")))
 		_refresh()
@@ -292,10 +295,10 @@ func _on_build_button_pressed() -> void:
 	if selected_lot.has_method("refresh_visual_from_state"):
 		selected_lot.refresh_visual_from_state(true)
 
-	print("Construção concluída em %s: %s" % [selected_lot.get("lot_id"), building_name])
-	print("Custo da construção: R$ %.2f" % float(result.get("cost", 0.0)))
+	print("Obra iniciada em %s: %s" % [selected_lot.get("lot_id"), building_name])
+	print("Custo da obra: R$ %.2f" % float(result.get("cost", 0.0)))
+	print("Prazo da obra: %d dias" % int(result.get("construction_days", 0)))
 	print("Valor de mercado estimado: R$ %.2f" % market_value)
-	print("Nova renda mensal: %s" % GameState.get_monthly_income_text())
 
 	_refresh()
 
@@ -304,4 +307,8 @@ func _on_build_type_selected(index: int) -> void:
 
 	if index >= 0 and index < building_ids.size():
 		selected_building_type = building_ids[index]
+		_refresh()
+
+func _on_construction_progress_updated(_data: Dictionary) -> void:
+	if selected_lot != null:
 		_refresh()

@@ -29,11 +29,12 @@ Estados mínimos a representar: terreno vazio, obra em andamento, ativo concluí
 
 - Parcial.
 - O mapa já diferencia lote disponível, selecionado e comprado.
+- O estado `under_construction` já aparece como obra em andamento e usa o visual de construção planejada.
 - Construções são representadas por geometria procedural simples.
 
 ## Pendências principais
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
+- Melhorar visual de obra em andamento e adicionar ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
 - Definir convenção visual para cada estado sem depender de asset externo no MVP.
 
 ## Critério para considerar completo
