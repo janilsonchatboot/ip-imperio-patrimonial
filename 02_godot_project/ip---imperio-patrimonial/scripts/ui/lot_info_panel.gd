@@ -112,7 +112,7 @@ func _refresh() -> void:
 		income_label.text = "Vocação: %s | Zona: %s | Área aguardando liberação do Império" % [regional_vocation, zone]
 	elif building_text == "Nenhuma":
 		income_label.text = "Vocação: %s | Zona: %s" % [regional_vocation, zone]
-	build_button.text = "Construir %s - R$ %.2f" % [building_name, building_cost]
+	build_button.text = "Construir %s\nR$ %.2f" % [building_name, building_cost]
 	if building_upt_cost > upt_capacity:
 		build_button.text = "%s exige %d UPT" % [building_name, building_upt_cost]
 
