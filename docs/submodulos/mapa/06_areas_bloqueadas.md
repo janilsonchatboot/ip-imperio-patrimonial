@@ -6,7 +6,9 @@ Controlar regiões ou lotes ainda indisponíveis para aquisição.
 
 ## Implementação atual
 
-Não implementado.
+Parcial.
+
+O mapa começa com poucos lotes disponíveis e os demais bloqueados. A regra inicial libera `3` lotes públicos no começo do jogo.
 
 ## Referência de planejamento
 
@@ -39,6 +41,23 @@ Estados mínimos para lote:
 - `private`;
 - `owned`.
 
+## Funções atuais
+
+- `GameState.unlock_next_lots_for_region(neighborhood_id, count)`
+- `GameState.manifest_interest_in_lot(lot_id, participant_id)`
+
+`unlock_next_lots_for_region()` libera os próximos lotes bloqueados mais baratos da região.
+
+`manifest_interest_in_lot()` verifica reputação institucional mínima por classe do lote:
+
+| Classe | Reputação institucional mínima |
+|---|---:|
+| S | 70 |
+| A | 40 |
+| B | 10 |
+| C | 0 |
+| D | -25 |
+
 ## Integrações
 
 - Leilões públicos.
@@ -49,13 +68,11 @@ Estados mínimos para lote:
 
 ## Pendências
 
-- Definir estado bloqueado/desbloqueado.
-- Criar regra de liberação inicial.
 - Integrar com leilões e UI.
-- Criar seleção dos 3 primeiros terrenos liberados por área.
-- Criar regra de manifestação de interesse em terreno melhor.
 - Integrar avisos diferenciados por reputação/títulos.
 - Persistir estado de bloqueio por região e lote.
+- Persistir histórico de interesses e desbloqueios.
+- Fazer a manifestação de interesse gerar leilão quando o Módulo 13 existir.
 
 ## Critério de conclusão
 

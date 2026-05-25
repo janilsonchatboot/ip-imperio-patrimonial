@@ -60,14 +60,20 @@ func _refresh() -> void:
 	var upt_capacity: int = int(selected_lot.get("upt_capacity"))
 	var upt_occupied: int = int(selected_lot.get("upt_occupied"))
 	var status: String = str(selected_lot.get("status"))
+	var owner_id: String = str(selected_lot.get("owner_id"))
+	var neighborhood_name: String = str(selected_lot.get("neighborhood_name"))
+	var location_class: String = str(selected_lot.get("location_class"))
+	var regional_vocation: String = str(selected_lot.get("regional_vocation"))
+	var zone: String = str(selected_lot.get("zone"))
+	var lot_type_id: String = str(selected_lot.get("lot_type_id"))
 	var building_text: String = "Nenhuma"
 
 	if selected_lot.has_method("get_building_text"):
 		building_text = selected_lot.get_building_text()
 
-	lot_name_label.text = "Lote: %s" % lot_id
-	price_label.text = "Preço: R$ %.2f | UPT: %d/%d" % [price, upt_occupied, upt_capacity]
-	status_label.text = "Status: %s" % _translate_status(status)
+	lot_name_label.text = "Lote: %s | Bairro: %s" % [lot_id, neighborhood_name]
+	price_label.text = "Preço: R$ %.2f | Classe: %s | UPT: %d/%d" % [price, location_class, upt_occupied, upt_capacity]
+	status_label.text = "Status: %s | Dono: %s | Tipo: %s" % [_translate_status(status), _translate_owner(owner_id), lot_type_id]
 	building_label.text = "Construção: %s" % building_text
 
 	var can_build_lot: bool = false
@@ -90,6 +96,10 @@ func _refresh() -> void:
 		monthly_cost,
 		income
 	]
+	if status == "blocked":
+		income_label.text = "Vocação: %s | Zona: %s | Área aguardando liberação do Império" % [regional_vocation, zone]
+	elif building_text == "Nenhuma":
+		income_label.text = "Vocação: %s | Zona: %s" % [regional_vocation, zone]
 	build_button.text = "Construir %s - R$ %.2f" % [building_name, building_cost]
 	if building_upt_cost > upt_capacity:
 		build_button.text = "%s exige %d UPT" % [building_name, building_upt_cost]
@@ -106,8 +116,17 @@ func _translate_status(status: String) -> String:
 			return "Comprado"
 		"blocked":
 			return "Bloqueado"
+		"in_auction":
+			return "Em leilão"
 		_:
 			return status
+
+func _translate_owner(owner_id: String) -> String:
+	if owner_id.is_empty():
+		return "Império"
+	if owner_id == "player":
+		return "Jogador"
+	return owner_id
 
 func _on_buy_button_pressed() -> void:
 	if selected_lot == null:
@@ -139,6 +158,11 @@ func _on_buy_button_pressed() -> void:
 	GameState.add_player_asset({
 		"id": str(selected_lot.get("lot_id")),
 		"type": "land",
+		"neighborhood_id": str(selected_lot.get("neighborhood_id")),
+		"location_class": str(selected_lot.get("location_class")),
+		"regional_vocation": str(selected_lot.get("regional_vocation")),
+		"lot_type_id": str(selected_lot.get("lot_type_id")),
+		"upt_capacity": int(selected_lot.get("upt_capacity")),
 		"market_value": price,
 		"monthly_revenue": 0.0,
 		"monthly_cost": 0.0
@@ -186,6 +210,9 @@ func _on_build_button_pressed() -> void:
 		"type": "building",
 		"building_type": selected_building_type,
 		"landplot_id": selected_lot.get("lot_id"),
+		"neighborhood_id": str(selected_lot.get("neighborhood_id")),
+		"location_class": str(selected_lot.get("location_class")),
+		"regional_vocation": str(selected_lot.get("regional_vocation")),
 		"market_value": market_value,
 		"monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
 		"monthly_cost": float(building_data.get("monthly_cost", 0.0)),

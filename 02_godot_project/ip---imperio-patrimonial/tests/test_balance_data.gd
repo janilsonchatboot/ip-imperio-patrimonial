@@ -37,6 +37,52 @@ func test_upt_rules_loaded_from_csv():
 	assert(GameState.can_build_on_lot("hotel_pequeno", 12))
 	assert(abs(GameState.calculate_map_share_percent(10) - 0.1667) < 0.001)
 
+func test_neighborhoods_loaded_and_lot_config_uses_regional_data():
+	var neighborhood_ids := GameState.get_all_neighborhood_ids()
+
+	assert(neighborhood_ids.size() >= 20)
+	assert(neighborhood_ids.has("porto_azul"))
+	assert(neighborhood_ids.has("praia_bela"))
+
+	var praia := GameState.get_neighborhood_data("praia_bela")
+	assert(praia.get("location_class") == "S")
+	assert(praia.get("vocation") == "turismo_hotelaria")
+
+	var first_lot := GameState.create_lot_config(0, 0)
+	assert(first_lot.get("lot_id") == "Lot_00_00")
+	assert(not str(first_lot.get("neighborhood_id")).is_empty())
+	assert(not str(first_lot.get("location_class")).is_empty())
+	assert(not str(first_lot.get("regional_vocation")).is_empty())
+	assert(float(first_lot.get("price")) > 0.0)
+	assert(int(first_lot.get("upt_capacity")) > 0)
+	assert(first_lot.get("status") == "available")
+
+	var locked_lot := GameState.create_lot_config(0, 3)
+	assert(locked_lot.get("status") == "blocked")
+
+func test_map_upt_summary_and_region_unlock_rules():
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
+
+	var map_summary := GameState.get_map_upt_summary()
+	assert(int(map_summary.get("lot_count")) == 64)
+	assert(int(map_summary.get("available_lots")) == 3)
+	assert(int(map_summary.get("blocked_lots")) == 61)
+	assert(int(map_summary.get("upt_total")) > 0)
+
+	var locked_lot := GameState.create_lot_config(0, 3)
+	var neighborhood_id := str(locked_lot.get("neighborhood_id"))
+	var region_summary := GameState.get_region_upt_summary(neighborhood_id)
+	assert(int(region_summary.get("lot_count")) > 0)
+	assert(int(region_summary.get("upt_total")) >= int(region_summary.get("upt_occupied")))
+
+	var unlocked := GameState.unlock_next_lots_for_region(neighborhood_id, 1)
+	assert(unlocked.size() == 1)
+	assert(GameState.get_lot_state(unlocked[0]).get("status") == "available")
+
+	GameState.map_lots = original_map_lots
+
 func test_purchase_and_building_accounting_rules():
 	var original_cash := GameState.player_cash
 	var original_net_worth := GameState.player_net_worth

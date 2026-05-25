@@ -14,6 +14,8 @@ O **Módulo 3 — Mapa, Regiões e UPT** guarda a estrutura territorial:
 - vocação;
 - bloqueios;
 - infraestrutura territorial;
+- capacidade residencial;
+- capacidade turística;
 - leitura visual do mapa.
 
 Outros módulos usam essa base:
@@ -35,9 +37,13 @@ Outros módulos usam essa base:
 5. `05_classe_localizacao.md` — Classe de localização
 6. `06_areas_bloqueadas.md` — Áreas bloqueadas e desbloqueáveis
 7. `07_infraestrutura_regional.md` — Infraestrutura regional
-8. `08_transportes_logistica.md` — Transportes e logística territorial
-9. `09_capacidades_regionais.md` — Capacidades residencial e turística
+8. `08_capacidade_residencial.md` — Capacidade residencial
+9. `09_capacidade_turistica.md` — Capacidade turística
 10. `10_mapa_visual.md` — Mapa visual
+
+## Documento de apoio
+
+- `apoio_transportes_logistica.md` — Transportes e logística territorial como fator de conectividade do mapa.
 
 ## Fontes de dados
 
@@ -73,4 +79,4 @@ Todo lote deve futuramente ter:
 - estado visual;
 - persistência.
 
-O protótipo atual possui parte disso em memória, mas ainda não persiste mapa/lotes nem liga os lotes aos bairros dos CSVs.
+O protótipo atual já liga lotes aos bairros dos CSVs e persiste estado básico em `map.lots`. Ainda falta transformar isso em regiões visuais reais e persistir histórico de desbloqueios/interesses.

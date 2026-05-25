@@ -1,4 +1,4 @@
-# Submódulo 3.8 — Transportes e Logística Territorial
+# Apoio do Módulo 3 — Transportes e Logística Territorial
 
 ## Responsabilidade
 
@@ -10,7 +10,7 @@ Não implementado.
 
 ## Observação de taxonomia
 
-Transportes e Logística não são módulo oficial separado. Pela taxonomia vigente, ficam distribuídos entre Mapa, Turismo e Utilidades.
+Transportes e Logística não aparecem como submódulo explícito na seção 7.6 do Documento Mestre. Pela taxonomia vigente, ficam distribuídos entre Mapa, Turismo e Utilidades. Este arquivo fica como documento de apoio do Módulo 3, não como submódulo oficial numerado.
 
 O Documento Mestre pede elementos territoriais inspirados em Natal/RN, mas fictícios:
 

@@ -23,4 +23,7 @@ Atualização 2026-05-25:
 - Criada tabela estruturada `data/participants/progression_rules.json` para níveis, limites, reputação e estados legais.
 - Compra de terreno/construção registra ativos e transações; fechamento mensal também processa NPCs.
 - Módulo 3 teve documentação dos submódulos ampliada com base no Documento Mestre: UPT, regiões, lotes, áreas desbloqueáveis, infraestrutura, transportes, capacidades e mapa visual.
-- Próximo passo técnico recomendado: ligar cada lote a `neighborhood_id`, classe, vocação e tipo de lote vindos dos CSVs; depois iniciar ações reais dos NPCs no mapa.
+- Módulo 3 passou a ligar cada lote a `neighborhood_id`, classe, vocação, zona e tipo de lote dos CSVs, com preço calculado e 3 lotes iniciais liberados.
+- Módulo 3 passou a calcular UPT agregada por mapa/região e ganhou desbloqueio gradual por região/interesse.
+- A imagem de referência do mapa base inspirado em Natal/RN foi incorporada aos dados: `neighborhoods.csv` agora usa os 22 bairros fictícios da imagem.
+- Próximo passo técnico recomendado: integrar interesse/desbloqueio com UI e notificações; depois iniciar ações reais dos NPCs no mapa.

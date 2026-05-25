@@ -46,7 +46,7 @@ O projeto está em Godot 4.6.3 com GDScript.
 
 Já existe um protótipo funcional com:
 
-- mapa 3D simples;
+- mapa 3D simples com lotes ligados a bairro, classe, vocação, zona e tipo de lote;
 - lotes clicáveis;
 - seleção de terreno;
 - compra de terreno;

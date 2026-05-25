@@ -21,6 +21,7 @@ func _ready() -> void:
 	_create_materials()
 	_create_ground()
 	_create_lots()
+	EventBus.subscribe("game_loaded", _on_game_loaded)
 	print("Mapa base criado: %dx%d lotes." % [grid_width, grid_depth])
 
 func _create_materials() -> void:
@@ -92,3 +93,11 @@ func select_lot(lot: StaticBody3D) -> void:
 		print("Lote selecionado: " + selected_lot.get_summary())
 
 	lot_selected.emit(selected_lot)
+
+func _on_game_loaded(_state: Dictionary) -> void:
+	for child in get_children():
+		if child.has_method("apply_lot_state") and child.has_method("persist_state"):
+			var lot_state := GameState.get_lot_state(str(child.get("lot_id")))
+			if not lot_state.is_empty():
+				child.apply_lot_state(lot_state)
+				child.set_selected(child == selected_lot)

@@ -5,6 +5,14 @@ var grid_z: int = 0
 var lot_id: String = ""
 var price: float = 50000.0
 var status: String = "available"
+var owner_id: String = ""
+var neighborhood_id: String = ""
+var neighborhood_name: String = "Sem bairro"
+var location_class: String = "C"
+var regional_vocation: String = ""
+var zone: String = ""
+var market_demand: float = 1.0
+var tourism_factor: float = 1.0
 var lot_type_id: String = "lot_small"
 var upt_capacity: int = 2
 var upt_occupied: int = 0
@@ -43,7 +51,7 @@ func setup(
 	owned_material = p_owned_material
 	building_material = p_building_material
 
-	price = 50000.0 + float(grid_x + grid_z) * 2500.0
+	apply_lot_state(GameState.create_lot_config(grid_x, grid_z))
 	_apply_lot_upt_type()
 
 	var lot_mesh := BoxMesh.new()
@@ -63,6 +71,67 @@ func setup(
 	collision.shape = shape
 	add_child(collision)
 
+	_apply_status_material()
+	if not building_type.is_empty():
+		_create_building_visual(GameState.get_building_data(building_type))
+
+func apply_lot_state(lot_state: Dictionary) -> void:
+	if lot_state.is_empty():
+		return
+
+	lot_id = str(lot_state.get("lot_id", lot_id))
+	name = lot_id
+	grid_x = int(lot_state.get("grid_x", grid_x))
+	grid_z = int(lot_state.get("grid_z", grid_z))
+	price = float(lot_state.get("price", price))
+	status = str(lot_state.get("status", status))
+	owner_id = str(lot_state.get("owner_id", owner_id))
+	neighborhood_id = str(lot_state.get("neighborhood_id", neighborhood_id))
+	neighborhood_name = str(lot_state.get("neighborhood_name", neighborhood_name))
+	location_class = str(lot_state.get("location_class", location_class))
+	regional_vocation = str(lot_state.get("regional_vocation", regional_vocation))
+	zone = str(lot_state.get("zone", zone))
+	market_demand = float(lot_state.get("market_demand", market_demand))
+	tourism_factor = float(lot_state.get("tourism_factor", tourism_factor))
+	lot_type_id = str(lot_state.get("lot_type_id", lot_type_id))
+	upt_capacity = int(lot_state.get("upt_capacity", upt_capacity))
+	upt_occupied = int(lot_state.get("upt_occupied", upt_occupied))
+	building_type = str(lot_state.get("building_type", building_type))
+	building_cost = float(lot_state.get("building_cost", building_cost))
+	building_market_value = float(lot_state.get("building_market_value", building_market_value))
+	monthly_revenue = float(lot_state.get("monthly_revenue", monthly_revenue))
+	monthly_cost = float(lot_state.get("monthly_cost", monthly_cost))
+	monthly_income = float(lot_state.get("monthly_income", monthly_income))
+
+func get_lot_state() -> Dictionary:
+	return {
+		"lot_id": lot_id,
+		"grid_x": grid_x,
+		"grid_z": grid_z,
+		"price": price,
+		"status": status,
+		"owner_id": owner_id,
+		"neighborhood_id": neighborhood_id,
+		"neighborhood_name": neighborhood_name,
+		"location_class": location_class,
+		"regional_vocation": regional_vocation,
+		"zone": zone,
+		"market_demand": market_demand,
+		"tourism_factor": tourism_factor,
+		"lot_type_id": lot_type_id,
+		"upt_capacity": upt_capacity,
+		"upt_occupied": upt_occupied,
+		"building_type": building_type,
+		"building_cost": building_cost,
+		"building_market_value": building_market_value,
+		"monthly_revenue": monthly_revenue,
+		"monthly_cost": monthly_cost,
+		"monthly_income": monthly_income
+	}
+
+func persist_state() -> void:
+	GameState.update_lot_state(get_lot_state())
+
 func set_selected(is_selected: bool) -> void:
 	if mesh_instance == null:
 		return
@@ -71,16 +140,14 @@ func set_selected(is_selected: bool) -> void:
 		mesh_instance.material_override = selected_material
 		return
 
-	if status == "owned":
-		mesh_instance.material_override = owned_material
-	else:
-		mesh_instance.material_override = available_material
+	_apply_status_material()
 
-func mark_owned() -> void:
+func mark_owned(p_owner_id: String = "player") -> void:
 	status = "owned"
+	owner_id = p_owner_id
 
-	if mesh_instance != null:
-		mesh_instance.material_override = owned_material
+	_apply_status_material()
+	persist_state()
 
 func is_available() -> bool:
 	return status == "available"
@@ -110,12 +177,16 @@ func build(building_id: String) -> bool:
 	upt_occupied = int(building_data.get("upt_cost", 0))
 
 	_create_building_visual(building_data)
+	persist_state()
 	return true
 
 func build_simple_house() -> void:
 	build("casa_simples")
 
 func _create_building_visual(building_data: Dictionary = {}) -> void:
+	if building_instance != null:
+		building_instance.queue_free()
+
 	var height: float = building_data.get("height", 1.4)
 	var name_suffix: String = building_data.get("name", building_type).replace(" ", "_")
 
@@ -143,8 +214,11 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 	add_child(building_instance)
 
 func get_summary() -> String:
-	return "%s | Preço: R$ %.2f | UPT: %d/%d | Status: %s | Construção: %s" % [
+	return "%s | Bairro: %s | Classe: %s | Vocação: %s | Preço: R$ %.2f | UPT: %d/%d | Status: %s | Construção: %s" % [
 		lot_id,
+		neighborhood_name,
+		location_class,
+		regional_vocation,
 		price,
 		upt_occupied,
 		upt_capacity,
@@ -158,9 +232,35 @@ func get_building_text() -> String:
 
 	return GameState.get_building_name(building_type)
 
+func get_status_text() -> String:
+	match status:
+		"available":
+			return "Disponível"
+		"owned":
+			return "Comprado"
+		"blocked":
+			return "Bloqueado"
+		"in_auction":
+			return "Em leilão"
+		_:
+			return status
+
 func _apply_lot_upt_type() -> void:
 	var lot_data := GameState.get_upt_lot_data(lot_type_id)
 	if lot_data.is_empty():
 		return
 
 	upt_capacity = int(lot_data.get("upt_value", upt_capacity))
+
+func _apply_status_material() -> void:
+	if mesh_instance == null:
+		return
+
+	if status == "owned":
+		mesh_instance.material_override = owned_material
+	elif status == "blocked":
+		var blocked_material: StandardMaterial3D = available_material.duplicate()
+		blocked_material.albedo_color = Color(0.18, 0.18, 0.18, 1.0)
+		mesh_instance.material_override = blocked_material
+	else:
+		mesh_instance.material_override = available_material

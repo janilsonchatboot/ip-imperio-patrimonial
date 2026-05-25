@@ -6,6 +6,8 @@ Registrar bairros e regiões do mapa, mantendo a identidade territorial do jogo.
 
 O Documento Mestre define que o mapa deve ser inspirado em Natal/RN, mas com nomes fictícios e identidade própria. As regiões devem sustentar praias, áreas turísticas, zonas residenciais, zonas comerciais, polos logísticos, áreas institucionais e áreas de desenvolvimento futuro.
 
+A imagem de referência gerada para o projeto passa a orientar a primeira versão do mapa base: **IP — Mapa Base da Cidade**, com 22 bairros fictícios, Rio Potengi, costa atlântica, pontes, avenidas principais, porto, áreas residenciais, turísticas, mistas, logísticas e institucionais.
+
 ## Implementação atual
 
 Parcial.
@@ -27,7 +29,36 @@ Campos atuais da tabela:
 - `market_demand`
 - `tourism_factor`
 
-O código ainda não usa esses bairros para gerar a grade 8x8. Hoje o mapa visual cria lotes genéricos.
+O código já usa esses bairros para gerar os dados territoriais dos lotes da grade 8x8. O visual ainda é uma grade simples, mas os lotes já recebem bairro, classe, vocação, zona, demanda, fator turístico, tipo de lote e preço regional.
+
+## Bairros oficiais v0.2
+
+A lista atual de 22 bairros segue a imagem de referência:
+
+| # | Bairro | Vocação base |
+|---:|---|---|
+| 1 | Porto Azul | Logística portuária |
+| 2 | Nova Redinha | Residencial costeiro |
+| 3 | Dunas do Sol | Turismo de dunas |
+| 4 | Jardim Potengi | Residencial ribeirinho |
+| 5 | Mar Serena | Turismo/hotelaria |
+| 6 | Mirante Azul | Residencial valorizado |
+| 7 | Vale Verde | Residencial popular |
+| 8 | Rio Claro | Residencial/serviços |
+| 9 | Lagoa Clara | Institucional/lazer |
+| 10 | Alto do Farol | Residencial costeiro |
+| 11 | Centro Imperial | Comercial central |
+| 12 | Jardim das Palmeiras | Residencial planejado |
+| 13 | Bela Enseada | Misto/turismo/serviços |
+| 14 | Costa Clara | Turismo de praia |
+| 15 | Praia Bela | Turismo premium |
+| 16 | Vila Atlântica | Misto residencial/serviços |
+| 17 | Morada do Vento | Residencial em expansão |
+| 18 | Parque dos Coqueiros | Residencial inicial |
+| 19 | Ponta Dourada | Turismo premium |
+| 20 | Nova Esperança | Residencial inicial |
+| 21 | Recanto das Pontes | Misto popular/logística |
+| 22 | Distrito das Dunas | Turismo de dunas |
 
 ## Campos planejados para Region
 
@@ -60,9 +91,7 @@ Pelo Documento Mestre, uma região deve evoluir para conter:
 
 ## Pendências
 
-- Ligar cada lote a um `neighborhood_id`.
-- Exibir bairro/região na interface.
-- Definir recorte visual dos 22 bairros no mapa.
+- Definir recorte visual dos 22 bairros no mapa 3D.
 - Criar estrutura `Region` em dados/código.
 - Calcular UPT, população, demanda, fluxo e valorização por região.
 - Persistir estado regional.

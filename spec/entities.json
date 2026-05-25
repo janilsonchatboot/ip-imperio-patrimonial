@@ -74,23 +74,57 @@
   "Region": {
     "id": "string",
     "name": "string",
+    "inspiration": "string",
+    "zone": "string",
     "upt_total": "number",
     "upt_occupied": "number",
     "population": "number",
     "capacity_residential": "number",
     "vocation": "string",
-    "class_location": "S|A|B|C|D"
+    "location_class": "S|A|B|C|D",
+    "price_m2": "number",
+    "market_demand": "number",
+    "tourism_factor": "number",
+    "infrastructure": "object",
+    "regional_reputation": "number",
+    "commercial_demand": "number",
+    "tourism_demand": "number",
+    "valuation": "number"
   },
 
   "LandPlot": {
     "id": "string",
-    "region_id": "string",
+    "grid_x": "number",
+    "grid_z": "number",
+    "neighborhood_id": "string",
+    "neighborhood_name": "string",
     "owner_id": "string|null",
-    "state": "public|private|in_auction|blocked",
-    "upt": "number",
+    "status": "available|owned|in_auction|blocked",
+    "lot_type_id": "string",
+    "zone": "string",
+    "regional_vocation": "string",
     "location_class": "S|A|B|C|D",
-    "fair_value": "number",
-    "asking_price": "number"
+    "market_demand": "number",
+    "tourism_factor": "number",
+    "upt_capacity": "number",
+    "upt_occupied": "number",
+    "price": "number",
+    "building_type": "string"
+  },
+
+  "RegionUptSummary": {
+    "neighborhood_id": "string",
+    "neighborhood_name": "string",
+    "location_class": "S|A|B|C|D",
+    "regional_vocation": "string",
+    "zone": "string",
+    "lot_count": "number",
+    "available_lots": "number",
+    "blocked_lots": "number",
+    "owned_lots": "number",
+    "upt_total": "number",
+    "upt_occupied": "number",
+    "upt_available": "number"
   },
 
   "BuildingAsset": {

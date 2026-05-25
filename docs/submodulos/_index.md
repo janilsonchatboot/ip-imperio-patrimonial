@@ -33,9 +33,11 @@ Este diretório organiza a documentação individual dos submódulos.
 5. `mapa/05_classe_localizacao.md` — Classe de localização
 6. `mapa/06_areas_bloqueadas.md` — Áreas bloqueadas e desbloqueáveis
 7. `mapa/07_infraestrutura_regional.md` — Infraestrutura regional
-8. `mapa/08_transportes_logistica.md` — Transportes e logística territorial
-9. `mapa/09_capacidades_regionais.md` — Capacidades residencial e turística
+8. `mapa/08_capacidade_residencial.md` — Capacidade residencial
+9. `mapa/09_capacidade_turistica.md` — Capacidade turística
 10. `mapa/10_mapa_visual.md` — Mapa visual
+
+Documento de apoio: `mapa/apoio_transportes_logistica.md` — Transportes e logística territorial.
 
 ## NPCs, Personalidades e Estratégias
 

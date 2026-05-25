@@ -19,6 +19,9 @@ Funções relacionadas:
 
 - `GameState.calculate_map_share_percent()`
 - `GameState.can_build_on_lot()`
+- `GameState.get_map_upt_summary()`
+- `GameState.get_region_upt_summary(neighborhood_id)`
+- `GameState.get_all_region_upt_summaries()`
 
 Referência do Documento Mestre:
 
@@ -47,12 +50,11 @@ upt_cost_do_imovel <= upt_capacity_do_lote
 
 ## Pendências
 
-- Calcular UPT ocupada por região.
-- Calcular UPT disponível por região.
-- Persistir ocupação territorial.
 - Somar UPT ocupada por construções reais.
 - Bloquear construção quando a capacidade regional ou do lote for insuficiente.
 - Exibir ocupação UPT no mapa e nos relatórios.
+- Criar visualização ou relatório por região.
+- Integrar saturação de UPT com preço, demanda e expansão urbana.
 
 ## Critério de conclusão
 

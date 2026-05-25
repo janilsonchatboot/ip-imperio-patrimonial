@@ -31,7 +31,7 @@ Criar um jogo de estratégia/simulação onde o jogador constrói patrimônio, n
 O protótipo Godot já possui:
 
 - mapa 3D simples em grade 8x8;
-- lotes clicáveis e selecionáveis;
+- lotes clicáveis e selecionáveis com bairro, classe, vocação, zona, tipo de lote e preço regional;
 - compra de terreno;
 - construção básica com dados externos;
 - HUD com data, caixa, patrimônio e renda mensal;

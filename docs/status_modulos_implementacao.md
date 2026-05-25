@@ -111,9 +111,10 @@ Documentação individual criada em `docs/submodulos/mapa/`:
 - `05_classe_localizacao.md`
 - `06_areas_bloqueadas.md`
 - `07_infraestrutura_regional.md`
-- `08_transportes_logistica.md`
-- `09_capacidades_regionais.md`
+- `08_capacidade_residencial.md`
+- `09_capacidade_turistica.md`
 - `10_mapa_visual.md`
+- `apoio_transportes_logistica.md`
 
 Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 
@@ -123,6 +124,10 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 - Regras de áreas desbloqueáveis: poucos terrenos liberados por vez, idealmente 3, começando pelos menos estratégicos.
 - Campos planejados para `Region` e `LandPlot`.
 - Separação entre estrutura territorial do Módulo 3 e aquisição/construção do Módulo 4.
+- Implementação inicial em código: lotes recebem bairro, classe, vocação, zona, tipo de lote, preço calculado e status bloqueado/disponível.
+- Agregação inicial de UPT por mapa/região e desbloqueio gradual por região/interesse.
+- `neighborhoods.csv` alinhado à imagem de referência do mapa base, com 22 bairros fictícios: Porto Azul, Nova Redinha, Dunas do Sol, Jardim Potengi, Mar Serena, Mirante Azul, Vale Verde, Rio Claro, Lagoa Clara, Alto do Farol, Centro Imperial, Jardim das Palmeiras, Bela Enseada, Costa Clara, Praia Bela, Vila Atlântica, Morada do Vento, Parque dos Coqueiros, Ponta Dourada, Nova Esperança, Recanto das Pontes e Distrito das Dunas.
+- Submódulos alinhados à lista 7.6 do Documento Mestre: Capacidade residencial e Capacidade turística agora são documentos separados; Transportes/Logística ficou como documento de apoio.
 
 ## Status por módulo oficial
 
@@ -130,7 +135,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 |---:|---|---|---|
 | 1 | Núcleo do Jogo | Parcial | `GameState`, tempo/dia/mês/ano, processamento mensal simples de renda, `EventBus`, `Persistence`. |
 | 2 | Participantes, Jogador e Progressão | Parcial | `scripts/participants/participant.gd`, `GameState.player`, `GameState.npcs` com 12 NPCs iniciais, save/load de participantes, caixa, patrimônio/renda derivados, extrato financeiro básico com origem/ativo, processamento mensal de NPCs, tabela `data/participants/progression_rules.json`, níveis, limites, profissionais como bônus, reputação/estado legal e bloqueios iniciais. Ainda sem ações econômicas reais de NPCs, UI de profissionais e integração final com leilões/investimentos/concessões. |
-| 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, UPT por lote, bloqueio por capacidade e documentação completa dos 10 submódulos com base no Documento Mestre. Ainda sem regiões visuais reais, sem bairro ligado a cada lote, sem persistência do mapa e sem áreas desbloqueáveis funcionais. |
+| 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, lote ligado a bairro/classe/vocação/zona/tipo, preço calculado por bairro/classe/UPT/demanda, UPT por lote, resumo UPT por mapa/região, bloqueio por capacidade, 3 lotes iniciais liberados, desbloqueio gradual por região/interesse e save básico em `map.lots`. Ainda sem regiões visuais reais, sem UI de interesse/desbloqueio e sem histórico de desbloqueios. |
 | 4 | Terrenos, Imóveis e Construções | Parcial | Compra de lote, construção básica, catálogo em `property_types.csv`, custo, valor de mercado, renda, custo mensal e UPT. Ainda sem venda, reforma, expansão, abandono ou disputa privada. |
 | 5 | Estados Visuais dos Ativos | Parcial | Visual de lote disponível/selecionado/comprado e prédio simples gerado. Ainda sem obra, premium, degradado, interditado, leilão ou recuperação. |
 | 6 | População, Demanda e Crescimento Urbano | Não implementado | Há premissas de demanda em CSV, mas nenhum sistema de população/crescimento rodando. |

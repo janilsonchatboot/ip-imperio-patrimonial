@@ -1,23 +1,23 @@
 id,name,inspiration,location_class,price_m2,vocation,zone,market_demand,tourism_factor
-praia_imperial,Praia Imperial,orla turistica premium,S,11250,turismo_hotelaria,costa,1.20,1.35
-ponta_do_sol,Ponta do Sol,praia urbana valorizada,S,11250,hoteis_restaurantes,costa,1.20,1.30
-areias_douradas,Areias Douradas,costa residencial de alto padrao,A,8440,residencial_premium,costa,1.15,1.15
-morro_real,Morro Real,area alta nobre,A,8440,residencial_escritorios,central,1.10,0.95
-jardim_das_dunas,Jardim das Dunas,residencial planejado,A,8440,moradia_alto_padrao,sul,1.10,0.90
-vila_atlantica,Vila Atlantica,turismo medio,B,6250,pousadas_comercio,costa,1.05,1.10
-lagoa_serena,Lagoa Serena,bairro familiar consolidado,B,6250,residencial,central,1.00,0.75
-nova_tirolina,Nova Tirolina,centro nobre ficticio,A,8440,servicos_escritorios,central,1.15,0.90
-centro_imperial,Centro Imperial,centro historico comercial,B,6250,comercio_governo,central,1.05,0.85
-ribeira_nova,Ribeira Nova,porto cultura servicos,C,4690,comercio_antigo,leste,0.90,0.75
-cidade_alta_real,Cidade Alta Real,centro administrativo,B,6250,governanca_servicos,central,1.05,0.80
-capim_verde,Capim Verde,residencial comercial medio,B,6250,moradia_comercio,sul,1.00,0.70
-lagoa_norte,Lagoa Norte,bairro medio em crescimento,C,4690,residencial_popular,norte,0.90,0.55
-planalto_do_reino,Planalto do Reino,expansao urbana,C,4690,moradia_logistica,oeste,0.90,0.50
-vale_potiguar,Vale Potiguar,area popular densa,C,4690,comercio_popular,norte,0.95,0.45
-nova_esperanca,Nova Esperanca,periferia em expansao,D,3440,residencial_inicial,oeste,0.80,0.35
-cidade_oeste,Cidade Oeste,zona de crescimento,D,3440,galpoes_moradia,oeste,0.80,0.35
-parque_das_torres,Parque das Torres,verticalizacao media,B,6250,apartamentos,sul,1.05,0.65
-alvorada_costeira,Alvorada Costeira,transicao praia bairro,A,8440,turismo_moradia,costa,1.10,1.20
-enseada_clara,Enseada Clara,praia media,B,6250,pousadas,costa,1.00,1.15
-distrito_industrial_real,Distrito Industrial Real,area industrial logistica,C,4690,logistica_servicos,oeste,0.90,0.40
-portal_do_sertao,Portal do Sertao,entrada da cidade,D,3440,terrenos_baratos,oeste,0.75,0.30
+porto_azul,Porto Azul,porto logistica e servicos portuarios,C,4690,logistica_portuaria,porto,0.95,0.55
+nova_redinha,Nova Redinha,bairro residencial costeiro em crescimento,B,6250,residencial_costeiro,norte,1.00,0.85
+dunas_do_sol,Dunas do Sol,dunas costeiras e turismo ambiental,A,8440,turismo_dunas,costa,1.10,1.25
+jardim_potengi,Jardim Potengi,residencial proximo ao rio,B,6250,residencial_ribeirinho,norte,1.00,0.75
+mar_serena,Mar Serena,praia urbana turistica,A,8440,turismo_hotelaria,costa,1.15,1.30
+mirante_azul,Mirante Azul,residencial alto com vista para rio,B,6250,residencial_valorizado,oeste,1.00,0.70
+vale_verde,Vale Verde,residencial verde consolidado,C,4690,residencial_popular,oeste,0.90,0.45
+rio_claro,Rio Claro,residencial ribeirinho central,B,6250,residencial_servicos,central,1.00,0.65
+lagoa_clara,Lagoa Clara,centro institucional e lagoa urbana,A,8440,institucional_lazer,central,1.10,0.95
+alto_do_farol,Alto do Farol,residencial costeiro valorizado,A,8440,residencial_costeiro,costa,1.10,1.05
+centro_imperial,Centro Imperial,centro comercial historico,B,6250,comercial_central,central,1.10,0.75
+jardim_das_palmeiras,Jardim das Palmeiras,residencial planejado,B,6250,residencial_planejado,sul,1.00,0.65
+bela_enseada,Bela Enseada,bairro misto costeiro,B,6250,misto_turismo_servicos,costa,1.05,1.10
+costa_clara,Costa Clara,faixa turistica de praia,A,8440,turismo_praia,costa,1.10,1.25
+praia_bela,Praia Bela,praia premium turistica,S,11250,turismo_hotelaria,costa,1.20,1.35
+vila_atlantica,Vila Atlantica,bairro misto verticalizado,B,6250,misto_residencial_servicos,costa,1.05,1.00
+morada_do_vento,Morada do Vento,residencial ventilado em expansao,C,4690,residencial_expansao,sul,0.95,0.50
+parque_dos_coqueiros,Parque dos Coqueiros,residencial popular arborizado,D,3440,residencial_inicial,sul,0.85,0.45
+ponta_dourada,Ponta Dourada,ponta turistica premium,S,11250,turismo_premium,costa,1.20,1.35
+nova_esperanca,Nova Esperanca,periferia residencial em expansao,D,3440,residencial_inicial,oeste,0.80,0.35
+recanto_das_pontes,Recanto das Pontes,bairro misto junto as pontes,D,3440,misto_popular_logistica,oeste,0.85,0.45
+distrito_das_dunas,Distrito das Dunas,dunas turisticas e expansao costeira,B,6250,turismo_dunas,costa,1.00,1.20

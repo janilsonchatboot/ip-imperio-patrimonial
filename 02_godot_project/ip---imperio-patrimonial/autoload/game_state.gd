@@ -8,6 +8,10 @@ const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
 const STOCKS_CSV := "res://data/balance/stocks.csv"
 const RENT_RULES_CSV := "res://data/balance/rent_rules.csv"
 const UPT_CSV := "res://data/balance/upt.csv"
+const NEIGHBORHOODS_CSV := "res://data/balance/neighborhoods.csv"
+const DEFAULT_MAP_GRID_WIDTH := 8
+const DEFAULT_MAP_GRID_DEPTH := 8
+const INITIAL_RELEASED_LOTS := 3
 
 var game_name: String = "IP — Império Patrimonial"
 var current_day: int = 1
@@ -16,6 +20,7 @@ var current_year: int = 1
 
 var player: Dictionary = {}
 var npcs: Array[Dictionary] = []
+var map_lots: Dictionary = {}
 
 var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
@@ -59,6 +64,8 @@ var building_types: Dictionary = {}
 var stock_types: Dictionary = {}
 var rent_rules: Dictionary = {}
 var upt_lot_types: Dictionary = {}
+var neighborhoods: Dictionary = {}
+var neighborhood_rows: Array[Dictionary] = []
 
 func _ready() -> void:
 	_initialize_participants()
@@ -91,6 +98,8 @@ func _create_initial_npcs() -> Array[Dictionary]:
 func load_balance_data() -> void:
 	rent_rules = _load_csv_dictionary(RENT_RULES_CSV, "id")
 	upt_lot_types = _load_csv_dictionary(UPT_CSV, "id")
+	neighborhood_rows = _load_csv_rows(NEIGHBORHOODS_CSV)
+	neighborhoods = _rows_to_dictionary(neighborhood_rows, "id")
 	building_types = _load_property_types(PROPERTY_TYPES_CSV)
 	stock_types = _load_csv_dictionary(STOCKS_CSV, "ticker")
 
@@ -102,6 +111,11 @@ func load_balance_data() -> void:
 
 	if upt_lot_types.is_empty():
 		push_error("Nenhuma regra de UPT carregada de %s" % UPT_CSV)
+
+	if neighborhoods.is_empty():
+		push_error("Nenhum bairro carregado de %s" % NEIGHBORHOODS_CSV)
+
+	ensure_map_lots_initialized()
 
 func _load_csv_rows(path: String) -> Array[Dictionary]:
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -130,6 +144,9 @@ func _load_csv_rows(path: String) -> Array[Dictionary]:
 
 func _load_csv_dictionary(path: String, key_field: String) -> Dictionary:
 	var rows := _load_csv_rows(path)
+	return _rows_to_dictionary(rows, key_field)
+
+func _rows_to_dictionary(rows: Array[Dictionary], key_field: String) -> Dictionary:
 	var result: Dictionary = {}
 
 	for row in rows:
@@ -233,6 +250,9 @@ func get_state_snapshot() -> Dictionary:
 		"player_monthly_income": player_monthly_income,
 		"player": get_player_participant_snapshot(),
 		"npcs": get_npc_participants_snapshot(),
+		"map": {
+			"lots": get_map_lots_snapshot()
+		},
 		"participants": {
 			"player": get_player_participant_snapshot(),
 			"npcs": get_npc_participants_snapshot()
@@ -270,6 +290,12 @@ func load_game(path: String = "user://savegame.json") -> bool:
 				npcs.append(Participant.refresh_financials(npc))
 	if npcs.is_empty():
 		npcs = _create_initial_npcs()
+
+	var map_data = data.get("map", {})
+	if typeof(map_data) == TYPE_DICTIONARY:
+		var lots_data = map_data.get("lots", {})
+		if typeof(lots_data) == TYPE_DICTIONARY:
+			map_lots = lots_data.duplicate(true)
 
 	EventBus.emit("game_loaded", get_state_snapshot())
 	return true
@@ -420,8 +446,304 @@ func get_stock_data(ticker: String) -> Dictionary:
 func get_all_stock_tickers() -> PackedStringArray:
 	return PackedStringArray(stock_types.keys())
 
+func get_neighborhoods() -> Dictionary:
+	return neighborhoods.duplicate(true)
+
+func get_neighborhood_data(neighborhood_id: String) -> Dictionary:
+	return neighborhoods.get(neighborhood_id, {})
+
+func get_all_neighborhood_ids() -> PackedStringArray:
+	return PackedStringArray(neighborhoods.keys())
+
 func get_upt_lot_types() -> Dictionary:
 	return upt_lot_types.duplicate()
 
 func get_upt_lot_data(lot_type_id: String) -> Dictionary:
 	return upt_lot_types.get(lot_type_id, {})
+
+func create_lot_config(grid_x: int, grid_z: int, grid_depth: int = 8) -> Dictionary:
+	var lot_id := "Lot_%02d_%02d" % [grid_x, grid_z]
+	if map_lots.has(lot_id):
+		return map_lots[lot_id].duplicate(true)
+
+	var neighborhood := _get_neighborhood_for_lot(grid_x, grid_z, grid_depth)
+	var lot_type_id := _select_lot_type_for_neighborhood(neighborhood, grid_x, grid_z)
+	var lot_data := get_upt_lot_data(lot_type_id)
+	var upt_capacity := int(lot_data.get("upt_value", 2))
+	var price := calculate_land_price(neighborhood, lot_type_id)
+	var lot_index := grid_x * grid_depth + grid_z
+	var status := "blocked"
+	if lot_index < INITIAL_RELEASED_LOTS:
+		status = "available"
+
+	var config := {
+		"lot_id": lot_id,
+		"grid_x": grid_x,
+		"grid_z": grid_z,
+		"status": status,
+		"owner_id": "",
+		"neighborhood_id": str(neighborhood.get("id", "")),
+		"neighborhood_name": str(neighborhood.get("name", "Sem bairro")),
+		"location_class": str(neighborhood.get("location_class", "C")),
+		"regional_vocation": str(neighborhood.get("vocation", "")),
+		"zone": str(neighborhood.get("zone", "")),
+		"market_demand": float(neighborhood.get("market_demand", 1.0)),
+		"tourism_factor": float(neighborhood.get("tourism_factor", 1.0)),
+		"lot_type_id": lot_type_id,
+		"upt_capacity": upt_capacity,
+		"upt_occupied": 0,
+		"price": price,
+		"building_type": "",
+		"building_cost": 0.0,
+		"building_market_value": 0.0,
+		"monthly_revenue": 0.0,
+		"monthly_cost": 0.0,
+		"monthly_income": 0.0
+	}
+	map_lots[lot_id] = config.duplicate(true)
+	return config
+
+func ensure_map_lots_initialized(
+	grid_width: int = DEFAULT_MAP_GRID_WIDTH,
+	grid_depth: int = DEFAULT_MAP_GRID_DEPTH
+) -> void:
+	for x in range(grid_width):
+		for z in range(grid_depth):
+			create_lot_config(x, z, grid_depth)
+
+func update_lot_state(lot_state: Dictionary) -> void:
+	var lot_id := str(lot_state.get("lot_id", ""))
+	if lot_id.is_empty():
+		return
+	map_lots[lot_id] = lot_state.duplicate(true)
+
+func get_lot_state(lot_id: String) -> Dictionary:
+	return map_lots.get(lot_id, {}).duplicate(true)
+
+func get_map_lots_snapshot() -> Dictionary:
+	return map_lots.duplicate(true)
+
+func get_region_upt_summary(neighborhood_id: String) -> Dictionary:
+	ensure_map_lots_initialized()
+	var neighborhood := get_neighborhood_data(neighborhood_id)
+	var summary := {
+		"neighborhood_id": neighborhood_id,
+		"neighborhood_name": neighborhood.get("name", neighborhood_id),
+		"location_class": neighborhood.get("location_class", ""),
+		"regional_vocation": neighborhood.get("vocation", ""),
+		"zone": neighborhood.get("zone", ""),
+		"lot_count": 0,
+		"available_lots": 0,
+		"blocked_lots": 0,
+		"owned_lots": 0,
+		"upt_total": 0,
+		"upt_occupied": 0,
+		"upt_available": 0
+	}
+
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("neighborhood_id", "")) != neighborhood_id:
+			continue
+
+		var status := str(lot.get("status", ""))
+		var upt_capacity := int(lot.get("upt_capacity", 0))
+		var upt_occupied := int(lot.get("upt_occupied", 0))
+		summary["lot_count"] = int(summary["lot_count"]) + 1
+		summary["upt_total"] = int(summary["upt_total"]) + upt_capacity
+		summary["upt_occupied"] = int(summary["upt_occupied"]) + upt_occupied
+		if status == "available":
+			summary["available_lots"] = int(summary["available_lots"]) + 1
+		elif status == "blocked":
+			summary["blocked_lots"] = int(summary["blocked_lots"]) + 1
+		elif status == "owned":
+			summary["owned_lots"] = int(summary["owned_lots"]) + 1
+
+	summary["upt_available"] = int(summary["upt_total"]) - int(summary["upt_occupied"])
+	return summary
+
+func get_all_region_upt_summaries() -> Dictionary:
+	ensure_map_lots_initialized()
+	var summaries := {}
+	for neighborhood_id in neighborhoods.keys():
+		var summary := get_region_upt_summary(str(neighborhood_id))
+		if int(summary.get("lot_count", 0)) > 0:
+			summaries[neighborhood_id] = summary
+	return summaries
+
+func get_map_upt_summary() -> Dictionary:
+	ensure_map_lots_initialized()
+	var summary := {
+		"lot_count": 0,
+		"available_lots": 0,
+		"blocked_lots": 0,
+		"owned_lots": 0,
+		"upt_total": 0,
+		"upt_occupied": 0,
+		"upt_available": 0
+	}
+
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		var status := str(lot.get("status", ""))
+		var upt_capacity := int(lot.get("upt_capacity", 0))
+		var upt_occupied := int(lot.get("upt_occupied", 0))
+		summary["lot_count"] = int(summary["lot_count"]) + 1
+		summary["upt_total"] = int(summary["upt_total"]) + upt_capacity
+		summary["upt_occupied"] = int(summary["upt_occupied"]) + upt_occupied
+		if status == "available":
+			summary["available_lots"] = int(summary["available_lots"]) + 1
+		elif status == "blocked":
+			summary["blocked_lots"] = int(summary["blocked_lots"]) + 1
+		elif status == "owned":
+			summary["owned_lots"] = int(summary["owned_lots"]) + 1
+
+	summary["upt_available"] = int(summary["upt_total"]) - int(summary["upt_occupied"])
+	return summary
+
+func unlock_next_lots_for_region(neighborhood_id: String, count: int = 3) -> Array[String]:
+	ensure_map_lots_initialized()
+	if count <= 0:
+		return []
+
+	var blocked_lots: Array[Dictionary] = []
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("neighborhood_id", "")) == neighborhood_id and str(lot.get("status", "")) == "blocked":
+			blocked_lots.append(lot.duplicate(true))
+
+	blocked_lots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("price", 0.0)) < float(b.get("price", 0.0))
+	)
+
+	var unlocked: Array[String] = []
+	for lot in blocked_lots:
+		if unlocked.size() >= count:
+			break
+		var lot_id := str(lot.get("lot_id", ""))
+		if lot_id.is_empty():
+			continue
+		lot["status"] = "available"
+		map_lots[lot_id] = lot.duplicate(true)
+		unlocked.append(lot_id)
+
+	return unlocked
+
+func manifest_interest_in_lot(lot_id: String, participant_id: String = "player") -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"unlocked": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if str(lot.get("status", "")) != "blocked":
+		return {"unlocked": false, "reason": "Lote nao esta bloqueado.", "lot_id": lot_id}
+
+	var neighborhood_id := str(lot.get("neighborhood_id", ""))
+	var reputation_required := _get_unlock_reputation_requirement(str(lot.get("location_class", "C")))
+	var participant := player
+	if participant_id != "player":
+		participant = _get_npc_by_id(participant_id)
+	var institutional_reputation := float(participant.get("reputation", {}).get("institutional", 0.0))
+
+	if institutional_reputation < reputation_required:
+		return {
+			"unlocked": false,
+			"reason": "Reputacao institucional insuficiente.",
+			"required_reputation": reputation_required,
+			"current_reputation": institutional_reputation,
+			"lot_id": lot_id
+		}
+
+	var unlocked := unlock_next_lots_for_region(neighborhood_id, 1)
+	return {
+		"unlocked": unlocked.has(lot_id),
+		"unlocked_lots": unlocked,
+		"lot_id": lot_id,
+		"neighborhood_id": neighborhood_id
+	}
+
+func calculate_land_price(neighborhood: Dictionary, lot_type_id: String) -> float:
+	var lot_data := get_upt_lot_data(lot_type_id)
+	var upt_capacity := float(lot_data.get("upt_value", 2.0))
+	var area_m2 := upt_capacity * 18.0
+	var price_m2 := float(neighborhood.get("price_m2", 3500.0))
+	var demand := float(neighborhood.get("market_demand", 1.0))
+	var class_factor := _get_location_class_factor(str(neighborhood.get("location_class", "C")))
+	return round(price_m2 * area_m2 * demand * class_factor)
+
+func _get_neighborhood_for_lot(grid_x: int, grid_z: int, grid_depth: int) -> Dictionary:
+	var ordered := _get_neighborhood_rows_by_access_order()
+	if ordered.is_empty():
+		return {}
+	var index := (grid_x * grid_depth + grid_z) % ordered.size()
+	return ordered[index]
+
+func _get_neighborhood_rows_by_access_order() -> Array[Dictionary]:
+	var ordered: Array[Dictionary] = []
+	for location_class in ["D", "C", "B", "A", "S"]:
+		for row in neighborhood_rows:
+			if str(row.get("location_class", "")) == location_class:
+				ordered.append(row)
+	return ordered
+
+func _select_lot_type_for_neighborhood(neighborhood: Dictionary, grid_x: int, grid_z: int) -> String:
+	var location_class := str(neighborhood.get("location_class", "C"))
+	var variation := (grid_x + grid_z) % 4
+	match location_class:
+		"S":
+			if variation == 0:
+				return "lot_strategic"
+			return "lot_large"
+		"A":
+			if variation <= 1:
+				return "lot_medium"
+			return "lot_large"
+		"B":
+			if variation == 0:
+				return "lot_medium"
+			return "lot_small"
+		"C":
+			if variation == 0:
+				return "lot_medium"
+			return "lot_small"
+		"D":
+			if variation == 0:
+				return "lot_small"
+			return "lot_micro"
+	return "lot_small"
+
+func _get_location_class_factor(location_class: String) -> float:
+	match location_class:
+		"S":
+			return 1.55
+		"A":
+			return 1.25
+		"B":
+			return 1.0
+		"C":
+			return 0.85
+		"D":
+			return 0.65
+	return 1.0
+
+func _get_unlock_reputation_requirement(location_class: String) -> float:
+	match location_class:
+		"S":
+			return 70.0
+		"A":
+			return 40.0
+		"B":
+			return 10.0
+		"C":
+			return 0.0
+		"D":
+			return -25.0
+	return 0.0
+
+func _get_npc_by_id(npc_id: String) -> Dictionary:
+	for npc in npcs:
+		if str(npc.get("id", "")) == npc_id:
+			return npc
+	return {}
