@@ -54,9 +54,22 @@ Reputação baixa não bloqueia leilão comum por si só. Ela pode aumentar fisc
 
 - Leilão forçado começa em cerca de 50% do valor real.
 - Disputa pode elevar o preço ao valor justo ou acima dele.
+- Leilões usam incremento mínimo configurável; no protótipo atual o incremento mínimo é R$ 1,00.
+- Lance novo perto do vencimento estende parte do prazo; no protótipo atual o prazo volta para 2 dias se estiver no limite final.
 - Consultores podem indicar boas oportunidades de leilão.
 - NPCs podem cobrir propostas do jogador conforme personalidade, eficiência e rivalidade.
 - Títulos sociais e reputação podem gerar aviso antecipado, preferência ou tratamento melhor em disputas reguladas, mas não garantem vitória automática.
+
+## Prazos iniciais por tipo
+
+| Tipo de leilão | Prazo sugerido |
+|---|---:|
+| Terreno comum inicial | 1 dia |
+| Terreno bom / classe A | 2 dias |
+| Terreno excepcional / classe S | 3 dias |
+| Ativo privado | 1 a 2 dias |
+| Leilão forçado | 2 dias |
+| Concessão / ativo estratégico | 5 a 7 dias |
 
 ## Concessões
 
@@ -76,6 +89,6 @@ Já existe base de leilão público simples em `GameState`:
 - `process_npc_auction_bids(auction_id, max_rounds)`;
 - `finalize_auction(auction_id)`.
 
-O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código já aplica limite operacional e caixa disponível. Leilões públicos simples possuem prazo inicial de 3 dias no protótipo e o Núcleo reduz esse prazo no avanço diário, finalizando automaticamente quando vence. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
+O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código já aplica limite operacional e caixa disponível. Leilões públicos simples possuem prazo por classe do lote: 1 dia para terreno comum, 2 dias para classe A e 3 dias para classe S. O Núcleo reduz esse prazo no avanço diário, finalizando automaticamente quando vence. Lance novo no fim estende parcialmente o prazo. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
 
-Ainda falta painel dedicado, rivalidade/parceria real nos lances de NPCs, prazos calibrados por tipo de leilão, leilão privado, leilão forçado, concessões e notificações.
+Ainda falta painel dedicado, rivalidade/parceria real nos lances de NPCs, prazos calibrados para leilão privado/forçado/concessões, leilão privado, leilão forçado, concessões e notificações.

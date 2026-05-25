@@ -12,6 +12,8 @@ const NEIGHBORHOODS_CSV := "res://data/balance/neighborhoods.csv"
 const DEFAULT_MAP_GRID_WIDTH := 8
 const DEFAULT_MAP_GRID_DEPTH := 8
 const INITIAL_RELEASED_LOTS := 3
+const AUCTION_MIN_INCREMENT := 1.0
+const AUCTION_BID_EXTENSION_DAYS := 2
 
 var game_name: String = "IP — Império Patrimonial"
 var current_day: int = 1
@@ -727,7 +729,7 @@ func start_public_land_auction(lot_id: String, requested_by: String = "player") 
 
 	var auction_id := _create_auction_id(lot_id)
 	var minimum_bid := float(lot.get("price", 0.0))
-	var duration_days := 3
+	var duration_days := _get_public_land_auction_duration_days(lot)
 	var auction := {
 		"id": auction_id,
 		"type": "public_land",
@@ -736,6 +738,7 @@ func start_public_land_auction(lot_id: String, requested_by: String = "player") 
 		"lot_id": lot_id,
 		"requested_by": requested_by,
 		"minimum_bid": minimum_bid,
+		"minimum_increment": AUCTION_MIN_INCREMENT,
 		"current_bid": 0.0,
 		"highest_bidder_id": "",
 		"bids": [],
@@ -769,7 +772,8 @@ func place_auction_bid(auction_id: String, participant_id: String, amount: float
 
 	var minimum_bid := float(auction.get("minimum_bid", 0.0))
 	var current_bid := float(auction.get("current_bid", 0.0))
-	var required_bid = max(minimum_bid, current_bid + 1.0)
+	var minimum_increment := float(auction.get("minimum_increment", AUCTION_MIN_INCREMENT))
+	var required_bid = max(minimum_bid, current_bid + minimum_increment)
 	if amount < required_bid:
 		return {"ok": false, "reason": "Lance abaixo do minimo.", "auction_id": auction_id, "required_bid": required_bid}
 
@@ -788,6 +792,8 @@ func place_auction_bid(auction_id: String, participant_id: String, amount: float
 	auction["bids"] = bids
 	auction["current_bid"] = amount
 	auction["highest_bidder_id"] = participant_id
+	if int(auction.get("days_remaining", 0)) <= AUCTION_BID_EXTENSION_DAYS:
+		auction["days_remaining"] = AUCTION_BID_EXTENSION_DAYS
 	auctions[auction_id] = auction.duplicate(true)
 
 	var result := {"ok": true, "auction": get_auction_state(auction_id)}
@@ -812,7 +818,7 @@ func process_npc_auction_bids(auction_id: String, max_rounds: int = 3) -> Dictio
 		var best_bid := 0.0
 		var required_bid: float = max(
 			float(auction.get("minimum_bid", 0.0)),
-			float(auction.get("current_bid", 0.0)) + 1.0
+			float(auction.get("current_bid", 0.0)) + float(auction.get("minimum_increment", AUCTION_MIN_INCREMENT))
 		)
 
 		for npc in npcs:
@@ -1390,6 +1396,16 @@ func _get_npc_auction_bid_limit(npc: Dictionary, lot: Dictionary) -> float:
 
 	var max_cash_commitment := cash * 0.65
 	return min(max_cash_commitment, lot_price * multiplier)
+
+func _get_public_land_auction_duration_days(lot: Dictionary) -> int:
+	var location_class := str(lot.get("location_class", "C"))
+	match location_class:
+		"S":
+			return 3
+		"A":
+			return 2
+		_:
+			return 1
 
 func _create_auction_id(lot_id: String) -> String:
 	var normalized_lot_id := lot_id.to_lower()
