@@ -25,8 +25,11 @@ Esta é a taxonomia única vigente: 24 módulos oficiais.
 Arquivos de apoio organizados:
 
 - `11_modulos/ARVORE_DE_MODULOS.md`
+- `11_modulos/REGRAS_GERAIS.md`
+- `01_documentacao/REGRAS_GERAIS_IP.md`
 - `docs/modulos/_index.md`
 - `docs/submodulos/_index.md`
+- `docs/regras/_index.md`
 - `docs/status_modulos_implementacao.md`
 
 ## Regra de prioridade
@@ -89,6 +92,7 @@ Fontes atuais:
 ## Diretrizes para implementação
 
 - Não inventar sistemas fora da documentação sem registrar.
+- Consultar `01_documentacao/REGRAS_GERAIS_IP.md` quando a tarefa envolver regras transversais como leilões, NPCs, turismo, governança, profissionais, precificação ou utilidades.
 - Implementar uma mudança por vez.
 - Preservar a arquitetura modular.
 - Priorizar o MVP jogável.

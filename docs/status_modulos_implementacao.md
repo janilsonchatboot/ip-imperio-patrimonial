@@ -12,6 +12,7 @@ Este documento compara os módulos definidos na documentação com o que já exi
 | `11_modulos/ARVORE_DE_MODULOS.md` | 24 módulos | Reorganizada para seguir a taxonomia oficial. |
 | `docs/modulos/` | 24 arquivos de módulo | Um arquivo individual por módulo oficial. |
 | `docs/submodulos/` | 24 índices de módulo | Núcleo, Participantes, Mapa e NPCs têm detalhamento avançado; módulos 4-13 e 15-24 têm base documental inicial. |
+| `docs/regras/` | 7 arquivos temáticos + índice | Regras transversais derivadas de `01_documentacao/REGRAS_GERAIS_IP.md`. |
 | `01_documentacao/DOCUMENTACAO_MESTRE_IP.md` | 23 módulos numerados | Documento histórico maior; deve ser lido junto da taxonomia oficial. |
 
 Referência de prioridade atual: `11_modulos/MODULOS_OFICIAIS_IP.md` com 24 módulos.
@@ -22,6 +23,7 @@ Consolidação aplicada:
 - `Transportes e Logística` foi preservado dentro de `Mapa, Regiões e UPT`, `Turismo e Hotelaria` e `Utilidades e Serviços Essenciais`.
 - `Áudio e Ambientação` foi preservado dentro de `Interface, Gráficos e Manual do Jogador`.
 - `Multiplayer Futuro` permanece como módulo 24 e fora do MVP.
+- `01_documentacao/REGRAS_GERAIS_IP.md` consolida regras operacionais sem criar novos módulos oficiais.
 
 ## Submódulos e itens internos
 

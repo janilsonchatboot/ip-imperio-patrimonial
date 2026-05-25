@@ -7,12 +7,14 @@
 - [[01_documentacao/PLANEJAMENTO_IP|Planejamento IP]]
 - [[11_modulos/MODULOS_OFICIAIS_IP|Módulos Oficiais]]
 - [[11_modulos/ARVORE_DE_MODULOS|Árvore de Módulos]]
+- [[01_documentacao/REGRAS_GERAIS_IP|Regras Gerais IP]]
 - [[docs/status_modulos_implementacao|Status dos Módulos]]
 
 ## Índices de documentação
 
 - [[docs/modulos/_index|Índice dos módulos]]
 - [[docs/submodulos/_index|Índice dos submódulos]]
+- [[docs/regras/_index|Índice de regras]]
 - [[docs/modulos/nucleo|Módulo 1 — Núcleo]]
 - [[docs/modulos/participantes|Módulo 2 — Participantes]]
 - [[docs/modulos/mapa|Módulo 3 — Mapa]]
@@ -28,6 +30,16 @@
 - [[data/balance/neighborhoods.csv|Bairros e regiões]]
 - [[data/balance/property_types.csv|Catálogo de imóveis]]
 - [[data/balance/upt.csv|Regras de UPT]]
+
+## Regras temáticas
+
+- [[docs/regras/regras_leiloes|Leilões]]
+- [[docs/regras/regras_npcs|NPCs]]
+- [[docs/regras/regras_turismo|Turismo]]
+- [[docs/regras/regras_governanca|Governança]]
+- [[docs/regras/regras_profissionais|Profissionais]]
+- [[docs/regras/regras_precificacao|Precificação]]
+- [[docs/regras/regras_utilidades|Utilidades]]
 
 ## Desenvolvimento
 
