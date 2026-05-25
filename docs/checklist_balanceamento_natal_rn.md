@@ -25,7 +25,7 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Criar simulação Python de 60 meses para ações/dividendos.
 - [x] Integrar dados de balanceamento ao `GameState` ou módulo econômico.
 - [x] Criar testes GUT para compra, construção, renda, custo e patrimônio.
-- [ ] Revisar balanceamento após primeira rodada jogável.
+- [x] Revisar balanceamento após primeira rodada jogável.
 
 ## Fontes pesquisadas
 
@@ -224,9 +224,11 @@ Usar ações fictícias para evitar dependência legal/narrativa de empresas rea
 
 ## Decisões pendentes
 
-- [ ] Confirmar se o mapa terá exatamente 22 bairros no MVP ou se 22 será o mapa completo futuro.
-- [ ] Confirmar se os bairros fictícios acima serão os nomes oficiais.
-- [ ] Confirmar se o jogo usará valores em escala real ou escala reduzida para melhorar progressão.
-- [ ] Confirmar se aluguel residencial fica fixo em 0,5% ao mês ou varia por classe/demanda.
-- [ ] Confirmar se ações terão pagamentos mensais simplificados ou calendário irregular.
-- [ ] Confirmar se dividendos entram como renda passiva direta no caixa ou em extrato separado.
+- [x] Confirmar se o mapa terá exatamente 22 bairros no MVP ou se 22 será o mapa completo futuro.
+- [x] Confirmar se os bairros fictícios acima serão os nomes oficiais.
+- [x] Confirmar se o jogo usará valores em escala real ou escala reduzida para melhorar progressão.
+- [x] Confirmar se aluguel residencial fica fixo em 0,5% ao mês ou varia por classe/demanda.
+- [x] Confirmar se ações terão pagamentos mensais simplificados ou calendário irregular.
+- [x] Confirmar se dividendos entram como renda passiva direta no caixa ou em extrato separado.
+
+Decisões registradas em `docs/revisao_balanceamento_rodada_01.md`.
