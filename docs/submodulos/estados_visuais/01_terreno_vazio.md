@@ -11,6 +11,7 @@ Representação de lote sem construção.
 
 - Parcial.
 - O mapa já diferencia lote disponível, selecionado e comprado.
+- `visual_state = terreno_vazio` já é persistido para lote sem construção.
 - Construções são representadas por geometria procedural simples.
 
 ## Integrações esperadas
@@ -23,8 +24,7 @@ Representação de lote sem construção.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Refinar ícone/forma visual de terreno vazio por tipo de lote e vocação.
 
 ## Critério de conclusão
 

@@ -18,6 +18,7 @@ var upt_capacity: int = 2
 var upt_occupied: int = 0
 
 var building_type: String = ""
+var visual_state: String = "terreno_vazio"
 var building_cost: float = 10000.0
 var building_market_value: float = 0.0
 var monthly_revenue: float = 0.0
@@ -100,6 +101,7 @@ func apply_lot_state(lot_state: Dictionary) -> void:
 	upt_capacity = int(lot_state.get("upt_capacity", upt_capacity))
 	upt_occupied = int(lot_state.get("upt_occupied", upt_occupied))
 	building_type = str(lot_state.get("building_type", building_type))
+	visual_state = _normalize_visual_state(str(lot_state.get("visual_state", visual_state)))
 	building_cost = float(lot_state.get("building_cost", building_cost))
 	building_market_value = float(lot_state.get("building_market_value", building_market_value))
 	monthly_revenue = float(lot_state.get("monthly_revenue", monthly_revenue))
@@ -142,6 +144,7 @@ func get_lot_state() -> Dictionary:
 		"upt_capacity": upt_capacity,
 		"upt_occupied": upt_occupied,
 		"building_type": building_type,
+		"visual_state": visual_state,
 		"building_cost": building_cost,
 		"building_market_value": building_market_value,
 		"monthly_revenue": monthly_revenue,
@@ -168,6 +171,7 @@ func set_selected(is_selected: bool) -> void:
 func mark_owned(p_owner_id: String = "player") -> void:
 	status = "owned"
 	owner_id = p_owner_id
+	visual_state = "terreno_vazio"
 
 	_apply_status_material()
 	persist_state()
@@ -192,6 +196,7 @@ func build(building_id: String) -> bool:
 		return false
 
 	building_type = building_id
+	visual_state = "ativo_concluido"
 	building_cost = building_data.get("cost", 0.0)
 	building_market_value = building_data.get("market_value", 0.0)
 	monthly_revenue = building_data.get("monthly_revenue", 0.0)
@@ -222,6 +227,7 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 	building_instance.position = Vector3(0.0, height / 2.0, 0.0)
 
 	var building_mat: StandardMaterial3D = building_material.duplicate()
+	building_mat = _apply_visual_state_to_building_material(building_mat)
 
 	var color_offset: float = building_data.get("color_offset", 0.0)
 	if color_offset != 0.0:
@@ -275,6 +281,31 @@ func get_status_text() -> String:
 		_:
 			return status
 
+func get_visual_state_text() -> String:
+	match visual_state:
+		"terreno_vazio":
+			return "Terreno vazio"
+		"obra_em_andamento":
+			return "Obra em andamento"
+		"ativo_concluido":
+			return "Ativo concluído"
+		"premium_reformado":
+			return "Premium/reformado"
+		"degradado_abandonado":
+			return "Degradado/abandonado"
+		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
+			return "Em leilão"
+		"em_leilao_privado_aguardando_vendedor":
+			return "Aguardando vendedor"
+		"interditado":
+			return "Interditado"
+		"em_recuperacao":
+			return "Em recuperação"
+		"bloqueado":
+			return "Bloqueado"
+		_:
+			return visual_state
+
 func _apply_lot_upt_type() -> void:
 	var lot_data := GameState.get_upt_lot_data(lot_type_id)
 	if lot_data.is_empty():
@@ -286,11 +317,59 @@ func _apply_status_material() -> void:
 	if mesh_instance == null:
 		return
 
-	if status == "owned" or status == "under_construction":
-		mesh_instance.material_override = owned_material
-	elif status == "blocked":
-		var blocked_material: StandardMaterial3D = available_material.duplicate()
-		blocked_material.albedo_color = Color(0.18, 0.18, 0.18, 1.0)
-		mesh_instance.material_override = blocked_material
-	else:
-		mesh_instance.material_override = available_material
+	match visual_state:
+		"bloqueado":
+			mesh_instance.material_override = _make_lot_material(Color(0.18, 0.18, 0.18, 1.0))
+		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
+			mesh_instance.material_override = _make_lot_material(Color(0.95, 0.48, 0.12, 1.0))
+		"em_leilao_privado_aguardando_vendedor":
+			mesh_instance.material_override = _make_lot_material(Color(0.72, 0.38, 0.9, 1.0))
+		"obra_em_andamento":
+			mesh_instance.material_override = _make_lot_material(Color(0.92, 0.78, 0.22, 1.0))
+		"premium_reformado":
+			mesh_instance.material_override = _make_lot_material(Color(0.92, 0.78, 0.28, 1.0))
+		"degradado_abandonado":
+			mesh_instance.material_override = _make_lot_material(Color(0.38, 0.28, 0.18, 1.0))
+		"interditado":
+			mesh_instance.material_override = _make_lot_material(Color(0.12, 0.08, 0.08, 1.0))
+		"em_recuperacao":
+			mesh_instance.material_override = _make_lot_material(Color(0.12, 0.62, 0.76, 1.0))
+		_:
+			if status == "owned":
+				mesh_instance.material_override = owned_material
+			else:
+				mesh_instance.material_override = available_material
+
+func _make_lot_material(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = available_material.duplicate()
+	material.albedo_color = color
+	return material
+
+func _apply_visual_state_to_building_material(material: StandardMaterial3D) -> StandardMaterial3D:
+	match visual_state:
+		"premium_reformado":
+			material.albedo_color = Color(0.98, 0.82, 0.30, 1.0)
+		"degradado_abandonado":
+			material.albedo_color = Color(0.35, 0.30, 0.25, 1.0)
+		"interditado":
+			material.albedo_color = Color(0.18, 0.12, 0.12, 1.0)
+		"em_recuperacao":
+			material.albedo_color = Color(0.18, 0.68, 0.78, 1.0)
+		"obra_em_andamento":
+			material.albedo_color = Color(0.9, 0.76, 0.26, 1.0)
+	return material
+
+func _normalize_visual_state(candidate: String) -> String:
+	if not candidate.is_empty():
+		return candidate
+	if status == "blocked":
+		return "bloqueado"
+	if status == "in_auction":
+		return "em_leilao_publico"
+	if status == "under_construction":
+		return "obra_em_andamento"
+	if not planned_building_type.is_empty():
+		return "obra_em_andamento"
+	if not building_type.is_empty():
+		return "ativo_concluido"
+	return "terreno_vazio"

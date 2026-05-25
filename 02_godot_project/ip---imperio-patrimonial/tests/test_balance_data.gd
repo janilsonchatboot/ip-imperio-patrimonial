@@ -83,6 +83,47 @@ func test_map_upt_summary_and_region_unlock_rules():
 
 	GameState.map_lots = original_map_lots
 
+func test_lot_visual_state_defaults_and_transitions():
+	var original_player := GameState.player.duplicate(true)
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "terreno_vazio")
+
+	var auction_result := GameState.start_public_land_auction(lot_id)
+	assert(bool(auction_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "em_leilao_publico")
+
+	GameState.auctions = {}
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
+	var purchase_result := GameState.purchase_lot(lot_id)
+	assert(bool(purchase_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "terreno_vazio")
+
+	var construction_result := GameState.start_construction_on_lot(lot_id, "casa_simples")
+	assert(bool(construction_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "obra_em_andamento")
+
+	while int(GameState.get_lot_state(lot_id).get("construction_days_remaining", 0)) > 0:
+		GameState.advance_day()
+
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "ativo_concluido")
+
+	GameState.player = original_player
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()

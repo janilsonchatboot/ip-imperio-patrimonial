@@ -10,8 +10,9 @@ Sinalização de ativo em disputa pública, privada ou forçada.
 ## Estado atual
 
 - Parcial.
-- O mapa já diferencia lote disponível, selecionado e comprado.
-- Construções são representadas por geometria procedural simples.
+- `visual_state = em_leilao_publico` já é persistido quando um leilão público imperial é aberto.
+- O mapa já aplica cor procedural para ativos em leilão.
+- Estados reservados: `em_leilao_privado`, `em_leilao_privado_aguardando_vendedor`, `em_leilao_forcado` e `em_leilao_concessao`.
 
 ## Integrações esperadas
 
@@ -23,8 +24,9 @@ Sinalização de ativo em disputa pública, privada ou forçada.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Diferenciar visualmente leilão público, privado, forçado e concessão.
+- Integrar prazo, maior lance, participantes, notificações e Gazeta.
+- Aplicar a regra do leilão privado aguardando decisão do vendedor.
 
 ## Critério de conclusão
 

@@ -18,6 +18,7 @@ Fonte consolidada:
 8. `regras_nucleo.md` — Núcleo, ciclos, eventos e save/load
 9. `regras_gazeta.md` — Gazeta, NewsItem, publicações e gatilhos
 10. `regras_terrenos.md` — Terrenos, imóveis, construções, UPT e ativos físicos
+11. `regras_estados_visuais.md` — Estados visuais persistidos e leitura visual no mapa
 
 ## Observação
 

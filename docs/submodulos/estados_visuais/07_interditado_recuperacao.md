@@ -10,8 +10,8 @@ Estados ligados a governança, penalidade e recuperação legal/operacional.
 ## Estado atual
 
 - Parcial.
-- O mapa já diferencia lote disponível, selecionado e comprado.
-- Construções são representadas por geometria procedural simples.
+- Os estados `interditado` e `em_recuperacao` já estão reservados em `visual_state` e possuem cores procedurais iniciais no `Lot.gd`.
+- Ainda não há regra de governança, interdição ou recuperação operacional.
 
 ## Integrações esperadas
 
@@ -23,8 +23,8 @@ Estados ligados a governança, penalidade e recuperação legal/operacional.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Criar interdição por fiscalização, licença, risco estrutural, irregularidade, profissional obrigatório ausente ou cassação temporária.
+- Criar recuperação por regularização, reforma, profissional, acordo de governança, troca de controlador ou investimento.
 
 ## Critério de conclusão
 

@@ -79,13 +79,16 @@ func _refresh() -> void:
 	var zone: String = str(selected_lot.get("zone"))
 	var lot_type_id: String = str(selected_lot.get("lot_type_id"))
 	var building_text: String = "Nenhuma"
+	var visual_state_text: String = _translate_visual_state(str(selected_lot.get("visual_state")))
 
 	if selected_lot.has_method("get_building_text"):
 		building_text = selected_lot.get_building_text()
+	if selected_lot.has_method("get_visual_state_text"):
+		visual_state_text = selected_lot.get_visual_state_text()
 
 	lot_name_label.text = "Lote: %s | Bairro: %s" % [lot_id, neighborhood_name]
 	price_label.text = "Preço: R$ %.2f | Classe: %s | UPT: %d/%d" % [price, location_class, upt_occupied, upt_capacity]
-	status_label.text = "Status: %s | Dono: %s | Tipo: %s" % [_translate_status(status), _translate_owner(owner_id), lot_type_id]
+	status_label.text = "Status: %s | Visual: %s | Dono: %s | Tipo: %s" % [_translate_status(status), visual_state_text, _translate_owner(owner_id), lot_type_id]
 	building_label.text = "Construção: %s" % building_text
 
 	var can_build_lot: bool = false
@@ -153,6 +156,31 @@ func _translate_status(status: String) -> String:
 			return "Obra em andamento"
 		_:
 			return status
+
+func _translate_visual_state(visual_state: String) -> String:
+	match visual_state:
+		"terreno_vazio":
+			return "Terreno vazio"
+		"obra_em_andamento":
+			return "Obra em andamento"
+		"ativo_concluido":
+			return "Ativo concluído"
+		"premium_reformado":
+			return "Premium/reformado"
+		"degradado_abandonado":
+			return "Degradado/abandonado"
+		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
+			return "Em leilão"
+		"em_leilao_privado_aguardando_vendedor":
+			return "Aguardando vendedor"
+		"interditado":
+			return "Interditado"
+		"em_recuperacao":
+			return "Em recuperação"
+		"bloqueado":
+			return "Bloqueado"
+		_:
+			return visual_state
 
 func _translate_owner(owner_id: String) -> String:
 	if owner_id.is_empty():

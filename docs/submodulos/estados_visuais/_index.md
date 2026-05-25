@@ -25,10 +25,12 @@ O Módulo 5 representa visualmente estados definidos pelo Módulo 4. Ele não su
 ## Implementação atual
 
 - Parcial.
-- O mapa já diferencia lote disponível, selecionado e comprado.
-- Construções são representadas por geometria procedural simples.
+- O mapa já diferencia lote disponível, selecionado, comprado, bloqueado, em leilão, em obra e ativo concluído.
+- `visual_state` já é persistido em `GameState.map_lots`.
+- Construções são representadas por geometria procedural simples e cores por estado.
 
 ## Pendências macro
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Melhorar obra em andamento e ativo concluído por tipo.
+- Implementar regras econômicas e visuais para premium, degradado, abandonado, interdição e recuperação.
+- Expandir leilão visual para privado, privado aguardando vendedor, forçado e concessão.

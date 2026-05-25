@@ -28,13 +28,25 @@ Estados mínimos a representar: terreno vazio, obra em andamento, ativo concluí
 ## Implementação atual
 
 - Parcial.
-- O mapa já diferencia lote disponível, selecionado e comprado.
+- O mapa já diferencia lote disponível, selecionado, comprado, bloqueado, em leilão, em obra e ativo concluído.
+- `GameState.map_lots` já persiste `visual_state` por lote.
+- `Lot.gd` já aplica convenção visual procedural por cor para estados principais.
 - O estado `under_construction` já aparece como obra em andamento e usa o visual de construção planejada.
 - Construções são representadas por geometria procedural simples.
 
+Estados ativos no MVP:
+
+| Estado | Código |
+|---|---|
+| Terreno vazio | `terreno_vazio` |
+| Obra em andamento | `obra_em_andamento` |
+| Ativo concluído | `ativo_concluido` |
+| Em leilão público | `em_leilao_publico` |
+| Bloqueado | `bloqueado` |
+
 ## Pendências principais
 
-- Melhorar visual de obra em andamento e adicionar ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
+- Melhorar visual de obra em andamento e adicionar ativo concluído por tipo, premium, degradado, abandonado, leilão privado/forçado/concessão, interdição e recuperação.
 - Definir convenção visual para cada estado sem depender de asset externo no MVP.
 
 ## Critério para considerar completo

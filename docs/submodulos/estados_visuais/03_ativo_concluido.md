@@ -11,6 +11,7 @@ Visual base de imóvel ou negócio operacional.
 
 - Parcial.
 - O mapa já diferencia lote disponível, selecionado e comprado.
+- `visual_state = ativo_concluido` já é persistido quando construção instantânea ou obra concluída cria ativo operacional.
 - Construções são representadas por geometria procedural simples.
 
 ## Integrações esperadas
@@ -23,8 +24,8 @@ Visual base de imóvel ou negócio operacional.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Diferenciar visual concluído por categoria do ativo.
+- Integrar estado concluído com manutenção, utilidades, profissionais, renda e fiscalização.
 
 ## Critério de conclusão
 

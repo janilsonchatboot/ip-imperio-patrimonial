@@ -10,8 +10,8 @@ Visual de baixa manutenção, risco ou perda operacional.
 ## Estado atual
 
 - Parcial.
-- O mapa já diferencia lote disponível, selecionado e comprado.
-- Construções são representadas por geometria procedural simples.
+- O estado `degradado_abandonado` já está reservado em `visual_state` e possui cor procedural inicial no `Lot.gd`.
+- Ainda não há regra econômica de manutenção, degradação ou abandono.
 
 ## Integrações esperadas
 
@@ -23,8 +23,8 @@ Visual de baixa manutenção, risco ou perda operacional.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Criar degradação por falta de manutenção, baixa demanda, vacância, dívida, utilidades, prisão/restrição ou queda regional.
+- Integrar degradação com renda, valor, risco, Gazeta, notificações e leilão forçado.
 
 ## Critério de conclusão
 

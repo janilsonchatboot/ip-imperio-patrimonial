@@ -10,8 +10,8 @@ Visual de ativo melhorado por reforma, manutenção ou localização forte.
 ## Estado atual
 
 - Parcial.
-- O mapa já diferencia lote disponível, selecionado e comprado.
-- Construções são representadas por geometria procedural simples.
+- O estado `premium_reformado` já está reservado em `visual_state` e possui cor procedural inicial no `Lot.gd`.
+- Ainda não há regra econômica de reforma, ampliação ou upgrade.
 
 ## Integrações esperadas
 
@@ -23,8 +23,8 @@ Visual de ativo melhorado por reforma, manutenção ou localização forte.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Criar reforma, ampliação, upgrade e modernização.
+- Aplicar efeitos de valor, renda, atratividade, reputação regional e manutenção.
 
 ## Critério de conclusão
 

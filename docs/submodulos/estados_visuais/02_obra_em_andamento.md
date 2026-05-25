@@ -11,7 +11,8 @@ Estado visual temporário entre início e conclusão da construção.
 
 - Parcial.
 - O mapa já diferencia lote disponível, selecionado e comprado.
-- Construções são representadas por geometria procedural simples.
+- `visual_state = obra_em_andamento` já é persistido quando `start_construction_on_lot()` inicia uma obra.
+- Construções planejadas são representadas por geometria procedural simples durante a obra.
 
 ## Integrações esperadas
 
@@ -23,8 +24,8 @@ Estado visual temporário entre início e conclusão da construção.
 
 ## Pendências
 
-- Adicionar obra em andamento, ativo concluído por tipo, premium, degradado, abandonado, leilão, interdição e recuperação.
-- Definir convenção visual para cada estado sem depender de asset externo no MVP.
+- Melhorar visual de obra com andaime/barra de progresso.
+- Integrar atraso de obra com caixa, profissionais, infraestrutura e notificações.
 
 ## Critério de conclusão
 

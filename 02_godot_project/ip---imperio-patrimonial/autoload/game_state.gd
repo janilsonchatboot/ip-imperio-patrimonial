@@ -421,6 +421,7 @@ func _complete_construction_project(lot_id: String) -> Dictionary:
 	lot["building_type"] = building_id
 	lot["planned_building_type"] = ""
 	lot["construction_days_remaining"] = 0
+	lot["visual_state"] = "ativo_concluido"
 	lot["building_market_value"] = float(building_data.get("market_value", 0.0))
 	lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
 	lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
@@ -563,6 +564,7 @@ func purchase_lot(lot_id: String, participant_id: String = "player") -> Dictiona
 
 	lot["status"] = "owned"
 	lot["owner_id"] = participant_id
+	lot["visual_state"] = "terreno_vazio"
 	map_lots[lot_id] = lot.duplicate(true)
 
 	updated_participant = Participant.add_asset(updated_participant, _create_land_asset(lot))
@@ -616,6 +618,7 @@ func construct_on_lot(lot_id: String, building_id: String, participant_id: Strin
 		return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": lot_id, "building_id": building_id}
 
 	lot["building_type"] = building_id
+	lot["visual_state"] = "ativo_concluido"
 	lot["building_cost"] = cost
 	lot["building_market_value"] = float(building_data.get("market_value", 0.0))
 	lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
@@ -680,6 +683,7 @@ func start_construction_on_lot(lot_id: String, building_id: String, participant_
 
 	var construction_days := _get_building_construction_days(building_data)
 	lot["status"] = "under_construction"
+	lot["visual_state"] = "obra_em_andamento"
 	lot["planned_building_type"] = building_id
 	lot["construction_days_total"] = construction_days
 	lot["construction_days_remaining"] = construction_days
@@ -751,6 +755,7 @@ func start_public_land_auction(lot_id: String, requested_by: String = "player") 
 	auctions[auction_id] = auction.duplicate(true)
 
 	lot["status"] = "in_auction"
+	lot["visual_state"] = "em_leilao_publico"
 	map_lots[lot_id] = lot.duplicate(true)
 
 	var result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
@@ -884,6 +889,7 @@ func finalize_auction(auction_id: String) -> Dictionary:
 		auction["status"] = "closed_no_bids"
 		auctions[auction_id] = auction.duplicate(true)
 		lot["status"] = "available"
+		lot["visual_state"] = "terreno_vazio"
 		map_lots[lot_id] = lot.duplicate(true)
 		var no_bid_result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
 		EventBus.emit("auction_finalized", no_bid_result)
@@ -902,6 +908,7 @@ func finalize_auction(auction_id: String) -> Dictionary:
 
 	lot["status"] = "owned"
 	lot["owner_id"] = winner_id
+	lot["visual_state"] = "terreno_vazio"
 	map_lots[lot_id] = lot.duplicate(true)
 
 	var land_asset := _create_land_asset(lot)
@@ -1050,6 +1057,7 @@ func create_lot_config(grid_x: int, grid_z: int, grid_depth: int = 8) -> Diction
 		"price": price,
 		"building_type": "",
 		"planned_building_type": "",
+		"visual_state": _get_default_lot_visual_state(status, "", ""),
 		"construction_days_total": 0,
 		"construction_days_remaining": 0,
 		"building_cost": 0.0,
@@ -1073,10 +1081,15 @@ func update_lot_state(lot_state: Dictionary) -> void:
 	var lot_id := str(lot_state.get("lot_id", ""))
 	if lot_id.is_empty():
 		return
-	map_lots[lot_id] = lot_state.duplicate(true)
+	var normalized_lot: Dictionary = lot_state.duplicate(true)
+	normalized_lot["visual_state"] = _normalize_lot_visual_state(normalized_lot)
+	map_lots[lot_id] = normalized_lot
 
 func get_lot_state(lot_id: String) -> Dictionary:
-	return map_lots.get(lot_id, {}).duplicate(true)
+	var lot: Dictionary = map_lots.get(lot_id, {}).duplicate(true)
+	if not lot.is_empty():
+		lot["visual_state"] = _normalize_lot_visual_state(lot)
+	return lot
 
 func get_map_lots_snapshot() -> Dictionary:
 	return map_lots.duplicate(true)
@@ -1406,6 +1419,46 @@ func _get_public_land_auction_duration_days(lot: Dictionary) -> int:
 			return 2
 		_:
 			return 1
+
+func _normalize_lot_visual_state(lot: Dictionary) -> String:
+	var current := str(lot.get("visual_state", ""))
+	if current in [
+		"terreno_vazio",
+		"obra_em_andamento",
+		"ativo_concluido",
+		"premium_reformado",
+		"degradado_abandonado",
+		"em_leilao_publico",
+		"em_leilao_privado",
+		"em_leilao_privado_aguardando_vendedor",
+		"em_leilao_forcado",
+		"em_leilao_concessao",
+		"interditado",
+		"em_recuperacao",
+		"bloqueado"
+	]:
+		return current
+
+	return _get_default_lot_visual_state(
+		str(lot.get("status", "")),
+		str(lot.get("building_type", "")),
+		str(lot.get("planned_building_type", ""))
+	)
+
+func _get_default_lot_visual_state(status: String, building_id: String, planned_building_id: String) -> String:
+	match status:
+		"blocked":
+			return "bloqueado"
+		"in_auction":
+			return "em_leilao_publico"
+		"under_construction":
+			return "obra_em_andamento"
+
+	if not planned_building_id.is_empty():
+		return "obra_em_andamento"
+	if not building_id.is_empty():
+		return "ativo_concluido"
+	return "terreno_vazio"
 
 func _create_auction_id(lot_id: String) -> String:
 	var normalized_lot_id := lot_id.to_lower()
