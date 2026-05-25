@@ -24,6 +24,10 @@ __pycache__/
 .venv/
 venv/
 
+# Ambiente local
+.env
+*.env
+
 # Logs
 *.log
 

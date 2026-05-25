@@ -1,64 +1,71 @@
 import pytest
-import pandas as pd
-import os
+import csv
+from pathlib import Path
 
 # Caminho base para dados de balanceamento
-BALANCE_DATA_DIR = "data/balance"
+BALANCE_DATA_DIR = Path("data/balance")
+
+
+def read_csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    with path.open(newline="", encoding="utf-8") as csv_file:
+        reader = csv.DictReader(csv_file)
+        rows = list(reader)
+        return list(reader.fieldnames or []), rows
 
 
 def test_upt_csv_exists():
     """Verificar se upt.csv existe"""
-    path = os.path.join(BALANCE_DATA_DIR, "upt.csv")
-    assert os.path.exists(path), f"Arquivo {path} não encontrado"
+    path = BALANCE_DATA_DIR / "upt.csv"
+    assert path.exists(), f"Arquivo {path} não encontrado"
 
 
 def test_upt_csv_valid():
     """Validar estrutura de upt.csv"""
-    path = os.path.join(BALANCE_DATA_DIR, "upt.csv")
-    df = pd.read_csv(path)
-    assert "id" in df.columns
-    assert "upt_value" in df.columns
-    assert len(df) > 0
-    assert all(df["upt_value"] > 0), "Todos os valores de UPT devem ser positivos"
+    path = BALANCE_DATA_DIR / "upt.csv"
+    columns, rows = read_csv_rows(path)
+    assert "id" in columns
+    assert "upt_value" in columns
+    assert len(rows) > 0
+    assert all(float(row["upt_value"]) > 0 for row in rows), "Todos os valores de UPT devem ser positivos"
 
 
 def test_constructions_csv_valid():
     """Validar estrutura de constructions.csv"""
-    path = os.path.join(BALANCE_DATA_DIR, "constructions.csv")
-    if not os.path.exists(path):
+    path = BALANCE_DATA_DIR / "constructions.csv"
+    if not path.exists():
         pytest.skip(f"Arquivo {path} não encontrado")
     
-    df = pd.read_csv(path)
+    columns, rows = read_csv_rows(path)
     required_cols = ["id", "type", "level", "base_cost", "base_monthly_revenue"]
     for col in required_cols:
-        assert col in df.columns, f"Coluna '{col}' não encontrada em constructions.csv"
+        assert col in columns, f"Coluna '{col}' não encontrada em constructions.csv"
     
-    assert all(df["base_cost"] >= 0), "Custos devem ser >= 0"
-    assert all(df["base_monthly_revenue"] >= 0), "Receitas devem ser >= 0"
+    assert all(float(row["base_cost"]) >= 0 for row in rows), "Custos devem ser >= 0"
+    assert all(float(row["base_monthly_revenue"]) >= 0 for row in rows), "Receitas devem ser >= 0"
 
 
 def test_costs_csv_valid():
     """Validar estrutura de costs.csv"""
-    path = os.path.join(BALANCE_DATA_DIR, "costs.csv")
-    if not os.path.exists(path):
+    path = BALANCE_DATA_DIR / "costs.csv"
+    if not path.exists():
         pytest.skip(f"Arquivo {path} não encontrado")
     
-    df = pd.read_csv(path)
-    assert "id" in df.columns
-    assert "category" in df.columns
-    assert len(df) > 0
+    columns, rows = read_csv_rows(path)
+    assert "id" in columns
+    assert "category" in columns
+    assert len(rows) > 0
 
 
 def test_revenues_csv_valid():
     """Validar estrutura de revenues.csv"""
-    path = os.path.join(BALANCE_DATA_DIR, "revenues.csv")
-    if not os.path.exists(path):
+    path = BALANCE_DATA_DIR / "revenues.csv"
+    if not path.exists():
         pytest.skip(f"Arquivo {path} não encontrado")
     
-    df = pd.read_csv(path)
-    assert "id" in df.columns
-    assert "category" in df.columns
-    assert len(df) > 0
+    columns, rows = read_csv_rows(path)
+    assert "id" in columns
+    assert "category" in columns
+    assert len(rows) > 0
 
 
 def test_hotel_occupancy_formula():
