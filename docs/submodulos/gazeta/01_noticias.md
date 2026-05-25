@@ -17,7 +17,9 @@ Registros curtos de eventos relevantes.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
+- Parcial.
+- `Gazeta.publish_news()` cria notícias automáticas com `id`, tipo, título, texto, data, envolvidos, importância, módulo de origem e visibilidade.
+- Eventos de leilão, compra direta e construção já alimentam notícias iniciais.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
 - Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
@@ -31,8 +33,7 @@ Registros curtos de eventos relevantes.
 
 ## Pendências
 
-- Criar entidade NewsItem e fila de notícias.
-- Criar gatilhos por eventos de leilão, construção, compra, título, multa, falência e parceria.
+- Criar gatilhos por eventos de título, multa, falência e parceria.
 - Criar modelos curtos de manchete e texto.
 - Criar painel/UI da Gazeta.
 

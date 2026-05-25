@@ -156,7 +156,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 17 | Profissionais, Habilidades e Educação | Não implementado | Apenas documentação. |
 | 18 | Filantropia, Instituições Sociais e Títulos | Não implementado | Apenas documentação. |
 | 19 | Reputação e Relacionamentos Institucionais | Não implementado | Apenas documentação. |
-| 20 | Jornal / Gazeta Patrimonial | Não implementado | Documentação consolidada em `docs/modulos/gazeta.md`, `docs/regras/regras_gazeta.md` e `docs/submodulos/gazeta/`. Ainda sem entidade `NewsItem`, fila, gatilhos automáticos ou UI. |
+| 20 | Jornal / Gazeta Patrimonial | Parcial | `Gazeta` autoload criado com fila `news_items`, entidade `NewsItem` básica, snapshot/save-load e gatilhos automáticos para leilão aberto/finalizado, compra direta e construção. Ainda sem UI, notificações, templates avançados, filtro de repetição e gatilhos de título, multa, falência, parceria, turismo, concessão e escândalo. |
 | 21 | Notificações, Eventos e Alertas | Não implementado | `EventBus` existe, mas ainda não há sistema de notificações/alertas para o jogador. |
 | 22 | Interface, Gráficos e Manual do Jogador | Parcial | HUD principal e painel de lote. Ainda sem gráficos, relatórios, manual ou telas avançadas. |
 | 23 | Finais, Vitória e Game Over | Não implementado | Apenas documentação. |

@@ -66,15 +66,19 @@ Jornal narrativo avançado, entrevistas complexas, variação textual por person
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
+- Parcial.
+- `Gazeta` foi criado como autoload em `scripts/gazeta/gazeta.gd`.
+- `Gazeta.news_items` mantém a fila de publicações `NewsItem`.
+- `Gazeta.publish_news()` cria notícia, reportagem, entrevista ou comunicado com campos mínimos.
+- A fila da Gazeta entra no snapshot/save-load em `GameState.gazeta.news_items`.
+- Gatilhos automáticos iniciais existem para leilão público aberto, leilão finalizado, compra direta de lote e construção concluída.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
 - Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Pendências principais
 
-- Criar entidade NewsItem e fila de notícias.
-- Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
 - Criar painel/UI da Gazeta.
+- Criar gatilhos por título, prisão, falência, multa, parceria, turismo, concessão e escândalo.
 - Criar modelos de texto por tipo de evento.
 - Integrar com notificações para publicações importantes.
 

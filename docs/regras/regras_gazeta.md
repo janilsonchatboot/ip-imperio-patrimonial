@@ -84,6 +84,16 @@ Eventos mínimos do MVP:
 - título social;
 - multa ou penalidade importante.
 
+## Situação atual no código
+
+- `Gazeta` existe como autoload em `scripts/gazeta/gazeta.gd`.
+- `Gazeta.news_items` mantém a fila de publicações.
+- `Gazeta.publish_news()` cria `NewsItem` com os campos mínimos.
+- A fila entra no snapshot/save-load em `GameState.gazeta.news_items`.
+- Eventos já conectados: leilão público aberto, leilão finalizado, compra direta de lote e construção concluída.
+
+Ainda faltam UI, notificações para publicações importantes, templates por evento, filtro de repetição e gatilhos de falência, títulos, multas, turismo, concessões, parceria e escândalos.
+
 ## Pós-MVP
 
 Depois do MVP, a Gazeta evolui para jornal narrativo avançado:

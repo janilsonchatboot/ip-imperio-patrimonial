@@ -96,6 +96,23 @@ def test_maintenance_cost_calculation():
     assert monthly_maintenance == 5000.0, "Cálculo de manutenção incorreto"
 
 
+def test_gazeta_autoload_and_script_exist():
+    """Validar base MVP da Gazeta Patrimonial no Godot"""
+    project_file = Path("02_godot_project/ip---imperio-patrimonial/project.godot")
+    gazeta_script = Path("02_godot_project/ip---imperio-patrimonial/scripts/gazeta/gazeta.gd")
+
+    assert project_file.exists()
+    assert gazeta_script.exists()
+
+    project_text = project_file.read_text(encoding="utf-8")
+    script_text = gazeta_script.read_text(encoding="utf-8")
+
+    assert 'Gazeta="*res://scripts/gazeta/gazeta.gd"' in project_text
+    assert "func publish_news(" in script_text
+    assert "func load_news_snapshot(" in script_text
+    assert 'EventBus.subscribe("auction_finalized"' in script_text
+
+
 def test_neighborhoods_csv_has_22_fictional_neighborhoods():
     """Validar 22 bairros fictícios inspirados em Natal/RN"""
     path = BALANCE_DATA_DIR / "neighborhoods.csv"

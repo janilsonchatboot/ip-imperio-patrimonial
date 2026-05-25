@@ -26,13 +26,16 @@ A Gazeta recebe eventos de todos os módulos principais e transforma esses event
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
+- Parcial.
+- `Gazeta` existe como autoload com fila `news_items`.
+- `NewsItem` básico já é criado por `Gazeta.publish_news()`.
+- A fila entra no snapshot/save-load por `GameState.gazeta.news_items`.
+- Eventos iniciais de leilão, compra direta e construção já geram notícias automáticas.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
 - Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Pendências macro
 
-- Criar entidade NewsItem e fila de notícias.
-- Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
 - Criar painel/UI da Gazeta.
 - Criar templates de texto e critérios de publicação.
+- Criar gatilhos de título, prisão, falência, multa, parceria, turismo, concessão e escândalo.

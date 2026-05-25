@@ -258,6 +258,9 @@ func get_state_snapshot() -> Dictionary:
 		"participants": {
 			"player": get_player_participant_snapshot(),
 			"npcs": get_npc_participants_snapshot()
+		},
+		"gazeta": {
+			"news_items": _get_gazeta_news_snapshot()
 		}
 	}
 
@@ -302,6 +305,12 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	var auction_data = data.get("auctions", {})
 	if typeof(auction_data) == TYPE_DICTIONARY:
 		auctions = auction_data.duplicate(true)
+
+	var gazeta_data = data.get("gazeta", {})
+	if typeof(gazeta_data) == TYPE_DICTIONARY and has_node("/root/Gazeta"):
+		var news_data = gazeta_data.get("news_items", [])
+		if typeof(news_data) == TYPE_ARRAY:
+			Gazeta.load_news_snapshot(news_data)
 
 	EventBus.emit("game_loaded", get_state_snapshot())
 	return true
@@ -386,6 +395,11 @@ func get_player_operational_limits() -> Dictionary:
 
 func get_auctions_snapshot() -> Dictionary:
 	return auctions.duplicate(true)
+
+func _get_gazeta_news_snapshot() -> Array:
+	if has_node("/root/Gazeta"):
+		return Gazeta.get_news_snapshot()
+	return []
 
 func get_auction_state(auction_id: String) -> Dictionary:
 	return auctions.get(auction_id, {}).duplicate(true)
