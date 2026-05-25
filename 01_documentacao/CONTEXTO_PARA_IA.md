@@ -26,6 +26,7 @@ Arquivos de apoio organizados:
 
 - `11_modulos/ARVORE_DE_MODULOS.md`
 - `docs/modulos/_index.md`
+- `docs/submodulos/_index.md`
 - `docs/status_modulos_implementacao.md`
 
 ## Regra de prioridade
@@ -56,6 +57,26 @@ Já existe um protótipo funcional com:
 - construção de Casa Simples;
 - renda mensal;
 - avanço de dias e meses.
+- núcleo separado em `calendar.gd`, `economy_processor.gd`, `event_bus.gd` e `persistence.gd`;
+- entidade-base de participante em `scripts/participants/participant.gd`;
+- dados estruturados de NPCs em `data/npcs/` e no espelho do projeto Godot.
+
+## NPCs e participantes
+
+O módulo 2 guarda os dados comuns de participante: jogador/NPC, caixa, patrimônio, renda, nível, reputação, ativos, dívidas e estado legal.
+
+O módulo 14 guarda o comportamento específico de NPC: personalidade, eficiência, rivalidade, parceria, falas públicas, falência e substituição.
+
+NPCs e jogador devem seguir as mesmas regras-base. Personalidade e eficiência alteram decisão, prioridade, timing e risco, mas não criam dinheiro mágico nem permitem ignorar limites do jogo.
+
+Fontes atuais:
+
+- `docs/modulos/participantes.md`
+- `docs/modulos/npcs.md`
+- `docs/submodulos/npcs/_index.md`
+- `data/npcs/personalities.json`
+- `data/npcs/personality_efficiencies.json`
+- `data/npcs/relationship_rules.json`
 
 ## Diretrizes para implementação
 

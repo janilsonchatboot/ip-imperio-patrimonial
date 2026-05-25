@@ -15,7 +15,36 @@
     "titles": ["string"],
     "professionals": ["string"],
     "assets": ["string"],
-    "debts": ["string"]
+    "debts": ["string"],
+    "personality_id": "string|null"
+  },
+
+  "NPCPersonality": {
+    "id": "string",
+    "name": "string",
+    "focus": "string",
+    "strategy_tags": ["string"],
+    "strengths": ["string"],
+    "weaknesses": ["string"],
+    "preferred_modules": ["string"],
+    "efficiencies": {
+      "IMO": "S|A|B|C|D",
+      "INV": "S|A|B|C|D",
+      "NEG": "S|A|B|C|D",
+      "LEI": "S|A|B|C|D",
+      "GOV": "S|A|B|C|D",
+      "SOC": "S|A|B|C|D",
+      "TUR": "S|A|B|C|D",
+      "INF": "S|A|B|C|D"
+    }
+  },
+
+  "NPCRelationship": {
+    "source_participant_id": "string",
+    "target_participant_id": "string",
+    "score": "number",
+    "state": "rival_declarado|rival_competitivo|neutro|parceiro_comercial_social|aliado_estrategico",
+    "last_events": ["string"]
   },
 
   "Region": {

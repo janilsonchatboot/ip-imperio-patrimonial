@@ -7,6 +7,21 @@ Responsabilidades:
 - Áreas desbloqueáveis e vocação regional
 - Integração com visual de mapa e estados visuais de ativos
 
+## Submódulos oficiais
+
+| # | Submódulo | Status | Documentação |
+|---:|---|---|---|
+| 1 | Regiões e bairros fictícios | Parcial | [Abrir](../submodulos/mapa/01_regioes_bairros.md) |
+| 2 | Terrenos e lotes | Parcial | [Abrir](../submodulos/mapa/02_terrenos_lotes.md) |
+| 3 | UPT total, ocupada e disponível | Parcial | [Abrir](../submodulos/mapa/03_upt_total_ocupada.md) |
+| 4 | Vocação regional | Parcial | [Abrir](../submodulos/mapa/04_vocacao_regional.md) |
+| 5 | Classe de localização | Parcial | [Abrir](../submodulos/mapa/05_classe_localizacao.md) |
+| 6 | Áreas bloqueadas e desbloqueáveis | Não implementado | [Abrir](../submodulos/mapa/06_areas_bloqueadas.md) |
+| 7 | Infraestrutura regional | Não implementado | [Abrir](../submodulos/mapa/07_infraestrutura_regional.md) |
+| 8 | Transportes e logística territorial | Não implementado | [Abrir](../submodulos/mapa/08_transportes_logistica.md) |
+| 9 | Capacidades residencial e turística | Parcial documental | [Abrir](../submodulos/mapa/09_capacidades_regionais.md) |
+| 10 | Mapa visual | Parcial | [Abrir](../submodulos/mapa/10_mapa_visual.md) |
+
 ## Regra UPT v0.1
 
 UPT significa **Unidade de Parcela Territorial**. É uma métrica abstrata de ocupação do mapa, não uma área física em m².

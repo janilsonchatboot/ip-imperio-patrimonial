@@ -1,0 +1,96 @@
+{
+  "areas": {
+    "IMO": {
+      "name": "Imóveis / Patrimônio",
+      "affects": "Compra, venda, aluguel, valorização, terrenos"
+    },
+    "INV": {
+      "name": "Investimentos",
+      "affects": "Papéis, ações, dividendos, empresas listadas"
+    },
+    "NEG": {
+      "name": "Negócios",
+      "affects": "Comércio, empresas, expansão, operação"
+    },
+    "LEI": {
+      "name": "Leilões",
+      "affects": "Lances, disputas privadas, timing de compra"
+    },
+    "GOV": {
+      "name": "Governança",
+      "affects": "Impostos, multas, reputação institucional, concessões"
+    },
+    "SOC": {
+      "name": "Social / Títulos",
+      "affects": "Filantropia, reputação social, instituições"
+    },
+    "TUR": {
+      "name": "Turismo / Hotelaria",
+      "affects": "Hotéis, sazonalidade, regiões turísticas"
+    },
+    "INF": {
+      "name": "Infraestrutura / Concessões",
+      "affects": "Água, energia, saneamento, telecom, transporte"
+    }
+  },
+  "grades": {
+    "S": {
+      "name": "Especialista",
+      "effect": "Decide muito bem naquela área; identifica oportunidades cedo."
+    },
+    "A": {
+      "name": "Forte",
+      "effect": "Atua bem e costuma evitar erros importantes."
+    },
+    "B": {
+      "name": "Competente",
+      "effect": "Atua normalmente, sem vantagem especial."
+    },
+    "C": {
+      "name": "Fraco",
+      "effect": "Age tarde, erra análise ou evita aquele tipo de operação."
+    },
+    "D": {
+      "name": "Muito fraco",
+      "effect": "Alta chance de má decisão, negligência ou baixa prioridade."
+    }
+  },
+  "personalities": {
+    "imobiliario_patrimonialista": {"IMO": "S", "INV": "B", "NEG": "B", "LEI": "A", "GOV": "B", "SOC": "C", "TUR": "C", "INF": "C"},
+    "investidor": {"IMO": "B", "INV": "S", "NEG": "B", "LEI": "C", "GOV": "B", "SOC": "C", "TUR": "C", "INF": "B"},
+    "filantropo": {"IMO": "C", "INV": "B", "NEG": "C", "LEI": "C", "GOV": "A", "SOC": "S", "TUR": "C", "INF": "C"},
+    "empresarial": {"IMO": "B", "INV": "B", "NEG": "S", "LEI": "B", "GOV": "B", "SOC": "C", "TUR": "C", "INF": "C"},
+    "institucional": {"IMO": "B", "INV": "B", "NEG": "B", "LEI": "B", "GOV": "S", "SOC": "A", "TUR": "C", "INF": "A"},
+    "agressivo_leiloes": {"IMO": "A", "INV": "C", "NEG": "B", "LEI": "S", "GOV": "C", "SOC": "D", "TUR": "C", "INF": "C"},
+    "conservador": {"IMO": "B", "INV": "B", "NEG": "B", "LEI": "C", "GOV": "A", "SOC": "B", "TUR": "C", "INF": "C"},
+    "especulador": {"IMO": "A", "INV": "A", "NEG": "C", "LEI": "A", "GOV": "C", "SOC": "D", "TUR": "C", "INF": "C"},
+    "gestor_organizado": {"IMO": "B", "INV": "B", "NEG": "A", "LEI": "B", "GOV": "A", "SOC": "B", "TUR": "B", "INF": "B"},
+    "problematico_legal": {"IMO": "B", "INV": "C", "NEG": "A", "LEI": "A", "GOV": "D", "SOC": "D", "TUR": "C", "INF": "D"},
+    "turistico_hoteleiro": {"IMO": "B", "INV": "B", "NEG": "A", "LEI": "B", "GOV": "B", "SOC": "C", "TUR": "S", "INF": "C"},
+    "concessionario_infraestrutura": {"IMO": "B", "INV": "A", "NEG": "B", "LEI": "A", "GOV": "A", "SOC": "C", "TUR": "B", "INF": "S"}
+  },
+  "level_modifiers": {
+    "aprendiz_microempresario": {
+      "modifier": "-1 temporary grade in secondary areas",
+      "behavior": "Ainda erra bastante e tem pouca estrutura."
+    },
+    "bronze_pequeno_empresario": {
+      "modifier": "base personality grade",
+      "behavior": "Atua conforme o perfil base."
+    },
+    "prata_empresario_nivel_2": {
+      "modifier": "+1 grade in primary area or strong secondary area",
+      "behavior": "Fica mais competitivo."
+    },
+    "ouro_gestor_organizado": {
+      "modifier": "+1 grade in primary area and +1 in one secondary area",
+      "behavior": "Vira rival avançado e consistente."
+    }
+  },
+  "rules": {
+    "max_grade": "S",
+    "overflow_effect": "Se um bônus elevar uma área acima de S, o excesso vira melhoria de consistência, reduzindo erros, atrasos e decisões ruins naquela área.",
+    "no_magic_money": "O grau de eficiência não multiplica lucro diretamente; afeta qualidade da decisão, chance de identificar oportunidade, risco de erro, timing, prioridade e capacidade de reagir.",
+    "formula": "eficiencia_final = grau_base_personalidade + bonus_nivel + bonus_profissionais - penalidade_reputacao - penalidade_caixa_risco"
+  }
+}

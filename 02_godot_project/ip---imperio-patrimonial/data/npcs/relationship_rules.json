@@ -1,0 +1,99 @@
+{
+  "relationship_scale": [
+    {
+      "min": -100,
+      "max": -70,
+      "state": "rival_declarado",
+      "label": "Rival declarado",
+      "behavior": "Ataca em leilões, provoca na Gazeta, tenta bloquear oportunidades."
+    },
+    {
+      "min": -69,
+      "max": -30,
+      "state": "rival_competitivo",
+      "label": "Rival competitivo",
+      "behavior": "Disputa bastante, cobre ofertas, evita parceria."
+    },
+    {
+      "min": -29,
+      "max": 29,
+      "state": "neutro",
+      "label": "Neutro",
+      "behavior": "Age por interesse próprio, sem foco especial no jogador."
+    },
+    {
+      "min": 30,
+      "max": 69,
+      "state": "parceiro_comercial_social",
+      "label": "Parceiro comercial/social",
+      "behavior": "Pode cooperar, investir junto, doar ou evitar ataques diretos."
+    },
+    {
+      "min": 70,
+      "max": 100,
+      "state": "aliado_estrategico",
+      "label": "Aliado estratégico",
+      "behavior": "Pode apoiar projetos, defender publicamente e priorizar cooperação."
+    }
+  ],
+  "rivalry_increase_events": [
+    {"event": "player_wins_important_auction_against_npc", "label": "Jogador vence leilão importante contra NPC", "delta": "-10 to -25"},
+    {"event": "player_covers_private_offer_from_npc", "label": "Jogador cobre proposta privada do NPC", "delta": "-10"},
+    {"event": "player_buys_strategic_asset_wanted_by_npc", "label": "Jogador compra ativo estratégico que o NPC queria", "delta": "-15"},
+    {"event": "player_buys_company_control_npc_wanted", "label": "Jogador compra controle de empresa onde NPC tinha interesse", "delta": "-20"},
+    {"event": "player_harms_shared_company_dividends", "label": "Jogador prejudica dividendos de empresa compartilhada", "delta": "-20 to -40"},
+    {"event": "player_surpasses_npc_title_or_reputation", "label": "Jogador provoca ou ultrapassa NPC em título/reputação", "delta": "-5 to -15"},
+    {"event": "player_dominates_npc_profile_region", "label": "Jogador domina região principal do perfil do NPC", "delta": "-10 to -30"},
+    {"event": "player_makes_aggressive_offer_on_npc_asset", "label": "Jogador faz oferta agressiva em ativo do NPC", "delta": "-10"},
+    {"event": "player_causes_indirect_loss_to_npc", "label": "Jogador causa perda indireta ao NPC", "delta": "-15 to -40"}
+  ],
+  "partnership_events": [
+    {"event": "player_and_npc_share_business", "label": "Jogador e NPC participam do mesmo negócio", "delta": "+10"},
+    {"event": "player_invests_in_npc_company", "label": "Jogador investe em empresa do NPC", "delta": "+10 to +20"},
+    {"event": "npc_invests_in_player_company", "label": "NPC investe em empresa do jogador", "delta": "+10 to +20"},
+    {"event": "player_donates_to_npc_social_institution", "label": "Jogador doa para instituição social do NPC", "delta": "+10"},
+    {"event": "npc_donates_to_player_social_institution", "label": "NPC doa para instituição social do jogador", "delta": "+10"},
+    {"event": "player_and_npc_share_three_or_more_businesses", "label": "Ambos compartilham 3 negócios ou mais", "delta": "+25"},
+    {"event": "player_avoids_npc_strategic_asset_dispute", "label": "Jogador evita disputar ativo estratégico do NPC", "delta": "+5"},
+    {"event": "player_indirectly_helps_npc_region", "label": "Jogador ajuda indiretamente região onde NPC atua", "delta": "+10"},
+    {"event": "relevant_philanthropic_partnership", "label": "Parceria filantrópica relevante", "delta": "+15 to +30"}
+  ],
+  "personality_rivalry_styles": {
+    "imobiliario_patrimonialista": "Disputa terrenos, imóveis premium e regiões de valorização.",
+    "investidor": "Compra papéis estratégicos, disputa controle societário e dividendos.",
+    "filantropo": "Compete por títulos sociais, prestígio e projetos comunitários.",
+    "empresarial": "Abre negócios concorrentes e disputa mercados regionais.",
+    "institucional": "Compete por concessões, reputação limpa e oportunidades do Império.",
+    "agressivo_leiloes": "Rivaliza diretamente, cobre lances e provoca publicamente.",
+    "conservador": "Evita conflito direto, mas pode se afastar se o jogador for arriscado.",
+    "especulador": "Tenta comprar antes, revender caro e capturar ativos em crise.",
+    "gestor_organizado": "Rivaliza por eficiência, estabilidade e reputação empresarial.",
+    "problematico_legal": "Pode criar conflitos, escândalos, provocações e disputas imprevisíveis.",
+    "turistico_hoteleiro": "Disputa praias, hotéis, restaurantes turísticos e eventos.",
+    "concessionario_infraestrutura": "Disputa concessões, serviços essenciais e ativos estratégicos raros."
+  },
+  "gazette_triggers": [
+    "npc_wins_auction_against_player",
+    "player_wins_auction_against_npc",
+    "npc_gets_title_before_player",
+    "player_surpasses_npc_net_worth",
+    "npc_loses_company_or_goes_bankrupt",
+    "player_buys_asset_desired_by_npc",
+    "npc_and_player_dispute_same_region",
+    "npc_and_player_become_partners",
+    "problematic_npc_is_investigated",
+    "aggressive_npc_taunts_after_victory"
+  ],
+  "gazette_quote_examples": [
+    "Mais sorte da próxima vez, Janilson.",
+    "Esse leilão mostrou quem realmente entende de patrimônio.",
+    "Ele acha que será dono da cidade, mas ainda falta muito chão.",
+    "Rivalidade faz parte dos negócios. Hoje vencemos uma disputa importante.",
+    "Apesar das disputas, reconheço que essa parceria pode fortalecer a cidade."
+  ],
+  "rules": {
+    "no_cheating": "Rivalidade altera prioridade, agressividade e comportamento do NPC, mas não permite ignorar regras do jogo.",
+    "relationship_is_dynamic": "Rivais podem virar parceiros, e parceiros podem virar rivais conforme eventos econômicos, sociais e institucionais.",
+    "integration_with_efficiency": "A tabela de eficiência define em que o NPC é bom. A tabela de rivalidade define contra quem ele usa essa força."
+  }
+}

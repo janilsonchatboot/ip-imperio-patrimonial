@@ -10,13 +10,13 @@ Responsabilidades principais:
 
 | # | Submódulo | Status | Implementação atual |
 |---:|---|---|---|
-| 1 | Calendário e tempo do jogo | Parcial | `scripts/core/calendar.gd` controla dia, mês e ano. |
-| 2 | Ciclos mensais | Parcial | `GameState.advance_day()` detecta virada de mês e chama `EconomyProcessor`. |
-| 3 | Ciclos anuais | Parcial | `Calendar.advance_day()` detecta virada de ano e `GameState` emite `year_started`. |
-| 4 | Eventos globais | Parcial | `GameState` emite eventos globais iniciais: `game_started`, `month_processed`, `year_started`, `game_loaded`. |
-| 5 | Processador de renda, custos, impostos e obrigações | Parcial | `scripts/core/economy_processor.gd` processa renda mensal. Custos, impostos, dívidas, multas e obrigações ainda faltam. |
-| 6 | Barramento de eventos entre módulos | Parcial | `scripts/core/event_bus.gd` tem `subscribe`, `unsubscribe` e `emit`. |
-| 7 | Sistema de salvamento/carregamento | Parcial | `scripts/core/persistence.gd`, `GameState.save_game()` e `GameState.load_game()` salvam estado mínimo. |
+| 1 | [Calendário e tempo do jogo](../submodulos/nucleo/01_calendario_tempo.md) | Parcial | `scripts/core/calendar.gd` controla dia, mês e ano. |
+| 2 | [Ciclos mensais](../submodulos/nucleo/02_ciclos_mensais.md) | Parcial | `GameState.advance_day()` detecta virada de mês e chama `EconomyProcessor`. |
+| 3 | [Ciclos anuais](../submodulos/nucleo/03_ciclos_anuais.md) | Parcial | `Calendar.advance_day()` detecta virada de ano e `GameState` emite `year_started`. |
+| 4 | [Eventos globais](../submodulos/nucleo/04_eventos_globais.md) | Parcial | `GameState` emite eventos globais iniciais: `game_started`, `month_processed`, `year_started`, `game_loaded`. |
+| 5 | [Processador de renda, custos, impostos e obrigações](../submodulos/nucleo/05_processador_economico.md) | Parcial | `scripts/core/economy_processor.gd` processa renda mensal. Custos, impostos, dívidas, multas e obrigações ainda faltam. |
+| 6 | [Barramento de eventos entre módulos](../submodulos/nucleo/06_barramento_eventos.md) | Parcial | `scripts/core/event_bus.gd` tem `subscribe`, `unsubscribe` e `emit`. |
+| 7 | [Sistema de salvamento/carregamento](../submodulos/nucleo/07_salvamento_carregamento.md) | Parcial | `scripts/core/persistence.gd`, `GameState.save_game()` e `GameState.load_game()` salvam estado mínimo. |
 
 ## Implementação atual
 

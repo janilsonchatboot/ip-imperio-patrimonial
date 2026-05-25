@@ -1,0 +1,110 @@
+[
+  {
+    "id": "imobiliario_patrimonialista",
+    "name": "NPC Imobiliário / Patrimonialista",
+    "focus": "Terrenos, imóveis, aluguel, valorização",
+    "expected_behavior": "Compra terrenos bons, constrói imóveis, disputa regiões promissoras e busca renda patrimonial.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["real_estate", "land", "rent", "valuation"],
+    "calibration_pending": true
+  },
+  {
+    "id": "investidor",
+    "name": "NPC Investidor",
+    "focus": "Papéis, ações, dividendos",
+    "expected_behavior": "Compra participação em empresas fortes, acompanha dividendos e tenta lucrar com valorização de papéis.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["stocks", "dividends", "equity", "market_value"],
+    "calibration_pending": true
+  },
+  {
+    "id": "filantropo",
+    "name": "NPC Filantropo",
+    "focus": "Instituições sociais, reputação, títulos",
+    "expected_behavior": "Investe em caridade, projetos sociais e títulos para ganhar prestígio e vantagens institucionais.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["social_projects", "titles", "social_reputation", "institutional_capital"],
+    "calibration_pending": true
+  },
+  {
+    "id": "empresarial",
+    "name": "NPC Empresarial",
+    "focus": "Negócios operacionais",
+    "expected_behavior": "Foca em lojas, oficinas, hipermercados, empresas e expansão de negócios rentáveis.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["businesses", "operations", "revenue", "expansion"],
+    "calibration_pending": true
+  },
+  {
+    "id": "institucional",
+    "name": "NPC Institucional",
+    "focus": "Relação com o Império",
+    "expected_behavior": "Mantém reputação limpa, busca concessões, acordos, convites e oportunidades institucionais.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["governance", "clean_reputation", "concessions", "empire_relations"],
+    "calibration_pending": true
+  },
+  {
+    "id": "agressivo_leiloes",
+    "name": "NPC Agressivo em Leilões",
+    "focus": "Disputa e pressão competitiva",
+    "expected_behavior": "Cobre lances, força o jogador a pagar mais caro e provoca após vencer disputas.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["auctions", "competitive_pressure", "bidding", "rivalry"],
+    "calibration_pending": true
+  },
+  {
+    "id": "conservador",
+    "name": "NPC Conservador",
+    "focus": "Segurança financeira",
+    "expected_behavior": "Evita dívidas altas, compra menos, mantém caixa e cresce devagar com baixo risco.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["cash_reserve", "low_debt", "low_risk", "slow_growth"],
+    "calibration_pending": true
+  },
+  {
+    "id": "especulador",
+    "name": "NPC Especulador",
+    "focus": "Compra barata e revenda",
+    "expected_behavior": "Busca ativos subvalorizados, leilões forçados, regiões em crescimento e venda com lucro.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["undervalued_assets", "forced_auctions", "growth_regions", "resale"],
+    "calibration_pending": true
+  },
+  {
+    "id": "gestor_organizado",
+    "name": "NPC Gestor Organizado",
+    "focus": "Eficiência e profissionais",
+    "expected_behavior": "Contrata bons profissionais, reduz riscos, mantém obrigações em dia e evita penalidades.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["professionals", "efficiency", "compliance", "risk_reduction"],
+    "calibration_pending": true
+  },
+  {
+    "id": "problematico_legal",
+    "name": "NPC Problemático / Arriscado Legalmente",
+    "focus": "Crescimento arriscado",
+    "expected_behavior": "Atrasa obrigações, ignora regras, pode sofrer multas, processos, prisão, falência ou perda de concessões.",
+    "origin": "explicit_master_profile",
+    "strategy_tags": ["legal_risk", "late_obligations", "penalties", "fast_growth"],
+    "calibration_pending": true
+  },
+  {
+    "id": "turistico_hoteleiro",
+    "name": "NPC Turístico-Hoteleiro",
+    "focus": "Hotéis, turismo, restaurantes e sazonalidade",
+    "expected_behavior": "Investe em regiões de praia, hotéis, comércio turístico e tenta lucrar na alta temporada.",
+    "origin": "derived_from_project_modules",
+    "strategy_tags": ["tourism", "hotels", "restaurants", "seasonality"],
+    "calibration_pending": true
+  },
+  {
+    "id": "concessionario_infraestrutura",
+    "name": "NPC Concessionário / Infraestrutura Essencial",
+    "focus": "Água, energia, saneamento, telecom, transporte",
+    "expected_behavior": "Busca concessões raras, empresas de utilidade, ativos caros e influência estrutural na cidade.",
+    "origin": "derived_from_project_modules",
+    "strategy_tags": ["utilities", "infrastructure", "concessions", "strategic_assets"],
+    "calibration_pending": true
+  }
+]

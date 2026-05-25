@@ -22,6 +22,51 @@ Criar um jogo de estratégia/simulação onde o jogador constrói patrimônio, n
 - `12_planejamento/` — cronogramas, prioridades e roadmap
 - `13_builds/` — builds geradas do jogo
 - `14_ferramentas/` — ferramentas auxiliares do projeto
+- `docs/modulos/` — documentação individual dos 24 módulos oficiais
+- `docs/submodulos/` — documentação individual de submódulos e personalidades
+- `data/` — dados estruturados compartilhados fora do projeto Godot
+
+## Estado Atual
+
+O protótipo Godot já possui:
+
+- mapa 3D simples em grade 8x8;
+- lotes clicáveis e selecionáveis;
+- compra de terreno;
+- construção básica com dados externos;
+- HUD com data, caixa, patrimônio e renda mensal;
+- calendário, ciclo mensal, `EventBus` e persistência JSON;
+- entidade-base de participante em `scripts/participants/participant.gd`;
+- testes GDScript e Python para regras de núcleo, balanceamento, receita e participantes.
+
+## Documentação Modular
+
+A taxonomia vigente tem 24 módulos oficiais em `11_modulos/MODULOS_OFICIAIS_IP.md`.
+
+Documentos principais:
+
+- `01_documentacao/CONTEXTO_PARA_IA.md` — orientação para IAs.
+- `01_documentacao/DOCUMENTACAO_MESTRE_IP.md` — documento mestre.
+- `11_modulos/ARVORE_DE_MODULOS.md` — árvore dos módulos.
+- `docs/modulos/_index.md` — índice dos módulos.
+- `docs/submodulos/_index.md` — índice dos submódulos.
+- `docs/status_modulos_implementacao.md` — status atual de implementação.
+
+## NPCs
+
+O módulo de NPCs já possui documentação e dados estruturados para:
+
+- 12 personalidades oficiais v0.1;
+- tabela de eficiência `S/A/B/C/D` por área estratégica;
+- evolução por nível;
+- regras de rivalidade, parceria e Gazeta.
+
+Fontes estruturadas:
+
+- `data/npcs/personalities.json`
+- `data/npcs/personality_efficiencies.json`
+- `data/npcs/relationship_rules.json`
+- `02_godot_project/ip---imperio-patrimonial/data/npcs/*.json`
 
 ## Referências de Balanceamento
 

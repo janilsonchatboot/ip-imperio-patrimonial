@@ -36,3 +36,16 @@ Referência canônica:
 ## Observação
 
 Os documentos antigos que listam 20 ou 23 módulos devem ser tratados como históricos ou agrupamentos intermediários. A lista acima é a organização vigente.
+
+## Submódulos
+
+A documentação individual de submódulos fica em:
+
+`docs/submodulos/_index.md`
+
+Atualmente há documentação detalhada para:
+
+- Núcleo do Jogo;
+- Participantes, Jogador e Progressão;
+- Mapa, Regiões e UPT;
+- NPCs, Personalidades e Estratégias, incluindo 12 personalidades, eficiência e rivalidade.

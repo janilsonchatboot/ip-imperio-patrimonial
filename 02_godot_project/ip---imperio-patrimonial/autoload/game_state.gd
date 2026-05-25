@@ -2,6 +2,7 @@ extends Node
 
 const Calendar := preload("res://scripts/core/calendar.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
+const Participant := preload("res://scripts/participants/participant.gd")
 
 const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
 const STOCKS_CSV := "res://data/balance/stocks.csv"
@@ -166,7 +167,8 @@ func get_state_snapshot() -> Dictionary:
 		"year": current_year,
 		"player_cash": player_cash,
 		"player_net_worth": player_net_worth,
-		"player_monthly_income": player_monthly_income
+		"player_monthly_income": player_monthly_income,
+		"player": get_player_participant_snapshot()
 	}
 
 func save_game(path: String = "user://savegame.json") -> bool:
@@ -180,9 +182,16 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	current_day = int(data.get("day", current_day))
 	current_month = int(data.get("month", current_month))
 	current_year = int(data.get("year", current_year))
-	player_cash = float(data.get("player_cash", player_cash))
-	player_net_worth = float(data.get("player_net_worth", player_net_worth))
-	player_monthly_income = float(data.get("player_monthly_income", player_monthly_income))
+
+	var player_data = data.get("player", {})
+	if typeof(player_data) == TYPE_DICTIONARY and not player_data.is_empty():
+		player_cash = float(player_data.get("cash", player_cash))
+		player_net_worth = float(player_data.get("net_worth", player_net_worth))
+		player_monthly_income = float(player_data.get("monthly_income", player_monthly_income))
+	else:
+		player_cash = float(data.get("player_cash", player_cash))
+		player_net_worth = float(data.get("player_net_worth", player_net_worth))
+		player_monthly_income = float(data.get("player_monthly_income", player_monthly_income))
 
 	EventBus.emit("game_loaded", get_state_snapshot())
 	return true
@@ -205,6 +214,18 @@ func add_net_worth(amount: float) -> void:
 
 func add_monthly_income(amount: float) -> void:
 	player_monthly_income += amount
+
+func get_player_participant_snapshot() -> Dictionary:
+	return Participant.create_player(player_cash, player_monthly_income, player_net_worth)
+
+func get_player_level() -> int:
+	return Participant.calculate_level(player_monthly_income)
+
+func get_player_level_name() -> String:
+	return Participant.get_level_name(get_player_level())
+
+func get_player_operational_limits() -> Dictionary:
+	return Participant.get_operational_limits(get_player_participant_snapshot())
 
 func calculate_monthly_rent(market_value: float, rent_rate: float = 0.005) -> float:
 	return market_value * rent_rate
