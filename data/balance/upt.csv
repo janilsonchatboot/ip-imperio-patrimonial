@@ -1,0 +1,4 @@
+id,name,upt_value,description
+lot_small,Lote Pequeno,1,"Lote básico, ocupa 1 UPT"
+lot_medium,Lote Médio,3,"Lote médio, ocupa 3 UPT"
+lot_large,Lote Grande,10,"Lote grande, ocupa 10 UPT"

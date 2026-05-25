@@ -1,0 +1,4 @@
+id,type,level,upt_cost,build_time_days,base_cost,base_monthly_revenue,base_monthly_cost
+house_simple,residential,1,1,7,10000,500,50
+shop_small,commercial,1,1,5,8000,300,30
+hotel_small,hotel,1,5,30,50000,2000,300

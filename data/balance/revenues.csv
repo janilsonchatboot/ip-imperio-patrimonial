@@ -1,0 +1,3 @@
+id,category,formula_notes
+rental_baseline,real_estate,"0.5% do valor do imóvel por mês (sugestão inicial)"
+hotel_seasonal,hotel,"varia por temporada: alta 90-100%, baixa 20-40%"
