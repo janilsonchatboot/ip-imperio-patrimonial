@@ -7,10 +7,19 @@ Referência: Documento mestre seção 23.
 
 Cobertura de mercado, filantropia e crises.
 
+## Regras oficiais
+
+- Este submódulo cobre eventos econômicos, sociais, turísticos, urbanos e institucionais.
+- Deve noticiar turismo, infraestrutura, transporte, sazonalidade, concessões, papéis, projetos sociais, crises, falências e mudanças regionais.
+- Eventos de turismo podem destacar cruzeiros, alta temporada, novos voos, pontes, porto, aeroporto e efeitos em hotéis/restaurantes.
+- Eventos sociais podem destacar doações, títulos, instituições e projetos comunitários.
+- Eventos econômicos relevantes podem afetar reputação, papéis, NPCs e oportunidades futuras.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Integrações esperadas
 
@@ -24,6 +33,7 @@ Cobertura de mercado, filantropia e crises.
 
 - Criar entidade NewsItem e fila de notícias.
 - Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
+- Criar gatilhos por turismo, infraestrutura, investimentos e filantropia.
 - Criar painel/UI da Gazeta.
 
 ## Critério de conclusão

@@ -7,10 +7,19 @@ Referência: Documento mestre seção 23.
 
 Textos mais detalhados sobre economia e cidade.
 
+## Regras oficiais
+
+- Reportagens são publicações mais narrativas e destacadas.
+- Devem cobrir prisão, conquista de títulos, rivalidades, falência de NPC, grandes obras, eventos especiais, disputas de leilões, parcerias empresariais, projetos sociais e escândalos.
+- Reportagens devem ser menos frequentes que notícias comuns.
+- Eventos de alta importância podem virar manchete/reportagem.
+- O tom pode variar conforme reputação, gravidade, impacto público e envolvidos.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Integrações esperadas
 
@@ -24,6 +33,7 @@ Textos mais detalhados sobre economia e cidade.
 
 - Criar entidade NewsItem e fila de notícias.
 - Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
+- Criar critérios de importância para elevar notícia a reportagem.
 - Criar painel/UI da Gazeta.
 
 ## Critério de conclusão

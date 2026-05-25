@@ -1537,7 +1537,9 @@ Ao investir em contribuição social, instituições, reputação e títulos, o 
 
 ---
 
-# 23. Módulo 19 — Gazeta Patrimonial
+# 23. Módulo 20 — Gazeta Patrimonial
+
+Observação de numeração: a taxonomia oficial vigente em `11_modulos/MODULOS_OFICIAIS_IP.md` e `11_modulos/ARVORE_DE_MODULOS.md` define a Gazeta Patrimonial como **Módulo 20 — Jornal / Gazeta Patrimonial**. O número 23 deste título é apenas a seção interna deste Documento Mestre.
 
 ## 23.1 Responsabilidade
 
@@ -1605,7 +1607,9 @@ A Gazeta deve receber eventos de:
 
 ---
 
-# 24. Módulo 20 — Notificações, Eventos e Alertas
+# 24. Módulo 21 — Notificações, Eventos e Alertas
+
+Observação de numeração: a taxonomia oficial vigente define Notificações, Eventos e Alertas como **Módulo 21**.
 
 ## 24.1 Responsabilidade
 
@@ -2468,4 +2472,3 @@ O diferencial do projeto está em unir:
 A documentação deve agora sair do nível de ideias e virar base de produção: árvore de módulos, tabelas de dados, MVP, ordem de implementação e regras testáveis.
 
 O planejamento geral está maduro o suficiente para avançar para a fase de documentação técnica detalhada e, depois, implementação módulo por módulo.
-

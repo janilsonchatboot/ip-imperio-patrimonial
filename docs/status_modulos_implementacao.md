@@ -34,7 +34,7 @@ No Documento Mestre, apenas alguns módulos têm seção explícita chamada `Sub
 | Núcleo do Jogo | 7 |
 | Participantes, Jogador e Progressão | 8 |
 | Mapa, Regiões e UPT | 10 |
-| Gazeta Patrimonial | 2 blocos principais em `23.2`: Notícias e Reportagens; Entrevistas aparece como seção própria em `23.3`. |
+| Gazeta Patrimonial | Módulo oficial 20. No Documento Mestre, a seção interna 23 concentra Notícias, Reportagens e Entrevistas; a referência antiga a módulo 19 foi corrigida como erro de numeração. |
 
 Na `ARVORE_DE_MODULOS.md`, os itens internos foram reorganizados sob os 24 módulos oficiais. A pasta `docs/submodulos/` agora possui índice para todos os 24 módulos oficiais.
 
@@ -156,7 +156,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 17 | Profissionais, Habilidades e Educação | Não implementado | Apenas documentação. |
 | 18 | Filantropia, Instituições Sociais e Títulos | Não implementado | Apenas documentação. |
 | 19 | Reputação e Relacionamentos Institucionais | Não implementado | Apenas documentação. |
-| 20 | Jornal / Gazeta Patrimonial | Não implementado | Apenas documentação individual em `docs/modulos/gazeta.md`. |
+| 20 | Jornal / Gazeta Patrimonial | Não implementado | Documentação consolidada em `docs/modulos/gazeta.md`, `docs/regras/regras_gazeta.md` e `docs/submodulos/gazeta/`. Ainda sem entidade `NewsItem`, fila, gatilhos automáticos ou UI. |
 | 21 | Notificações, Eventos e Alertas | Não implementado | `EventBus` existe, mas ainda não há sistema de notificações/alertas para o jogador. |
 | 22 | Interface, Gráficos e Manual do Jogador | Parcial | HUD principal e painel de lote. Ainda sem gráficos, relatórios, manual ou telas avançadas. |
 | 23 | Finais, Vitória e Game Over | Não implementado | Apenas documentação. |

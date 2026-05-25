@@ -289,7 +289,11 @@ Existem reputações institucional, social, empresarial, regional e com NPCs. Re
 
 ### Gazeta Patrimonial
 
-Gazeta é o jornal narrativo do jogo. Deve cobrir leilões, economia, avisos públicos, concessões, eventos, falências, mudanças regionais, prisões, títulos, rivalidades, grandes obras, escândalos, parcerias e projetos sociais.
+Gazeta é o módulo oficial 20 e funciona como jornal narrativo do jogo. Deve cobrir leilões, economia, avisos públicos, concessões, eventos, falências, mudanças regionais, prisões, títulos, rivalidades, grandes obras, escândalos, parcerias e projetos sociais.
+
+No MVP, começa como notícias automáticas simples de leilão, construção, falência, título e multa. No pós-MVP, evolui para reportagens, entrevistas, provocações de NPCs, escândalos, cobertura turística/institucional e matérias especiais.
+
+A entidade sugerida é `NewsItem`, com tipo, título, texto, data, envolvidos, importância, módulo de origem e visibilidade.
 
 ### Notificações, eventos e alertas
 

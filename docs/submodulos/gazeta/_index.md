@@ -2,9 +2,15 @@
 
 Este índice organiza a documentação do Módulo 20 conforme `11_modulos/ARVORE_DE_MODULOS.md` e `01_documentacao/DOCUMENTACAO_MESTRE_IP.md`.
 
+Observação: a Gazeta é o módulo oficial 20. O Documento Mestre usa a seção interna 23 para esse conteúdo; qualquer referência antiga a `Módulo 19 — Gazeta` deve ser tratada como erro de numeração.
+
 ## Responsabilidade do módulo
 
 Publicar notícias, reportagens, entrevistas, comunicados, rivalidades públicas, eventos econômicos e narrativa do mundo.
+
+## Regra consolidada
+
+A Gazeta recebe eventos de todos os módulos principais e transforma esses eventos em notícia, reportagem, entrevista ou comunicado. No MVP, deve publicar notícias automáticas simples; no pós-MVP, evolui para jornal narrativo com entrevistas, provocações, escândalos e matérias especiais.
 
 ## Submódulos
 
@@ -22,9 +28,11 @@ Publicar notícias, reportagens, entrevistas, comunicados, rivalidades públicas
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Pendências macro
 
 - Criar entidade NewsItem e fila de notícias.
 - Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
 - Criar painel/UI da Gazeta.
+- Criar templates de texto e critérios de publicação.

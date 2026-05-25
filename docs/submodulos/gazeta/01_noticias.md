@@ -7,10 +7,19 @@ Referência: Documento mestre seção 23.
 
 Registros curtos de eventos relevantes.
 
+## Regras oficiais
+
+- Notícias são publicações objetivas e curtas.
+- Devem cobrir eventos da cidade, leilões, economia, avisos públicos, mudanças regionais, concessões, inaugurações, falências e alertas.
+- No MVP, notícia deve ser gerada automaticamente por eventos relevantes.
+- Notícia comum deve informar o que aconteceu, onde, quem participou e qual o efeito básico.
+- Eventos repetitivos devem ser filtrados para não cansar o jogador.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Integrações esperadas
 
@@ -23,7 +32,8 @@ Registros curtos de eventos relevantes.
 ## Pendências
 
 - Criar entidade NewsItem e fila de notícias.
-- Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
+- Criar gatilhos por eventos de leilão, construção, compra, título, multa, falência e parceria.
+- Criar modelos curtos de manchete e texto.
 - Criar painel/UI da Gazeta.
 
 ## Critério de conclusão

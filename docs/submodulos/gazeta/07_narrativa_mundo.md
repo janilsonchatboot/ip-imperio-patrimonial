@@ -7,10 +7,19 @@ Referência: Documento mestre seção 23.
 
 Continuidade narrativa do Império Patrimonial.
 
+## Regras oficiais
+
+- A Gazeta deve ajudar a cidade parecer viva.
+- Deve transformar dados sistêmicos em leitura pública: crescimento, crise, valorização, degradação, turismo, rivalidades e decisões institucionais.
+- A narrativa não deve substituir regra: ela comunica consequência real já ocorrida ou sinaliza oportunidade/risco.
+- No MVP, a narrativa deve ser curta e automática.
+- No pós-MVP, pode ter matérias especiais, séries de eventos, entrevistas e variações textuais.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Integrações esperadas
 
@@ -24,6 +33,7 @@ Continuidade narrativa do Império Patrimonial.
 
 - Criar entidade NewsItem e fila de notícias.
 - Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
+- Criar regra de histórico e repetição mínima.
 - Criar painel/UI da Gazeta.
 
 ## Critério de conclusão

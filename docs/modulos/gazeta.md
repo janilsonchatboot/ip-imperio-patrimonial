@@ -3,9 +3,54 @@
 Fonte oficial: `11_modulos/MODULOS_OFICIAIS_IP.md`
 Referência mestre: Documento mestre seção 23.
 
+Observação: o Documento Mestre usa a seção interna 23 para tratar da Gazeta. A numeração oficial do módulo é 20, conforme `11_modulos/MODULOS_OFICIAIS_IP.md` e `11_modulos/ARVORE_DE_MODULOS.md`.
+
 ## Responsabilidade
 
 Publicar notícias, reportagens, entrevistas, comunicados, rivalidades públicas, eventos econômicos e narrativa do mundo.
+
+## Regras consolidadas
+
+- A Gazeta é a camada narrativa pública do jogo.
+- Ela recebe eventos de vários módulos e devolve narrativa/feedback ao jogador.
+- Deve cobrir leilões, economia, avisos públicos, concessões, eventos, falências, mudanças regionais, prisões, títulos, rivalidades, grandes obras, escândalos, parcerias e projetos sociais.
+- Notícias são objetivas e curtas.
+- Reportagens são narrativas e destacadas.
+- Entrevistas e falas públicas dão voz a NPCs, autoridades e jogador.
+- NPCs podem provocar rivais, agradecer parceiros, comemorar vitórias, comentar mercado e reforçar personalidade.
+- Reputação, rivalidade e parceria influenciam tom, visibilidade e tipo de publicação.
+- Notificações devem avisar o jogador quando uma publicação importante for criada.
+
+## Entidade sugerida
+
+`NewsItem` deve representar notícias, reportagens, entrevistas e comunicados.
+
+Campos mínimos:
+
+| Campo | Uso |
+|---|---|
+| `id` | Identificador único |
+| `type` | `noticia`, `reportagem`, `entrevista` ou `comunicado` |
+| `title` | Manchete |
+| `body` | Texto publicado |
+| `date` | Data do jogo |
+| `participants` | Jogador, NPCs, empresas ou órgãos envolvidos |
+| `importance` | Peso para UI/notificação |
+| `source_module` | Módulo de origem |
+| `visible` | Se aparece na Gazeta |
+
+## MVP
+
+No MVP, a Gazeta deve começar simples, com notícias automáticas curtas para:
+
+- leilão aberto;
+- leilão vencido;
+- construção concluída;
+- falência;
+- título social;
+- multa ou penalidade importante.
+
+Jornal narrativo avançado, entrevistas complexas, variação textual por personalidade e escândalos ficam para o pós-MVP.
 
 ## Submódulos oficiais
 
@@ -23,12 +68,15 @@ Publicar notícias, reportagens, entrevistas, comunicados, rivalidades públicas
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Pendências principais
 
 - Criar entidade NewsItem e fila de notícias.
 - Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
 - Criar painel/UI da Gazeta.
+- Criar modelos de texto por tipo de evento.
+- Integrar com notificações para publicações importantes.
 
 ## Critério para considerar completo
 

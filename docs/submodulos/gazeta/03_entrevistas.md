@@ -7,10 +7,19 @@ Referência: Documento mestre seção 23.
 
 Falas de NPCs, autoridades e jogador.
 
+## Regras oficiais
+
+- Entrevistas e falas públicas dão voz a NPCs, autoridades e jogador.
+- NPCs podem provocar o jogador, comemorar vitórias, agradecer parceiros, atacar rivais, comentar mercado e reforçar personalidade.
+- Falas públicas devem aparecer principalmente após vitória em leilão, conquista de título, grande compra, rivalidade direta, falência de adversário, parceria relevante ou inauguração importante.
+- No MVP, entrevistas complexas ficam fora do escopo; podem começar como fala curta vinculada a notícia.
+- Pós-MVP pode usar Dialogue Manager para variações por personalidade.
+
 ## Estado atual
 
 - Não implementado como sistema ativo.
 - Rivalidades e falas públicas dos NPCs já estão documentadas como requisito.
+- Regras consolidadas em `docs/regras/regras_gazeta.md`.
 
 ## Integrações esperadas
 
@@ -24,6 +33,7 @@ Falas de NPCs, autoridades e jogador.
 
 - Criar entidade NewsItem e fila de notícias.
 - Criar gatilhos por eventos de leilão, compra, título, prisão, falência e parceria.
+- Criar falas por personalidade de NPC.
 - Criar painel/UI da Gazeta.
 
 ## Critério de conclusão
