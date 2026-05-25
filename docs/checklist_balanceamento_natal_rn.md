@@ -13,16 +13,16 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Criar testes GUT iniciais para Godot.
 - [x] Corrigir persistência JSON para Godot 4.6.3.
 - [x] Espelhar CSVs de balanceamento dentro do projeto Godot em `res://data/balance/`.
-- [ ] Definir 22 bairros fictícios do mapa inspirado em Natal/RN.
-- [ ] Definir classe imobiliária de cada bairro: S, A, B, C ou D.
-- [ ] Definir preço base por m2 de cada classe.
-- [ ] Definir tipos de imóveis residenciais, comerciais e turísticos.
-- [ ] Criar tabela de imóveis com valor de construção, valor de mercado, aluguel e custo mensal.
-- [ ] Criar regra de aluguel mensal baseada em percentual do valor do imóvel.
-- [ ] Criar fórmula de sazonalidade para hotéis e turismo.
-- [ ] Criar tabela de ações fictícias com preço, setor, dividend yield médio e risco.
-- [ ] Criar simulação Python de 60 meses para imóveis.
-- [ ] Criar simulação Python de 60 meses para ações/dividendos.
+- [x] Definir 22 bairros fictícios do mapa inspirado em Natal/RN.
+- [x] Definir classe imobiliária de cada bairro: S, A, B, C ou D.
+- [x] Definir preço base por m2 de cada classe.
+- [x] Definir tipos de imóveis residenciais, comerciais e turísticos.
+- [x] Criar tabela de imóveis com valor de construção, valor de mercado, aluguel e custo mensal.
+- [x] Criar regra de aluguel mensal baseada em percentual do valor do imóvel.
+- [x] Criar fórmula de sazonalidade para hotéis e turismo.
+- [x] Criar tabela de ações fictícias com preço, setor, dividend yield médio e risco.
+- [x] Criar simulação Python de 60 meses para imóveis.
+- [x] Criar simulação Python de 60 meses para ações/dividendos.
 - [ ] Integrar dados de balanceamento ao `GameState` ou módulo econômico.
 - [ ] Criar testes GUT para compra, construção, renda, custo e patrimônio.
 - [ ] Revisar balanceamento após primeira rodada jogável.
@@ -207,17 +207,17 @@ Usar ações fictícias para evitar dependência legal/narrativa de empresas rea
 
 ## Checklist de implementação técnica
 
-- [ ] Criar `data/balance/neighborhoods.csv`.
-- [ ] Criar `data/balance/property_types.csv`.
-- [ ] Criar `data/balance/stocks.csv`.
-- [ ] Criar `data/balance/rent_rules.csv`.
-- [ ] Espelhar esses CSVs em `02_godot_project/ip---imperio-patrimonial/data/balance/`.
-- [ ] Atualizar `scripts/tools/csv2json.py` para gerar JSONs desses arquivos.
-- [ ] Criar teste Python para validar 22 bairros.
-- [ ] Criar teste Python para validar aluguel 0,5%.
-- [ ] Criar teste Python para validar dividendos mensais médios.
-- [ ] Criar simulação Python de 60 meses com 1 imóvel.
-- [ ] Criar simulação Python de 60 meses com carteira de ações.
+- [x] Criar `data/balance/neighborhoods.csv`.
+- [x] Criar `data/balance/property_types.csv`.
+- [x] Criar `data/balance/stocks.csv`.
+- [x] Criar `data/balance/rent_rules.csv`.
+- [x] Espelhar esses CSVs em `02_godot_project/ip---imperio-patrimonial/data/balance/`.
+- [x] Atualizar `scripts/tools/csv2json.py` para gerar JSONs desses arquivos.
+- [x] Criar teste Python para validar 22 bairros.
+- [x] Criar teste Python para validar aluguel 0,5%.
+- [x] Criar teste Python para validar dividendos mensais médios.
+- [x] Criar simulação Python de 60 meses com 1 imóvel.
+- [x] Criar simulação Python de 60 meses com carteira de ações.
 - [ ] Carregar imóveis do CSV no Godot.
 - [ ] Carregar ações fictícias do CSV no Godot.
 - [ ] Trocar construções hardcoded do `GameState` por dados externos.

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "banco_imperial",
+    "ticker": "BIMP3",
+    "name": "Banco Imperial",
+    "sector": "bancos",
+    "initial_price": 38.0,
+    "annual_dividend_yield": 0.07,
+    "risk": "medium",
+    "volatility": 0.18,
+    "notes": "banco grande e estavel"
+  },
+  {
+    "id": "energia_imperial",
+    "ticker": "ENIP3",
+    "name": "Energia Imperial",
+    "sector": "energia",
+    "initial_price": 32.0,
+    "annual_dividend_yield": 0.08,
+    "risk": "low_medium",
+    "volatility": 0.14,
+    "notes": "utilidade defensiva"
+  },
+  {
+    "id": "aguas_do_reino",
+    "ticker": "AGUA3",
+    "name": "Aguas do Reino",
+    "sector": "saneamento",
+    "initial_price": 28.0,
+    "annual_dividend_yield": 0.065,
+    "risk": "low",
+    "volatility": 0.1,
+    "notes": "concessao regulada"
+  },
+  {
+    "id": "conecta_ip",
+    "ticker": "CONE3",
+    "name": "Conecta IP",
+    "sector": "telecom",
+    "initial_price": 22.0,
+    "annual_dividend_yield": 0.045,
+    "risk": "medium",
+    "volatility": 0.2,
+    "notes": "crescimento com dividendos"
+  },
+  {
+    "id": "petroleo_real",
+    "ticker": "PETR3",
+    "name": "Petroleo Real",
+    "sector": "petroleo",
+    "initial_price": 44.0,
+    "annual_dividend_yield": 0.1,
+    "risk": "high",
+    "volatility": 0.32,
+    "notes": "ciclica e pagadora em anos bons"
+  },
+  {
+    "id": "mineradora_potiguar",
+    "ticker": "MINR3",
+    "name": "Mineradora Potiguar",
+    "sector": "mineracao",
+    "initial_price": 58.0,
+    "annual_dividend_yield": 0.07,
+    "risk": "high",
+    "volatility": 0.35,
+    "notes": "depende de commodities"
+  },
+  {
+    "id": "seguradora_imperial",
+    "ticker": "SEGU3",
+    "name": "Seguradora Imperial",
+    "sector": "seguros",
+    "initial_price": 34.0,
+    "annual_dividend_yield": 0.06,
+    "risk": "low_medium",
+    "volatility": 0.16,
+    "notes": "defensiva"
+  },
+  {
+    "id": "shoppings_do_reino",
+    "ticker": "SHOP3",
+    "name": "Shoppings do Reino",
+    "sector": "imoveis_shoppings",
+    "initial_price": 18.0,
+    "annual_dividend_yield": 0.05,
+    "risk": "medium",
+    "volatility": 0.22,
+    "notes": "ligada ao consumo"
+  },
+  {
+    "id": "hoteis_atlanticos",
+    "ticker": "HOTE3",
+    "name": "Hoteis Atlanticos",
+    "sector": "turismo",
+    "initial_price": 16.0,
+    "annual_dividend_yield": 0.03,
+    "risk": "high",
+    "volatility": 0.38,
+    "notes": "sazonalidade forte"
+  },
+  {
+    "id": "logistica_imperial",
+    "ticker": "LOGI3",
+    "name": "Logistica Imperial",
+    "sector": "logistica",
+    "initial_price": 24.0,
+    "annual_dividend_yield": 0.04,
+    "risk": "medium",
+    "volatility": 0.24,
+    "notes": "cresce com a cidade"
+  }
+]

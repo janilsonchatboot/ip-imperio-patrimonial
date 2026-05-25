@@ -1,6 +1,8 @@
 import pytest
 import csv
+import json
 from pathlib import Path
+from decimal import Decimal
 
 # Caminho base para dados de balanceamento
 BALANCE_DATA_DIR = Path("data/balance")
@@ -88,6 +90,170 @@ def test_maintenance_cost_calculation():
     monthly_maintenance = asset_value * maintenance_rate
     
     assert monthly_maintenance == 5000.0, "Cálculo de manutenção incorreto"
+
+
+def test_neighborhoods_csv_has_22_fictional_neighborhoods():
+    """Validar 22 bairros fictícios inspirados em Natal/RN"""
+    path = BALANCE_DATA_DIR / "neighborhoods.csv"
+    columns, rows = read_csv_rows(path)
+
+    required_cols = [
+        "id",
+        "name",
+        "location_class",
+        "price_m2",
+        "vocation",
+        "market_demand",
+        "tourism_factor",
+    ]
+    for col in required_cols:
+        assert col in columns, f"Coluna '{col}' não encontrada em neighborhoods.csv"
+
+    assert len(rows) == 22
+    assert len({row["id"] for row in rows}) == 22
+    assert {row["location_class"] for row in rows}.issubset({"S", "A", "B", "C", "D"})
+    assert all(float(row["price_m2"]) > 0 for row in rows)
+
+
+def test_neighborhood_class_price_anchors():
+    """Validar âncoras de preço por classe imobiliária"""
+    _, rows = read_csv_rows(BALANCE_DATA_DIR / "neighborhoods.csv")
+    prices_by_class = {}
+    for row in rows:
+        prices_by_class.setdefault(row["location_class"], set()).add(Decimal(row["price_m2"]))
+
+    assert prices_by_class["S"] == {Decimal("11250")}
+    assert prices_by_class["A"] == {Decimal("8440")}
+    assert prices_by_class["B"] == {Decimal("6250")}
+    assert prices_by_class["C"] == {Decimal("4690")}
+    assert prices_by_class["D"] == {Decimal("3440")}
+
+
+def test_property_types_csv_rent_uses_half_percent_rule():
+    """Validar regra de aluguel mensal de 0,5% para imóveis não turísticos"""
+    _, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
+
+    assert len(rows) >= 10
+    for row in rows:
+        value = Decimal(row["base_class_b_value"])
+        rent_rate = Decimal(row["rent_rate"])
+        rent = Decimal(row["base_monthly_rent"])
+
+        assert rent_rate == Decimal("0.005")
+        if row["tourism_sensitive"] == "true":
+            assert rent == Decimal("0.00")
+        else:
+            assert rent == (value * rent_rate).quantize(Decimal("0.01"))
+
+
+def test_rent_rules_csv_has_expected_base_and_factors():
+    """Validar regra base de aluguel e fatores de demanda/ocupação"""
+    _, rows = read_csv_rows(BALANCE_DATA_DIR / "rent_rules.csv")
+    rules = {row["id"]: Decimal(row["value"]) for row in rows}
+
+    assert rules["base_rent_rate"] == Decimal("0.005")
+    assert rules["residential_demand_low"] < rules["residential_demand_normal"] < rules["residential_demand_high"]
+    assert rules["commercial_demand_low"] < rules["commercial_demand_normal"] < rules["commercial_demand_high"]
+    assert rules["tourism_low_low"] < rules["tourism_low_normal"] < rules["tourism_low_high"]
+    assert rules["tourism_high_low"] < rules["tourism_high_normal"] <= rules["tourism_high_high"]
+
+
+def test_stocks_csv_has_dividend_yield_ranges():
+    """Validar ações fictícias e faixas iniciais de dividend yield"""
+    columns, rows = read_csv_rows(BALANCE_DATA_DIR / "stocks.csv")
+
+    required_cols = ["ticker", "name", "sector", "initial_price", "annual_dividend_yield", "risk"]
+    for col in required_cols:
+        assert col in columns, f"Coluna '{col}' não encontrada em stocks.csv"
+
+    assert len(rows) >= 10
+    assert len({row["ticker"] for row in rows}) == len(rows)
+    assert all(Decimal("0") <= Decimal(row["annual_dividend_yield"]) <= Decimal("0.16") for row in rows)
+    assert any(Decimal(row["annual_dividend_yield"]) >= Decimal("0.08") for row in rows)
+
+
+def test_monthly_dividend_average_formula():
+    """Validar dividendo mensal médio"""
+    invested_value = Decimal("10000")
+    annual_dividend_yield = Decimal("0.08")
+    monthly_dividend = invested_value * annual_dividend_yield / Decimal("12")
+
+    assert monthly_dividend.quantize(Decimal("0.01")) == Decimal("66.67")
+
+
+def test_60_month_property_simulation():
+    """Simular 60 meses de renda líquida de um imóvel simples"""
+    _, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
+    casa_simples = next(row for row in rows if row["id"] == "casa_simples")
+
+    value = Decimal(casa_simples["base_class_b_value"])
+    monthly_rent = Decimal(casa_simples["base_monthly_rent"])
+    monthly_cost = value * Decimal(casa_simples["monthly_cost_rate"])
+    net_monthly_income = monthly_rent - monthly_cost
+    accumulated_cash = net_monthly_income * Decimal("60")
+
+    assert net_monthly_income > 0
+    assert accumulated_cash.quantize(Decimal("0.01")) == Decimal("18562.80")
+
+
+def test_60_month_stock_portfolio_simulation():
+    """Simular 60 meses de dividendos médios de uma carteira fictícia"""
+    _, rows = read_csv_rows(BALANCE_DATA_DIR / "stocks.csv")
+    selected_tickers = {"BIMP3", "ENIP3", "AGUA3", "PETR3"}
+    investment_per_stock = Decimal("10000")
+
+    annual_dividends = sum(
+        investment_per_stock * Decimal(row["annual_dividend_yield"])
+        for row in rows
+        if row["ticker"] in selected_tickers
+    )
+    accumulated_60_months = annual_dividends / Decimal("12") * Decimal("60")
+
+    assert accumulated_60_months.quantize(Decimal("0.01")) == Decimal("15750.00")
+
+
+def test_godot_balance_csvs_mirror_root_balance_data():
+    """Garantir que os CSVs usados pelo Godot estão sincronizados com a raiz"""
+    godot_balance_dir = Path("02_godot_project/ip---imperio-patrimonial/data/balance")
+    csv_names = [
+        "constructions.csv",
+        "costs.csv",
+        "neighborhoods.csv",
+        "property_types.csv",
+        "rent_rules.csv",
+        "revenues.csv",
+        "stocks.csv",
+        "upt.csv",
+    ]
+
+    for csv_name in csv_names:
+        root_file = BALANCE_DATA_DIR / csv_name
+        godot_file = godot_balance_dir / csv_name
+        assert godot_file.exists(), f"Arquivo espelhado ausente no Godot: {godot_file}"
+        assert godot_file.read_text(encoding="utf-8") == root_file.read_text(encoding="utf-8")
+
+
+def test_generated_json_balance_files_exist_and_keep_types():
+    """Validar JSONs gerados pelo conversor de balanceamento"""
+    json_dir = BALANCE_DATA_DIR / "json"
+    expected_json_names = {
+        "constructions.json",
+        "costs.json",
+        "neighborhoods.json",
+        "property_types.json",
+        "rent_rules.json",
+        "revenues.json",
+        "stocks.json",
+        "upt.json",
+    }
+
+    assert {path.name for path in json_dir.glob("*.json")} == expected_json_names
+
+    property_types = json.loads((json_dir / "property_types.json").read_text(encoding="utf-8"))
+    casa_simples = next(row for row in property_types if row["id"] == "casa_simples")
+    assert casa_simples["tourism_sensitive"] is False
+    assert casa_simples["base_area_m2"] == 55
+    assert casa_simples["rent_rate"] == 0.005
 
 
 if __name__ == "__main__":

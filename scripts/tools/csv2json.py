@@ -10,6 +10,25 @@ import sys
 from pathlib import Path
 
 
+def convert_csv_value(value: str):
+    normalized = value.strip()
+    lowered = normalized.lower()
+
+    if lowered == "true":
+        return True
+    if lowered == "false":
+        return False
+    if normalized == "":
+        return ""
+    if normalized.isdigit() or (normalized.startswith('-') and normalized[1:].isdigit()):
+        return int(normalized)
+
+    try:
+        return float(normalized)
+    except ValueError:
+        return value
+
+
 def csv_to_json(csv_file: str, json_file: str) -> bool:
     """
     Converter CSV para JSON.
@@ -29,13 +48,7 @@ def csv_to_json(csv_file: str, json_file: str) -> bool:
                 # Converter tipos numéricos automaticamente
                 converted_row = {}
                 for key, value in row.items():
-                    if value.isdigit() or (value.startswith('-') and value[1:].isdigit()):
-                        converted_row[key] = int(value)
-                    else:
-                        try:
-                            converted_row[key] = float(value)
-                        except ValueError:
-                            converted_row[key] = value
+                    converted_row[key] = convert_csv_value(value)
                 data.append(converted_row)
         
         with open(json_file, 'w', encoding='utf-8') as f:
@@ -52,7 +65,7 @@ def csv_to_json(csv_file: str, json_file: str) -> bool:
         return False
 
 
-def batch_convert(input_dir: str = "data/balance", output_dir: str = "data/balance/json") -> None:
+def batch_convert(input_dir: str = "data/balance", output_dir: str = "data/balance/json") -> bool:
     """
     Converter todos os CSVs de um diretório para JSON.
     
@@ -65,22 +78,26 @@ def batch_convert(input_dir: str = "data/balance", output_dir: str = "data/balan
     
     if not input_path.exists():
         print(f"✗ Diretório '{input_dir}' não encontrado")
-        return
+        return False
     
     output_path.mkdir(parents=True, exist_ok=True)
     
-    csv_files = list(input_path.glob("*.csv"))
+    csv_files = sorted(input_path.glob("*.csv"))
     if not csv_files:
         print(f"✗ Nenhum arquivo CSV encontrado em '{input_dir}'")
-        return
+        return False
     
+    success_count = 0
     print(f"Convertendo {len(csv_files)} arquivo(s)...")
     for csv_file in csv_files:
         json_file = output_path / f"{csv_file.stem}.json"
         if csv_to_json(str(csv_file), str(json_file)):
+            success_count += 1
             print(f"  ✓ {csv_file.name} → {json_file.name}")
         else:
             print(f"  ✗ Falha ao converter {csv_file.name}")
+
+    return success_count == len(csv_files)
 
 
 if __name__ == "__main__":
@@ -94,7 +111,7 @@ if __name__ == "__main__":
         sys.exit(1)
     
     if sys.argv[1] == "--batch":
-        batch_convert()
+        sys.exit(0 if batch_convert() else 1)
     else:
         if len(sys.argv) < 3:
             print("Erro: forneça arquivo de entrada e saída")

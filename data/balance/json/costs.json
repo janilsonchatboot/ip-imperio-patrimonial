@@ -1,0 +1,14 @@
+[
+  {
+    "id": "utilities",
+    "category": "operational",
+    "monthly_cost_multiplier": 1.0,
+    "description": "Custo base de utilidades por unidade"
+  },
+  {
+    "id": "maintenance",
+    "category": "operational",
+    "monthly_cost_multiplier": 0.05,
+    "description": "Percentual do valor do ativo para manutenção mensal"
+  }
+]

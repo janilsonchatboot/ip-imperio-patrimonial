@@ -1,0 +1,20 @@
+[
+  {
+    "id": "lot_small",
+    "name": "Lote Pequeno",
+    "upt_value": 1,
+    "description": "Lote básico, ocupa 1 UPT"
+  },
+  {
+    "id": "lot_medium",
+    "name": "Lote Médio",
+    "upt_value": 3,
+    "description": "Lote médio, ocupa 3 UPT"
+  },
+  {
+    "id": "lot_large",
+    "name": "Lote Grande",
+    "upt_value": 10,
+    "description": "Lote grande, ocupa 10 UPT"
+  }
+]

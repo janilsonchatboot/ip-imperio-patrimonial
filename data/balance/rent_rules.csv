@@ -1,0 +1,14 @@
+id,description,factor_type,value
+base_rent_rate,Aluguel mensal base como percentual do valor do imovel,rent_rate,0.005
+residential_demand_low,Demanda residencial baixa,demand_factor,0.85
+residential_demand_normal,Demanda residencial normal,demand_factor,1.00
+residential_demand_high,Demanda residencial alta,demand_factor,1.15
+commercial_demand_low,Demanda comercial baixa,demand_factor,0.80
+commercial_demand_normal,Demanda comercial normal,demand_factor,1.00
+commercial_demand_high,Demanda comercial alta,demand_factor,1.25
+tourism_low_low,Turismo baixa temporada fraco,occupancy_factor,0.25
+tourism_low_normal,Turismo baixa temporada normal,occupancy_factor,0.35
+tourism_low_high,Turismo baixa temporada forte,occupancy_factor,0.45
+tourism_high_low,Turismo alta temporada fraco,occupancy_factor,0.75
+tourism_high_normal,Turismo alta temporada normal,occupancy_factor,0.90
+tourism_high_high,Turismo alta temporada forte,occupancy_factor,1.00

@@ -1,0 +1,11 @@
+id,ticker,name,sector,initial_price,annual_dividend_yield,risk,volatility,notes
+banco_imperial,BIMP3,Banco Imperial,bancos,38.00,0.070,medium,0.18,banco grande e estavel
+energia_imperial,ENIP3,Energia Imperial,energia,32.00,0.080,low_medium,0.14,utilidade defensiva
+aguas_do_reino,AGUA3,Aguas do Reino,saneamento,28.00,0.065,low,0.10,concessao regulada
+conecta_ip,CONE3,Conecta IP,telecom,22.00,0.045,medium,0.20,crescimento com dividendos
+petroleo_real,PETR3,Petroleo Real,petroleo,44.00,0.100,high,0.32,ciclica e pagadora em anos bons
+mineradora_potiguar,MINR3,Mineradora Potiguar,mineracao,58.00,0.070,high,0.35,depende de commodities
+seguradora_imperial,SEGU3,Seguradora Imperial,seguros,34.00,0.060,low_medium,0.16,defensiva
+shoppings_do_reino,SHOP3,Shoppings do Reino,imoveis_shoppings,18.00,0.050,medium,0.22,ligada ao consumo
+hoteis_atlanticos,HOTE3,Hoteis Atlanticos,turismo,16.00,0.030,high,0.38,sazonalidade forte
+logistica_imperial,LOGI3,Logistica Imperial,logistica,24.00,0.040,medium,0.24,cresce com a cidade
