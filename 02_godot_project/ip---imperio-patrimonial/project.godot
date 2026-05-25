@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 GameState="*res://autoload/game_state.gd"
 EventBus="*res://scripts/core/event_bus.gd"
+Persistence="*res://scripts/core/persistence.gd"
 
 [physics]
 
