@@ -7,6 +7,10 @@ extends PanelContainer
 @onready var building_label: Label = %BuildingLabel
 @onready var income_label: Label = %IncomeLabel
 @onready var buy_button: Button = %BuyButton
+@onready var auction_label: Label = %AuctionLabel
+@onready var start_auction_button: Button = %StartAuctionButton
+@onready var bid_button: Button = %BidButton
+@onready var finalize_auction_button: Button = %FinalizeAuctionButton
 @onready var build_button: Button = %BuildButton
 @onready var build_type_option: OptionButton = %BuildTypeOption
 
@@ -16,6 +20,9 @@ var selected_building_type: String = ""
 func _ready() -> void:
 	visible = false
 	buy_button.pressed.connect(_on_buy_button_pressed)
+	start_auction_button.pressed.connect(_on_start_auction_button_pressed)
+	bid_button.pressed.connect(_on_bid_button_pressed)
+	finalize_auction_button.pressed.connect(_on_finalize_auction_button_pressed)
 	build_button.pressed.connect(_on_build_button_pressed)
 	build_type_option.item_selected.connect(_on_build_type_selected)
 	_populate_building_types()
@@ -50,7 +57,11 @@ func _refresh() -> void:
 		status_label.text = "Status: -"
 		building_label.text = "Construção: -"
 		income_label.text = "Renda: -"
+		auction_label.text = "Leilão: -"
 		buy_button.disabled = true
+		start_auction_button.disabled = true
+		bid_button.disabled = true
+		finalize_auction_button.disabled = true
 		build_button.disabled = true
 		build_type_option.disabled = true
 		return
@@ -107,6 +118,23 @@ func _refresh() -> void:
 	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost) or building_upt_cost > upt_capacity
 
 	buy_button.disabled = status != "available"
+	var auction: Dictionary = GameState.get_active_auction_for_lot(lot_id)
+	var has_active_auction: bool = not auction.is_empty()
+	if has_active_auction:
+		var current_bid := float(auction.get("current_bid", 0.0))
+		var minimum_bid := float(auction.get("minimum_bid", 0.0))
+		var highest_bidder := str(auction.get("highest_bidder_id", ""))
+		auction_label.text = "Leilão: R$ %.2f | Mínimo: R$ %.2f | Líder: %s" % [
+			current_bid,
+			minimum_bid,
+			_translate_owner(highest_bidder)
+		]
+	else:
+		auction_label.text = "Leilão: sem leilão ativo"
+
+	start_auction_button.disabled = status != "available"
+	bid_button.disabled = not has_active_auction
+	finalize_auction_button.disabled = not has_active_auction
 
 func _translate_status(status: String) -> String:
 	match status:
@@ -153,6 +181,74 @@ func _on_buy_button_pressed() -> void:
 	print("Caixa restante: %s" % GameState.get_cash_text())
 	print("Patrimônio líquido: %s" % GameState.get_net_worth_text())
 
+	_refresh()
+
+func _on_start_auction_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var result: Dictionary = GameState.start_public_land_auction(lot_id)
+	if not bool(result.get("ok", false)):
+		print("Leilão não iniciado: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+
+	var auction: Dictionary = result.get("auction", {})
+	print("Leilão público aberto para %s: %s" % [lot_id, str(auction.get("id", ""))])
+	_refresh()
+
+func _on_bid_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var auction: Dictionary = GameState.get_active_auction_for_lot(lot_id)
+	if auction.is_empty():
+		print("Lance bloqueado: não há leilão ativo.")
+		_refresh()
+		return
+
+	var current_bid := float(auction.get("current_bid", 0.0))
+	var minimum_bid := float(auction.get("minimum_bid", 0.0))
+	var bid_amount: float = max(minimum_bid, current_bid + 1.0)
+	var result: Dictionary = GameState.place_auction_bid(str(auction.get("id", "")), "player", bid_amount)
+	if not bool(result.get("ok", false)):
+		print("Lance recusado: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+
+	print("Lance registrado em %s: R$ %.2f" % [lot_id, bid_amount])
+	_refresh()
+
+func _on_finalize_auction_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var auction: Dictionary = GameState.get_active_auction_for_lot(lot_id)
+	if auction.is_empty():
+		print("Finalização bloqueada: não há leilão ativo.")
+		_refresh()
+		return
+
+	var result: Dictionary = GameState.finalize_auction(str(auction.get("id", "")))
+	if not bool(result.get("ok", false)):
+		print("Leilão não finalizado: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+
+	print("Leilão finalizado para %s." % lot_id)
 	_refresh()
 
 func _on_build_button_pressed() -> void:

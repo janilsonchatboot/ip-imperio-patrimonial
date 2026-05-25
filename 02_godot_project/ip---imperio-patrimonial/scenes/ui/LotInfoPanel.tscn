@@ -9,7 +9,7 @@ anchor_right = 1.0
 offset_left = -380.0
 offset_top = 20.0
 offset_right = -20.0
-offset_bottom = 330.0
+offset_bottom = 430.0
 script = ExtResource("1_panel_script")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
@@ -61,7 +61,29 @@ size_flags_horizontal = 1
 
 [node name="BuyButton" type="Button" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
-text = "Comprar Terreno"
+text = "Comprar Direto (MVP)"
+
+[node name="AuctionLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+text = "Leilão: -"
+
+[node name="AuctionButtonContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+theme_override_constants/separation = 8
+
+[node name="StartAuctionButton" type="Button" parent="MarginContainer/VBoxContainer/AuctionButtonContainer"]
+unique_name_in_owner = true
+size_flags_horizontal = 1
+text = "Abrir Leilão"
+
+[node name="BidButton" type="Button" parent="MarginContainer/VBoxContainer/AuctionButtonContainer"]
+unique_name_in_owner = true
+size_flags_horizontal = 1
+text = "Dar Lance"
+
+[node name="FinalizeAuctionButton" type="Button" parent="MarginContainer/VBoxContainer/AuctionButtonContainer"]
+unique_name_in_owner = true
+size_flags_horizontal = 1
+text = "Finalizar"
 
 [node name="BuildButton" type="Button" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true

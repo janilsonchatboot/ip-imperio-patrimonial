@@ -49,4 +49,4 @@ Já existe base de leilão público simples em `GameState`:
 - `place_auction_bid(auction_id, participant_id, amount)`;
 - `finalize_auction(auction_id)`.
 
-Ainda falta ligar essa base à UI, NPCs, prazos, notificações e Gazeta.
+O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo e finalizar manualmente. Ainda falta painel dedicado, NPCs, prazos, notificações e Gazeta.

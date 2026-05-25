@@ -148,7 +148,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 10 | Utilidades e Serviços Essenciais | Parcial mínimo | `costs.csv` tem custos base; documentação de concessionárias existe. Ainda sem consumo, tarifas, concessões ou empresas operando. |
 | 11 | Bancos, Crédito e Financiamentos | Não implementado | Apenas documentação. |
 | 12 | Investimentos, Papéis e Dividendos | Parcial | `stocks.csv`, carregamento de ações no `GameState` e fórmula de dividendo mensal médio. Ainda sem carteira, compra/venda, preço dinâmico ou UI. |
-| 13 | Leilões Públicos, Privados e Mercado Secundário | Parcial | `GameState.auctions`, criação de leilão público de terreno, lances, validação de caixa/limite operacional e liquidação manual com transferência de terreno. Ainda sem UI, NPCs, prazos automáticos, notificações e Gazeta. |
+| 13 | Leilões Públicos, Privados e Mercado Secundário | Parcial | `GameState.auctions`, criação de leilão público de terreno, lances, validação de caixa/limite operacional, liquidação manual com transferência de terreno e controles básicos no painel do lote. Ainda sem NPCs, prazos automáticos, painel dedicado, notificações e Gazeta. |
 | 14 | NPCs, Personalidades e Estratégias | Parcial | Documentação de separação entre participante e comportamento de NPC, 12 personalidades, tabela S/A/B/C/D, JSON de eficiência e regras de rivalidade/parceria. `GameState.npcs` já cria 12 NPCs iniciais. Ainda sem IA/decisão econômica real no Godot. |
 | 15 | Sistema de Governança Patrimonial | Não implementado | Apenas documentação. |
 | 16 | Penalidades, Prisão e Gestão Assistida | Não implementado | Apenas documentação. |

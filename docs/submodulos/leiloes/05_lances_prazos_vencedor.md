@@ -13,7 +13,8 @@ Mecânica central de oferta e encerramento.
 - Lances já existem para leilão público de terreno em `GameState.place_auction_bid()`.
 - O vencedor é registrado por maior lance em `highest_bidder_id`.
 - A liquidação manual ocorre em `GameState.finalize_auction()`.
-- Ainda não há prazo, encerramento automático ou UI.
+- O painel do lote permite lance mínimo e finalização manual.
+- Ainda não há prazo, encerramento automático ou painel dedicado de leilões.
 
 ## Integrações esperadas
 
