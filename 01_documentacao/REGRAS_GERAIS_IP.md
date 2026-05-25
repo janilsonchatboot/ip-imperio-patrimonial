@@ -62,6 +62,8 @@ O núcleo controla calendário, ciclos mensais e ciclos anuais. Renda, despesas,
 
 O núcleo deve emitir eventos para outros módulos, como imposto vencendo, abertura de leilão, fiscalização, aumento populacional, queda de ocupação, notícia da Gazeta e mudanças econômicas.
 
+O núcleo deve coordenar, não concentrar todas as regras de negócio. Regras detalhadas de turismo, NPCs, crédito, reputação, concessões, papéis e títulos pertencem aos módulos próprios e devem ser acionadas por eventos ou interfaces bem definidas.
+
 ### Participantes, jogador e progressão
 
 Jogador e NPCs são participantes. Cada participante possui caixa, patrimônio, renda, nível, reputação, ativos, dívidas, papéis, títulos, profissionais e estado legal.

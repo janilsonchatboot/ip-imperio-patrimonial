@@ -5,6 +5,13 @@ Responsabilidades principais:
 - Controlar tempo do jogo, ciclos e eventos globais.
 - Processar renda, custos, impostos e obrigações periódicas.
 - Barramento de eventos entre módulos e salvamento/carregamento.
+- Coordenar módulos sem concentrar regra de negócio específica demais.
+
+## Regra consolidada
+
+O Núcleo do Jogo é o motor central do IP. Ele controla tempo, ciclos econômicos, ciclos mensais e anuais, processamento periódico, barramento de eventos, salvamento/carregamento e comunicação entre módulos.
+
+Ele coordena, mas não deve decidir todas as regras de negócio. Ocupação hoteleira, decisão de NPC, crédito, reputação, títulos, concessões, papéis e governança devem permanecer em seus módulos próprios. O Núcleo deve chamar interfaces ou emitir eventos para que cada módulo reaja no momento correto.
 
 ## Submódulos oficiais
 
@@ -34,21 +41,53 @@ Eventos já emitidos:
 - `month_processed`
 - `year_started`
 - `game_loaded`
+- `lot_purchased`
+- `building_constructed`
+- `public_land_auction_started`
+- `auction_bid_placed`
+- `npc_auction_bids_processed`
+- `auction_finalized`
+- `gazeta_news_published`
 
 Regras ativas:
 
 - mês tem 30 dias;
 - ano tem 12 meses;
 - renda mensal líquida entra no caixa no fechamento do mês;
-- salvamento atual registra data, caixa, patrimônio e renda mensal do jogador.
+- `EventBus` evita inscrição duplicada e guarda histórico técnico simples;
+- salvamento atual registra data, participantes, mapa/lotes, leilões e notícias da Gazeta.
+
+## Ciclos esperados
+
+### Ciclo diário
+
+Deve avançar data, atualizar obras, reduzir prazos, verificar vencimentos, checar leilões, emitir notificações e permitir que Gazeta/governança reajam.
+
+### Ciclo mensal
+
+Deve processar renda, custos, utilidades, profissionais, impostos, dívidas, multas, manutenção, patrimônio, renda líquida, nível e obrigações.
+
+Ordem inicial recomendada:
+
+1. calcular receitas;
+2. calcular custos;
+3. aplicar dívidas/impostos/multas simples;
+4. atualizar caixa;
+5. atualizar patrimônio e renda líquida;
+6. atualizar nível;
+7. emitir eventos e notícias.
+
+### Ciclo anual
+
+Deve processar concessões vencendo, sazonalidade turística, títulos/reputação, balanço de empresas, valorização/desvalorização, auditorias, rankings e reportagens especiais.
 
 ## Pendências
 
 - Processar despesas, impostos, dívidas, multas e obrigações.
-- Separar estado do jogador para o módulo de Participantes.
 - Criar calendário sazonal real para turismo.
-- Persistir lista de ativos, lotes, construções e investimentos.
-- Criar fila/event log para depuração e notificações.
+- Criar ciclo diário de obras, vencimentos e encerramento automático de leilões.
+- Criar lista final de eventos oficiais do MVP.
+- Reduzir gradualmente a concentração de regras em `GameState`.
 
 ## Critério para considerar completo
 

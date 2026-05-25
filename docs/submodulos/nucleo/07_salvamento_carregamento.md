@@ -16,9 +16,12 @@ Dados salvos atualmente:
 - dia;
 - mês;
 - ano;
-- caixa do jogador;
-- patrimônio do jogador;
-- renda mensal do jogador.
+- participante jogador completo;
+- NPCs;
+- mapa/lotes;
+- leilões;
+- notícias da Gazeta;
+- campos legados de caixa, patrimônio e renda mensal do jogador.
 
 Autoload registrado:
 
@@ -32,11 +35,9 @@ Autoload registrado:
 
 ## Pendências
 
-- Persistir lotes.
-- Persistir construções.
 - Persistir carteira de investimentos.
-- Persistir NPCs.
-- Persistir eventos relevantes.
+- Persistir notificações, governança, concessões e casos legais.
+- Persistir histórico de eventos quando ele virar requisito de depuração ou replay.
 - Criar versionamento de save.
 
 ## Critério de conclusão

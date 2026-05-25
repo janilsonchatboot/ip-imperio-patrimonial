@@ -6,7 +6,7 @@ Fonte oficial: `11_modulos/ARVORE_DE_MODULOS.md`.
 
 ## Índices por módulo
 
-1. `nucleo/` — Núcleo do Jogo
+1. `nucleo/_index.md` — Núcleo do Jogo
 2. `participantes/` — Participantes, Jogador e Progressão
 3. `mapa/_index.md` — Mapa, Regiões e UPT
 4. `terrenos/_index.md` — Terrenos, Imóveis e Construções

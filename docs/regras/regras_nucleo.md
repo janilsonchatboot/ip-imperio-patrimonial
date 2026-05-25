@@ -1,0 +1,140 @@
+# Regras — Núcleo do Jogo
+
+Módulos relacionados: todos os módulos oficiais.
+
+## Regra central
+
+O Núcleo do Jogo é o motor central do IP. Ele controla tempo, ciclos econômicos, ciclos mensais e anuais, processamento periódico, barramento de eventos, salvamento/carregamento e comunicação entre módulos.
+
+O Núcleo coordena, mas não deve concentrar regra de negócio específica de cada módulo. Regras como ocupação hoteleira, decisão de NPC, crédito, reputação, concessões, papéis e títulos devem ficar em seus módulos próprios.
+
+## Responsabilidades
+
+- calendário e avanço de dias;
+- ciclos mensais;
+- ciclos anuais e sazonais;
+- processamento periódico de renda, custos, impostos, dívidas, multas, manutenção e obrigações;
+- emissão de eventos globais;
+- comunicação desacoplada entre módulos;
+- salvamento e carregamento;
+- histórico técnico mínimo para depuração e integração futura.
+
+## Arquitetura
+
+Sempre que possível, módulos devem conversar por eventos ou interfaces bem definidas, evitando dependência direta forte.
+
+Exemplo recomendado:
+
+- leilão emite `auction_finalized`;
+- Gazeta escuta e cria notícia;
+- Notificações escuta e avisa o jogador;
+- Governança pode escutar se houver irregularidade.
+
+## Ciclo diário
+
+O ciclo diário deve:
+
+- avançar data;
+- atualizar obras em andamento;
+- reduzir prazos;
+- verificar vencimentos;
+- checar encerramento de leilões;
+- emitir eventos globais;
+- permitir que Gazeta, notificações e governança reajam.
+
+Eventos sugeridos:
+
+- `day_started`;
+- `day_ended`;
+- `construction_progress_updated`;
+- `auction_deadline_checked`;
+- `notification_deadline_checked`.
+
+## Ciclo mensal
+
+O ciclo mensal deve processar:
+
+- renda de imóveis e negócios;
+- custos fixos;
+- utilidades;
+- salários de profissionais;
+- impostos simples;
+- parcelas de dívidas;
+- multas;
+- manutenção;
+- patrimônio líquido;
+- renda líquida mensal;
+- progressão de nível;
+- risco de inadimplência;
+- notificações de obrigações.
+
+Ordem inicial recomendada para o MVP:
+
+1. calcular receitas;
+2. calcular custos;
+3. aplicar dívidas/impostos/multas simples;
+4. atualizar caixa;
+5. atualizar patrimônio e renda líquida;
+6. atualizar nível;
+7. emitir eventos e notícias.
+
+## Ciclo anual
+
+O ciclo anual deve processar:
+
+- fechamento anual;
+- concessões vencendo;
+- sazonalidade turística;
+- títulos e reputação;
+- eventos institucionais;
+- balanço de empresas;
+- valorização/desvalorização anual;
+- evolução urbana;
+- auditorias/fiscalizações;
+- rankings e reportagens especiais.
+
+## Contrato dos arquivos atuais
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `calendar.gd` | Regras de data: dia, mês, ano e futuras estações |
+| `economy_processor.gd` | Cálculo recorrente de renda, custos e obrigações |
+| `event_bus.gd` | Barramento de eventos, listeners e histórico técnico |
+| `persistence.gd` | Salvar/carregar JSON do estado do jogo |
+| `game_state.gd` | Estado central do protótipo e orquestração temporária entre módulos |
+
+## Eventos oficiais iniciais
+
+Eventos já usados ou reservados para o MVP:
+
+- `game_started`;
+- `game_loaded`;
+- `month_processed`;
+- `year_started`;
+- `lot_purchased`;
+- `building_constructed`;
+- `public_land_auction_started`;
+- `auction_bid_placed`;
+- `npc_auction_bids_processed`;
+- `auction_finalized`;
+- `gazeta_news_published`.
+
+## Situação atual no código
+
+- `calendar.gd` usa 30 dias por mês e 12 meses por ano.
+- `GameState.advance_day()` é a autoridade atual do avanço temporal.
+- `EconomyProcessor.process_monthly_income()` processa renda mensal positiva.
+- `EventBus` possui `subscribe`, `unsubscribe`, `emit`, evita inscrição duplicada e guarda histórico simples.
+- `Persistence` salva/carrega JSON.
+- Save/load já inclui participantes, mapa/lotes, leilões e notícias da Gazeta.
+
+## Pendências de calibração
+
+- velocidade do tempo;
+- dia exato de impostos e obrigações;
+- ciclo de obras;
+- encerramento automático de leilões;
+- estações/sazonalidade;
+- autosave mensal ou manual;
+- lista final de eventos do MVP;
+- tempo de retenção de histórico financeiro e histórico de eventos.

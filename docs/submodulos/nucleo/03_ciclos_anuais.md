@@ -16,6 +16,10 @@ Quando o mês avança de 12 para 1, o jogo:
 - incrementa o ano;
 - emite o evento `year_started`.
 
+## Regra oficial
+
+O ciclo anual deve processar sistemas de longo prazo: concessões vencendo, sazonalidade turística, títulos e reputação, eventos institucionais, balanço de empresas, valorização/desvalorização anual, evolução urbana, auditorias, rankings e reportagens especiais.
+
 ## Integrações
 
 - Depende do calendário.
@@ -28,6 +32,8 @@ Quando o mês avança de 12 para 1, o jogo:
 - Criar relatórios anuais de patrimônio, renda, custos e reputação.
 - Integrar obrigações anuais.
 - Integrar ciclos turísticos e econômicos de longo prazo.
+- Integrar concessões de 2 e 5 anos.
+- Integrar rankings patrimoniais e Gazeta.
 
 ## Critério de conclusão
 

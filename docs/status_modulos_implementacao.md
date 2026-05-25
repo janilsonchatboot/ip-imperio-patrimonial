@@ -12,7 +12,7 @@ Este documento compara os módulos definidos na documentação com o que já exi
 | `11_modulos/ARVORE_DE_MODULOS.md` | 24 módulos | Reorganizada para seguir a taxonomia oficial. |
 | `docs/modulos/` | 24 arquivos de módulo | Um arquivo individual por módulo oficial. |
 | `docs/submodulos/` | 24 índices de módulo | Núcleo, Participantes, Mapa e NPCs têm detalhamento avançado; módulos 4-13 e 15-24 têm base documental inicial. |
-| `docs/regras/` | 7 arquivos temáticos + índice | Regras transversais derivadas de `01_documentacao/REGRAS_GERAIS_IP.md`. |
+| `docs/regras/` | 8 arquivos temáticos + índice | Regras transversais derivadas de `01_documentacao/REGRAS_GERAIS_IP.md`. |
 | `01_documentacao/DOCUMENTACAO_MESTRE_IP.md` | 23 módulos numerados | Documento histórico maior; deve ser lido junto da taxonomia oficial. |
 
 Referência de prioridade atual: `11_modulos/MODULOS_OFICIAIS_IP.md` com 24 módulos.
@@ -61,8 +61,10 @@ Documentação individual dos submódulos do Núcleo:
 - `docs/submodulos/nucleo/05_processador_economico.md`
 - `docs/submodulos/nucleo/06_barramento_eventos.md`
 - `docs/submodulos/nucleo/07_salvamento_carregamento.md`
+- `docs/submodulos/nucleo/_index.md`
+- `docs/regras/regras_nucleo.md`
 
-Nenhum submódulo do Núcleo está completo ainda. O núcleo já sustenta o MVP, mas ainda precisa processar obrigações completas e persistir ativos/lotes/investimentos.
+Nenhum submódulo do Núcleo está completo ainda. O núcleo já sustenta o MVP, mas ainda precisa processar obrigações completas, ciclo diário de obras/leilões/vencimentos, ciclo anual/sazonal e lista final de eventos oficiais.
 
 ### Módulo 2 — Participantes, Jogador e Progressão
 
@@ -137,7 +139,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 
 | # | Módulo oficial | Status | O que já existe |
 |---:|---|---|---|
-| 1 | Núcleo do Jogo | Parcial | `GameState`, tempo/dia/mês/ano, processamento mensal simples de renda, `EventBus`, `Persistence`. |
+| 1 | Núcleo do Jogo | Parcial | `GameState`, tempo/dia/mês/ano, processamento mensal simples de renda, `EventBus` com prevenção de inscrição duplicada e histórico simples, `Persistence`, save/load de participantes/mapa/leilões/Gazeta e regras consolidadas em `docs/regras/regras_nucleo.md`. Ainda sem obrigações completas, ciclo diário de obras/leilões/vencimentos e ciclo anual/sazonal. |
 | 2 | Participantes, Jogador e Progressão | Parcial | `scripts/participants/participant.gd`, `GameState.player`, `GameState.npcs` com 12 NPCs iniciais, save/load de participantes, caixa, patrimônio/renda derivados, extrato financeiro básico com origem/ativo, processamento mensal de NPCs, tabela `data/participants/progression_rules.json`, níveis, limites, profissionais como bônus, reputação/estado legal e bloqueios iniciais. Ainda sem ações econômicas reais de NPCs, UI de profissionais e integração final com leilões/investimentos/concessões. |
 | 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, lote ligado a bairro/classe/vocação/zona/tipo, preço calculado por bairro/classe/UPT/demanda, UPT por lote, resumo UPT por mapa/região, bloqueio por capacidade, 3 lotes iniciais liberados, desbloqueio gradual por região/interesse e save básico em `map.lots`. Ainda sem regiões visuais reais, sem UI de interesse/desbloqueio e sem histórico de desbloqueios. |
 | 4 | Terrenos, Imóveis e Construções | Parcial | Compra de lote e construção centralizadas em `GameState.purchase_lot()` e `GameState.construct_on_lot()`, com desconto de caixa, propriedade, ativos, extrato, UPT e estado do lote. Ainda sem venda, reforma, expansão, abandono ou disputa privada. |

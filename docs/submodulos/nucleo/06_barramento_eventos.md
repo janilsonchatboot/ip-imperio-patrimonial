@@ -15,22 +15,29 @@ Funções ativas:
 - `subscribe(event_name, listener)`
 - `unsubscribe(event_name, listener)`
 - `emit(event_name, data)`
+- `get_event_history()`
+- `clear_event_history()`
 
 Autoload registrado:
 
 - `EventBus`
 
+Regras ativas:
+
+- evita inscrição duplicada do mesmo listener;
+- registra histórico técnico simples dos eventos emitidos.
+
 ## Integrações
 
 - `GameState` usa o barramento para eventos globais.
+- `Gazeta` já escuta eventos para gerar notícias automáticas.
 - Módulos futuros devem ouvir eventos sem depender diretamente do emissor.
 
 ## Pendências
 
-- Evitar inscrição duplicada do mesmo listener.
-- Registrar histórico opcional de eventos.
 - Definir nomes oficiais de eventos.
 - Criar testes para múltiplos listeners e cancelamento de inscrição.
+- Definir política de retenção do histórico de eventos.
 
 ## Critério de conclusão
 

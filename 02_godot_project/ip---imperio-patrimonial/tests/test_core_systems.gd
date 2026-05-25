@@ -4,6 +4,7 @@ const Calendar := preload("res://scripts/core/calendar.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 
 var _last_month_event: Dictionary = {}
+var _event_bus_call_count := 0
 
 func test_calendar_advances_day_month_and_year():
 	var day_result := Calendar.advance_day(1, 1, 1)
@@ -89,5 +90,23 @@ func test_game_state_snapshot_and_save_load_roundtrip():
 	GameState.player_net_worth = original_net_worth
 	GameState.player_monthly_income = original_income
 
+func test_event_bus_avoids_duplicate_subscription_and_tracks_history():
+	_event_bus_call_count = 0
+	EventBus.clear_event_history()
+	EventBus.subscribe("test_event_bus_event", _on_test_event_bus_event)
+	EventBus.subscribe("test_event_bus_event", _on_test_event_bus_event)
+
+	EventBus.emit("test_event_bus_event", {"value": 7})
+
+	assert(_event_bus_call_count == 1)
+	assert(EventBus.get_event_history().size() == 1)
+	assert(EventBus.get_event_history()[0].get("name") == "test_event_bus_event")
+
+	EventBus.unsubscribe("test_event_bus_event", _on_test_event_bus_event)
+	EventBus.clear_event_history()
+
 func _on_month_processed(data: Dictionary) -> void:
 	_last_month_event = data
+
+func _on_test_event_bus_event(_data: Dictionary) -> void:
+	_event_bus_call_count += 1

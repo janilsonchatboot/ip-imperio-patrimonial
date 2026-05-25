@@ -12,6 +12,13 @@ Eventos já emitidos:
 - `month_processed`
 - `year_started`
 - `game_loaded`
+- `lot_purchased`
+- `building_constructed`
+- `public_land_auction_started`
+- `auction_bid_placed`
+- `npc_auction_bids_processed`
+- `auction_finalized`
+- `gazeta_news_published`
 
 Os eventos são emitidos principalmente por:
 
@@ -21,13 +28,14 @@ Os eventos são emitidos principalmente por:
 ## Integrações
 
 - Outros módulos devem reagir por assinatura no `EventBus`.
-- Notificações, Gazeta, NPCs, governança e economia devem usar esses eventos futuramente.
+- Gazeta já usa eventos para notícias automáticas.
+- Notificações, NPCs, governança e economia devem ampliar uso desses eventos.
 
 ## Pendências
 
 - Criar catálogo oficial de eventos.
 - Definir payload padrão para cada evento.
-- Registrar histórico de eventos para depuração e notificações.
+- Expandir histórico de eventos para depuração e notificações.
 - Separar eventos técnicos de eventos narrativos.
 
 ## Critério de conclusão
