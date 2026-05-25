@@ -81,23 +81,51 @@ func is_available() -> bool:
 func can_build() -> bool:
 	return status == "owned" and building_type == ""
 
-func build_simple_house() -> void:
+func build(building_id: String) -> bool:
 	if not can_build():
-		return
+		return false
 
-	building_type = "Casa Simples"
-	_create_building_visual()
+	var building_data: Dictionary = GameState.get_building_data(building_id)
 
-func _create_building_visual() -> void:
+	if building_data.is_empty():
+		push_error("Tipo de construção desconhecido: %s" % building_id)
+		return false
+
+	building_type = building_id
+	building_cost = building_data.get("cost", 0.0)
+	monthly_income = building_data.get("monthly_income", 0.0)
+
+	_create_building_visual(building_data)
+	return true
+
+func build_simple_house() -> void:
+	build("casa_simples")
+
+func _create_building_visual(building_data: Dictionary = {}) -> void:
+	var height: float = building_data.get("height", 1.4)
+	var name_suffix: String = building_data.get("name", building_type).replace(" ", "_")
+
 	var building_mesh := BoxMesh.new()
-	building_mesh.size = Vector3(1.8, 1.4, 1.8)
+	building_mesh.size = Vector3(1.8, height, 1.8)
 
 	building_instance = MeshInstance3D.new()
-	building_instance.name = "Building_Casa_Simples"
+	building_instance.name = "Building_%s" % name_suffix
 	building_instance.mesh = building_mesh
-	building_instance.position = Vector3(0.0, 0.85, 0.0)
-	building_instance.material_override = building_material
+	building_instance.position = Vector3(0.0, height / 2.0, 0.0)
 
+	var building_mat: StandardMaterial3D = building_material.duplicate()
+
+	var color_offset: float = building_data.get("color_offset", 0.0)
+	if color_offset != 0.0:
+		var base_color: Color = building_mat.albedo_color
+		building_mat.albedo_color = Color(
+			clamp(base_color.r + color_offset, 0.0, 1.0),
+			clamp(base_color.g - color_offset * 0.3, 0.0, 1.0),
+			clamp(base_color.b - color_offset * 0.3, 0.0, 1.0),
+			1.0
+		)
+
+	building_instance.material_override = building_mat
 	add_child(building_instance)
 
 func get_summary() -> String:

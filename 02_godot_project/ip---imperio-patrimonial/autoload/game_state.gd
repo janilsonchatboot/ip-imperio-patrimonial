@@ -9,6 +9,31 @@ var player_cash: float = 100000.0
 var player_net_worth: float = 100000.0
 var player_monthly_income: float = 0.0
 
+# Tipos de construção disponíveis
+var building_types: Dictionary = {
+	"casa_simples": {
+		"name": "Casa Simples",
+		"cost": 10000.0,
+		"monthly_income": 1200.0,
+		"height": 1.4,
+		"color_offset": 0.0
+	},
+	"casa_media": {
+		"name": "Casa Média",
+		"cost": 25000.0,
+		"monthly_income": 3200.0,
+		"height": 2.4,
+		"color_offset": 0.2
+	},
+	"pequeno_comercio": {
+		"name": "Pequeno Comércio",
+		"cost": 40000.0,
+		"monthly_income": 5500.0,
+		"height": 2.0,
+		"color_offset": 0.5
+	}
+}
+
 func get_game_date_text() -> String:
 	return "Ano %d, Mês %d, Dia %d" % [current_year, current_month, current_day]
 
@@ -62,3 +87,15 @@ func get_net_worth_text() -> String:
 
 func get_monthly_income_text() -> String:
 	return "R$ %.2f" % player_monthly_income
+
+func get_building_types() -> Dictionary:
+	return building_types.duplicate()
+
+func get_building_data(building_id: String) -> Dictionary:
+	return building_types.get(building_id, {})
+
+func get_building_name(building_id: String) -> String:
+	return building_types.get(building_id, {}).get("name", "Desconhecido")
+
+func get_all_building_ids() -> PackedStringArray:
+	return PackedStringArray(building_types.keys())

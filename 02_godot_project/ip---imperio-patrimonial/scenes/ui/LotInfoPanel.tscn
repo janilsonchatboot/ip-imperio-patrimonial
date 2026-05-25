@@ -48,6 +48,17 @@ text = "Construção: -"
 unique_name_in_owner = true
 text = "Renda da construção: -"
 
+[node name="BuildTypeContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+theme_override_constants/separation = 8
+
+[node name="BuildTypeLabel" type="Label" parent="MarginContainer/VBoxContainer/BuildTypeContainer"]
+text = "Tipo:"
+size_flags_horizontal = 0
+
+[node name="BuildTypeOption" type="OptionButton" parent="MarginContainer/VBoxContainer/BuildTypeContainer"]
+unique_name_in_owner = true
+size_flags_horizontal = 1
+
 [node name="BuyButton" type="Button" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 text = "Comprar Terreno"
