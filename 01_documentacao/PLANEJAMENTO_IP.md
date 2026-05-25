@@ -2,7 +2,7 @@
 
 ![](https://chatgpt.com/backend-api/estuary/content?id=file_00000000d68471f7b666b4016eee8851&ts=494355&p=fs&cid=1&sig=4289a741ea5e15dd8132227e355771c791ef74122df541cc9037dc57a3750a39&v=0)
 
-![](https://chatgpt.com/backend-api/estuary/content?id=file_00000000d68471f7b666b4016eee8851&ts=494355&p=fs&cid=1&sig=4289a741ea5e15dd8132227e355771c791ef74122df541cc9037dc57a3750a39&v=0)
+![575](https://chatgpt.com/backend-api/estuary/content?id=file_00000000d68471f7b666b4016eee8851&ts=494355&p=fs&cid=1&sig=4289a741ea5e15dd8132227e355771c791ef74122df541cc9037dc57a3750a39&v=0)
 
 Memória atualizada
 
