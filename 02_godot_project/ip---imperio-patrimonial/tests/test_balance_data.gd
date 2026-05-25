@@ -84,29 +84,32 @@ func test_map_upt_summary_and_region_unlock_rules():
 	GameState.map_lots = original_map_lots
 
 func test_purchase_and_building_accounting_rules():
-	var original_cash := GameState.player_cash
-	var original_net_worth := GameState.player_net_worth
-	var original_monthly_income := GameState.player_monthly_income
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
 
-	var lot_price := 50000.0
+	var lot_id := "Lot_00_00"
+	var lot_price := float(GameState.get_lot_state(lot_id).get("price"))
 	var casa_simples := GameState.get_building_data("casa_simples")
 	var construction_cost := float(casa_simples.get("cost"))
 	var market_value := float(casa_simples.get("market_value"))
 	var monthly_income := float(casa_simples.get("monthly_income"))
 
 	assert(GameState.can_afford(lot_price))
-	assert(GameState.spend_cash(lot_price))
-	GameState.add_net_worth(lot_price)
+	var purchase_result := GameState.purchase_lot(lot_id)
+	assert(bool(purchase_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("status") == "owned")
+	assert(GameState.get_lot_state(lot_id).get("owner_id") == "player")
 
 	assert(GameState.can_afford(construction_cost))
-	assert(GameState.spend_cash(construction_cost))
-	GameState.add_net_worth(market_value)
-	GameState.add_monthly_income(monthly_income)
+	var construction_result := GameState.construct_on_lot(lot_id, "casa_simples")
+	assert(bool(construction_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("building_type") == "casa_simples")
 
-	assert(GameState.player_cash == original_cash - lot_price - construction_cost)
-	assert(GameState.player_net_worth == original_net_worth - lot_price - construction_cost + lot_price + market_value)
-	assert(GameState.player_monthly_income == original_monthly_income + monthly_income)
+	assert(GameState.player_cash == float(original_player.get("cash")) - lot_price - construction_cost)
+	assert(GameState.player_net_worth == float(original_player.get("net_worth")) - lot_price - construction_cost + lot_price + market_value)
+	assert(GameState.player_monthly_income == float(original_player.get("monthly_income")) + monthly_income)
 
-	GameState.player_cash = original_cash
-	GameState.player_net_worth = original_net_worth
-	GameState.player_monthly_income = original_monthly_income
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots

@@ -378,6 +378,111 @@ func get_player_level_name() -> String:
 func get_player_operational_limits() -> Dictionary:
 	return Participant.get_operational_limits(get_player_participant_snapshot())
 
+func purchase_lot(lot_id: String, participant_id: String = "player") -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if str(lot.get("status", "")) != "available":
+		return {"ok": false, "reason": "Lote indisponivel para compra.", "lot_id": lot_id}
+
+	var participant := _get_participant_by_id(participant_id)
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": lot_id, "participant_id": participant_id}
+
+	var price := float(lot.get("price", 0.0))
+	if price <= 0.0:
+		return {"ok": false, "reason": "Preco invalido.", "lot_id": lot_id}
+	if not Participant.can_afford(participant, price):
+		return {"ok": false, "reason": "Saldo insuficiente.", "lot_id": lot_id, "required_cash": price, "current_cash": float(participant.get("cash", 0.0))}
+
+	var updated_participant := Participant.spend_cash(participant, price)
+	if not bool(updated_participant.get("transaction_ok", false)):
+		return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": lot_id}
+
+	lot["status"] = "owned"
+	lot["owner_id"] = participant_id
+	map_lots[lot_id] = lot.duplicate(true)
+
+	updated_participant = Participant.add_asset(updated_participant, _create_land_asset(lot))
+	updated_participant = Participant.record_transaction(
+		updated_participant,
+		_create_transaction("land_purchase", -price, "Compra do terreno %s" % lot_id, "expense", "land", lot_id)
+	)
+	_set_participant_by_id(participant_id, updated_participant)
+
+	var result := {
+		"ok": true,
+		"lot_id": lot_id,
+		"participant_id": participant_id,
+		"price": price,
+		"lot": get_lot_state(lot_id),
+		"participant": _get_participant_by_id(participant_id)
+	}
+	EventBus.emit("lot_purchased", result)
+	return result
+
+func construct_on_lot(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if str(lot.get("status", "")) != "owned":
+		return {"ok": false, "reason": "Lote nao pertence a participante.", "lot_id": lot_id}
+	if str(lot.get("owner_id", "")) != participant_id:
+		return {"ok": false, "reason": "Participante nao e dono do lote.", "lot_id": lot_id, "participant_id": participant_id}
+	if not str(lot.get("building_type", "")).is_empty():
+		return {"ok": false, "reason": "Lote ja possui construcao.", "lot_id": lot_id}
+
+	var building_data := get_building_data(building_id)
+	if building_data.is_empty():
+		return {"ok": false, "reason": "Tipo de construcao desconhecido.", "lot_id": lot_id, "building_id": building_id}
+	if not can_build_on_lot(building_id, int(lot.get("upt_capacity", 0))):
+		return {"ok": false, "reason": "Construcao excede a capacidade UPT do lote.", "lot_id": lot_id, "building_id": building_id}
+
+	var participant := _get_participant_by_id(participant_id)
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": lot_id, "participant_id": participant_id}
+
+	var cost := float(building_data.get("cost", 0.0))
+	if cost <= 0.0:
+		return {"ok": false, "reason": "Custo invalido.", "lot_id": lot_id, "building_id": building_id}
+	if not Participant.can_afford(participant, cost):
+		return {"ok": false, "reason": "Saldo insuficiente.", "lot_id": lot_id, "building_id": building_id, "required_cash": cost, "current_cash": float(participant.get("cash", 0.0))}
+
+	var updated_participant := Participant.spend_cash(participant, cost)
+	if not bool(updated_participant.get("transaction_ok", false)):
+		return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": lot_id, "building_id": building_id}
+
+	lot["building_type"] = building_id
+	lot["building_cost"] = cost
+	lot["building_market_value"] = float(building_data.get("market_value", 0.0))
+	lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
+	lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
+	lot["monthly_income"] = float(building_data.get("monthly_income", 0.0))
+	lot["upt_occupied"] = int(building_data.get("upt_cost", 0))
+	map_lots[lot_id] = lot.duplicate(true)
+
+	var asset_id := "%s_%s" % [lot_id, building_id]
+	updated_participant = Participant.add_asset(updated_participant, _create_building_asset(asset_id, lot, building_data))
+	updated_participant = Participant.record_transaction(
+		updated_participant,
+		_create_transaction("construction", -cost, "Construcao %s em %s" % [str(building_data.get("name", building_id)), lot_id], "expense", "construction", asset_id)
+	)
+	_set_participant_by_id(participant_id, updated_participant)
+
+	var result := {
+		"ok": true,
+		"lot_id": lot_id,
+		"building_id": building_id,
+		"participant_id": participant_id,
+		"cost": cost,
+		"lot": get_lot_state(lot_id),
+		"participant": _get_participant_by_id(participant_id)
+	}
+	EventBus.emit("building_constructed", result)
+	return result
+
 func _create_transaction(
 	category: String,
 	amount: float,
@@ -742,6 +847,54 @@ func _get_unlock_reputation_requirement(location_class: String) -> float:
 		"D":
 			return -25.0
 	return 0.0
+
+func _create_land_asset(lot: Dictionary) -> Dictionary:
+	return {
+		"id": str(lot.get("lot_id", "")),
+		"type": "land",
+		"neighborhood_id": str(lot.get("neighborhood_id", "")),
+		"location_class": str(lot.get("location_class", "")),
+		"regional_vocation": str(lot.get("regional_vocation", "")),
+		"lot_type_id": str(lot.get("lot_type_id", "")),
+		"upt_capacity": int(lot.get("upt_capacity", 0)),
+		"upt_occupied": int(lot.get("upt_occupied", 0)),
+		"market_value": float(lot.get("price", 0.0)),
+		"monthly_revenue": 0.0,
+		"monthly_cost": 0.0,
+		"monthly_income": 0.0
+	}
+
+func _create_building_asset(asset_id: String, lot: Dictionary, building_data: Dictionary) -> Dictionary:
+	return {
+		"id": asset_id,
+		"type": "building",
+		"building_type": str(building_data.get("id", lot.get("building_type", ""))),
+		"landplot_id": str(lot.get("lot_id", "")),
+		"neighborhood_id": str(lot.get("neighborhood_id", "")),
+		"location_class": str(lot.get("location_class", "")),
+		"regional_vocation": str(lot.get("regional_vocation", "")),
+		"upt_capacity": int(lot.get("upt_capacity", 0)),
+		"upt_occupied": int(lot.get("upt_occupied", 0)),
+		"market_value": float(building_data.get("market_value", 0.0)),
+		"monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(building_data.get("monthly_cost", 0.0)),
+		"monthly_income": float(building_data.get("monthly_income", 0.0))
+	}
+
+func _get_participant_by_id(participant_id: String) -> Dictionary:
+	if participant_id == "player":
+		return player
+	return _get_npc_by_id(participant_id)
+
+func _set_participant_by_id(participant_id: String, participant: Dictionary) -> void:
+	if participant_id == "player":
+		player = Participant.refresh_financials(participant)
+		return
+
+	for index in range(npcs.size()):
+		if str(npcs[index].get("id", "")) == participant_id:
+			npcs[index] = Participant.refresh_financials(participant)
+			return
 
 func _get_npc_by_id(npc_id: String) -> Dictionary:
 	for npc in npcs:

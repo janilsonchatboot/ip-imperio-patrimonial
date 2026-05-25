@@ -137,36 +137,17 @@ func _on_buy_button_pressed() -> void:
 		_refresh()
 		return
 
-	var price: float = float(selected_lot.get("price"))
-
-	if not GameState.can_afford(price):
-		print("Compra recusada: saldo insuficiente. Caixa atual: %s" % GameState.get_cash_text())
-		_refresh()
-		return
-
 	var lot_id := str(selected_lot.get("lot_id"))
-	var paid: bool = GameState.spend_cash(price, "Compra do terreno %s" % lot_id, "land_purchase", "land", lot_id)
-
-	if not paid:
-		print("Compra recusada: falha ao descontar caixa.")
+	var result := GameState.purchase_lot(lot_id)
+	if not bool(result.get("ok", false)):
+		print("Compra recusada: %s" % str(result.get("reason", "erro desconhecido")))
 		_refresh()
 		return
 
-	if selected_lot.has_method("mark_owned"):
-		selected_lot.mark_owned()
-
-	GameState.add_player_asset({
-		"id": str(selected_lot.get("lot_id")),
-		"type": "land",
-		"neighborhood_id": str(selected_lot.get("neighborhood_id")),
-		"location_class": str(selected_lot.get("location_class")),
-		"regional_vocation": str(selected_lot.get("regional_vocation")),
-		"lot_type_id": str(selected_lot.get("lot_type_id")),
-		"upt_capacity": int(selected_lot.get("upt_capacity")),
-		"market_value": price,
-		"monthly_revenue": 0.0,
-		"monthly_cost": 0.0
-	})
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
 
 	print("Terreno comprado: " + selected_lot.get_summary())
 	print("Caixa restante: %s" % GameState.get_cash_text())
@@ -186,41 +167,21 @@ func _on_build_button_pressed() -> void:
 	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
 	var cost: float = building_data.get("cost", 0.0)
 	var market_value: float = building_data.get("market_value", cost)
-	var income: float = building_data.get("monthly_income", 0.0)
 	var building_name: String = building_data.get("name", "Desconhecido")
-
-	if not GameState.can_afford(cost):
-		print("Construção recusada: saldo insuficiente. Caixa atual: %s" % GameState.get_cash_text())
-		_refresh()
-		return
-
 	var lot_id := str(selected_lot.get("lot_id"))
-	var asset_id := "%s_%s" % [lot_id, selected_building_type]
-
-	if not GameState.spend_cash(cost, "Construção %s em %s" % [building_name, lot_id], "construction", "construction", asset_id):
-		print("Construção recusada: falha ao descontar caixa.")
+	var result := GameState.construct_on_lot(lot_id, selected_building_type)
+	if not bool(result.get("ok", false)):
+		print("Construção recusada: %s" % str(result.get("reason", "erro desconhecido")))
 		_refresh()
 		return
 
-	if selected_lot.has_method("build"):
-		selected_lot.build(selected_building_type)
-
-	GameState.add_player_asset({
-		"id": asset_id,
-		"type": "building",
-		"building_type": selected_building_type,
-		"landplot_id": selected_lot.get("lot_id"),
-		"neighborhood_id": str(selected_lot.get("neighborhood_id")),
-		"location_class": str(selected_lot.get("location_class")),
-		"regional_vocation": str(selected_lot.get("regional_vocation")),
-		"market_value": market_value,
-		"monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
-		"monthly_cost": float(building_data.get("monthly_cost", 0.0)),
-		"monthly_income": income
-	})
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
 
 	print("Construção concluída em %s: %s" % [selected_lot.get("lot_id"), building_name])
-	print("Custo da construção: R$ %.2f" % cost)
+	print("Custo da construção: R$ %.2f" % float(result.get("cost", 0.0)))
 	print("Valor de mercado estimado: R$ %.2f" % market_value)
 	print("Nova renda mensal: %s" % GameState.get_monthly_income_text())
 

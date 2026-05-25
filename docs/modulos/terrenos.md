@@ -22,15 +22,17 @@ Controlar compra, venda, propriedade, construção, reforma, expansão, manuten�
 ## Implementação atual
 
 - Parcial.
-- O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
+- `GameState.purchase_lot(lot_id, participant_id)` centraliza compra de lote, desconto de caixa, transferência de propriedade, registro de ativo de terreno e extrato financeiro.
+- `GameState.construct_on_lot(lot_id, building_id, participant_id)` centraliza construção, valida dono/capacidade UPT/caixa, atualiza estado do lote, registra ativo de construção e extrato financeiro.
+- A UI de lote chama essas regras centrais em vez de montar ativos manualmente.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
 ## Pendências principais
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
 - Calcular aluguel, valorização e depreciação pelo portfólio.
+- Separar melhor terreno, construção e operação em entidades próprias quando o volume de regras crescer.
+- Expandir regras para NPCs comprarem/construírem no mapa usando as mesmas funções.
 
 ## Critério para considerar completo
 

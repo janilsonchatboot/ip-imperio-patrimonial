@@ -10,7 +10,9 @@ Aquisição, titularidade, transferência e restrições de posse.
 ## Estado atual
 
 - Parcial.
-- O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
+- A compra de lote está centralizada em `GameState.purchase_lot(lot_id, participant_id)`.
+- A regra valida existência do lote, disponibilidade, participante, preço e caixa.
+- Quando aprovada, a regra desconta caixa, muda `status` para `owned`, define `owner_id`, registra o ativo de terreno em `Participant.assets` e cria lançamento no extrato financeiro.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
 ## Integrações esperadas
@@ -23,10 +25,10 @@ Aquisição, titularidade, transferência e restrições de posse.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
 - Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar venda de terreno e transferência entre participantes.
+- Integrar compra de NPCs usando a mesma função.
 
 ## Critério de conclusão
 

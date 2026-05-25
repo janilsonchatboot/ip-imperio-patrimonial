@@ -10,7 +10,10 @@ Construção inicial, etapas de obra e evolução física do ativo.
 ## Estado atual
 
 - Parcial.
-- O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
+- A construção está centralizada em `GameState.construct_on_lot(lot_id, building_id, participant_id)`.
+- A regra valida dono do lote, construção existente, tipo de construção, capacidade UPT e caixa.
+- Quando aprovada, a regra desconta caixa, atualiza `building_type`, `building_market_value`, receita/custo/renda mensal e `upt_occupied`, registra o ativo de construção e cria lançamento no extrato financeiro.
+- O painel do lote apenas chama a regra central e atualiza o visual com o estado retornado.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
 ## Integrações esperadas
@@ -23,10 +26,10 @@ Construção inicial, etapas de obra e evolução física do ativo.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
 - Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar obra em andamento, tempo de construção e etapas físicas.
+- Criar evolução/reforma/expansão como operações separadas.
 
 ## Critério de conclusão
 
