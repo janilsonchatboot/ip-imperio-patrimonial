@@ -1,10 +1,12 @@
 extends Node3D
 
 const MapGenerator := preload("res://scripts/map/map_generator.gd")
+const MainHUDScene := preload("res://scenes/ui/MainHUD.tscn")
 const LotInfoPanelScene := preload("res://scenes/ui/LotInfoPanel.tscn")
 
 var map: Node3D
 var camera: Camera3D
+var main_hud: Control
 var lot_info_panel: Control
 
 func _ready() -> void:
@@ -42,6 +44,9 @@ func _setup_ui() -> void:
 		ui_layer = CanvasLayer.new()
 		ui_layer.name = "UI"
 		add_child(ui_layer)
+
+	main_hud = MainHUDScene.instantiate()
+	ui_layer.add_child(main_hud)
 
 	lot_info_panel = LotInfoPanelScene.instantiate()
 	ui_layer.add_child(lot_info_panel)
