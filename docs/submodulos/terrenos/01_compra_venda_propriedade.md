@@ -7,6 +7,15 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Aquisição, titularidade, transferência e restrições de posse.
 
+## Regras oficiais
+
+- Todo terreno inicial pertence ao Império.
+- Terreno público só pode ser adquirido por leilão público imperial.
+- Depois da primeira venda, o terreno vira propriedade privada.
+- Ativo privado pode ser comprado diretamente pelo preço cheio pedido.
+- Oferta abaixo do preço pedido pode abrir disputa privada.
+- Compra e venda devem respeitar caixa, propriedade, restrições legais e regras de leilão/negociação.
+
 ## Estado atual
 
 - Parcial.
@@ -25,10 +34,10 @@ Aquisição, titularidade, transferência e restrições de posse.
 
 ## Pendências
 
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
 - Criar venda de terreno e transferência entre participantes.
 - Integrar compra de NPCs usando a mesma função.
+- Integrar negociação privada e oferta abaixo do preço pedido.
+- Integrar notificações e Gazeta para compras relevantes.
 
 ## Critério de conclusão
 

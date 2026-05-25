@@ -7,6 +7,16 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Ofertas diretas, propostas de NPCs e mercado secundário privado.
 
+## Regras oficiais
+
+- Ativo privado pode ser vendido diretamente pelo preço cheio pedido.
+- Oferta abaixo do preço pedido pode abrir disputa privada.
+- NPCs ou jogadores podem cobrir a oferta.
+- Relação com NPCs pode reduzir ou aumentar chance de disputa.
+- Rivalidade pode fazer NPC cobrir lance para bloquear oportunidade.
+- Parceria pode fazer NPC evitar disputa ou cooperar.
+- A negociação privada deve respeitar caixa, propriedade, limites e estado legal.
+
 ## Estado atual
 
 - Parcial.
@@ -23,10 +33,9 @@ Ofertas diretas, propostas de NPCs e mercado secundário privado.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar preço pedido, oferta e aceite.
+- Criar abertura de disputa privada quando houver oferta abaixo.
+- Integrar NPCs, rivalidade, parceria, Gazeta e notificações.
 
 ## Critério de conclusão
 

@@ -7,6 +7,21 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Ativo disponível, ocupado, degradado, interditado, em leilão ou recuperação.
 
+## Regras oficiais
+
+Estados essenciais:
+
+| Estado | Função |
+|---|---|
+| Terreno vazio | sem construção; pode iniciar construção ou leilão |
+| Obra em andamento | consome recursos e não gera receita plena |
+| Construção concluída/ativa | ativo operacional e gerador de renda |
+| Reformada/ampliada/premium | maior valor, renda, atratividade e reputação |
+| Abandonado/fechado/degradado | reduz valor, renda e atratividade regional |
+| Em leilão/interditado/recuperação | ativo sob disputa, bloqueio ou execução |
+
+Esses estados operacionais são representados visualmente pelo Módulo 5.
+
 ## Estado atual
 
 - Parcial.
@@ -23,10 +38,8 @@ Ativo disponível, ocupado, degradado, interditado, em leilão ou recuperação.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar obra em andamento, premium, degradado, abandonado, interditado e recuperação.
+- Integrar estados com renda, manutenção, leilão, governança, notificações e Gazeta.
 
 ## Critério de conclusão
 

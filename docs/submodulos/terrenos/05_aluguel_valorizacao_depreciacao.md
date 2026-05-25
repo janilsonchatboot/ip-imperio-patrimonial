@@ -7,6 +7,14 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Receita recorrente, valorização regional e perda por abandono.
 
+## Regras oficiais
+
+- Aluguel e renda devem depender de tipo, nível, localização, ocupação, demanda, turismo, gestão e custos.
+- Habitação atrai população; população sustenta comércio e serviços.
+- Valorização aumenta com infraestrutura, fluxo, demanda, reputação regional e vocação adequada.
+- Depreciação considera queda populacional, má gestão, degradação, vacância, abandono, queda regional e custo de recuperação.
+- Imóvel mal localizado ou mal cuidado não deve ser máquina de dinheiro permanente.
+
 ## Estado atual
 
 - Parcial.
@@ -23,10 +31,9 @@ Receita recorrente, valorização regional e perda por abandono.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
+- Recalcular renda mensal por ativos e ocupação real.
+- Criar valorização/depreciação por ciclo.
+- Integrar população, demanda, turismo, manutenção, utilidades e reputação regional.
 
 ## Critério de conclusão
 

@@ -7,6 +7,15 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Valor do terreno, construção, renda, risco, classe e demanda.
 
+## Regras oficiais
+
+- Ativos que geram lucro usam como referência: valor de venda = lucro anual líquido x 5.
+- Casas e imóveis residenciais simples podem usar aluguel mensal próximo de 0,5% do valor do imóvel.
+- Hotéis, condomínios e prédios com várias unidades usam cálculo próprio com unidades, ocupação, diária/aluguel, custos, vacância, sazonalidade, localização e gestão.
+- NPCs podem pedir 10% a 20% acima do valor justo; ativos estratégicos podem ter sobrepreço maior.
+- Classe de localização, vocação regional, população, turismo, infraestrutura, concorrência e risco de degradação afetam avaliação.
+- Consultores podem indicar ativo caro, barato, subvalorizado ou arriscado.
+
 ## Estado atual
 
 - Parcial.
@@ -23,10 +32,10 @@ Valor do terreno, construção, renda, risco, classe e demanda.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
+- Implementar fórmula de valor justo por lucro, localização e risco.
+- Criar preço pedido e sobrepreço de NPCs.
+- Integrar consultores e avisos de avaliação.
+- Integrar preço com leilão, negociação privada e depreciação.
 
 ## Critério de conclusão
 

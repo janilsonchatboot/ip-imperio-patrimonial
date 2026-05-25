@@ -7,6 +7,25 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Construção inicial, etapas de obra e evolução física do ativo.
 
+## Regras oficiais
+
+Cada construção deve possuir:
+
+- tipo;
+- nível;
+- custo de construção;
+- tempo de construção;
+- UPT ocupada;
+- capacidade;
+- consumo de utilidades;
+- custo de manutenção;
+- receita potencial;
+- dependência de população, turismo, logística ou infraestrutura;
+- impacto regional;
+- estado visual.
+
+Construções residenciais atraem população; população cria demanda; demanda sustenta comércio e serviços; infraestrutura melhora a região; regiões amadurecidas liberam negócios maiores.
+
 ## Estado atual
 
 - Parcial.
@@ -26,10 +45,10 @@ Construção inicial, etapas de obra e evolução física do ativo.
 
 ## Pendências
 
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
 - Criar obra em andamento, tempo de construção e etapas físicas.
 - Criar evolução/reforma/expansão como operações separadas.
+- Adicionar capacidade por tipo de ativo.
+- Integrar construção com demanda, população, utilidades, notificações e Gazeta.
 
 ## Critério de conclusão
 

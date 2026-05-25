@@ -15,6 +15,9 @@ Fonte consolidada:
 5. `regras_profissionais.md` — Profissionais, obrigatoriedade, bônus e riscos
 6. `regras_precificacao.md` — Precificação, avaliação e negociação como regra transversal
 7. `regras_utilidades.md` — Utilidades, concessões, consumo e descontos
+8. `regras_nucleo.md` — Núcleo, ciclos, eventos e save/load
+9. `regras_gazeta.md` — Gazeta, NewsItem, publicações e gatilhos
+10. `regras_terrenos.md` — Terrenos, imóveis, construções, UPT e ativos físicos
 
 ## Observação
 

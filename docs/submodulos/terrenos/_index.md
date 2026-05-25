@@ -6,6 +6,12 @@ Este índice organiza a documentação do Módulo 4 conforme `11_modulos/ARVORE_
 
 Controlar compra, venda, propriedade, construção, reforma, expansão, manutenção, precificação, avaliação, negociação e evolução física dos ativos.
 
+## Regra consolidada
+
+Terrenos públicos pertencem ao Império e só entram por leilão público. Depois de vendidos, viram ativos privados e podem ser negociados diretamente, por oferta ou por disputa privada.
+
+Cada ativo físico deve carregar dados de propriedade, UPT, valor, renda, custo, manutenção, estado operacional e ligação com bairro/vocação/localização. Estados visuais são tratados no Módulo 5, mas representam estados deste módulo.
+
 ## Submódulos
 
 | # | Submódulo | Documento |
@@ -21,12 +27,12 @@ Controlar compra, venda, propriedade, construção, reforma, expansão, manuten�
 ## Implementação atual
 
 - Parcial.
-- O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
+- O protótipo já permite compra de lote, construção, registro de ativos físicos em `Participant.assets` e persistência básica do estado do mapa.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
 ## Pendências macro
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
+- Separar melhor terreno, construção e operação como entidades persistidas (`LandPlot`, `BuildingAsset`, `ConstructionRule`).
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
 - Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar obra em andamento, interdição, abandono, recuperação e integração com utilidades/governança/Gazeta.

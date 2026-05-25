@@ -7,10 +7,18 @@ Referência: Documento mestre seção 8 e consolidação oficial em 11_modulos/M
 
 Melhorias, aumento de capacidade, custos recorrentes e conservação.
 
+## Regras oficiais
+
+- Reforma melhora valor, atratividade, estado visual e risco de degradação.
+- Expansão aumenta capacidade, UPT ocupada, custo, receita potencial e complexidade.
+- Manutenção evita degradação, abandono, queda de renda e perda de valor.
+- Construções maiores exigem mais profissionais, utilidades e gestão.
+- Falta de manutenção pode levar a ativo degradado, interditado, abandonado ou levado a leilão.
+
 ## Estado atual
 
 - Parcial.
-- O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
+- O protótipo já permite compra de lote, construção e persistência básica do estado do mapa.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
 
 ## Integrações esperadas
@@ -23,10 +31,10 @@ Melhorias, aumento de capacidade, custos recorrentes e conservação.
 
 ## Pendências
 
-- Criar carteira real de ativos físicos por participante.
-- Separar terreno, construção e operação como dados persistidos.
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar operações de reforma e expansão.
+- Criar manutenção recorrente no ciclo mensal.
+- Criar regras de degradação por falta de manutenção.
+- Integrar estados visuais premium/degradado/abandonado.
 
 ## Critério de conclusão
 

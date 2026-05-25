@@ -128,6 +128,10 @@ Todos os terrenos iniciais pertencem originalmente ao Império. Depois de compra
 
 Cada construção deve ter tipo, nível, custo, tempo de construção, UPT ocupada, capacidade, consumo de utilidades, manutenção, receita potencial, dependência de população/turismo/logística/infraestrutura, impacto regional e estado visual.
 
+O Módulo 4 controla o estado operacional e econômico dos ativos físicos. O Módulo 5 representa visualmente esses estados no mapa.
+
+Construções residenciais atraem população; população cria demanda; demanda sustenta comércio e serviços; infraestrutura melhora a região; regiões amadurecidas permitem negócios maiores.
+
 Estados visuais obrigatórios:
 
 - terreno vazio;

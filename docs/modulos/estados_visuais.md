@@ -7,6 +7,12 @@ Referência mestre: Documento mestre seção 8.5 e módulo oficial 5.
 
 Representar visualmente o estado de terrenos, imóveis e negócios, conectando aparência com regra econômica, leilão, manutenção e governança.
 
+## Relação com o Módulo 4
+
+Estados Visuais é módulo oficial próprio, mas depende diretamente de Terrenos, Imóveis e Construções. O Módulo 4 define o estado operacional/econômico do ativo; este módulo transforma esse estado em leitura visual no mapa.
+
+Estados mínimos a representar: terreno vazio, obra em andamento, ativo concluído, premium/reformado, degradado/abandonado, em leilão, interditado e em recuperação.
+
 ## Submódulos oficiais
 
 | # | Submódulo | Documento |

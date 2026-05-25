@@ -6,6 +6,10 @@ Este índice organiza a documentação do Módulo 5 conforme `11_modulos/ARVORE_
 
 Representar visualmente o estado de terrenos, imóveis e negócios, conectando aparência com regra econômica, leilão, manutenção e governança.
 
+## Relação com Terrenos
+
+O Módulo 5 representa visualmente estados definidos pelo Módulo 4. Ele não substitui regras econômicas de propriedade, construção, manutenção ou leilão; apenas torna esses estados legíveis no mapa.
+
 ## Submódulos
 
 | # | Submódulo | Documento |
