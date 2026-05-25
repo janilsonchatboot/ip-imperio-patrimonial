@@ -4,6 +4,7 @@ extends PanelContainer
 @onready var date_label: Label = %DateLabel
 @onready var cash_label: Label = %CashLabel
 @onready var net_worth_label: Label = %NetWorthLabel
+@onready var monthly_income_label: Label = %MonthlyIncomeLabel
 @onready var advance_day_button: Button = %AdvanceDayButton
 
 func _ready() -> void:
@@ -18,8 +19,14 @@ func _refresh() -> void:
 	date_label.text = "Data: %s" % GameState.get_game_date_text()
 	cash_label.text = "Caixa: %s" % GameState.get_cash_text()
 	net_worth_label.text = "Patrimônio: %s" % GameState.get_net_worth_text()
+	monthly_income_label.text = "Renda Mensal: %s" % GameState.get_monthly_income_text()
 
 func _on_advance_day_pressed() -> void:
-	GameState.advance_day()
+	var result := GameState.advance_day()
+
 	print("Dia avançado: " + GameState.get_game_date_text())
+
+	if result.get("income_received", 0.0) > 0:
+		print("Renda mensal recebida: R$ %.2f" % float(result["income_received"]))
+
 	_refresh()

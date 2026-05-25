@@ -13,6 +13,7 @@ var ground_material: StandardMaterial3D
 var lot_available_material: StandardMaterial3D
 var lot_selected_material: StandardMaterial3D
 var lot_owned_material: StandardMaterial3D
+var building_material: StandardMaterial3D
 
 var selected_lot: StaticBody3D = null
 
@@ -27,6 +28,7 @@ func _create_materials() -> void:
 	lot_available_material = _make_material(Color(0.18, 0.48, 0.23, 1.0))
 	lot_selected_material = _make_material(Color(0.95, 0.78, 0.20, 1.0))
 	lot_owned_material = _make_material(Color(0.20, 0.35, 0.95, 1.0))
+	building_material = _make_material(Color(0.80, 0.80, 0.82, 1.0))
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -62,7 +64,8 @@ func _create_lots() -> void:
 				lot_size,
 				lot_available_material,
 				lot_selected_material,
-				lot_owned_material
+				lot_owned_material,
+				building_material
 			)
 
 			lot.position = Vector3(

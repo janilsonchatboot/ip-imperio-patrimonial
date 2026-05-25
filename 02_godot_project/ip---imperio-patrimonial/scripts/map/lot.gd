@@ -6,10 +6,17 @@ var lot_id: String = ""
 var price: float = 50000.0
 var status: String = "available"
 
+var building_type: String = ""
+var building_cost: float = 10000.0
+var monthly_income: float = 1200.0
+
 var mesh_instance: MeshInstance3D
+var building_instance: MeshInstance3D
+
 var available_material: StandardMaterial3D
 var selected_material: StandardMaterial3D
 var owned_material: StandardMaterial3D
+var building_material: StandardMaterial3D
 
 func setup(
 	p_grid_x: int,
@@ -17,7 +24,8 @@ func setup(
 	p_lot_size: float,
 	p_available_material: StandardMaterial3D,
 	p_selected_material: StandardMaterial3D,
-	p_owned_material: StandardMaterial3D
+	p_owned_material: StandardMaterial3D,
+	p_building_material: StandardMaterial3D
 ) -> void:
 	grid_x = p_grid_x
 	grid_z = p_grid_z
@@ -27,6 +35,7 @@ func setup(
 	available_material = p_available_material
 	selected_material = p_selected_material
 	owned_material = p_owned_material
+	building_material = p_building_material
 
 	price = 50000.0 + float(grid_x + grid_z) * 2500.0
 
@@ -69,5 +78,38 @@ func mark_owned() -> void:
 func is_available() -> bool:
 	return status == "available"
 
+func can_build() -> bool:
+	return status == "owned" and building_type == ""
+
+func build_simple_house() -> void:
+	if not can_build():
+		return
+
+	building_type = "Casa Simples"
+	_create_building_visual()
+
+func _create_building_visual() -> void:
+	var building_mesh := BoxMesh.new()
+	building_mesh.size = Vector3(1.8, 1.4, 1.8)
+
+	building_instance = MeshInstance3D.new()
+	building_instance.name = "Building_Casa_Simples"
+	building_instance.mesh = building_mesh
+	building_instance.position = Vector3(0.0, 0.85, 0.0)
+	building_instance.material_override = building_material
+
+	add_child(building_instance)
+
 func get_summary() -> String:
-	return "%s | Preço: R$ %.2f | Status: %s" % [lot_id, price, status]
+	return "%s | Preço: R$ %.2f | Status: %s | Construção: %s" % [
+		lot_id,
+		price,
+		status,
+		get_building_text()
+	]
+
+func get_building_text() -> String:
+	if building_type == "":
+		return "Nenhuma"
+
+	return building_type
