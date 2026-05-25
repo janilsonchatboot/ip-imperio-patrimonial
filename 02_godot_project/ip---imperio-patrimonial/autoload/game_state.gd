@@ -1,5 +1,8 @@
 extends Node
 
+const Calendar := preload("res://scripts/core/calendar.gd")
+const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
+
 const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
 const STOCKS_CSV := "res://data/balance/stocks.csv"
 const RENT_RULES_CSV := "res://data/balance/rent_rules.csv"
@@ -21,6 +24,7 @@ var upt_lot_types: Dictionary = {}
 
 func _ready() -> void:
 	load_balance_data()
+	EventBus.emit("game_started", get_state_snapshot())
 
 func load_balance_data() -> void:
 	rent_rules = _load_csv_dictionary(RENT_RULES_CSV, "id")
@@ -119,30 +123,69 @@ func _convert_csv_value(value: String):
 	return value
 
 func get_game_date_text() -> String:
-	return "Ano %d, Mês %d, Dia %d" % [current_year, current_month, current_day]
+	return Calendar.format_date(current_day, current_month, current_year)
 
 func advance_day() -> Dictionary:
-	current_day += 1
-	var month_changed := false
+	var calendar_result := Calendar.advance_day(current_day, current_month, current_year)
+
+	current_day = int(calendar_result["day"])
+	current_month = int(calendar_result["month"])
+	current_year = int(calendar_result["year"])
+
+	var month_changed: bool = bool(calendar_result["month_changed"])
+	var year_changed: bool = bool(calendar_result["year_changed"])
 	var income_received := 0.0
 
-	if current_day > 30:
-		current_day = 1
-		current_month += 1
-		month_changed = true
+	if month_changed:
+		var economy_result := EconomyProcessor.process_monthly_income(player_cash, player_monthly_income)
+		player_cash = float(economy_result["cash"])
+		income_received = float(economy_result["income_received"])
+		EventBus.emit("month_processed", {
+			"date": get_game_date_text(),
+			"income_received": income_received,
+			"cash": player_cash
+		})
 
-	if current_month > 12:
-		current_month = 1
-		current_year += 1
-
-	if month_changed and player_monthly_income > 0:
-		income_received = player_monthly_income
-		player_cash += income_received
+	if year_changed:
+		EventBus.emit("year_started", {
+			"date": get_game_date_text(),
+			"year": current_year
+		})
 
 	return {
 		"month_changed": month_changed,
+		"year_changed": year_changed,
 		"income_received": income_received
 	}
+
+func get_state_snapshot() -> Dictionary:
+	return {
+		"date": get_game_date_text(),
+		"day": current_day,
+		"month": current_month,
+		"year": current_year,
+		"player_cash": player_cash,
+		"player_net_worth": player_net_worth,
+		"player_monthly_income": player_monthly_income
+	}
+
+func save_game(path: String = "user://savegame.json") -> bool:
+	return Persistence.save_json(path, get_state_snapshot())
+
+func load_game(path: String = "user://savegame.json") -> bool:
+	var data = Persistence.load_json(path)
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+
+	current_day = int(data.get("day", current_day))
+	current_month = int(data.get("month", current_month))
+	current_year = int(data.get("year", current_year))
+	player_cash = float(data.get("player_cash", player_cash))
+	player_net_worth = float(data.get("player_net_worth", player_net_worth))
+	player_monthly_income = float(data.get("player_monthly_income", player_monthly_income))
+
+	EventBus.emit("game_loaded", get_state_snapshot())
+	return true
 
 func can_afford(amount: float) -> bool:
 	return player_cash >= amount
