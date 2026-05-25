@@ -35,6 +35,22 @@ No Documento Mestre, apenas alguns módulos têm seção explícita chamada `Sub
 
 Na `ARVORE_DE_MODULOS.md`, os itens internos foram reorganizados sob os 24 módulos oficiais.
 
+### Módulo 1 — Núcleo do Jogo
+
+Submódulos oficiais do Núcleo:
+
+| # | Submódulo | Status |
+|---:|---|---|
+| 1 | Calendário e tempo do jogo | Parcial |
+| 2 | Ciclos mensais | Parcial |
+| 3 | Ciclos anuais | Parcial |
+| 4 | Eventos globais | Parcial |
+| 5 | Processador de renda, custos, impostos e obrigações | Parcial |
+| 6 | Barramento de eventos entre módulos | Parcial |
+| 7 | Sistema de salvamento/carregamento | Parcial |
+
+Nenhum submódulo do Núcleo está completo ainda. O núcleo já sustenta o MVP, mas ainda precisa processar obrigações completas e persistir ativos/lotes/investimentos.
+
 ## Status por módulo oficial
 
 | # | Módulo oficial | Status | O que já existe |
