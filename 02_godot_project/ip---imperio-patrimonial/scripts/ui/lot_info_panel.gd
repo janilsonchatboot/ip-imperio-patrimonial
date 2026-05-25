@@ -125,10 +125,12 @@ func _refresh() -> void:
 		var current_bid := float(auction.get("current_bid", 0.0))
 		var minimum_bid := float(auction.get("minimum_bid", 0.0))
 		var highest_bidder := str(auction.get("highest_bidder_id", ""))
-		auction_label.text = "Leilão: R$ %.2f | Mínimo: R$ %.2f | Líder: %s" % [
+		var days_remaining := int(auction.get("days_remaining", 0))
+		auction_label.text = "Leilão: R$ %.2f | Mínimo: R$ %.2f | Líder: %s | %d dias" % [
 			current_bid,
 			minimum_bid,
-			_translate_owner(highest_bidder)
+			_translate_owner(highest_bidder),
+			days_remaining
 		]
 	else:
 		auction_label.text = "Leilão: sem leilão ativo"

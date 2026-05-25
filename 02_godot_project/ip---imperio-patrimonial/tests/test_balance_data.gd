@@ -167,3 +167,41 @@ func test_npcs_can_cover_public_land_auction_bid():
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
 	GameState.npcs = original_npcs
+
+func test_public_land_auction_deadline_closes_without_bids():
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var auction_result := GameState.start_public_land_auction(lot_id)
+	assert(bool(auction_result.get("ok")))
+
+	var auction_id := str(auction_result.get("auction", {}).get("id", ""))
+	assert(int(GameState.get_auction_state(auction_id).get("days_remaining")) == 3)
+
+	var day_one := GameState.advance_day()
+	assert(day_one.get("finalized_auctions", []).is_empty())
+	assert(int(GameState.get_auction_state(auction_id).get("days_remaining")) == 2)
+
+	GameState.advance_day()
+	var day_three := GameState.advance_day()
+
+	assert(day_three.get("finalized_auctions", []).size() == 1)
+	assert(GameState.get_auction_state(auction_id).get("status") == "closed_no_bids")
+	assert(GameState.get_lot_state(lot_id).get("status") == "available")
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions

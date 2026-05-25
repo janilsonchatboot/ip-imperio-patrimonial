@@ -19,6 +19,7 @@ Eventos já emitidos:
 - `public_land_auction_started`
 - `auction_bid_placed`
 - `npc_auction_bids_processed`
+- `auction_deadlines_processed`
 - `auction_finalized`
 - `gazeta_news_published`
 

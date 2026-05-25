@@ -218,10 +218,16 @@ func advance_day() -> Dictionary:
 	var income_received: float = 0.0
 	var expense_paid: float = 0.0
 	var completed_constructions := _process_construction_progress()
+	var finalized_auctions := _process_auction_deadlines()
 	if not completed_constructions.is_empty():
 		EventBus.emit("construction_progress_updated", {
 			"date": get_game_date_text(),
 			"completed": completed_constructions
+		})
+	if not finalized_auctions.is_empty():
+		EventBus.emit("auction_deadlines_processed", {
+			"date": get_game_date_text(),
+			"finalized": finalized_auctions
 		})
 
 	if month_changed:
@@ -255,7 +261,8 @@ func advance_day() -> Dictionary:
 		"monthly_result": monthly_result,
 		"income_received": income_received,
 		"expense_paid": expense_paid,
-		"completed_constructions": completed_constructions
+		"completed_constructions": completed_constructions,
+		"finalized_auctions": finalized_auctions
 	}
 
 func get_state_snapshot() -> Dictionary:
@@ -369,6 +376,26 @@ func _process_construction_progress() -> Array:
 			if bool(result.get("ok", false)):
 				completed.append(result)
 	return completed
+
+func _process_auction_deadlines() -> Array:
+	var finalized: Array = []
+	for auction_id in auctions.keys():
+		var auction: Dictionary = auctions.get(auction_id, {})
+		if typeof(auction) != TYPE_DICTIONARY:
+			continue
+		if str(auction.get("status", "")) != "active":
+			continue
+
+		var days_remaining: int = int(auction.get("days_remaining", auction.get("duration_days", 3)))
+		days_remaining -= 1
+		auction["days_remaining"] = max(0, days_remaining)
+		auctions[auction_id] = auction.duplicate(true)
+
+		if days_remaining <= 0:
+			var result := finalize_auction(str(auction_id))
+			if bool(result.get("ok", false)):
+				finalized.append(result)
+	return finalized
 
 func _complete_construction_project(lot_id: String) -> Dictionary:
 	var lot := get_lot_state(lot_id)
@@ -700,6 +727,7 @@ func start_public_land_auction(lot_id: String, requested_by: String = "player") 
 
 	var auction_id := _create_auction_id(lot_id)
 	var minimum_bid := float(lot.get("price", 0.0))
+	var duration_days := 3
 	var auction := {
 		"id": auction_id,
 		"type": "public_land",
@@ -712,6 +740,8 @@ func start_public_land_auction(lot_id: String, requested_by: String = "player") 
 		"highest_bidder_id": "",
 		"bids": [],
 		"created_date": get_game_date_text(),
+		"duration_days": duration_days,
+		"days_remaining": duration_days,
 		"winner_id": "",
 		"final_price": 0.0
 	}
@@ -849,7 +879,9 @@ func finalize_auction(auction_id: String) -> Dictionary:
 		auctions[auction_id] = auction.duplicate(true)
 		lot["status"] = "available"
 		map_lots[lot_id] = lot.duplicate(true)
-		return {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
+		var no_bid_result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
+		EventBus.emit("auction_finalized", no_bid_result)
+		return no_bid_result
 
 	var participant := _get_participant_by_id(winner_id)
 	var final_price := float(auction.get("current_bid", 0.0))

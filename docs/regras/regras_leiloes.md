@@ -76,6 +76,6 @@ Já existe base de leilão público simples em `GameState`:
 - `process_npc_auction_bids(auction_id, max_rounds)`;
 - `finalize_auction(auction_id)`.
 
-O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código já aplica limite operacional e caixa disponível. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
+O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código já aplica limite operacional e caixa disponível. Leilões públicos simples possuem prazo inicial de 3 dias no protótipo e o Núcleo reduz esse prazo no avanço diário, finalizando automaticamente quando vence. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
 
-Ainda falta painel dedicado, rivalidade/parceria real nos lances de NPCs, prazos, leilão privado, leilão forçado, concessões, notificações e Gazeta.
+Ainda falta painel dedicado, rivalidade/parceria real nos lances de NPCs, prazos calibrados por tipo de leilão, leilão privado, leilão forçado, concessões e notificações.

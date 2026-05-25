@@ -46,6 +46,7 @@ Eventos já emitidos:
 - `public_land_auction_started`
 - `auction_bid_placed`
 - `npc_auction_bids_processed`
+- `auction_deadlines_processed`
 - `auction_finalized`
 - `gazeta_news_published`
 
@@ -54,6 +55,7 @@ Regras ativas:
 - mês tem 30 dias;
 - ano tem 12 meses;
 - renda mensal líquida positiva entra no caixa e renda líquida negativa reduz o caixa no fechamento do mês;
+- leilões públicos ativos têm prazo diário e podem ser finalizados automaticamente no vencimento;
 - `EventBus` evita inscrição duplicada e guarda histórico técnico simples;
 - salvamento atual registra data, participantes, mapa/lotes, leilões e notícias da Gazeta.
 
@@ -85,7 +87,7 @@ Deve processar concessões vencendo, sazonalidade turística, títulos/reputaç�
 
 - Separar despesas por categoria, impostos, dívidas, multas e obrigações.
 - Criar calendário sazonal real para turismo.
-- Criar ciclo diário de obras, vencimentos e encerramento automático de leilões.
+- Expandir ciclo diário para vencimentos, notificações e regras avançadas de leilões.
 - Criar lista final de eventos oficiais do MVP.
 - Reduzir gradualmente a concentração de regras em `GameState`.
 
