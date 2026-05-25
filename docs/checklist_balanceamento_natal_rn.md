@@ -23,8 +23,8 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Criar tabela de ações fictícias com preço, setor, dividend yield médio e risco.
 - [x] Criar simulação Python de 60 meses para imóveis.
 - [x] Criar simulação Python de 60 meses para ações/dividendos.
-- [ ] Integrar dados de balanceamento ao `GameState` ou módulo econômico.
-- [ ] Criar testes GUT para compra, construção, renda, custo e patrimônio.
+- [x] Integrar dados de balanceamento ao `GameState` ou módulo econômico.
+- [x] Criar testes GUT para compra, construção, renda, custo e patrimônio.
 - [ ] Revisar balanceamento após primeira rodada jogável.
 
 ## Fontes pesquisadas
@@ -218,9 +218,9 @@ Usar ações fictícias para evitar dependência legal/narrativa de empresas rea
 - [x] Criar teste Python para validar dividendos mensais médios.
 - [x] Criar simulação Python de 60 meses com 1 imóvel.
 - [x] Criar simulação Python de 60 meses com carteira de ações.
-- [ ] Carregar imóveis do CSV no Godot.
-- [ ] Carregar ações fictícias do CSV no Godot.
-- [ ] Trocar construções hardcoded do `GameState` por dados externos.
+- [x] Carregar imóveis do CSV no Godot.
+- [x] Carregar ações fictícias do CSV no Godot.
+- [x] Trocar construções hardcoded do `GameState` por dados externos.
 
 ## Decisões pendentes
 

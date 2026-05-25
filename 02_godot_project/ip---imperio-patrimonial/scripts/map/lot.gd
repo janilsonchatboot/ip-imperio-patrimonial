@@ -8,6 +8,9 @@ var status: String = "available"
 
 var building_type: String = ""
 var building_cost: float = 10000.0
+var building_market_value: float = 0.0
+var monthly_revenue: float = 0.0
+var monthly_cost: float = 0.0
 var monthly_income: float = 1200.0
 
 var mesh_instance: MeshInstance3D
@@ -93,6 +96,9 @@ func build(building_id: String) -> bool:
 
 	building_type = building_id
 	building_cost = building_data.get("cost", 0.0)
+	building_market_value = building_data.get("market_value", 0.0)
+	monthly_revenue = building_data.get("monthly_revenue", 0.0)
+	monthly_cost = building_data.get("monthly_cost", 0.0)
 	monthly_income = building_data.get("monthly_income", 0.0)
 
 	_create_building_visual(building_data)
@@ -140,4 +146,4 @@ func get_building_text() -> String:
 	if building_type == "":
 		return "Nenhuma"
 
-	return building_type
+	return GameState.get_building_name(building_type)

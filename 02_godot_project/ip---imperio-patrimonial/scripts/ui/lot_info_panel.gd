@@ -77,10 +77,16 @@ func _refresh() -> void:
 
 	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
 	var building_cost: float = building_data.get("cost", 0.0)
+	var revenue: float = building_data.get("monthly_revenue", 0.0)
+	var monthly_cost: float = building_data.get("monthly_cost", 0.0)
 	var income: float = building_data.get("monthly_income", 0.0)
 	var building_name: String = building_data.get("name", "Desconhecido")
 
-	income_label.text = "Renda da construção: R$ %.2f/mês" % income
+	income_label.text = "Receita: R$ %.2f | Custo: R$ %.2f | Líquido: R$ %.2f/mês" % [
+		revenue,
+		monthly_cost,
+		income
+	]
 	build_button.text = "Construir %s - R$ %.2f" % [building_name, building_cost]
 	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost)
 
@@ -142,6 +148,7 @@ func _on_build_button_pressed() -> void:
 
 	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
 	var cost: float = building_data.get("cost", 0.0)
+	var market_value: float = building_data.get("market_value", cost)
 	var income: float = building_data.get("monthly_income", 0.0)
 	var building_name: String = building_data.get("name", "Desconhecido")
 
@@ -158,11 +165,12 @@ func _on_build_button_pressed() -> void:
 	if selected_lot.has_method("build"):
 		selected_lot.build(selected_building_type)
 
-	GameState.add_net_worth(cost)
+	GameState.add_net_worth(market_value)
 	GameState.add_monthly_income(income)
 
 	print("Construção concluída em %s: %s" % [selected_lot.get("lot_id"), building_name])
 	print("Custo da construção: R$ %.2f" % cost)
+	print("Valor de mercado estimado: R$ %.2f" % market_value)
 	print("Nova renda mensal: %s" % GameState.get_monthly_income_text())
 
 	_refresh()

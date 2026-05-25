@@ -131,14 +131,19 @@ def test_neighborhood_class_price_anchors():
 
 def test_property_types_csv_rent_uses_half_percent_rule():
     """Validar regra de aluguel mensal de 0,5% para imóveis não turísticos"""
-    _, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
+    columns, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
 
+    assert "construction_cost" in columns
+    assert "base_class_b_value" in columns
     assert len(rows) >= 10
     for row in rows:
+        construction_cost = Decimal(row["construction_cost"])
         value = Decimal(row["base_class_b_value"])
         rent_rate = Decimal(row["rent_rate"])
         rent = Decimal(row["base_monthly_rent"])
 
+        assert construction_cost > 0
+        assert construction_cost < value
         assert rent_rate == Decimal("0.005")
         if row["tourism_sensitive"] == "true":
             assert rent == Decimal("0.00")

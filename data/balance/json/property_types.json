@@ -6,11 +6,14 @@
     "base_area_m2": 30,
     "class_hint": "C_D",
     "type_multiplier": 0.9,
+    "construction_cost": 45000,
     "base_class_b_value": 168750,
     "base_monthly_rent": 843.75,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 1.0,
+    "color_offset": 0.0
   },
   {
     "id": "casa_simples",
@@ -19,11 +22,14 @@
     "base_area_m2": 55,
     "class_hint": "C_D",
     "type_multiplier": 0.9,
+    "construction_cost": 85000,
     "base_class_b_value": 309375,
     "base_monthly_rent": 1546.88,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 1.4,
+    "color_offset": 0.0
   },
   {
     "id": "casa_media",
@@ -32,11 +38,14 @@
     "base_area_m2": 85,
     "class_hint": "B_C",
     "type_multiplier": 1.0,
+    "construction_cost": 155000,
     "base_class_b_value": 531250,
     "base_monthly_rent": 2656.25,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 2.2,
+    "color_offset": 0.15
   },
   {
     "id": "apartamento_medio",
@@ -45,11 +54,14 @@
     "base_area_m2": 70,
     "class_hint": "A_B",
     "type_multiplier": 1.0,
+    "construction_cost": 180000,
     "base_class_b_value": 437500,
     "base_monthly_rent": 2187.5,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 3.0,
+    "color_offset": 0.22
   },
   {
     "id": "apartamento_premium",
@@ -58,11 +70,14 @@
     "base_area_m2": 120,
     "class_hint": "S_A",
     "type_multiplier": 1.25,
+    "construction_cost": 380000,
     "base_class_b_value": 937500,
     "base_monthly_rent": 4687.5,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 4.0,
+    "color_offset": 0.3
   },
   {
     "id": "loja_pequena",
@@ -71,11 +86,14 @@
     "base_area_m2": 45,
     "class_hint": "B_C",
     "type_multiplier": 1.1,
+    "construction_cost": 90000,
     "base_class_b_value": 309375,
     "base_monthly_rent": 1546.88,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 1.8,
+    "color_offset": 0.45
   },
   {
     "id": "sala_comercial",
@@ -84,11 +102,14 @@
     "base_area_m2": 35,
     "class_hint": "A_B",
     "type_multiplier": 1.15,
+    "construction_cost": 75000,
     "base_class_b_value": 251563,
     "base_monthly_rent": 1257.82,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 2.5,
+    "color_offset": 0.55
   },
   {
     "id": "mercado_bairro",
@@ -97,11 +118,14 @@
     "base_area_m2": 180,
     "class_hint": "B_C",
     "type_multiplier": 1.1,
+    "construction_cost": 420000,
     "base_class_b_value": 1237500,
     "base_monthly_rent": 6187.5,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.004,
-    "tourism_sensitive": false
+    "tourism_sensitive": false,
+    "visual_height": 2.6,
+    "color_offset": 0.65
   },
   {
     "id": "pousada_simples",
@@ -110,11 +134,14 @@
     "base_area_m2": 300,
     "class_hint": "B_C",
     "type_multiplier": 1.35,
+    "construction_cost": 800000,
     "base_class_b_value": 2531250,
     "base_monthly_rent": 0.0,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.006,
-    "tourism_sensitive": true
+    "tourism_sensitive": true,
+    "visual_height": 3.2,
+    "color_offset": 0.75
   },
   {
     "id": "hotel_pequeno",
@@ -123,10 +150,13 @@
     "base_area_m2": 700,
     "class_hint": "S_A_B",
     "type_multiplier": 1.35,
+    "construction_cost": 1800000,
     "base_class_b_value": 5906250,
     "base_monthly_rent": 0.0,
     "rent_rate": 0.005,
     "monthly_cost_rate": 0.006,
-    "tourism_sensitive": true
+    "tourism_sensitive": true,
+    "visual_height": 5.0,
+    "color_offset": 0.85
   }
 ]
