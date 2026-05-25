@@ -9,13 +9,15 @@ var status: String = "available"
 var mesh_instance: MeshInstance3D
 var available_material: StandardMaterial3D
 var selected_material: StandardMaterial3D
+var owned_material: StandardMaterial3D
 
 func setup(
 	p_grid_x: int,
 	p_grid_z: int,
 	p_lot_size: float,
 	p_available_material: StandardMaterial3D,
-	p_selected_material: StandardMaterial3D
+	p_selected_material: StandardMaterial3D,
+	p_owned_material: StandardMaterial3D
 ) -> void:
 	grid_x = p_grid_x
 	grid_z = p_grid_z
@@ -24,6 +26,7 @@ func setup(
 
 	available_material = p_available_material
 	selected_material = p_selected_material
+	owned_material = p_owned_material
 
 	price = 50000.0 + float(grid_x + grid_z) * 2500.0
 
@@ -50,8 +53,21 @@ func set_selected(is_selected: bool) -> void:
 
 	if is_selected:
 		mesh_instance.material_override = selected_material
+		return
+
+	if status == "owned":
+		mesh_instance.material_override = owned_material
 	else:
 		mesh_instance.material_override = available_material
+
+func mark_owned() -> void:
+	status = "owned"
+
+	if mesh_instance != null:
+		mesh_instance.material_override = owned_material
+
+func is_available() -> bool:
+	return status == "available"
 
 func get_summary() -> String:
 	return "%s | Preço: R$ %.2f | Status: %s" % [lot_id, price, status]

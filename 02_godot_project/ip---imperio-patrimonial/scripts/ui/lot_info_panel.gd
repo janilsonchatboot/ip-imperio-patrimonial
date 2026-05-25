@@ -1,5 +1,6 @@
 extends PanelContainer
 
+@onready var cash_label: Label = %CashLabel
 @onready var lot_name_label: Label = %LotNameLabel
 @onready var price_label: Label = %PriceLabel
 @onready var status_label: Label = %StatusLabel
@@ -14,19 +15,30 @@ func _ready() -> void:
 func show_lot(lot: Node) -> void:
 	selected_lot = lot
 	visible = true
+	_refresh()
+
+func _refresh() -> void:
+	cash_label.text = "Caixa: %s" % GameState.get_cash_text()
+
+	if selected_lot == null:
+		lot_name_label.text = "Lote: -"
+		price_label.text = "Preço: -"
+		status_label.text = "Status: -"
+		buy_button.disabled = true
+		return
 
 	var lot_id := "Lote desconhecido"
 	var price := 0.0
 	var status := "indefinido"
 
-	if lot.get("lot_id") != null:
-		lot_id = str(lot.get("lot_id"))
+	if selected_lot.get("lot_id") != null:
+		lot_id = str(selected_lot.get("lot_id"))
 
-	if lot.get("price") != null:
-		price = float(lot.get("price"))
+	if selected_lot.get("price") != null:
+		price = float(selected_lot.get("price"))
 
-	if lot.get("status") != null:
-		status = str(lot.get("status"))
+	if selected_lot.get("status") != null:
+		status = str(selected_lot.get("status"))
 
 	lot_name_label.text = "Lote: %s" % lot_id
 	price_label.text = "Preço: R$ %.2f" % price
@@ -49,4 +61,32 @@ func _on_buy_button_pressed() -> void:
 	if selected_lot == null:
 		return
 
-	print("Comprar terreno solicitado: " + selected_lot.get_summary())
+	if not selected_lot.has_method("is_available") or not selected_lot.is_available():
+		print("Compra bloqueada: terreno não está disponível.")
+		_refresh()
+		return
+
+	var price := float(selected_lot.get("price"))
+
+	if not GameState.can_afford(price):
+		print("Compra recusada: saldo insuficiente. Caixa atual: %s" % GameState.get_cash_text())
+		_refresh()
+		return
+
+	var paid := GameState.spend_cash(price)
+
+	if not paid:
+		print("Compra recusada: falha ao descontar caixa.")
+		_refresh()
+		return
+
+	if selected_lot.has_method("mark_owned"):
+		selected_lot.mark_owned()
+
+	GameState.add_net_worth(price)
+
+	print("Terreno comprado: " + selected_lot.get_summary())
+	print("Caixa restante: %s" % GameState.get_cash_text())
+	print("Patrimônio líquido: %s" % GameState.get_net_worth_text())
+
+	_refresh()

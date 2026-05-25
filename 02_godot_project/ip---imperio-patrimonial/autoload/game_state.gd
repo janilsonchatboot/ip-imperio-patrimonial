@@ -21,3 +21,25 @@ func advance_day() -> void:
 	if current_month > 12:
 		current_month = 1
 		current_year += 1
+
+func can_afford(amount: float) -> bool:
+	return player_cash >= amount
+
+func spend_cash(amount: float) -> bool:
+	if amount <= 0:
+		return false
+
+	if not can_afford(amount):
+		return false
+
+	player_cash -= amount
+	return true
+
+func add_net_worth(amount: float) -> void:
+	player_net_worth += amount
+
+func get_cash_text() -> String:
+	return "R$ %.2f" % player_cash
+
+func get_net_worth_text() -> String:
+	return "R$ %.2f" % player_net_worth
