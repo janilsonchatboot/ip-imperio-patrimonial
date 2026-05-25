@@ -22,7 +22,7 @@ func _refresh() -> void:
 	monthly_income_label.text = "Renda Mensal: %s" % GameState.get_monthly_income_text()
 
 func _on_advance_day_pressed() -> void:
-	var result := GameState.advance_day()
+	var result: Dictionary = GameState.advance_day()
 
 	print("Dia avançado: " + GameState.get_game_date_text())
 

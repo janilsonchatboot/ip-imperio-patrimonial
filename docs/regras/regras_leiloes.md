@@ -41,4 +41,12 @@ Módulos relacionados: 4, 13, 14, 15, 19, 20 e 21.
 
 ## Situação atual no código
 
-O protótipo ainda permite compra direta de lote pelo painel. Isso é simplificação temporária do MVP. A regra final para terrenos públicos deve migrar para leilão público simples antes de NPCs comprarem terrenos em larga escala.
+O protótipo ainda permite compra direta de lote pelo painel. Isso é simplificação temporária do MVP.
+
+Já existe base de leilão público simples em `GameState`:
+
+- `start_public_land_auction(lot_id, requested_by)`;
+- `place_auction_bid(auction_id, participant_id, amount)`;
+- `finalize_auction(auction_id)`.
+
+Ainda falta ligar essa base à UI, NPCs, prazos, notificações e Gazeta.

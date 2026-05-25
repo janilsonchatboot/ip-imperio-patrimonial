@@ -21,6 +21,7 @@ var current_year: int = 1
 var player: Dictionary = {}
 var npcs: Array[Dictionary] = []
 var map_lots: Dictionary = {}
+var auctions: Dictionary = {}
 
 var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
@@ -253,6 +254,7 @@ func get_state_snapshot() -> Dictionary:
 		"map": {
 			"lots": get_map_lots_snapshot()
 		},
+		"auctions": get_auctions_snapshot(),
 		"participants": {
 			"player": get_player_participant_snapshot(),
 			"npcs": get_npc_participants_snapshot()
@@ -296,6 +298,10 @@ func load_game(path: String = "user://savegame.json") -> bool:
 		var lots_data = map_data.get("lots", {})
 		if typeof(lots_data) == TYPE_DICTIONARY:
 			map_lots = lots_data.duplicate(true)
+
+	var auction_data = data.get("auctions", {})
+	if typeof(auction_data) == TYPE_DICTIONARY:
+		auctions = auction_data.duplicate(true)
 
 	EventBus.emit("game_loaded", get_state_snapshot())
 	return true
@@ -377,6 +383,31 @@ func get_player_level_name() -> String:
 
 func get_player_operational_limits() -> Dictionary:
 	return Participant.get_operational_limits(get_player_participant_snapshot())
+
+func get_auctions_snapshot() -> Dictionary:
+	return auctions.duplicate(true)
+
+func get_auction_state(auction_id: String) -> Dictionary:
+	return auctions.get(auction_id, {}).duplicate(true)
+
+func get_active_auction_for_lot(lot_id: String) -> Dictionary:
+	for auction in auctions.values():
+		if typeof(auction) != TYPE_DICTIONARY:
+			continue
+		if str(auction.get("lot_id", "")) == lot_id and str(auction.get("status", "")) == "active":
+			return auction.duplicate(true)
+	return {}
+
+func get_active_purchase_auction_count(participant_id: String) -> int:
+	var count := 0
+	for auction in auctions.values():
+		if typeof(auction) != TYPE_DICTIONARY:
+			continue
+		if str(auction.get("status", "")) != "active":
+			continue
+		if str(auction.get("highest_bidder_id", "")) == participant_id:
+			count += 1
+	return count
 
 func purchase_lot(lot_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
@@ -481,6 +512,151 @@ func construct_on_lot(lot_id: String, building_id: String, participant_id: Strin
 		"participant": _get_participant_by_id(participant_id)
 	}
 	EventBus.emit("building_constructed", result)
+	return result
+
+func start_public_land_auction(lot_id: String, requested_by: String = "player") -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if str(lot.get("status", "")) != "available":
+		return {"ok": false, "reason": "Lote indisponivel para leilao.", "lot_id": lot_id}
+
+	var requester := _get_participant_by_id(requested_by)
+	if requester.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": lot_id, "participant_id": requested_by}
+
+	var active_count := get_active_purchase_auction_count(requested_by)
+	var operation_check := Participant.can_start_operation(requester, Participant.OPERATION_PURCHASE_AUCTION, active_count)
+	if not bool(operation_check.get("allowed", false)):
+		return {"ok": false, "reason": str(operation_check.get("reason", "Limite de leilao atingido.")), "lot_id": lot_id}
+
+	var existing := get_active_auction_for_lot(lot_id)
+	if not existing.is_empty():
+		return {"ok": false, "reason": "Lote ja possui leilao ativo.", "lot_id": lot_id, "auction_id": existing.get("id", "")}
+
+	var auction_id := _create_auction_id(lot_id)
+	var minimum_bid := float(lot.get("price", 0.0))
+	var auction := {
+		"id": auction_id,
+		"type": "public_land",
+		"status": "active",
+		"seller_id": "imperio",
+		"lot_id": lot_id,
+		"requested_by": requested_by,
+		"minimum_bid": minimum_bid,
+		"current_bid": 0.0,
+		"highest_bidder_id": "",
+		"bids": [],
+		"created_date": get_game_date_text(),
+		"winner_id": "",
+		"final_price": 0.0
+	}
+	auctions[auction_id] = auction.duplicate(true)
+
+	lot["status"] = "in_auction"
+	map_lots[lot_id] = lot.duplicate(true)
+
+	var result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
+	EventBus.emit("public_land_auction_started", result)
+	return result
+
+func place_auction_bid(auction_id: String, participant_id: String, amount: float) -> Dictionary:
+	var auction := get_auction_state(auction_id)
+	if auction.is_empty():
+		return {"ok": false, "reason": "Leilao inexistente.", "auction_id": auction_id}
+	if str(auction.get("status", "")) != "active":
+		return {"ok": false, "reason": "Leilao nao esta ativo.", "auction_id": auction_id}
+
+	var participant := _get_participant_by_id(participant_id)
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "auction_id": auction_id, "participant_id": participant_id}
+	if not Participant.can_afford(participant, amount):
+		return {"ok": false, "reason": "Saldo insuficiente.", "auction_id": auction_id, "participant_id": participant_id, "required_cash": amount, "current_cash": float(participant.get("cash", 0.0))}
+
+	var minimum_bid := float(auction.get("minimum_bid", 0.0))
+	var current_bid := float(auction.get("current_bid", 0.0))
+	var required_bid = max(minimum_bid, current_bid + 1.0)
+	if amount < required_bid:
+		return {"ok": false, "reason": "Lance abaixo do minimo.", "auction_id": auction_id, "required_bid": required_bid}
+
+	if str(auction.get("highest_bidder_id", "")) != participant_id:
+		var active_count := get_active_purchase_auction_count(participant_id)
+		var operation_check := Participant.can_start_operation(participant, Participant.OPERATION_PURCHASE_AUCTION, active_count)
+		if not bool(operation_check.get("allowed", false)):
+			return {"ok": false, "reason": str(operation_check.get("reason", "Limite de leilao atingido.")), "auction_id": auction_id}
+
+	var bids: Array = auction.get("bids", [])
+	bids.append({
+		"participant_id": participant_id,
+		"amount": amount,
+		"date": get_game_date_text()
+	})
+	auction["bids"] = bids
+	auction["current_bid"] = amount
+	auction["highest_bidder_id"] = participant_id
+	auctions[auction_id] = auction.duplicate(true)
+
+	var result := {"ok": true, "auction": get_auction_state(auction_id)}
+	EventBus.emit("auction_bid_placed", result)
+	return result
+
+func finalize_auction(auction_id: String) -> Dictionary:
+	var auction := get_auction_state(auction_id)
+	if auction.is_empty():
+		return {"ok": false, "reason": "Leilao inexistente.", "auction_id": auction_id}
+	if str(auction.get("status", "")) != "active":
+		return {"ok": false, "reason": "Leilao nao esta ativo.", "auction_id": auction_id}
+
+	var lot_id := str(auction.get("lot_id", ""))
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "auction_id": auction_id, "lot_id": lot_id}
+
+	var winner_id := str(auction.get("highest_bidder_id", ""))
+	if winner_id.is_empty():
+		auction["status"] = "closed_no_bids"
+		auctions[auction_id] = auction.duplicate(true)
+		lot["status"] = "available"
+		map_lots[lot_id] = lot.duplicate(true)
+		return {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
+
+	var participant := _get_participant_by_id(winner_id)
+	var final_price := float(auction.get("current_bid", 0.0))
+	if participant.is_empty():
+		return {"ok": false, "reason": "Vencedor inexistente.", "auction_id": auction_id, "participant_id": winner_id}
+	if not Participant.can_afford(participant, final_price):
+		return {"ok": false, "reason": "Vencedor sem caixa para liquidar.", "auction_id": auction_id, "participant_id": winner_id, "required_cash": final_price}
+
+	var updated_participant := Participant.spend_cash(participant, final_price)
+	if not bool(updated_participant.get("transaction_ok", false)):
+		return {"ok": false, "reason": "Falha ao descontar caixa do vencedor.", "auction_id": auction_id}
+
+	lot["status"] = "owned"
+	lot["owner_id"] = winner_id
+	map_lots[lot_id] = lot.duplicate(true)
+
+	var land_asset := _create_land_asset(lot)
+	land_asset["market_value"] = final_price
+	updated_participant = Participant.add_asset(updated_participant, land_asset)
+	updated_participant = Participant.record_transaction(
+		updated_participant,
+		_create_transaction("auction_land_purchase", -final_price, "Arremate do terreno %s" % lot_id, "expense", "auction", lot_id)
+	)
+	_set_participant_by_id(winner_id, updated_participant)
+
+	auction["status"] = "closed"
+	auction["winner_id"] = winner_id
+	auction["final_price"] = final_price
+	auctions[auction_id] = auction.duplicate(true)
+
+	var result := {
+		"ok": true,
+		"auction": get_auction_state(auction_id),
+		"lot": get_lot_state(lot_id),
+		"winner": _get_participant_by_id(winner_id)
+	}
+	EventBus.emit("auction_finalized", result)
 	return result
 
 func _create_transaction(
@@ -895,6 +1071,10 @@ func _set_participant_by_id(participant_id: String, participant: Dictionary) -> 
 		if str(npcs[index].get("id", "")) == participant_id:
 			npcs[index] = Participant.refresh_financials(participant)
 			return
+
+func _create_auction_id(lot_id: String) -> String:
+	var normalized_lot_id := lot_id.to_lower()
+	return "auction_%s_%04d" % [normalized_lot_id, auctions.size() + 1]
 
 func _get_npc_by_id(npc_id: String) -> Dictionary:
 	for npc in npcs:

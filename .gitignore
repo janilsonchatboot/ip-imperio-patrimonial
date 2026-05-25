@@ -1,8 +1,15 @@
 # Godot
 .godot/
 .import/
+*.uid
+*.import
+*.translation
 export.cfg
 export_presets.cfg
+
+# Obsidian/local workspace
+.obsidian/
+.trash/
 
 # Sistema
 .DS_Store

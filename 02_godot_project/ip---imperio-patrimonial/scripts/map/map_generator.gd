@@ -97,7 +97,7 @@ func select_lot(lot: StaticBody3D) -> void:
 func _on_game_loaded(_state: Dictionary) -> void:
 	for child in get_children():
 		if child.has_method("apply_lot_state") and child.has_method("persist_state"):
-			var lot_state := GameState.get_lot_state(str(child.get("lot_id")))
+			var lot_state: Dictionary = GameState.get_lot_state(str(child.get("lot_id")))
 			if not lot_state.is_empty():
 				child.apply_lot_state(lot_state)
 				if child.has_method("refresh_visual_from_state"):

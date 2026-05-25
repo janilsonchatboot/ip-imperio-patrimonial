@@ -9,8 +9,11 @@ Mecânica central de oferta e encerramento.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Limites operacionais de leilão já existem no módulo de participantes, mas ainda não bloqueiam ações reais de leilão.
+- Parcial.
+- Lances já existem para leilão público de terreno em `GameState.place_auction_bid()`.
+- O vencedor é registrado por maior lance em `highest_bidder_id`.
+- A liquidação manual ocorre em `GameState.finalize_auction()`.
+- Ainda não há prazo, encerramento automático ou UI.
 
 ## Integrações esperadas
 
@@ -22,8 +25,9 @@ Mecânica central de oferta e encerramento.
 
 ## Pendências
 
-- Criar entidade Auction persistida.
-- Criar lances, prazos, vencedor e liquidação.
+- Criar prazos e encerramento automático.
+- Criar incrementos mínimos por tipo de leilão.
+- Criar painel de acompanhamento de lance atual e vencedor provável.
 - Integrar NPCs, reputação, governança, notificações e Gazeta.
 
 ## Critério de conclusão

@@ -9,8 +9,11 @@ Venda pública de ativos e terrenos do Império.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Limites operacionais de leilão já existem no módulo de participantes, mas ainda não bloqueiam ações reais de leilão.
+- Parcial.
+- `GameState.start_public_land_auction(lot_id, requested_by)` cria leilão público imperial para lote disponível do mapa.
+- O lote entra em estado `in_auction`.
+- `GameState.place_auction_bid(auction_id, participant_id, amount)` registra lances e valida caixa, lance mínimo e limite operacional.
+- `GameState.finalize_auction(auction_id)` liquida o leilão, transfere o terreno ao vencedor, registra ativo e lançamento no extrato.
 
 ## Integrações esperadas
 
@@ -22,8 +25,9 @@ Venda pública de ativos e terrenos do Império.
 
 ## Pendências
 
-- Criar entidade Auction persistida.
-- Criar lances, prazos, vencedor e liquidação.
+- Criar painel de leilões na UI.
+- Criar duração, prazos e encerramento automático.
+- Integrar lances de NPCs.
 - Integrar NPCs, reputação, governança, notificações e Gazeta.
 
 ## Critério de conclusão

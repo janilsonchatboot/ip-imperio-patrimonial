@@ -113,3 +113,35 @@ func test_purchase_and_building_accounting_rules():
 
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
+
+func test_public_land_auction_lifecycle():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var lot_price := float(GameState.get_lot_state(lot_id).get("price"))
+	var auction_result := GameState.start_public_land_auction(lot_id)
+	assert(bool(auction_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("status") == "in_auction")
+
+	var auction_id := str(auction_result.get("auction", {}).get("id", ""))
+	assert(not auction_id.is_empty())
+	assert(not GameState.place_auction_bid(auction_id, "player", lot_price - 1.0).get("ok"))
+
+	var bid_result := GameState.place_auction_bid(auction_id, "player", lot_price)
+	assert(bool(bid_result.get("ok")))
+	assert(GameState.get_auction_state(auction_id).get("highest_bidder_id") == "player")
+
+	var final_result := GameState.finalize_auction(auction_id)
+	assert(bool(final_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("status") == "owned")
+	assert(GameState.get_lot_state(lot_id).get("owner_id") == "player")
+	assert(GameState.player_cash == float(original_player.get("cash")) - lot_price)
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions

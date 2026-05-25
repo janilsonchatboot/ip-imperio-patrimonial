@@ -138,7 +138,7 @@ func _on_buy_button_pressed() -> void:
 		return
 
 	var lot_id := str(selected_lot.get("lot_id"))
-	var result := GameState.purchase_lot(lot_id)
+	var result: Dictionary = GameState.purchase_lot(lot_id)
 	if not bool(result.get("ok", false)):
 		print("Compra recusada: %s" % str(result.get("reason", "erro desconhecido")))
 		_refresh()
@@ -169,7 +169,7 @@ func _on_build_button_pressed() -> void:
 	var market_value: float = building_data.get("market_value", cost)
 	var building_name: String = building_data.get("name", "Desconhecido")
 	var lot_id := str(selected_lot.get("lot_id"))
-	var result := GameState.construct_on_lot(lot_id, selected_building_type)
+	var result: Dictionary = GameState.construct_on_lot(lot_id, selected_building_type)
 	if not bool(result.get("ok", false)):
 		print("Construção recusada: %s" % str(result.get("reason", "erro desconhecido")))
 		_refresh()
