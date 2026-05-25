@@ -22,3 +22,7 @@ Criar um jogo de estratégia/simulação onde o jogador constrói patrimônio, n
 - `12_planejamento/` — cronogramas, prioridades e roadmap
 - `13_builds/` — builds geradas do jogo
 - `14_ferramentas/` — ferramentas auxiliares do projeto
+
+## Referências de Balanceamento
+
+- `docs/checklist_balanceamento_natal_rn.md` — checklist de passos, referências de imóveis em Natal/RN, bairros fictícios, aluguel, ações e dividendos.
