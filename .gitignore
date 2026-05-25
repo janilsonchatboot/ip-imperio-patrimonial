@@ -1,0 +1,36 @@
+# Godot
+.godot/
+.import/
+export.cfg
+export_presets.cfg
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Backups e temporários
+*.bak
+*.tmp
+*.old
+*.swp
+
+# Blender autosave
+*.blend1
+*.blend2
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs
+*.log
+
+# Builds/exportações pesadas
+13_builds/*
+06_exportacoes/*
+
+# Manter pastas vazias
+!13_builds/.gitkeep
+!06_exportacoes/.gitkeep
