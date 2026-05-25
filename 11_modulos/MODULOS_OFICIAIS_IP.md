@@ -6,6 +6,13 @@ A fonte completa é:
 
 `01_documentacao/DOCUMENTACAO_MESTRE_IP.md`
 
+Esta é a **taxonomia única vigente** do projeto. Quando documentos antigos divergirem:
+
+- `Precificação, Avaliação e Negociação` fica dentro dos módulos 4 e 13.
+- `Transportes e Logística` fica distribuído entre os módulos 3, 9 e 10.
+- `Áudio e Ambientação` fica dentro do módulo 22.
+- `Multiplayer Futuro` permanece como módulo 24, fora do MVP.
+
 ---
 
 ## 1. Núcleo do Jogo
@@ -22,7 +29,7 @@ Mapa, regiões, terrenos, UPT, áreas bloqueadas/desbloqueadas, vocação region
 
 ## 4. Terrenos, Imóveis e Construções
 
-Compra, venda, construção, reforma, expansão, manutenção, abandono, interdição e evolução física dos ativos.
+Compra, venda, construção, reforma, expansão, manutenção, abandono, interdição, precificação, avaliação, negociação e evolução física dos ativos.
 
 ## 5. Estados Visuais dos Ativos
 
@@ -46,7 +53,7 @@ Hotéis, pousadas, sazonalidade, ocupação, praias, eventos, alta/baixa tempora
 
 ## 10. Utilidades e Serviços Essenciais
 
-Energia, água, saneamento, internet/telecom, gás, coleta, concessionárias, custos e consumo.
+Energia, água, saneamento, internet/telecom, gás, coleta, infraestrutura urbana, concessionárias, custos e consumo.
 
 ## 11. Bancos, Crédito e Financiamentos
 
@@ -58,7 +65,7 @@ Banco Imperial, ações, papéis, dividendos, valorização, empresas listadas, 
 
 ## 13. Leilões Públicos, Privados e Mercado Secundário
 
-Leilão público imperial, disputa privada, execução, concessões, lances, limites e oportunidades.
+Leilão público imperial, disputa privada, execução, concessões, lances, limites, oportunidades, avaliação de preço e mercado secundário.
 
 ## 14. NPCs, Personalidades e Estratégias
 
@@ -94,7 +101,7 @@ Alertas, obrigações, oportunidades, riscos, notificações críticas e integra
 
 ## 22. Interface, Gráficos e Manual do Jogador
 
-HUD, menus, painéis, gráficos econômicos, relatórios, tooltips e manual progressivo.
+HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, manual progressivo, áudio, SFX, ambientação e créditos/licenças.
 
 ## 23. Finais, Vitória e Game Over
 

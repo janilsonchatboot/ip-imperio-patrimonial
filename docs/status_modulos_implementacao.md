@@ -4,16 +4,23 @@ Data: 2026-05-25
 
 Este documento compara os módulos definidos na documentação com o que já existe no projeto Godot/dados/testes.
 
-## Contagem nos documentos
+## Contagem após organização
 
 | Fonte | Quantidade | Observação |
 |---|---:|---|
-| `11_modulos/MODULOS_OFICIAIS_IP.md` | 24 módulos | Referência macro oficial mais completa. |
-| `01_documentacao/DOCUMENTACAO_MESTRE_IP.md` | 23 módulos numerados | Traz módulos 1 a 23, inclui Precificação como módulo próprio e não lista Multiplayer Futuro como módulo numerado principal. |
-| `11_modulos/ARVORE_DE_MODULOS.md` | 20 módulos agrupados | Versão mais agregada/antiga, com 92 itens internos. |
-| `docs/modulos/` | 11 arquivos de módulo | Documentação individual parcial dos módulos principais do MVP. |
+| `11_modulos/MODULOS_OFICIAIS_IP.md` | 24 módulos | Referência canônica vigente. |
+| `11_modulos/ARVORE_DE_MODULOS.md` | 24 módulos | Reorganizada para seguir a taxonomia oficial. |
+| `docs/modulos/` | 24 arquivos de módulo | Um arquivo individual por módulo oficial. |
+| `01_documentacao/DOCUMENTACAO_MESTRE_IP.md` | 23 módulos numerados | Documento histórico maior; deve ser lido junto da taxonomia oficial. |
 
 Referência de prioridade atual: `11_modulos/MODULOS_OFICIAIS_IP.md` com 24 módulos.
+
+Consolidação aplicada:
+
+- `Precificação, Avaliação e Negociação` foi preservado dentro de `Terrenos, Imóveis e Construções` e `Leilões Públicos, Privados e Mercado Secundário`.
+- `Transportes e Logística` foi preservado dentro de `Mapa, Regiões e UPT`, `Turismo e Hotelaria` e `Utilidades e Serviços Essenciais`.
+- `Áudio e Ambientação` foi preservado dentro de `Interface, Gráficos e Manual do Jogador`.
+- `Multiplayer Futuro` permanece como módulo 24 e fora do MVP.
 
 ## Submódulos e itens internos
 
@@ -26,7 +33,7 @@ No Documento Mestre, apenas alguns módulos têm seção explícita chamada `Sub
 | Mapa, Regiões e UPT | 10 |
 | Gazeta Patrimonial | 2 blocos principais em `23.2`: Notícias e Reportagens; Entrevistas aparece como seção própria em `23.3`. |
 
-Na `ARVORE_DE_MODULOS.md`, há 20 módulos agrupados com 92 itens internos. Esses itens funcionam como submódulos práticos, mas não batem 1:1 com os 24 módulos oficiais.
+Na `ARVORE_DE_MODULOS.md`, os itens internos foram reorganizados sob os 24 módulos oficiais.
 
 ## Status por módulo oficial
 
@@ -117,4 +124,3 @@ Seguir pela ordem do MVP:
 3. Criar população/demanda regional simples.
 4. Criar NPC básico que compra e constrói.
 5. Depois disso, iniciar leilão público simples.
-

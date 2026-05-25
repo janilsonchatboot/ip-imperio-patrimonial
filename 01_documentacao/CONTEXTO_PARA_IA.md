@@ -20,6 +20,14 @@ A implementação deve seguir os módulos oficiais definidos em:
 
 `11_modulos/MODULOS_OFICIAIS_IP.md`
 
+Esta é a taxonomia única vigente: 24 módulos oficiais.
+
+Arquivos de apoio organizados:
+
+- `11_modulos/ARVORE_DE_MODULOS.md`
+- `docs/modulos/_index.md`
+- `docs/status_modulos_implementacao.md`
+
 ## Regra de prioridade
 
 Em caso de conflito entre arquivos, seguir esta ordem:
@@ -28,6 +36,8 @@ Em caso de conflito entre arquivos, seguir esta ordem:
 2. `MODULOS_OFICIAIS_IP.md`
 3. `PLANEJAMENTO_IP.md`
 4. Código atual do projeto
+
+Observação: para contagem e nomes de módulos, `MODULOS_OFICIAIS_IP.md` prevalece sobre listas antigas de 20 ou 23 módulos.
 
 ## Estado atual do projeto
 
