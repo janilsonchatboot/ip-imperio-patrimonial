@@ -100,4 +100,7 @@ func _on_game_loaded(_state: Dictionary) -> void:
 			var lot_state := GameState.get_lot_state(str(child.get("lot_id")))
 			if not lot_state.is_empty():
 				child.apply_lot_state(lot_state)
-				child.set_selected(child == selected_lot)
+				if child.has_method("refresh_visual_from_state"):
+					child.refresh_visual_from_state(child == selected_lot)
+				else:
+					child.set_selected(child == selected_lot)

@@ -48,7 +48,7 @@ Estados mínimos para lote:
 
 `unlock_next_lots_for_region()` libera os próximos lotes bloqueados mais baratos da região.
 
-`manifest_interest_in_lot()` verifica reputação institucional mínima por classe do lote:
+`manifest_interest_in_lot()` verifica reputação institucional mínima por classe do lote e libera o lote solicitado quando a exigência é cumprida:
 
 | Classe | Reputação institucional mínima |
 |---|---:|

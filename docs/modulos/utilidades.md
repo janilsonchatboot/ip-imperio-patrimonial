@@ -1,6 +1,36 @@
-# Módulo: Utilidades e Serviços Essenciais
+# Módulo 10 — Utilidades e Serviços Essenciais
 
-Responsabilidades:
+Fonte oficial: `11_modulos/MODULOS_OFICIAIS_IP.md`
+Referência mestre: Documento mestre seção 13.
 
-- Empresas de utilidade como ativos estratégicos (energia, água, saneamento, telecom)
-- Regras de concessão, tarifas, fiscalização e sinergias operacionais
+## Responsabilidade
+
+Controlar energia, água, saneamento, internet/telecom, gás, coleta, concessionárias, tarifas, consumo e fiscalização.
+
+## Submódulos oficiais
+
+| # | Submódulo | Documento |
+|---:|---|---|
+| 1 | Energia | `01_energia.md` |
+| 2 | Água | `02_agua.md` |
+| 3 | Saneamento | `03_saneamento.md` |
+| 4 | Internet/telecom | `04_internet_telecom.md` |
+| 5 | Gás | `05_gas.md` |
+| 6 | Coleta | `06_coleta.md` |
+| 7 | Concessionárias | `07_concessionarias.md` |
+| 8 | Tarifas, consumo e fiscalização | `08_tarifas_consumo_fiscalizacao.md` |
+
+## Implementação atual
+
+- Não implementado como sistema ativo.
+- Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
+
+## Pendências principais
+
+- Criar consumo por prédio, casa, hotel e negócio.
+- Criar concessões, tarifas, fiscalização e falhas de serviço.
+- Integrar infraestrutura com governança, leilões e NPC concessionário.
+
+## Critério para considerar completo
+
+Este módulo será considerado completo quando seus submódulos tiverem estado persistido, regras aplicadas no ciclo econômico, integração com participantes/NPCs quando necessário, interface mínima para o jogador e testes ou validação funcional no Godot.

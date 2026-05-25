@@ -43,9 +43,4 @@ A documentação individual de submódulos fica em:
 
 `docs/submodulos/_index.md`
 
-Atualmente há documentação detalhada para:
-
-- Núcleo do Jogo;
-- Participantes, Jogador e Progressão;
-- Mapa, Regiões e UPT;
-- NPCs, Personalidades e Estratégias, incluindo 12 personalidades, eficiência e rivalidade.
+Atualmente há documentação inicial para os 24 módulos oficiais. Núcleo, Participantes, Mapa e NPCs possuem detalhamento mais avançado; os demais módulos receberam uma base documental de submódulos para orientar implementação futura.

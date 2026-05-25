@@ -2,48 +2,36 @@
 
 Este diretório organiza a documentação individual dos submódulos.
 
-## Núcleo do Jogo
+Fonte oficial: `11_modulos/ARVORE_DE_MODULOS.md`.
 
-1. `nucleo/01_calendario_tempo.md` — Calendário e tempo do jogo
-2. `nucleo/02_ciclos_mensais.md` — Ciclos mensais
-3. `nucleo/03_ciclos_anuais.md` — Ciclos anuais
-4. `nucleo/04_eventos_globais.md` — Eventos globais
-5. `nucleo/05_processador_economico.md` — Processador de renda, custos, impostos e obrigações
-6. `nucleo/06_barramento_eventos.md` — Barramento de eventos entre módulos
-7. `nucleo/07_salvamento_carregamento.md` — Sistema de salvamento e carregamento
+## Índices por módulo
 
-## Participantes, Jogador e Progressão
-
-1. `participantes/01_perfil_jogador.md` — Perfil do jogador
-2. `participantes/02_perfil_npcs.md` — Perfil dos NPCs
-3. `participantes/03_caixa_fluxo_financeiro.md` — Caixa e fluxo financeiro
-4. `participantes/04_patrimonio_liquido.md` — Patrimônio líquido
-5. `participantes/05_renda_liquida_mensal.md` — Renda líquida mensal
-6. `participantes/06_niveis_progressao.md` — Níveis de progressão
-7. `participantes/07_limites_operacionais.md` — Limites operacionais
-8. `participantes/08_estado_legal_reputacional.md` — Estado legal e reputacional
-
-## Mapa, Regiões e UPT
-
-0. `mapa/_index.md` — Índice do módulo de Mapa, Regiões e UPT
-1. `mapa/01_regioes_bairros.md` — Regiões e bairros fictícios
-2. `mapa/02_terrenos_lotes.md` — Terrenos e lotes
-3. `mapa/03_upt_total_ocupada.md` — UPT total, ocupada e disponível
-4. `mapa/04_vocacao_regional.md` — Vocação regional
-5. `mapa/05_classe_localizacao.md` — Classe de localização
-6. `mapa/06_areas_bloqueadas.md` — Áreas bloqueadas e desbloqueáveis
-7. `mapa/07_infraestrutura_regional.md` — Infraestrutura regional
-8. `mapa/08_capacidade_residencial.md` — Capacidade residencial
-9. `mapa/09_capacidade_turistica.md` — Capacidade turística
-10. `mapa/10_mapa_visual.md` — Mapa visual
-
-Documento de apoio: `mapa/apoio_transportes_logistica.md` — Transportes e logística territorial.
-
-## NPCs, Personalidades e Estratégias
-
-- `npcs/_index.md` — Índice do módulo de NPCs
-- `npcs/personalidades/` — 12 personalidades oficiais v0.1
+1. `nucleo/` — Núcleo do Jogo
+2. `participantes/` — Participantes, Jogador e Progressão
+3. `mapa/_index.md` — Mapa, Regiões e UPT
+4. `terrenos/_index.md` — Terrenos, Imóveis e Construções
+5. `estados_visuais/_index.md` — Estados Visuais dos Ativos
+6. `populacao_demanda/_index.md` — População, Demanda e Crescimento Urbano
+7. `vocacao_localizacao/_index.md` — Vocação Regional e Localização
+8. `negocios_catalogo/_index.md` — Negócios e Catálogo de Ativos
+9. `turismo/_index.md` — Turismo e Hotelaria
+10. `utilidades/_index.md` — Utilidades e Serviços Essenciais
+11. `bancos_credito/_index.md` — Bancos, Crédito e Financiamentos
+12. `investimentos/_index.md` — Investimentos, Papéis e Dividendos
+13. `leiloes/_index.md` — Leilões Públicos, Privados e Mercado Secundário
+14. `npcs/_index.md` — NPCs, Personalidades e Estratégias
+15. `governanca/_index.md` — Sistema de Governança Patrimonial
+16. `penalidades/_index.md` — Penalidades, Prisão e Gestão Assistida
+17. `profissionais/_index.md` — Profissionais, Habilidades e Educação
+18. `filantropia_titulos/_index.md` — Filantropia, Instituições Sociais e Títulos
+19. `reputacao/_index.md` — Reputação e Relacionamentos Institucionais
+20. `gazeta/_index.md` — Jornal / Gazeta Patrimonial
+21. `notificacoes/_index.md` — Notificações, Eventos e Alertas
+22. `interface/_index.md` — Interface, Gráficos e Manual do Jogador
+23. `finais/_index.md` — Finais, Vitória e Game Over
+24. `multiplayer/_index.md` — Multiplayer Futuro
 
 ## Observação
 
 Os submódulos registram objetivo, implementação atual, integrações, pendências e critério de conclusão.
+Quando houver conflito, prevalecem `01_documentacao/DOCUMENTACAO_MESTRE_IP.md`, `11_modulos/MODULOS_OFICIAIS_IP.md` e o código atual validado.

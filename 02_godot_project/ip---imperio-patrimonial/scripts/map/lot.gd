@@ -103,6 +103,17 @@ func apply_lot_state(lot_state: Dictionary) -> void:
 	monthly_cost = float(lot_state.get("monthly_cost", monthly_cost))
 	monthly_income = float(lot_state.get("monthly_income", monthly_income))
 
+func refresh_visual_from_state(is_selected: bool = false) -> void:
+	set_selected(is_selected)
+
+	if building_type.is_empty():
+		if building_instance != null:
+			building_instance.queue_free()
+			building_instance = null
+		return
+
+	_create_building_visual(GameState.get_building_data(building_type))
+
 func get_lot_state() -> Dictionary:
 	return {
 		"lot_id": lot_id,

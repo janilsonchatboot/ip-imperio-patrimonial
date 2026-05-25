@@ -1,7 +1,35 @@
-# Módulo: Leilões Públicos, Privados e Mercado Secundário
+# Módulo 13 — Leilões Públicos, Privados e Mercado Secundário
 
-Responsabilidades:
+Fonte oficial: `11_modulos/MODULOS_OFICIAIS_IP.md`
+Referência mestre: Documento mestre seção 16.
 
-- Gerenciar leilões públicos, privados e forçados
-- Regras de disputa, lance inicial, prazo e vencedor
-- Integração com governança e notificações
+## Responsabilidade
+
+Controlar leilões públicos, privados, forçados, concessões, lances, prazos, vencedores, oportunidades e mercado secundário.
+
+## Submódulos oficiais
+
+| # | Submódulo | Documento |
+|---:|---|---|
+| 1 | Leilão público imperial | `01_leilao_publico_imperial.md` |
+| 2 | Leilão privado | `02_leilao_privado.md` |
+| 3 | Leilão forçado | `03_leilao_forcado.md` |
+| 4 | Leilão de concessões | `04_leilao_concessoes.md` |
+| 5 | Lances, prazos e vencedor | `05_lances_prazos_vencedor.md` |
+| 6 | Oportunidades e consultores | `06_oportunidades_consultores.md` |
+| 7 | Mercado secundário | `07_mercado_secundario.md` |
+
+## Implementação atual
+
+- Não implementado como sistema ativo.
+- Limites operacionais de leilão já existem no módulo de participantes, mas ainda não bloqueiam ações reais de leilão.
+
+## Pendências principais
+
+- Criar entidade Auction persistida.
+- Criar lances, prazos, vencedor e liquidação.
+- Integrar NPCs, reputação, governança, notificações e Gazeta.
+
+## Critério para considerar completo
+
+Este módulo será considerado completo quando seus submódulos tiverem estado persistido, regras aplicadas no ciclo econômico, integração com participantes/NPCs quando necessário, interface mínima para o jogador e testes ou validação funcional no Godot.

@@ -656,10 +656,11 @@ func manifest_interest_in_lot(lot_id: String, participant_id: String = "player")
 			"lot_id": lot_id
 		}
 
-	var unlocked := unlock_next_lots_for_region(neighborhood_id, 1)
+	lot["status"] = "available"
+	map_lots[lot_id] = lot.duplicate(true)
 	return {
-		"unlocked": unlocked.has(lot_id),
-		"unlocked_lots": unlocked,
+		"unlocked": true,
+		"unlocked_lots": [lot_id],
 		"lot_id": lot_id,
 		"neighborhood_id": neighborhood_id
 	}

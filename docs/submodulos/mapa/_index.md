@@ -64,7 +64,7 @@ Outros módulos usam essa base:
 
 ## Regra central
 
-Todo lote deve futuramente ter:
+Todo lote deve ter:
 
 - `lot_id`;
 - `owner_id`;
@@ -79,4 +79,4 @@ Todo lote deve futuramente ter:
 - estado visual;
 - persistência.
 
-O protótipo atual já liga lotes aos bairros dos CSVs e persiste estado básico em `map.lots`. Ainda falta transformar isso em regiões visuais reais e persistir histórico de desbloqueios/interesses.
+O protótipo atual já liga lotes aos bairros dos CSVs, calcula preço por classe/demanda/UPT e persiste estado básico em `map.lots`. Ainda falta transformar isso em regiões visuais reais e persistir histórico de desbloqueios/interesses.

@@ -14,13 +14,14 @@ Parcial.
 
 Exemplos atuais:
 
-- `turismo_hotelaria`;
-- `hoteis_restaurantes`;
-- `residencial_premium`;
-- `residencial_escritorios`;
-- `pousadas_comercio`.
+- `logistica_portuaria`;
+- `residencial_costeiro`;
+- `turismo_dunas`;
+- `institucional_lazer`;
+- `misto_turismo_servicos`;
+- `turismo_hotelaria`.
 
-Hoje esses dados ainda não afetam preço, renda, demanda ou construção. Eles existem como base de balanceamento.
+Hoje a vocação já é ligada a cada lote e exibida no painel. Ela ainda não altera renda, demanda, recomendações de construção ou mudança dinâmica de vocação.
 
 ## Integrações
 
@@ -34,7 +35,6 @@ Hoje esses dados ainda não afetam preço, renda, demanda ou construção. Eles 
 
 - Aplicar vocação nas fórmulas de renda e demanda.
 - Permitir mudança de vocação por desenvolvimento urbano.
-- Exibir vocação ao jogador.
 - Usar vocação para recomendar construções possíveis em cada lote.
 - Integrar mudança de vocação com população, infraestrutura, turismo, reputação regional e ações de NPCs.
 

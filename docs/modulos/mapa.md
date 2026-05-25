@@ -102,7 +102,7 @@ No protótipo atual, a grade 8x8 já carrega tipos de lote a partir de `upt.csv`
 - `GameState.get_map_upt_summary()` calcula UPT total, ocupada e disponível no mapa.
 - `GameState.get_region_upt_summary(neighborhood_id)` calcula UPT por bairro/região.
 - `GameState.unlock_next_lots_for_region(neighborhood_id, count)` libera os próximos lotes bloqueados mais baratos da região.
-- `GameState.manifest_interest_in_lot(lot_id, participant_id)` aplica uma regra inicial de interesse com exigência de reputação institucional por classe.
+- `GameState.manifest_interest_in_lot(lot_id, participant_id)` aplica uma regra inicial de interesse com exigência de reputação institucional por classe e libera o lote solicitado quando a exigência é cumprida.
 
 ## Feito nesta rodada documental
 

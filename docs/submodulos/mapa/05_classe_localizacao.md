@@ -20,7 +20,7 @@ As classes atuais usadas nos dados são:
 - `C`: regiões populares ou em desenvolvimento;
 - `D`: regiões fracas, periféricas ou pouco atrativas.
 
-Hoje a classe ainda não é aplicada aos lotes da grade 8x8.
+Hoje a classe já é aplicada aos lotes da grade 8x8, aparece no painel do lote e entra no cálculo de preço do terreno.
 
 ## Integrações
 
@@ -32,9 +32,6 @@ Hoje a classe ainda não é aplicada aos lotes da grade 8x8.
 
 ## Pendências
 
-- Ligar classe do bairro ao lote.
-- Aplicar multiplicadores de classe no preço do terreno.
-- Exibir classe na UI do lote.
 - Usar classe em avaliação patrimonial, demanda, crédito, turismo e decisão de NPCs.
 - Permitir que infraestrutura e desenvolvimento mudem valorização sem necessariamente mudar a classe-base.
 

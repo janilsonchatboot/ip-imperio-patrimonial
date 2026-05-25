@@ -11,6 +11,7 @@ Este documento compara os módulos definidos na documentação com o que já exi
 | `11_modulos/MODULOS_OFICIAIS_IP.md` | 24 módulos | Referência canônica vigente. |
 | `11_modulos/ARVORE_DE_MODULOS.md` | 24 módulos | Reorganizada para seguir a taxonomia oficial. |
 | `docs/modulos/` | 24 arquivos de módulo | Um arquivo individual por módulo oficial. |
+| `docs/submodulos/` | 24 índices de módulo | Núcleo, Participantes, Mapa e NPCs têm detalhamento avançado; módulos 4-13 e 15-24 têm base documental inicial. |
 | `01_documentacao/DOCUMENTACAO_MESTRE_IP.md` | 23 módulos numerados | Documento histórico maior; deve ser lido junto da taxonomia oficial. |
 
 Referência de prioridade atual: `11_modulos/MODULOS_OFICIAIS_IP.md` com 24 módulos.
@@ -33,7 +34,7 @@ No Documento Mestre, apenas alguns módulos têm seção explícita chamada `Sub
 | Mapa, Regiões e UPT | 10 |
 | Gazeta Patrimonial | 2 blocos principais em `23.2`: Notícias e Reportagens; Entrevistas aparece como seção própria em `23.3`. |
 
-Na `ARVORE_DE_MODULOS.md`, os itens internos foram reorganizados sob os 24 módulos oficiais.
+Na `ARVORE_DE_MODULOS.md`, os itens internos foram reorganizados sob os 24 módulos oficiais. A pasta `docs/submodulos/` agora possui índice para todos os 24 módulos oficiais.
 
 ### Módulo 1 — Núcleo do Jogo
 
@@ -139,14 +140,14 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 4 | Terrenos, Imóveis e Construções | Parcial | Compra de lote, construção básica, catálogo em `property_types.csv`, custo, valor de mercado, renda, custo mensal e UPT. Ainda sem venda, reforma, expansão, abandono ou disputa privada. |
 | 5 | Estados Visuais dos Ativos | Parcial | Visual de lote disponível/selecionado/comprado e prédio simples gerado. Ainda sem obra, premium, degradado, interditado, leilão ou recuperação. |
 | 6 | População, Demanda e Crescimento Urbano | Não implementado | Há premissas de demanda em CSV, mas nenhum sistema de população/crescimento rodando. |
-| 7 | Vocação Regional e Localização | Parcial | `neighborhoods.csv` tem classe, vocação, demanda e fator turístico. Ainda não afeta mapa/lotes dinamicamente. |
+| 7 | Vocação Regional e Localização | Parcial | `neighborhoods.csv` tem classe, vocação, demanda e fator turístico. Lotes já herdam bairro, classe, vocação e zona; classe/demanda/UPT já afetam preço do terreno. Ainda falta afetar renda, ocupação e recomendações por tipo de empreendimento. |
 | 8 | Negócios e Catálogo de Ativos | Parcial | Catálogo inicial de imóveis/negócios em `property_types.csv`. Ainda sem operação de negócios, maturação ou falência. |
 | 9 | Turismo e Hotelaria | Parcial | Hotel/pousada em dados, fórmula básica e ocupação média simplificada. Ainda sem sazonalidade anual real, eventos ou demanda reprimida. |
 | 10 | Utilidades e Serviços Essenciais | Parcial mínimo | `costs.csv` tem custos base; documentação de concessionárias existe. Ainda sem consumo, tarifas, concessões ou empresas operando. |
 | 11 | Bancos, Crédito e Financiamentos | Não implementado | Apenas documentação. |
 | 12 | Investimentos, Papéis e Dividendos | Parcial | `stocks.csv`, carregamento de ações no `GameState` e fórmula de dividendo mensal médio. Ainda sem carteira, compra/venda, preço dinâmico ou UI. |
 | 13 | Leilões Públicos, Privados e Mercado Secundário | Não implementado | Apenas documentação/issues antigas. |
-| 14 | NPCs, Personalidades e Estratégias | Parcial documental | Documentação de separação entre participante e comportamento de NPC, 12 personalidades, tabela S/A/B/C/D, JSON de eficiência e regras de rivalidade/parceria. Ainda sem IA/decisão no Godot. |
+| 14 | NPCs, Personalidades e Estratégias | Parcial | Documentação de separação entre participante e comportamento de NPC, 12 personalidades, tabela S/A/B/C/D, JSON de eficiência e regras de rivalidade/parceria. `GameState.npcs` já cria 12 NPCs iniciais. Ainda sem IA/decisão econômica real no Godot. |
 | 15 | Sistema de Governança Patrimonial | Não implementado | Apenas documentação. |
 | 16 | Penalidades, Prisão e Gestão Assistida | Não implementado | Apenas documentação. |
 | 17 | Profissionais, Habilidades e Educação | Não implementado | Apenas documentação. |
@@ -158,12 +159,20 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 23 | Finais, Vitória e Game Over | Não implementado | Apenas documentação. |
 | 24 | Multiplayer Futuro | Não implementado | Apenas referência oficial futura. |
 
+## Base documental dos submódulos
+
+Nesta rodada foi criada uma base documental inicial para os submódulos dos módulos 4 a 13 e 15 a 24:
+
+- cada módulo recebeu `docs/submodulos/<modulo>/_index.md`;
+- cada item da `ARVORE_DE_MODULOS.md` virou um arquivo individual de submódulo;
+- cada submódulo registra objetivo, estado atual, integrações esperadas, pendências e critério de conclusão;
+- os arquivos `docs/modulos/*.md` dos módulos 4-13 e 15-24 foram padronizados com responsabilidade, tabela de submódulos, implementação atual, pendências e critério de conclusão.
+
 ## Resumo numérico de implementação
 
 | Status | Quantidade |
 |---|---:|
-| Parcial | 11 |
-| Parcial documental | 1 |
+| Parcial | 12 |
 | Não implementado | 12 |
 | Completo | 0 |
 
