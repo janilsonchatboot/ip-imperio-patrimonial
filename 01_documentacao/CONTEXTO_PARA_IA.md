@@ -56,14 +56,19 @@ Já existe um protótipo funcional com:
 - data;
 - construção de Casa Simples;
 - renda mensal;
-- avanço de dias e meses.
+- avanço de dias e meses;
 - núcleo separado em `calendar.gd`, `economy_processor.gd`, `event_bus.gd` e `persistence.gd`;
 - entidade-base de participante em `scripts/participants/participant.gd`;
+- jogador como entidade real em `GameState.player`;
+- coleção inicial de 12 NPCs em `GameState.npcs`;
+- save/load de participantes;
+- extrato financeiro básico;
+- regras iniciais de nível, limites, reputação, estado legal e bloqueio de operações;
 - dados estruturados de NPCs em `data/npcs/` e no espelho do projeto Godot.
 
 ## NPCs e participantes
 
-O módulo 2 guarda os dados comuns de participante: jogador/NPC, caixa, patrimônio, renda, nível, reputação, ativos, dívidas e estado legal.
+O módulo 2 guarda os dados comuns de participante: jogador/NPC, caixa, patrimônio, renda, nível, reputação, ativos, dívidas, profissionais, extrato financeiro, restrições e estado legal.
 
 O módulo 14 guarda o comportamento específico de NPC: personalidade, eficiência, rivalidade, parceria, falas públicas, falência e substituição.
 
@@ -72,11 +77,14 @@ NPCs e jogador devem seguir as mesmas regras-base. Personalidade e eficiência a
 Fontes atuais:
 
 - `docs/modulos/participantes.md`
+- `docs/modulos/mapa.md`
+- `docs/submodulos/mapa/_index.md`
 - `docs/modulos/npcs.md`
 - `docs/submodulos/npcs/_index.md`
 - `data/npcs/personalities.json`
 - `data/npcs/personality_efficiencies.json`
 - `data/npcs/relationship_rules.json`
+- `data/participants/progression_rules.json`
 
 ## Diretrizes para implementação
 

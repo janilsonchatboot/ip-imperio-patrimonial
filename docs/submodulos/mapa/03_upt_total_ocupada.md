@@ -4,6 +4,8 @@
 
 Controlar capacidade territorial do mapa e dos lotes.
 
+UPT significa **Unidade de Parcela Territorial**. É uma métrica abstrata de ocupação territorial usada para balanceamento interno, não uma medida física em metros quadrados.
+
 ## Implementação atual
 
 Parcial.
@@ -18,6 +20,24 @@ Funções relacionadas:
 - `GameState.calculate_map_share_percent()`
 - `GameState.can_build_on_lot()`
 
+Referência do Documento Mestre:
+
+- capacidade residencial equivalente: cerca de `5.000 UPT`;
+- margem estrutural para governo, instituições, infraestrutura e outros ativos: cerca de `1.000 UPT`;
+- total de referência do mapa: cerca de `6.000 UPT`.
+
+Fórmula:
+
+```text
+percentual_do_mapa = UPT_ocupada / 6000 * 100
+```
+
+Regra atual de construção:
+
+```text
+upt_cost_do_imovel <= upt_capacity_do_lote
+```
+
 ## Integrações
 
 - Construções.
@@ -30,6 +50,9 @@ Funções relacionadas:
 - Calcular UPT ocupada por região.
 - Calcular UPT disponível por região.
 - Persistir ocupação territorial.
+- Somar UPT ocupada por construções reais.
+- Bloquear construção quando a capacidade regional ou do lote for insuficiente.
+- Exibir ocupação UPT no mapa e nos relatórios.
 
 ## Critério de conclusão
 

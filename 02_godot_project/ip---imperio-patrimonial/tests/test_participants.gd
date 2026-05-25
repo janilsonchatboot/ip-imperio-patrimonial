@@ -15,14 +15,14 @@ func test_create_player_participant_snapshot():
 	assert(player.get("legal_state") == "regular")
 
 func test_create_npc_with_personality_reference():
-	var npc := Participant.create_npc("npc_001", "Antônio Valença", 500000.0, "imobiliario")
+	var npc := Participant.create_npc("npc_001", "Antônio Valença", 500000.0, "imobiliario_patrimonialista")
 
 	assert(npc.get("id") == "npc_001")
 	assert(npc.get("name") == "Antônio Valença")
 	assert(npc.get("type") == "npc")
 	assert(float(npc.get("cash")) == 500000.0)
 	assert(float(npc.get("net_worth")) == 500000.0)
-	assert(npc.get("personality_id") == "imobiliario")
+	assert(npc.get("personality_id") == "imobiliario_patrimonialista")
 
 func test_participant_level_progression_by_monthly_income():
 	assert(Participant.calculate_level(99999.0) == Participant.LEVEL_APPRENTICE)
@@ -45,16 +45,62 @@ func test_participant_cash_and_income_operations():
 	assert(float(after_income.get("monthly_income")) == 100000.0)
 	assert(int(after_income.get("level")) == Participant.LEVEL_BRONZE)
 
+func test_participant_financials_are_derived_from_assets_and_debts():
+	var player := Participant.create_player(1000.0, 0.0, 1000.0)
+	var with_asset := Participant.add_asset(player, {
+		"id": "asset_001",
+		"type": "building",
+		"market_value": 500.0,
+		"monthly_revenue": 100.0,
+		"monthly_cost": 25.0
+	})
+	var with_debt := Participant.add_debt(with_asset, {
+		"id": "debt_001",
+		"balance": 200.0,
+		"monthly_payment": 10.0
+	})
+	with_debt = Participant.refresh_financials(with_debt)
+
+	assert(float(with_debt.get("net_worth")) == 1300.0)
+	assert(float(with_debt.get("gross_monthly_revenue")) == 100.0)
+	assert(float(with_debt.get("monthly_costs")) == 35.0)
+	assert(float(with_debt.get("monthly_income")) == 65.0)
+
 func test_participant_operational_limits():
 	var apprentice := Participant.create_player(1000.0, 0.0, 1000.0)
 	var bronze := Participant.add_monthly_income(apprentice, 100000.0)
 	var silver := Participant.add_monthly_income(apprentice, 500000.0)
+	var silver_with_professional := Participant.add_professional(silver, {
+		"id": "consultor_leiloes",
+		"monthly_cost": 1000.0,
+		"operational_bonus": 1,
+		"investment_bonus": 1
+	})
 
 	assert(Participant.get_operational_limits(apprentice).get("active_purchase_auctions") == 1)
 	assert(Participant.get_operational_limits(bronze).get("active_purchase_auctions") == 2)
 	assert(Participant.get_operational_limits(silver).get("active_purchase_auctions") == 3)
+	assert(Participant.get_operational_limits(silver_with_professional).get("active_purchase_auctions") == 4)
 	assert(Participant.get_operational_limits(apprentice).get("stock_quantity") == 100)
 	assert(Participant.get_operational_limits(bronze).get("stock_quantity") == 500)
+	assert(Participant.get_operational_limits(silver_with_professional).get("stock_quantity") == 5000)
+
+func test_reputation_legal_state_and_operation_blocking():
+	var participant := Participant.create_player(1000.0, 500000.0, 1000.0)
+
+	assert(bool(Participant.can_start_operation(participant, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert(not bool(Participant.can_start_operation(participant, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+
+	var trusted := Participant.adjust_reputation(participant, "institutional", 30.0)
+	assert(bool(Participant.can_start_operation(trusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+
+	var distrusted := Participant.adjust_reputation(trusted, "institutional", -80.0)
+	assert(distrusted.get("restrictions").has(Participant.RESTRICTION_CONCESSIONS))
+	assert(not bool(Participant.can_start_operation(distrusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+
+	var blocked := Participant.set_legal_state(trusted, Participant.LEGAL_BLOCKED)
+	assert(blocked.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))
+	assert(not bool(Participant.can_start_operation(blocked, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
 
 func test_game_state_exposes_player_participant_snapshot():
 	var original_cash := GameState.player_cash
@@ -76,3 +122,25 @@ func test_game_state_exposes_player_participant_snapshot():
 	GameState.player_cash = original_cash
 	GameState.player_net_worth = original_net_worth
 	GameState.player_monthly_income = original_income
+
+func test_game_state_has_initial_npc_collection_and_financial_ledger():
+	var original_player := GameState.player.duplicate(true)
+
+	assert(GameState.get_npc_participants_snapshot().size() == 12)
+	assert(GameState.get_npc_participants_snapshot()[0].has("personality_id"))
+	var personality_ids := {}
+	for npc in GameState.get_npc_participants_snapshot():
+		personality_ids[npc.get("personality_id")] = true
+	assert(personality_ids.size() == 12)
+	assert(personality_ids.has("empresarial"))
+	assert(personality_ids.has("concessionario_infraestrutura"))
+
+	assert(GameState.spend_cash(100.0, "Teste de extrato", "test_expense"))
+	var ledger := GameState.get_player_financial_ledger()
+
+	assert(ledger.size() > 0)
+	assert(ledger[ledger.size() - 1].get("category") == "test_expense")
+	assert(float(ledger[ledger.size() - 1].get("amount")) == -100.0)
+	assert(GameState.get_player_financial_summary().has("gross_monthly_revenue"))
+
+	GameState.player = original_player

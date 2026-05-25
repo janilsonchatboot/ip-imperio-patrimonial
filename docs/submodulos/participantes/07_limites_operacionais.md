@@ -8,7 +8,16 @@ Limitar quantidade de operações simultâneas conforme nível, reputação e pr
 
 Parcial.
 
-`scripts/participants/participant.gd` calcula limites iniciais de leilões e ações por nível.
+`scripts/participants/participant.gd` calcula limites iniciais de leilões, papéis e concessões por nível.
+
+Os limites já consideram:
+
+- nível;
+- bônus de profissionais;
+- reputação institucional;
+- estado legal.
+
+Também existe `Participant.can_start_operation()`, que retorna se a operação é permitida e o motivo do bloqueio.
 
 ## Referência de planejamento
 
@@ -20,6 +29,11 @@ O Documento Mestre define limites iniciais para:
 
 Profissionais especializados podem aumentar esses limites.
 
+Fonte estruturada inicial:
+
+- `data/participants/progression_rules.json`
+- `02_godot_project/ip---imperio-patrimonial/data/participants/progression_rules.json`
+
 ## Integrações
 
 - Leilões.
@@ -29,8 +43,8 @@ Profissionais especializados podem aumentar esses limites.
 
 ## Pendências
 
-- Criar cálculo de limite por participante.
-- Integrar com ações de UI e regras de bloqueio.
+- Integrar os bloqueios com ações reais de leilão, investimento, crédito e concessão.
+- Exibir o motivo do bloqueio na UI.
 
 ## Critério de conclusão
 

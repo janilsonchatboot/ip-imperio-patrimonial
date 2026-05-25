@@ -12,6 +12,32 @@ Não implementado.
 
 Transportes e Logística não são módulo oficial separado. Pela taxonomia vigente, ficam distribuídos entre Mapa, Turismo e Utilidades.
 
+O Documento Mestre pede elementos territoriais inspirados em Natal/RN, mas fictícios:
+
+- rios;
+- pontes;
+- aeroporto;
+- porto/navios;
+- ferrovias;
+- polos logísticos;
+- vias principais;
+- áreas de desenvolvimento futuro.
+
+Neste submódulo, transportes e logística são tratados como atributos do território e fatores de conectividade.
+
+## Dados planejados
+
+Cada região pode ter:
+
+- `access_score`;
+- `tourism_access_score`;
+- `logistics_score`;
+- distância ou conexão com aeroporto;
+- distância ou conexão com porto;
+- conexão viária principal;
+- conexão ferroviária;
+- presença de ponte ou corredor estratégico.
+
 ## Integrações
 
 - Turismo e Hotelaria.
@@ -24,6 +50,8 @@ Transportes e Logística não são módulo oficial separado. Pela taxonomia vige
 - Definir pontos de conexão: porto, aeroporto, pontes, vias e ferrovias.
 - Definir efeitos de acesso em regiões.
 - Integrar com demanda turística e logística.
+- Criar pontos visuais ou marcadores no mapa.
+- Integrar conectividade ao preço de terreno, turismo e negócios logísticos.
 
 ## Critério de conclusão
 

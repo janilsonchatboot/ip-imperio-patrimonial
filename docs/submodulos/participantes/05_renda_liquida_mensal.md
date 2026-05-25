@@ -15,6 +15,10 @@ Funções relacionadas:
 - `add_monthly_income(amount)`
 - `get_monthly_income_text()`
 
+O cálculo em `Participant.calculate_monthly_income()` considera receitas mensais, custos de ativos, dívidas e profissionais.
+
+O fechamento mensal também percorre a coleção `GameState.npcs` e aplica a renda mensal de cada NPC vivo.
+
 ## Integrações
 
 - Construções adicionam renda líquida mensal.
@@ -23,9 +27,8 @@ Funções relacionadas:
 
 ## Pendências
 
-- Separar receita bruta, custos e renda líquida.
-- Recalcular renda a partir dos ativos existentes.
-- Suportar renda dos NPCs.
+- Remover gradualmente receita manual conforme todo portfólio for persistido.
+- Fazer NPCs gerarem renda mensal a partir de decisões reais de compra/construção/investimento.
 - Integrar dividendos, custos, impostos e dívidas.
 
 ## Critério de conclusão

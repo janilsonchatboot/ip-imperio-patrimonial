@@ -29,6 +29,7 @@ Esta árvore segue a taxonomia oficial única de 24 módulos definida em `11_mod
 - Áreas bloqueadas e desbloqueáveis
 - Infraestrutura regional
 - Transportes e logística territorial
+- Capacidades residencial e turística
 - Mapa visual
 
 ## 4. Terrenos, Imóveis e Construções

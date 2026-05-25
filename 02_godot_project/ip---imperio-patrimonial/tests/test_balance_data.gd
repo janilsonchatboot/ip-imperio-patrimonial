@@ -58,7 +58,7 @@ func test_purchase_and_building_accounting_rules():
 	GameState.add_monthly_income(monthly_income)
 
 	assert(GameState.player_cash == original_cash - lot_price - construction_cost)
-	assert(GameState.player_net_worth == original_net_worth + lot_price + market_value)
+	assert(GameState.player_net_worth == original_net_worth - lot_price - construction_cost + lot_price + market_value)
 	assert(GameState.player_monthly_income == original_monthly_income + monthly_income)
 
 	GameState.player_cash = original_cash

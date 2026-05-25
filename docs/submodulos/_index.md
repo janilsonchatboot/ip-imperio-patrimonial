@@ -25,6 +25,7 @@ Este diretório organiza a documentação individual dos submódulos.
 
 ## Mapa, Regiões e UPT
 
+0. `mapa/_index.md` — Índice do módulo de Mapa, Regiões e UPT
 1. `mapa/01_regioes_bairros.md` — Regiões e bairros fictícios
 2. `mapa/02_terrenos_lotes.md` — Terrenos e lotes
 3. `mapa/03_upt_total_ocupada.md` — UPT total, ocupada e disponível

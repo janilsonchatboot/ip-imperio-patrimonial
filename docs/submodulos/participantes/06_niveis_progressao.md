@@ -10,6 +10,11 @@ Parcial.
 
 `scripts/participants/participant.gd` calcula o nível por renda mensal.
 
+A tabela estruturada inicial fica em:
+
+- `data/participants/progression_rules.json`
+- `02_godot_project/ip---imperio-patrimonial/data/participants/progression_rules.json`
+
 ## Referência de planejamento
 
 O Documento Mestre define níveis por renda líquida mensal:
@@ -25,9 +30,8 @@ O Documento Mestre define níveis por renda líquida mensal:
 
 ## Pendências
 
-- Definir tabela de níveis em dados externos.
 - Incorporar patrimônio na progressão.
-- Criar efeitos de desbloqueio.
+- Expandir efeitos de desbloqueio por nível em outros módulos.
 
 ## Critério de conclusão
 

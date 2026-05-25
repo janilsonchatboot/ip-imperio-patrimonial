@@ -16,7 +16,31 @@
     "professionals": ["string"],
     "assets": ["string"],
     "debts": ["string"],
+    "financial_ledger": ["FinancialTransaction"],
+    "gross_monthly_revenue": "number",
+    "monthly_costs": "number",
+    "manual_monthly_revenue": "number",
+    "manual_net_worth_adjustment": "number",
+    "legal_state": "regular|notificado|restrito|bloqueado|falido",
+    "restrictions": ["auctions_blocked|concessions_blocked|credit_blocked|investments_blocked"],
     "personality_id": "string|null"
+  },
+
+  "FinancialTransaction": {
+    "date": "string",
+    "category": "string",
+    "amount": "number",
+    "description": "string",
+    "flow_type": "income|expense|adjustment",
+    "source_module": "string",
+    "asset_id": "string"
+  },
+
+  "ParticipantProgressionRules": {
+    "levels": ["object"],
+    "professional_bonus_caps": "object",
+    "reputation_rules": "object",
+    "legal_states": "object"
   },
 
   "NPCPersonality": {

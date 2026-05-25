@@ -125,7 +125,8 @@ func _on_buy_button_pressed() -> void:
 		_refresh()
 		return
 
-	var paid: bool = GameState.spend_cash(price)
+	var lot_id := str(selected_lot.get("lot_id"))
+	var paid: bool = GameState.spend_cash(price, "Compra do terreno %s" % lot_id, "land_purchase", "land", lot_id)
 
 	if not paid:
 		print("Compra recusada: falha ao descontar caixa.")
@@ -135,7 +136,13 @@ func _on_buy_button_pressed() -> void:
 	if selected_lot.has_method("mark_owned"):
 		selected_lot.mark_owned()
 
-	GameState.add_net_worth(price)
+	GameState.add_player_asset({
+		"id": str(selected_lot.get("lot_id")),
+		"type": "land",
+		"market_value": price,
+		"monthly_revenue": 0.0,
+		"monthly_cost": 0.0
+	})
 
 	print("Terreno comprado: " + selected_lot.get_summary())
 	print("Caixa restante: %s" % GameState.get_cash_text())
@@ -163,7 +170,10 @@ func _on_build_button_pressed() -> void:
 		_refresh()
 		return
 
-	if not GameState.spend_cash(cost):
+	var lot_id := str(selected_lot.get("lot_id"))
+	var asset_id := "%s_%s" % [lot_id, selected_building_type]
+
+	if not GameState.spend_cash(cost, "Construção %s em %s" % [building_name, lot_id], "construction", "construction", asset_id):
 		print("Construção recusada: falha ao descontar caixa.")
 		_refresh()
 		return
@@ -171,8 +181,16 @@ func _on_build_button_pressed() -> void:
 	if selected_lot.has_method("build"):
 		selected_lot.build(selected_building_type)
 
-	GameState.add_net_worth(market_value)
-	GameState.add_monthly_income(income)
+	GameState.add_player_asset({
+		"id": asset_id,
+		"type": "building",
+		"building_type": selected_building_type,
+		"landplot_id": selected_lot.get("lot_id"),
+		"market_value": market_value,
+		"monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(building_data.get("monthly_cost", 0.0)),
+		"monthly_income": income
+	})
 
 	print("Construção concluída em %s: %s" % [selected_lot.get("lot_id"), building_name])
 	print("Custo da construção: R$ %.2f" % cost)

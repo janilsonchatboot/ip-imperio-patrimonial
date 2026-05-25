@@ -14,6 +14,10 @@ Parcial.
 
 O NPC comum pode guardar `personality_id`, mas a interpretação desse valor pertence ao módulo 14.
 
+`GameState.npcs` mantém uma coleção inicial de 12 NPCs vivos para o protótipo.
+
+No fechamento mensal, cada NPC processa sua renda mensal e registra entrada no extrato quando houver valor diferente de zero.
+
 ## Integrações
 
 - Deve usar regras comuns semelhantes às do jogador.
@@ -22,9 +26,9 @@ O NPC comum pode guardar `personality_id`, mas a interpretação desse valor per
 
 ## Pendências
 
-- Migrar NPCs reais para uma coleção persistida.
-- Criar caixa, patrimônio, renda, reputação, ativos e dívidas persistidos para NPCs.
-- Ligar o estado comum de NPC às 12 personalidades do módulo 14.
+- Implementar ações reais dos NPCs no mundo.
+- Criar ativos, dívidas, reputação e patrimônio dinâmicos a partir de decisões de NPC.
+- Usar as 12 personalidades do módulo 14 para decidir ações econômicas reais.
 
 ## Critério de conclusão
 

@@ -1,0 +1,62 @@
+{
+  "levels": [
+    {
+      "id": "aprendiz_microempresario",
+      "level": 1,
+      "name": "Aprendiz / Microempresário Autônomo",
+      "minimum_monthly_income": 10000,
+      "active_purchase_auctions": 1,
+      "active_sale_auctions": 1,
+      "stock_quantity": 100,
+      "concessions": 0
+    },
+    {
+      "id": "bronze_pequeno_empresario",
+      "level": 2,
+      "name": "Bronze / Pequeno Empresário",
+      "minimum_monthly_income": 100000,
+      "active_purchase_auctions": 2,
+      "active_sale_auctions": 2,
+      "stock_quantity": 500,
+      "concessions": 0
+    },
+    {
+      "id": "prata_empresario_nivel_2",
+      "level": 3,
+      "name": "Prata / Empresário Nível 2",
+      "minimum_monthly_income": 500000,
+      "active_purchase_auctions": 3,
+      "active_sale_auctions": 3,
+      "stock_quantity": 500,
+      "concessions": 1
+    },
+    {
+      "id": "ouro_empresario_nivel_3_gestor_organizado",
+      "level": 4,
+      "name": "Ouro / Empresário Nível 3 / Gestor Organizado",
+      "minimum_monthly_income": 1000000,
+      "active_purchase_auctions": 3,
+      "active_sale_auctions": 3,
+      "stock_quantity": 1000,
+      "concessions": 3
+    }
+  ],
+  "professional_bonus_caps": {
+    "active_purchase_auctions": 5,
+    "active_sale_auctions": 5,
+    "stock_quantity_with_investment_bonus_1": 5000,
+    "stock_quantity_with_investment_bonus_2": 10000
+  },
+  "reputation_rules": {
+    "institutional_below_minus_40": ["concessions_blocked"],
+    "institutional_below_minus_50": ["auction_limit_penalty"],
+    "business_below_minus_60": ["credit_blocked"]
+  },
+  "legal_states": {
+    "regular": [],
+    "notificado": ["concessions_blocked"],
+    "restrito": ["concessions_blocked", "credit_blocked"],
+    "bloqueado": ["auctions_blocked", "concessions_blocked", "credit_blocked", "investments_blocked"],
+    "falido": ["auctions_blocked", "concessions_blocked", "credit_blocked", "investments_blocked"]
+  }
+}

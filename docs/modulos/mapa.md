@@ -7,6 +7,8 @@ Responsabilidades:
 - Áreas desbloqueáveis e vocação regional
 - Integração com visual de mapa e estados visuais de ativos
 
+O Módulo 3 é a base territorial do jogo. Ele não decide sozinho compra, construção, renda, população ou turismo, mas fornece o espaço onde esses sistemas atuam: região, lote, classe, vocação, UPT, bloqueio e leitura visual.
+
 ## Submódulos oficiais
 
 | # | Submódulo | Status | Documentação |
@@ -82,3 +84,32 @@ upt_cost_do_imovel <= upt_capacity_do_lote
 ```
 
 No protótipo atual, a grade 8x8 usa `lot_small` por padrão, com capacidade de `2 UPT`. Isso permite testar imóveis pequenos e médios sem bloquear o MVP. Lotes grandes e estratégicos entram quando o mapa visual passar a carregar bairro/tipo de lote a partir dos CSVs.
+
+## Implementação atual
+
+- `scripts/map/map_generator.gd` cria mapa 3D em grade 8x8.
+- `scripts/map/lot.gd` representa cada lote clicável.
+- `scenes/map/Map.tscn` e `scenes/map/LandPlot.tscn` são as cenas-base do mapa.
+- Cada lote possui `lot_id`, preço, status, tipo de lote, UPT total e UPT ocupada.
+- A construção respeita `upt_cost <= upt_capacity`.
+- O painel de lote mostra preço, status, construção e UPT.
+- `data/balance/neighborhoods.csv` contém 22 bairros/regiões fictícias com classe, vocação, zona, demanda e fator turístico.
+- `data/balance/upt.csv` define tipos de lote e capacidade UPT.
+
+## Feito nesta rodada documental
+
+- Submódulos do Módulo 3 revisados e ampliados.
+- Criado índice próprio em `docs/submodulos/mapa/_index.md`.
+- Documentadas as fontes de dados usadas por regiões, lotes, UPT, vocação, classe e capacidades.
+- Registrado com clareza o que já existe no Godot e o que ainda é apenas dado/documentação.
+- Corrigida a árvore de módulos para incluir `Capacidades residencial e turística`.
+
+## Pendências principais
+
+- Ligar cada lote a `neighborhood_id`, classe, vocação, zona e tipo de lote vindo dos CSVs.
+- Persistir estado dos lotes, donos, construções e UPT ocupada.
+- Fazer preço de terreno usar bairro, classe, UPT e demanda.
+- Calcular UPT total/ocupada/disponível por mapa e por região.
+- Representar áreas bloqueadas/desbloqueáveis.
+- Integrar infraestrutura regional, transportes e capacidades ao valor, renda, demanda e turismo.
+- Exibir bairro, classe, vocação e dono no painel/visual do mapa.

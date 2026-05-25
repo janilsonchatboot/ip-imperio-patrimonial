@@ -12,7 +12,7 @@ var lot_info_panel: Control
 func _ready() -> void:
 	print("IP — Império Patrimonial iniciado.")
 	print("Data inicial: " + GameState.get_game_date_text())
-	print("Caixa inicial do jogador: R$ %.2f" % GameState.player_cash)
+	print("Caixa inicial do jogador: %s" % GameState.get_cash_text())
 
 	_setup_world()
 

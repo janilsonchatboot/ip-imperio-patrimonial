@@ -37,6 +37,10 @@ O protótipo Godot já possui:
 - HUD com data, caixa, patrimônio e renda mensal;
 - calendário, ciclo mensal, `EventBus` e persistência JSON;
 - entidade-base de participante em `scripts/participants/participant.gd`;
+- jogador como entidade real em `GameState.player`;
+- coleção inicial de 12 NPCs em `GameState.npcs`;
+- save/load de participantes e extrato financeiro básico;
+- regras iniciais de nível, limites, reputação, estado legal e bloqueio de operações;
 - testes GDScript e Python para regras de núcleo, balanceamento, receita e participantes.
 
 ## Documentação Modular

@@ -8,26 +8,30 @@ Controlar dinheiro disponível e movimentações financeiras dos participantes.
 
 Parcial.
 
-O jogador possui caixa em `GameState.player_cash`.
+O jogador possui caixa em `GameState.player.cash`, com `GameState.player_cash` mantido como ponte de compatibilidade.
 
 Funções relacionadas:
 
 - `can_afford(amount)`
 - `spend_cash(amount)`
 - `get_cash_text()`
+- `get_player_financial_ledger()`
+- `get_player_financial_summary()`
+
+O caixa real fica em `GameState.player.cash`. As movimentações passam a registrar transações básicas no extrato financeiro do participante, incluindo `source_module` e `asset_id` quando informados.
 
 ## Integrações
 
 - Compra de terreno e construção consomem caixa.
 - Fechamento mensal adiciona renda ao caixa.
+- Fechamento mensal processa renda dos NPCs vivos.
 - HUD exibe caixa atual.
 
 ## Pendências
 
-- Criar extrato financeiro.
-- Registrar receitas e despesas por origem.
-- Suportar caixa de NPCs.
-- Separar fluxo bruto, fluxo líquido e saldo disponível.
+- Criar filtros e tela de UI para o extrato.
+- Fazer NPCs registrarem fluxo financeiro de compras, vendas, dívidas e investimentos quando começarem a agir no mundo.
+- Consolidar relatórios por período.
 
 ## Critério de conclusão
 

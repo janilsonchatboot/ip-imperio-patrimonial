@@ -76,10 +76,34 @@ Documentação individual criada em `docs/submodulos/participantes/`:
 
 Correção aplicada: o arquivo `docs/modulos/participantes.md` usa agora o nome oficial `Participantes, Jogador e Progressão`.
 
+Implementação consolidada nesta rodada:
+
+- `GameState.player` é a fonte real do jogador.
+- `GameState.npcs` possui 12 NPCs iniciais com personalidades únicas e alinhadas ao Módulo 14.
+- Participantes possuem caixa, renda, patrimônio, ativos, dívidas, profissionais, reputação, estado legal, restrições e extrato.
+- Save/load persiste jogador e NPCs.
+- Compra de terreno e construção registram ativos e transações.
+- Renda mensal e patrimônio líquido podem ser derivados do portfólio do participante.
+- Fechamento mensal processa jogador e NPCs.
+- Limites operacionais consideram nível, profissionais, reputação institucional e estado legal.
+- Bloqueios iniciais retornam motivo para leilões, papéis, crédito e concessões.
+- `data/participants/progression_rules.json` registra a tabela estruturada inicial de níveis, limites, reputação e estados legais.
+
+Ainda falta no Módulo 2:
+
+- ações econômicas reais de NPCs no mapa;
+- UI/catálogo de profissionais;
+- integração dos bloqueios com leilões, investimentos, crédito e concessões reais;
+- transições automáticas de estado legal;
+- extrato financeiro com tela, filtros e relatórios por período;
+- remoção dos ajustes manuais quando ativos, dívidas e investimentos estiverem todos persistidos;
+- persistência completa do portfólio jogável junto do mapa.
+
 ### Módulo 3 — Mapa, Regiões e UPT
 
 Documentação individual criada em `docs/submodulos/mapa/`:
 
+- `_index.md`
 - `01_regioes_bairros.md`
 - `02_terrenos_lotes.md`
 - `03_upt_total_ocupada.md`
@@ -91,13 +115,22 @@ Documentação individual criada em `docs/submodulos/mapa/`:
 - `09_capacidades_regionais.md`
 - `10_mapa_visual.md`
 
+Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
+
+- UPT como métrica abstrata de ocupação territorial.
+- Referência de 5.000 UPT residenciais/econômicas, 1.000 UPT estruturais e 6.000 UPT totais.
+- Mapa inspirado em Natal/RN com nomes fictícios e identidade própria.
+- Regras de áreas desbloqueáveis: poucos terrenos liberados por vez, idealmente 3, começando pelos menos estratégicos.
+- Campos planejados para `Region` e `LandPlot`.
+- Separação entre estrutura territorial do Módulo 3 e aquisição/construção do Módulo 4.
+
 ## Status por módulo oficial
 
 | # | Módulo oficial | Status | O que já existe |
 |---:|---|---|---|
 | 1 | Núcleo do Jogo | Parcial | `GameState`, tempo/dia/mês/ano, processamento mensal simples de renda, `EventBus`, `Persistence`. |
-| 2 | Participantes, Jogador e Progressão | Parcial | `scripts/participants/participant.gd`, caixa, patrimônio, renda mensal, snapshot do jogador, níveis e limites iniciais. Ainda sem NPCs reais, reputação, estado legal ou profissionais. |
-| 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, UPT por lote e bloqueio por capacidade. Ainda sem regiões visuais reais e sem bairro ligado a cada lote. |
+| 2 | Participantes, Jogador e Progressão | Parcial | `scripts/participants/participant.gd`, `GameState.player`, `GameState.npcs` com 12 NPCs iniciais, save/load de participantes, caixa, patrimônio/renda derivados, extrato financeiro básico com origem/ativo, processamento mensal de NPCs, tabela `data/participants/progression_rules.json`, níveis, limites, profissionais como bônus, reputação/estado legal e bloqueios iniciais. Ainda sem ações econômicas reais de NPCs, UI de profissionais e integração final com leilões/investimentos/concessões. |
+| 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, UPT por lote, bloqueio por capacidade e documentação completa dos 10 submódulos com base no Documento Mestre. Ainda sem regiões visuais reais, sem bairro ligado a cada lote, sem persistência do mapa e sem áreas desbloqueáveis funcionais. |
 | 4 | Terrenos, Imóveis e Construções | Parcial | Compra de lote, construção básica, catálogo em `property_types.csv`, custo, valor de mercado, renda, custo mensal e UPT. Ainda sem venda, reforma, expansão, abandono ou disputa privada. |
 | 5 | Estados Visuais dos Ativos | Parcial | Visual de lote disponível/selecionado/comprado e prédio simples gerado. Ainda sem obra, premium, degradado, interditado, leilão ou recuperação. |
 | 6 | População, Demanda e Crescimento Urbano | Não implementado | Há premissas de demanda em CSV, mas nenhum sistema de população/crescimento rodando. |
@@ -170,6 +203,8 @@ Dados principais:
 - `data/npcs/personality_efficiencies.json`
 - `data/npcs/relationship_rules.json`
 - `02_godot_project/ip---imperio-patrimonial/data/npcs/*.json`
+- `data/participants/progression_rules.json`
+- `02_godot_project/ip---imperio-patrimonial/data/participants/progression_rules.json`
 
 Testes:
 
@@ -180,6 +215,13 @@ Testes:
 - `02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd`
 - `02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd`
 - `02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd`
+
+Validações recentes:
+
+- `godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit`
+- `.venv/bin/python -m pytest -q`
+- `python3 -m json.tool spec/entities.json`
+- `python3 -m json.tool data/participants/progression_rules.json`
 
 ## Próxima prioridade recomendada
 

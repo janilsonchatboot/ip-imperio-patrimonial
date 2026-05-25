@@ -15,6 +15,8 @@ Funções relacionadas:
 - `add_net_worth(amount)`
 - `get_net_worth_text()`
 
+O cálculo em `Participant.calculate_net_worth()` considera caixa, ajustes manuais compatíveis, ativos e dívidas.
+
 ## Integrações
 
 - Construções aumentam patrimônio pelo valor de mercado.
@@ -23,10 +25,9 @@ Funções relacionadas:
 
 ## Pendências
 
-- Calcular patrimônio a partir dos ativos reais.
-- Descontar dívidas.
+- Remover gradualmente ajustes manuais conforme todos os ativos reais forem persistidos.
 - Suportar valorização, depreciação e avaliação.
-- Calcular patrimônio dos NPCs.
+- Calcular valorização/depreciação dinâmica dos ativos.
 
 ## Critério de conclusão
 

@@ -14,9 +14,46 @@ var current_day: int = 1
 var current_month: int = 1
 var current_year: int = 1
 
-var player_cash: float = 250000.0
-var player_net_worth: float = 250000.0
-var player_monthly_income: float = 0.0
+var player: Dictionary = {}
+var npcs: Array[Dictionary] = []
+
+var _player_cash_fallback: float = 250000.0
+var _player_net_worth_fallback: float = 250000.0
+var _player_monthly_income_fallback: float = 0.0
+
+var player_cash: float:
+	get:
+		return float(player.get("cash", _player_cash_fallback))
+	set(value):
+		_player_cash_fallback = value
+		if not player.is_empty():
+			player["cash"] = value
+			player = Participant.refresh_financials(player)
+
+var player_net_worth: float:
+	get:
+		return float(player.get("net_worth", _player_net_worth_fallback))
+	set(value):
+		_player_net_worth_fallback = value
+		if not player.is_empty():
+			player["manual_net_worth_adjustment"] = value - float(player.get("cash", 0.0)) - Participant.calculate_asset_value(player) + Participant.calculate_debt_value(player)
+			player["net_worth"] = value
+
+var player_monthly_income: float:
+	get:
+		return float(player.get("monthly_income", _player_monthly_income_fallback))
+	set(value):
+		_player_monthly_income_fallback = value
+		if not player.is_empty():
+			player["manual_monthly_revenue"] = (
+				value
+				+ Participant.calculate_monthly_costs(player)
+				- Participant.calculate_gross_monthly_revenue(player)
+				+ float(player.get("manual_monthly_revenue", 0.0))
+			)
+			player["gross_monthly_revenue"] = Participant.calculate_gross_monthly_revenue(player)
+			player["monthly_income"] = value
+			player = Participant.refresh_level(player)
 
 var building_types: Dictionary = {}
 var stock_types: Dictionary = {}
@@ -24,8 +61,32 @@ var rent_rules: Dictionary = {}
 var upt_lot_types: Dictionary = {}
 
 func _ready() -> void:
+	_initialize_participants()
 	load_balance_data()
 	EventBus.emit("game_started", get_state_snapshot())
+
+func _initialize_participants() -> void:
+	if player.is_empty():
+		player = Participant.create_player(_player_cash_fallback, _player_monthly_income_fallback, _player_net_worth_fallback)
+		player = Participant.refresh_financials(player)
+	if npcs.is_empty():
+		npcs = _create_initial_npcs()
+
+func _create_initial_npcs() -> Array[Dictionary]:
+	return [
+		Participant.create_npc("npc_001", "Antônio Valença", 500000.0, "empresarial"),
+		Participant.create_npc("npc_002", "Beatriz Monteiro", 350000.0, "imobiliario_patrimonialista"),
+		Participant.create_npc("npc_003", "Carlos Dantas", 300000.0, "investidor"),
+		Participant.create_npc("npc_004", "Dra. Helena Fontes", 280000.0, "institucional"),
+		Participant.create_npc("npc_005", "Marina Albuquerque", 240000.0, "filantropo"),
+		Participant.create_npc("npc_006", "Roberto Leiloeiro", 260000.0, "agressivo_leiloes"),
+		Participant.create_npc("npc_007", "Sérgio Prudente", 220000.0, "conservador"),
+		Participant.create_npc("npc_008", "Vitor Saldanha", 230000.0, "especulador"),
+		Participant.create_npc("npc_009", "Lúcia Andrade", 320000.0, "gestor_organizado"),
+		Participant.create_npc("npc_010", "Mauro Risco", 180000.0, "problematico_legal"),
+		Participant.create_npc("npc_011", "Clara do Mar", 300000.0, "turistico_hoteleiro"),
+		Participant.create_npc("npc_012", "Eduardo Infra", 450000.0, "concessionario_infraestrutura")
+	]
 
 func load_balance_data() -> void:
 	rent_rules = _load_csv_dictionary(RENT_RULES_CSV, "id")
@@ -139,7 +200,9 @@ func advance_day() -> Dictionary:
 
 	if month_changed:
 		var economy_result := EconomyProcessor.process_monthly_income(player_cash, player_monthly_income)
-		player_cash = float(economy_result["cash"])
+		player = Participant.add_cash(player, float(economy_result["income_received"]))
+		player = Participant.record_transaction(player, _create_transaction("monthly_income", float(economy_result["income_received"]), "Fechamento mensal", "income", "core", ""))
+		_process_npc_monthly_income()
 		income_received = float(economy_result["income_received"])
 		EventBus.emit("month_processed", {
 			"date": get_game_date_text(),
@@ -168,7 +231,12 @@ func get_state_snapshot() -> Dictionary:
 		"player_cash": player_cash,
 		"player_net_worth": player_net_worth,
 		"player_monthly_income": player_monthly_income,
-		"player": get_player_participant_snapshot()
+		"player": get_player_participant_snapshot(),
+		"npcs": get_npc_participants_snapshot(),
+		"participants": {
+			"player": get_player_participant_snapshot(),
+			"npcs": get_npc_participants_snapshot()
+		}
 	}
 
 func save_game(path: String = "user://savegame.json") -> bool:
@@ -185,47 +253,122 @@ func load_game(path: String = "user://savegame.json") -> bool:
 
 	var player_data = data.get("player", {})
 	if typeof(player_data) == TYPE_DICTIONARY and not player_data.is_empty():
-		player_cash = float(player_data.get("cash", player_cash))
-		player_net_worth = float(player_data.get("net_worth", player_net_worth))
-		player_monthly_income = float(player_data.get("monthly_income", player_monthly_income))
+		player = Participant.refresh_financials(player_data)
 	else:
-		player_cash = float(data.get("player_cash", player_cash))
-		player_net_worth = float(data.get("player_net_worth", player_net_worth))
-		player_monthly_income = float(data.get("player_monthly_income", player_monthly_income))
+		player = Participant.create_player(
+			float(data.get("player_cash", player_cash)),
+			float(data.get("player_monthly_income", player_monthly_income)),
+			float(data.get("player_net_worth", player_net_worth))
+		)
+		player = Participant.refresh_financials(player)
+
+	var npc_data = data.get("npcs", [])
+	if typeof(npc_data) == TYPE_ARRAY:
+		npcs = []
+		for npc in npc_data:
+			if typeof(npc) == TYPE_DICTIONARY:
+				npcs.append(Participant.refresh_financials(npc))
+	if npcs.is_empty():
+		npcs = _create_initial_npcs()
 
 	EventBus.emit("game_loaded", get_state_snapshot())
 	return true
 
-func can_afford(amount: float) -> bool:
-	return player_cash >= amount
+func _process_npc_monthly_income() -> void:
+	var updated_npcs: Array[Dictionary] = []
+	for npc in npcs:
+		var monthly_income := float(npc.get("monthly_income", 0.0))
+		var updated_npc := Participant.add_cash(npc, monthly_income)
+		if monthly_income != 0.0:
+			updated_npc = Participant.record_transaction(
+				updated_npc,
+				_create_transaction("monthly_income", monthly_income, "Fechamento mensal NPC", "income", "core", "")
+			)
+		updated_npcs.append(updated_npc)
+	npcs = updated_npcs
 
-func spend_cash(amount: float) -> bool:
+func can_afford(amount: float) -> bool:
+	return Participant.can_afford(player, amount)
+
+func spend_cash(
+	amount: float,
+	reason: String = "Despesa",
+	category: String = "expense",
+	source_module: String = "",
+	asset_id: String = ""
+) -> bool:
 	if amount <= 0:
 		return false
 
 	if not can_afford(amount):
 		return false
 
-	player_cash -= amount
+	player = Participant.spend_cash(player, amount)
+	player = Participant.record_transaction(player, _create_transaction(category, -amount, reason, "expense", source_module, asset_id))
 	return true
 
 func add_net_worth(amount: float) -> void:
-	player_net_worth += amount
+	player = Participant.add_net_worth(player, amount)
 
 func add_monthly_income(amount: float) -> void:
-	player_monthly_income += amount
+	player = Participant.add_monthly_income(player, amount)
+
+func add_player_asset(asset: Dictionary) -> void:
+	player = Participant.add_asset(player, asset)
+
+func add_player_debt(debt: Dictionary) -> void:
+	player = Participant.add_debt(player, debt)
+
+func add_player_professional(professional: Dictionary) -> void:
+	player = Participant.add_professional(player, professional)
+
+func adjust_player_reputation(reputation_key: String, delta: float) -> void:
+	player = Participant.adjust_reputation(player, reputation_key, delta)
+
+func set_player_legal_state(legal_state: String) -> void:
+	player = Participant.set_legal_state(player, legal_state)
+
+func get_player_financial_summary() -> Dictionary:
+	return Participant.get_financial_summary(player)
+
+func can_player_start_operation(operation_type: String, current_active: int = 0, quantity: int = 1) -> Dictionary:
+	return Participant.can_start_operation(player, operation_type, current_active, quantity)
+
+func get_player_financial_ledger() -> Array:
+	return player.get("financial_ledger", []).duplicate(true)
 
 func get_player_participant_snapshot() -> Dictionary:
-	return Participant.create_player(player_cash, player_monthly_income, player_net_worth)
+	return player.duplicate(true)
+
+func get_npc_participants_snapshot() -> Array[Dictionary]:
+	return npcs.duplicate(true)
 
 func get_player_level() -> int:
-	return Participant.calculate_level(player_monthly_income)
+	return int(player.get("level", Participant.calculate_level(player_monthly_income)))
 
 func get_player_level_name() -> String:
 	return Participant.get_level_name(get_player_level())
 
 func get_player_operational_limits() -> Dictionary:
 	return Participant.get_operational_limits(get_player_participant_snapshot())
+
+func _create_transaction(
+	category: String,
+	amount: float,
+	description: String,
+	flow_type: String,
+	source_module: String = "",
+	asset_id: String = ""
+) -> Dictionary:
+	return {
+		"date": get_game_date_text(),
+		"category": category,
+		"amount": amount,
+		"description": description,
+		"flow_type": flow_type,
+		"source_module": source_module,
+		"asset_id": asset_id
+	}
 
 func calculate_monthly_rent(market_value: float, rent_rate: float = 0.005) -> float:
 	return market_value * rent_rate

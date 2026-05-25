@@ -26,6 +26,10 @@ Fonte estruturada:
 
 - `data/npcs/personalities.json`
 - `02_godot_project/ip---imperio-patrimonial/data/npcs/personalities.json`
+- `data/npcs/personality_efficiencies.json`
+- `02_godot_project/ip---imperio-patrimonial/data/npcs/personality_efficiencies.json`
+- `data/npcs/relationship_rules.json`
+- `02_godot_project/ip---imperio-patrimonial/data/npcs/relationship_rules.json`
 
 ## Observação
 

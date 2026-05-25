@@ -18,4 +18,9 @@ Atualização 2026-05-25:
 - Criada documentação individual de submódulos em `docs/submodulos/`.
 - Módulo 2 recebeu base de código em `scripts/participants/participant.gd`.
 - Módulo 14 recebeu documentação e JSONs para 12 personalidades, eficiência por área e regras de rivalidade/parceria.
-- Próximo passo técnico recomendado: ligar NPCs reais a participantes persistidos e iniciar NPC simples do MVP.
+- Módulo 2 passou a usar `GameState.player` e `GameState.npcs`, com save/load de participantes e extrato financeiro básico.
+- Módulo 2 recebeu regras iniciais de profissionais como bônus, reputação, estado legal, restrições e bloqueio de operações com motivo.
+- Criada tabela estruturada `data/participants/progression_rules.json` para níveis, limites, reputação e estados legais.
+- Compra de terreno/construção registra ativos e transações; fechamento mensal também processa NPCs.
+- Módulo 3 teve documentação dos submódulos ampliada com base no Documento Mestre: UPT, regiões, lotes, áreas desbloqueáveis, infraestrutura, transportes, capacidades e mapa visual.
+- Próximo passo técnico recomendado: ligar cada lote a `neighborhood_id`, classe, vocação e tipo de lote vindos dos CSVs; depois iniciar ações reais dos NPCs no mapa.

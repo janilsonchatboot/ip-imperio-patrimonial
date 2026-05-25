@@ -8,7 +8,11 @@ Representar os dados principais do jogador dentro da simulação.
 
 Parcial.
 
-O estado do jogador ainda está concentrado em `GameState`:
+O estado real do jogador fica em:
+
+- `GameState.player`
+
+Campos antigos seguem como ponte de compatibilidade:
 
 - `player_cash`
 - `player_net_worth`
@@ -27,7 +31,7 @@ Também existe snapshot compatível com a entidade de participante:
 
 ## Pendências
 
-- Separar dados do jogador do `GameState`.
+- Trocar chamadas antigas para consumir a entidade `player` diretamente quando a UI/sistemas forem amadurecendo.
 - Persistir ativos, dívidas, títulos, profissionais e reputação do jogador.
 
 ## Critério de conclusão

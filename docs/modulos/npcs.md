@@ -96,7 +96,7 @@ Fonte estruturada:
 
 | # | Personalidade | IMO | INV | NEG | LEI | GOV | SOC | TUR | INF |
 |---:|---|---|---|---|---|---|---|---|---|
-| 1 | Patrimonialista / Imobiliário | S | B | B | A | B | C | C | C |
+| 1 | Imobiliário / Patrimonialista | S | B | B | A | B | C | C | C |
 | 2 | Investidor | B | S | B | C | B | C | C | B |
 | 3 | Filantropo | C | B | C | C | A | S | C | C |
 | 4 | Empresarial | B | B | S | B | B | C | C | C |
@@ -237,7 +237,7 @@ Fonte estruturada:
 
 | Personalidade | Como rivaliza |
 |---|---|
-| Patrimonialista / Imobiliário | Disputa terrenos, imóveis premium e regiões de valorização. |
+| Imobiliário / Patrimonialista | Disputa terrenos, imóveis premium e regiões de valorização. |
 | Investidor | Compra papéis estratégicos, disputa controle societário e dividendos. |
 | Filantropo | Compete por títulos sociais, prestígio e projetos comunitários. |
 | Empresarial | Abre negócios concorrentes e disputa mercados regionais. |
@@ -304,16 +304,6 @@ A tabela de eficiência define em que o NPC é bom. A tabela de rivalidade defin
 | Agressivo | Leilões | Cobre lances só para pressionar |
 | Concessionário | Infraestrutura | Disputa concessões raras e caras |
 | Turístico | Turismo | Compra terrenos de praia e hotéis antes da alta |
-
-## Gazeta e falas públicas
-
-NPCs podem provocar o jogador ou outros competidores em entrevistas e notícias, principalmente após:
-
-- vencer leilões;
-- conquistar títulos;
-- fazer grandes compras;
-- derrotar rivais;
-- inaugurar obras importantes.
 
 ## Balanceamento pendente
 
