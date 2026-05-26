@@ -20,12 +20,15 @@ Controlar população regional, ocupação, demanda comercial, serviços, empreg
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
+- Parcialmente implementado no `GameState`.
+- Já existem fatores iniciais de demanda e turismo em `data/balance/neighborhoods.csv`.
 - Capacidade UPT por lote já existe como base territorial.
+- O estado `regional_population` agrega população, capacidade residencial, ocupação, demanda comercial, demanda de serviços e score de crescimento por bairro.
+- O recalculo inicial é derivado dos lotes, construções concluídas, categoria do ativo, classe de localização, demanda de mercado e fator turístico.
+- O ciclo mensal dispara recalculo e evento `regional_population_updated`.
 
 ## Pendências macro
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Calibrar fórmulas por tipo/nível de construção.
+- Integrar demanda com renda de negócios, turismo, utilidades e NPCs.
+- Criar UI e notificações para mudanças relevantes de população/demanda.

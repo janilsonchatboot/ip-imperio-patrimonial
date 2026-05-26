@@ -24,6 +24,7 @@ var player: Dictionary = {}
 var npcs: Array[Dictionary] = []
 var map_lots: Dictionary = {}
 var auctions: Dictionary = {}
+var regional_population: Dictionary = {}
 
 var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
@@ -243,12 +244,14 @@ func advance_day() -> Dictionary:
 			var flow_type: String = "income" if monthly_result > 0.0 else "expense"
 			player = Participant.record_transaction(player, _create_transaction(category, monthly_result, "Fechamento mensal", flow_type, "core", ""))
 		_process_npc_monthly_income()
+		var regional_result := recalculate_regional_population_demand("monthly_cycle")
 		EventBus.emit("month_processed", {
 			"date": get_game_date_text(),
 			"monthly_result": monthly_result,
 			"income_received": income_received,
 			"expense_paid": expense_paid,
-			"cash": player_cash
+			"cash": player_cash,
+			"regional_population": regional_result
 		})
 
 	if year_changed:
@@ -279,7 +282,8 @@ func get_state_snapshot() -> Dictionary:
 		"player": get_player_participant_snapshot(),
 		"npcs": get_npc_participants_snapshot(),
 		"map": {
-			"lots": get_map_lots_snapshot()
+			"lots": get_map_lots_snapshot(),
+			"regional_population": get_regional_population_snapshot()
 		},
 		"auctions": get_auctions_snapshot(),
 		"participants": {
@@ -328,6 +332,9 @@ func load_game(path: String = "user://savegame.json") -> bool:
 		var lots_data = map_data.get("lots", {})
 		if typeof(lots_data) == TYPE_DICTIONARY:
 			map_lots = lots_data.duplicate(true)
+		var regional_population_data = map_data.get("regional_population", {})
+		if typeof(regional_population_data) == TYPE_DICTIONARY:
+			regional_population = regional_population_data.duplicate(true)
 
 	var auction_data = data.get("auctions", {})
 	if typeof(auction_data) == TYPE_DICTIONARY:
@@ -443,6 +450,7 @@ func _complete_construction_project(lot_id: String) -> Dictionary:
 		"participant": _get_participant_by_id(participant_id)
 	}
 	EventBus.emit("building_constructed", result)
+	recalculate_regional_population_demand("building_constructed")
 	return result
 
 func can_afford(amount: float) -> bool:
@@ -645,6 +653,7 @@ func construct_on_lot(lot_id: String, building_id: String, participant_id: Strin
 		"participant": _get_participant_by_id(participant_id)
 	}
 	EventBus.emit("building_constructed", result)
+	recalculate_regional_population_demand("building_constructed")
 	return result
 
 func start_construction_on_lot(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
@@ -1106,6 +1115,8 @@ func set_lot_visual_state(lot_id: String, visual_state: String, reason: String =
 		"lot": get_lot_state(lot_id)
 	}
 	EventBus.emit("lot_visual_state_changed", result)
+	if not str(lot.get("building_type", "")).is_empty():
+		recalculate_regional_population_demand("visual_state_changed")
 	return result
 
 func get_lot_state(lot_id: String) -> Dictionary:
@@ -1116,6 +1127,106 @@ func get_lot_state(lot_id: String) -> Dictionary:
 
 func get_map_lots_snapshot() -> Dictionary:
 	return map_lots.duplicate(true)
+
+func get_regional_population_snapshot() -> Dictionary:
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("snapshot")
+	return regional_population.duplicate(true)
+
+func get_regional_population_summary(neighborhood_id: String) -> Dictionary:
+	if regional_population.is_empty() or not regional_population.has(neighborhood_id):
+		recalculate_regional_population_demand("summary")
+	return regional_population.get(neighborhood_id, {}).duplicate(true)
+
+func recalculate_regional_population_demand(reason: String = "manual") -> Dictionary:
+	ensure_map_lots_initialized()
+	var summaries: Dictionary = {}
+
+	for neighborhood_id in neighborhoods.keys():
+		var neighborhood: Dictionary = get_neighborhood_data(str(neighborhood_id))
+		summaries[neighborhood_id] = {
+			"neighborhood_id": str(neighborhood_id),
+			"neighborhood_name": str(neighborhood.get("name", neighborhood_id)),
+			"location_class": str(neighborhood.get("location_class", "")),
+			"regional_vocation": str(neighborhood.get("vocation", "")),
+			"market_demand": float(neighborhood.get("market_demand", 1.0)),
+			"tourism_factor": float(neighborhood.get("tourism_factor", 1.0)),
+			"population_capacity": 0,
+			"population": 0,
+			"occupancy_rate": 0.0,
+			"residential_upt": 0,
+			"commercial_upt": 0,
+			"tourism_upt": 0,
+			"active_buildings": 0,
+			"commercial_demand_index": 0.0,
+			"service_demand_index": 0.0,
+			"urban_growth_score": 0.0
+		}
+
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		var neighborhood_id := str(lot.get("neighborhood_id", ""))
+		if neighborhood_id.is_empty() or not summaries.has(neighborhood_id):
+			continue
+
+		var building_id := str(lot.get("building_type", ""))
+		if building_id.is_empty():
+			continue
+
+		var visual_state := str(lot.get("visual_state", ""))
+		if visual_state in ["degradado_abandonado", "interditado", "bloqueado"]:
+			continue
+
+		var building_data := get_building_data(building_id)
+		if building_data.is_empty():
+			continue
+
+		var summary: Dictionary = summaries[neighborhood_id]
+		var category := str(building_data.get("category", ""))
+		var upt_used := int(building_data.get("upt_cost", lot.get("upt_occupied", 0)))
+		summary["active_buildings"] = int(summary["active_buildings"]) + 1
+
+		match category:
+			"residential":
+				var capacity := _calculate_residential_capacity(building_data, lot)
+				var occupancy_factor := _calculate_lot_occupancy_factor(lot)
+				summary["population_capacity"] = int(summary["population_capacity"]) + capacity
+				summary["population"] = int(summary["population"]) + int(round(float(capacity) * occupancy_factor))
+				summary["residential_upt"] = int(summary["residential_upt"]) + upt_used
+			"commercial":
+				summary["commercial_upt"] = int(summary["commercial_upt"]) + upt_used
+			"tourism":
+				summary["tourism_upt"] = int(summary["tourism_upt"]) + upt_used
+			_:
+				summary["service_demand_index"] = float(summary["service_demand_index"]) + 0.05
+
+		summaries[neighborhood_id] = summary
+
+	for neighborhood_id in summaries.keys():
+		var summary: Dictionary = summaries[neighborhood_id]
+		var population := int(summary["population"])
+		var capacity := int(summary["population_capacity"])
+		var base_demand := float(summary["market_demand"])
+		var tourism_factor := float(summary["tourism_factor"])
+		var commercial_upt := int(summary["commercial_upt"])
+		var tourism_upt := int(summary["tourism_upt"])
+		var active_buildings := int(summary["active_buildings"])
+
+		if capacity > 0:
+			summary["occupancy_rate"] = _round_to(float(population) / float(capacity), 3)
+		summary["commercial_demand_index"] = _round_to(base_demand + (float(population) / 1000.0) + (float(tourism_upt) * tourism_factor * 0.03), 3)
+		summary["service_demand_index"] = _round_to(base_demand + (float(population) / 1200.0) + (float(commercial_upt) * 0.04), 3)
+		summary["urban_growth_score"] = _round_to((float(population) / 1000.0) + (float(active_buildings) * 0.08) + (float(commercial_upt + tourism_upt) * 0.03), 3)
+		summaries[neighborhood_id] = summary
+
+	regional_population = summaries.duplicate(true)
+	var result := {
+		"reason": reason,
+		"regions": regional_population.duplicate(true)
+	}
+	EventBus.emit("regional_population_updated", result)
+	return result
 
 func get_region_upt_summary(neighborhood_id: String) -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1322,6 +1433,31 @@ func _get_location_class_factor(location_class: String) -> float:
 		"D":
 			return 0.65
 	return 1.0
+
+func _calculate_residential_capacity(building_data: Dictionary, lot: Dictionary) -> int:
+	var base_area_m2 := float(building_data.get("base_area_m2", 0.0))
+	var upt_used: int = max(1, int(building_data.get("upt_cost", lot.get("upt_occupied", 1))))
+	var units: int = max(1, int(round(base_area_m2 / 45.0)))
+	return max(1, units * 4 * upt_used)
+
+func _calculate_lot_occupancy_factor(lot: Dictionary) -> float:
+	var demand := float(lot.get("market_demand", 1.0))
+	var class_factor := _get_location_class_factor(str(lot.get("location_class", "C")))
+	var visual_state := str(lot.get("visual_state", ""))
+	var visual_factor := 1.0
+	match visual_state:
+		"premium_reformado":
+			visual_factor = 1.08
+		"em_recuperacao":
+			visual_factor = 0.65
+		"degradado_abandonado", "interditado":
+			visual_factor = 0.0
+
+	return clamp(demand * class_factor * visual_factor, 0.0, 0.98)
+
+func _round_to(value: float, decimals: int) -> float:
+	var multiplier := pow(10.0, float(decimals))
+	return round(value * multiplier) / multiplier
 
 func _get_unlock_reputation_requirement(location_class: String) -> float:
 	match location_class:

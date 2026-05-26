@@ -9,9 +9,9 @@ Procura por lojas, mercados, serviços e comércio local.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Parcialmente implementado.
+- `commercial_demand_index` é calculado por bairro a partir de demanda base, população local e UPT turística ativa.
+- O índice ainda é informativo e não altera renda de negócios automaticamente.
 
 ## Integrações esperadas
 
@@ -23,9 +23,9 @@ Procura por lojas, mercados, serviços e comércio local.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Usar demanda comercial para ajustar receita de lojas, mercados e serviços.
+- Separar demanda por setor, porte e vocação regional.
+- Fazer concorrência e saturação reduzirem retorno de negócios repetidos.
 
 ## Critério de conclusão
 

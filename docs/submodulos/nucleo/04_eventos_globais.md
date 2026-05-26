@@ -22,6 +22,7 @@ Eventos já emitidos:
 - `auction_deadlines_processed`
 - `auction_finalized`
 - `lot_visual_state_changed`
+- `regional_population_updated`
 - `gazeta_news_published`
 
 Os eventos são emitidos principalmente por:

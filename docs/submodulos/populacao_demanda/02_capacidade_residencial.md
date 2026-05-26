@@ -9,9 +9,10 @@ Capacidade de moradia derivada de imóveis e UPT.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Parcialmente implementado.
+- A capacidade residencial inicial é calculada a partir de `base_area_m2`, `upt_cost` e média simplificada de 4 pessoas por unidade.
+- A ocupação usa demanda de mercado, classe de localização e estado visual do ativo.
+- Ativos degradados, interditados ou bloqueados não entram na população ativa.
 
 ## Integrações esperadas
 
@@ -23,9 +24,9 @@ Capacidade de moradia derivada de imóveis e UPT.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Criar tabela final de unidades/moradores por tipo e nível.
+- Separar casa, apartamento, condomínio e prédio residencial.
+- Fazer manutenção, infraestrutura e serviços essenciais afetarem ocupação.
 
 ## Critério de conclusão
 

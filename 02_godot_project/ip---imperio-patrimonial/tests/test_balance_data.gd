@@ -149,6 +149,48 @@ func test_lot_visual_state_change_emits_event_and_validates_state():
 	EventBus.clear_event_history()
 	GameState.map_lots = original_map_lots
 
+func test_regional_population_and_demand_are_derived_from_residential_buildings():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+	EventBus.clear_event_history()
+
+	var lot_id := "Lot_00_00"
+	var neighborhood_id := str(GameState.get_lot_state(lot_id).get("neighborhood_id"))
+	var empty_summary := GameState.get_regional_population_summary(neighborhood_id)
+	assert(int(empty_summary.get("population_capacity")) == 0)
+	assert(int(empty_summary.get("population")) == 0)
+
+	assert(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert(bool(GameState.construct_on_lot(lot_id, "casa_simples").get("ok")))
+
+	var summary := GameState.get_regional_population_summary(neighborhood_id)
+	assert(int(summary.get("population_capacity")) > 0)
+	assert(int(summary.get("population")) > 0)
+	assert(float(summary.get("occupancy_rate")) > 0.0)
+	assert(float(summary.get("commercial_demand_index")) >= float(summary.get("market_demand")))
+
+	var degraded_result := GameState.set_lot_visual_state(lot_id, "degradado_abandonado", "teste_populacao")
+	assert(bool(degraded_result.get("ok")))
+	var degraded_summary := GameState.get_regional_population_summary(neighborhood_id)
+	assert(int(degraded_summary.get("population")) == 0)
+
+	var history := EventBus.get_event_history()
+	var found_update := false
+	for event in history:
+		if event.get("name") == "regional_population_updated":
+			found_update = true
+			break
+	assert(found_update)
+
+	EventBus.clear_event_history()
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()

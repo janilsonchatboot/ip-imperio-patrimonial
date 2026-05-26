@@ -9,9 +9,11 @@ Moradores por bairro/região e evolução temporal.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Parcialmente implementado.
+- `GameState.regional_population` guarda um resumo por bairro.
+- `GameState.recalculate_regional_population_demand()` percorre os lotes e soma população derivada de construções residenciais ativas.
+- O resumo regional é salvo no snapshot em `map.regional_population`.
+- O recalculo mensal emite `regional_population_updated`.
 
 ## Integrações esperadas
 
@@ -23,9 +25,10 @@ Moradores por bairro/região e evolução temporal.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Calibrar população por tipo/nível de imóvel.
+- Integrar crescimento e perda populacional por ciclo.
+- Exibir população regional em painel de mapa.
+- Fazer degradação, utilidades, reputação e infraestrutura afetarem população.
 
 ## Critério de conclusão
 

@@ -144,7 +144,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, lote ligado a bairro/classe/vocação/zona/tipo, preço calculado por bairro/classe/UPT/demanda, UPT por lote, resumo UPT por mapa/região, bloqueio por capacidade, 3 lotes iniciais liberados, desbloqueio gradual por região/interesse e save básico em `map.lots`. Ainda sem regiões visuais reais, sem UI de interesse/desbloqueio e sem histórico de desbloqueios. |
 | 4 | Terrenos, Imóveis e Construções | Parcial | Compra de lote, construção instantânea de compatibilidade e obra em andamento por prazo centralizadas em `GameState.purchase_lot()`, `construct_on_lot()` e `start_construction_on_lot()`, com desconto de caixa, propriedade, ativos físicos em `Participant.assets`, extrato, UPT e estado do lote. `advance_day()` conclui obras. Regras consolidadas em `docs/regras/regras_terrenos.md`. Ainda sem venda, reforma, expansão, manutenção, abandono, interdição ou disputa privada. |
 | 5 | Estados Visuais dos Ativos | Parcial | `visual_state` persistido em `GameState.map_lots`, `GameState.set_lot_visual_state()` com validação e evento `lot_visual_state_changed`, convenção visual procedural por cor no `Lot.gd`, obra em andamento com altura proporcional ao progresso, painel exibindo estado visual, dias e percentual da obra, estados ativos `terreno_vazio`, `obra_em_andamento`, `ativo_concluido`, `em_leilao_publico` e `bloqueado`, além de estados reservados para premium, degradação, leilões privados/forçados/concessão, interdição e recuperação. Ainda sem regras econômicas completas de manutenção, degradação, interdição e recuperação. |
-| 6 | População, Demanda e Crescimento Urbano | Não implementado | Há premissas de demanda em CSV, mas nenhum sistema de população/crescimento rodando. |
+| 6 | População, Demanda e Crescimento Urbano | Parcial | `GameState.regional_population` calcula resumo por bairro com população, capacidade residencial, ocupação, demanda comercial, demanda de serviços e score de crescimento urbano derivados dos lotes/construções. Snapshot/save inclui `map.regional_population` e o ciclo mensal emite `regional_population_updated`. Ainda sem efeito direto na renda de negócios, UI, empregos, fluxo urbano e crescimento/degradação por ciclo. |
 | 7 | Vocação Regional e Localização | Parcial | `neighborhoods.csv` tem classe, vocação, demanda e fator turístico. Lotes já herdam bairro, classe, vocação e zona; classe/demanda/UPT já afetam preço do terreno. Ainda falta afetar renda, ocupação e recomendações por tipo de empreendimento. |
 | 8 | Negócios e Catálogo de Ativos | Parcial | Catálogo inicial de imóveis/negócios em `property_types.csv`. Ainda sem operação de negócios, maturação ou falência. |
 | 9 | Turismo e Hotelaria | Parcial | Hotel/pousada em dados, fórmula básica e ocupação média simplificada. Ainda sem sazonalidade anual real, eventos ou demanda reprimida. |
@@ -177,8 +177,8 @@ Nesta rodada foi criada uma base documental inicial para os submódulos dos mód
 
 | Status | Quantidade |
 |---|---:|
-| Parcial | 13 |
-| Não implementado | 11 |
+| Parcial | 14 |
+| Não implementado | 10 |
 | Completo | 0 |
 
 Nenhum módulo está completo. O projeto está corretamente em fase de MVP: núcleo, mapa, terrenos/construção, dados econômicos, UPT, interface mínima e testes já existem, mas ainda são fatias iniciais.
