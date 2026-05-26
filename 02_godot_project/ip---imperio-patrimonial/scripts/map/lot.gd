@@ -216,15 +216,16 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 		building_instance.queue_free()
 
 	var height: float = building_data.get("height", 1.4)
+	var visual_height: float = _get_building_visual_height(height)
 	var name_suffix: String = building_data.get("name", building_type).replace(" ", "_")
 
 	var building_mesh := BoxMesh.new()
-	building_mesh.size = Vector3(1.8, height, 1.8)
+	building_mesh.size = Vector3(1.8, visual_height, 1.8)
 
 	building_instance = MeshInstance3D.new()
 	building_instance.name = "Building_%s" % name_suffix
 	building_instance.mesh = building_mesh
-	building_instance.position = Vector3(0.0, height / 2.0, 0.0)
+	building_instance.position = Vector3(0.0, visual_height / 2.0, 0.0)
 
 	var building_mat: StandardMaterial3D = building_material.duplicate()
 	building_mat = _apply_visual_state_to_building_material(building_mat)
@@ -259,9 +260,10 @@ func get_building_text() -> String:
 	if building_type == "" and planned_building_type == "":
 		return "Nenhuma"
 	if building_type == "" and not planned_building_type.is_empty():
-		return "Obra: %s (%d dias)" % [
+		return "Obra: %s (%d dias, %d%%)" % [
 			GameState.get_building_name(planned_building_type),
-			construction_days_remaining
+			construction_days_remaining,
+			_get_construction_progress_percent()
 		]
 
 	return GameState.get_building_name(building_type)
@@ -358,6 +360,22 @@ func _apply_visual_state_to_building_material(material: StandardMaterial3D) -> S
 		"obra_em_andamento":
 			material.albedo_color = Color(0.9, 0.76, 0.26, 1.0)
 	return material
+
+func _get_building_visual_height(full_height: float) -> float:
+	if visual_state != "obra_em_andamento":
+		return full_height
+	if construction_days_total <= 0:
+		return max(0.25, full_height * 0.25)
+
+	var elapsed_days: int = clamp(construction_days_total - construction_days_remaining, 0, construction_days_total)
+	var progress: float = float(elapsed_days) / float(construction_days_total)
+	return max(0.25, full_height * max(progress, 0.18))
+
+func _get_construction_progress_percent() -> int:
+	if construction_days_total <= 0:
+		return 0
+	var elapsed_days: int = clamp(construction_days_total - construction_days_remaining, 0, construction_days_total)
+	return int(round(float(elapsed_days) / float(construction_days_total) * 100.0))
 
 func _normalize_visual_state(candidate: String) -> String:
 	if not candidate.is_empty():
