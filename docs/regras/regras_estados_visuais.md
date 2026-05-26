@@ -52,6 +52,7 @@ Todo lote ou ativo físico deve possuir `visual_state` persistido. Esse estado d
 ## Implementação atual no código
 
 - `GameState` persiste `visual_state` em `map_lots`.
+- `GameState.set_lot_visual_state(lot_id, visual_state, reason)` valida a transição manual e emite `lot_visual_state_changed`.
 - `Lot.gd` aplica uma convenção visual procedural por cor para estados principais.
 - Estados ativos no MVP: `terreno_vazio`, `obra_em_andamento`, `ativo_concluido`, `em_leilao_publico` e `bloqueado`.
 - Estados reservados para próximos módulos: `premium_reformado`, `degradado_abandonado`, `em_leilao_privado`, `em_leilao_privado_aguardando_vendedor`, `em_leilao_forcado`, `em_leilao_concessao`, `interditado` e `em_recuperacao`.

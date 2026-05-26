@@ -1085,6 +1085,29 @@ func update_lot_state(lot_state: Dictionary) -> void:
 	normalized_lot["visual_state"] = _normalize_lot_visual_state(normalized_lot)
 	map_lots[lot_id] = normalized_lot
 
+func set_lot_visual_state(lot_id: String, visual_state: String, reason: String = "") -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if not _is_valid_visual_state(visual_state):
+		return {"ok": false, "reason": "Estado visual invalido.", "lot_id": lot_id, "visual_state": visual_state}
+
+	var previous_visual_state := str(lot.get("visual_state", ""))
+	lot["visual_state"] = visual_state
+	map_lots[lot_id] = lot.duplicate(true)
+
+	var result := {
+		"ok": true,
+		"lot_id": lot_id,
+		"previous_visual_state": previous_visual_state,
+		"visual_state": visual_state,
+		"reason": reason,
+		"lot": get_lot_state(lot_id)
+	}
+	EventBus.emit("lot_visual_state_changed", result)
+	return result
+
 func get_lot_state(lot_id: String) -> Dictionary:
 	var lot: Dictionary = map_lots.get(lot_id, {}).duplicate(true)
 	if not lot.is_empty():
@@ -1422,7 +1445,17 @@ func _get_public_land_auction_duration_days(lot: Dictionary) -> int:
 
 func _normalize_lot_visual_state(lot: Dictionary) -> String:
 	var current := str(lot.get("visual_state", ""))
-	if current in [
+	if _is_valid_visual_state(current):
+		return current
+
+	return _get_default_lot_visual_state(
+		str(lot.get("status", "")),
+		str(lot.get("building_type", "")),
+		str(lot.get("planned_building_type", ""))
+	)
+
+func _is_valid_visual_state(visual_state: String) -> bool:
+	return visual_state in [
 		"terreno_vazio",
 		"obra_em_andamento",
 		"ativo_concluido",
@@ -1436,14 +1469,7 @@ func _normalize_lot_visual_state(lot: Dictionary) -> String:
 		"interditado",
 		"em_recuperacao",
 		"bloqueado"
-	]:
-		return current
-
-	return _get_default_lot_visual_state(
-		str(lot.get("status", "")),
-		str(lot.get("building_type", "")),
-		str(lot.get("planned_building_type", ""))
-	)
+	]
 
 func _get_default_lot_visual_state(status: String, building_id: String, planned_building_id: String) -> String:
 	match status:

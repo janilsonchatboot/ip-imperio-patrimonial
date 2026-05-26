@@ -124,6 +124,31 @@ func test_lot_visual_state_defaults_and_transitions():
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
 
+func test_lot_visual_state_change_emits_event_and_validates_state():
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
+	EventBus.clear_event_history()
+
+	var lot_id := "Lot_00_00"
+	var invalid_result := GameState.set_lot_visual_state(lot_id, "estado_inexistente", "teste")
+	assert(not bool(invalid_result.get("ok")))
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "terreno_vazio")
+
+	var result := GameState.set_lot_visual_state(lot_id, "degradado_abandonado", "teste_degradacao")
+	assert(bool(result.get("ok")))
+	assert(result.get("previous_visual_state") == "terreno_vazio")
+	assert(result.get("visual_state") == "degradado_abandonado")
+	assert(GameState.get_lot_state(lot_id).get("visual_state") == "degradado_abandonado")
+
+	var history := EventBus.get_event_history()
+	assert(history.size() == 1)
+	assert(history[0].get("name") == "lot_visual_state_changed")
+	assert(history[0].get("data", {}).get("reason") == "teste_degradacao")
+
+	EventBus.clear_event_history()
+	GameState.map_lots = original_map_lots
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()

@@ -21,6 +21,7 @@ Eventos já emitidos:
 - `npc_auction_bids_processed`
 - `auction_deadlines_processed`
 - `auction_finalized`
+- `lot_visual_state_changed`
 - `gazeta_news_published`
 
 Os eventos são emitidos principalmente por:
