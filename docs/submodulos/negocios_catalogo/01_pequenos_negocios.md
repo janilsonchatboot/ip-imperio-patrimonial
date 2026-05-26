@@ -10,8 +10,9 @@ Ativos de baixo custo e operação simples.
 ## Estado atual
 
 - Parcial.
-- property_types.csv funciona como catálogo inicial de construções.
-- Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
+- `property_types.csv` já marca pequenos negócios com `business_size = pequeno`.
+- Pequenos negócios de nível 1 não exigem contador no MVP.
+- Loja Pequena e Sala Comercial já usam demanda regional e maturação simples.
 
 ## Integrações esperadas
 
@@ -23,8 +24,8 @@ Ativos de baixo custo e operação simples.
 
 ## Pendências
 
-- Expandir catálogo em categorias oficiais.
-- Criar maturação e operação mensal por negócio.
+- Ampliar catálogo com mercearia, oficina simples e restaurante simples.
+- Exibir maturidade e demanda no painel.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

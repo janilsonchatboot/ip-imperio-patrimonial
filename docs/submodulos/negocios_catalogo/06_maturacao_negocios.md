@@ -10,8 +10,10 @@ Tempo até operação plena e curva de receita.
 ## Estado atual
 
 - Parcial.
-- property_types.csv funciona como catálogo inicial de construções.
-- Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
+- Parcialmente implementado para negócios com `maturity_months > 0`.
+- Ativos construídos recebem `business_maturity`, `maturity_months` e `maturity_revenue_factor`.
+- A receita comercial usa demanda regional multiplicada por fator de maturidade.
+- O recalculo mensal avança a maturidade até 100.
 
 ## Integrações esperadas
 
@@ -23,8 +25,9 @@ Tempo até operação plena e curva de receita.
 
 ## Pendências
 
-- Expandir catálogo em categorias oficiais.
-- Criar maturação e operação mensal por negócio.
+- Calibrar curva por porte e tipo de negócio.
+- Fazer gestão/profissionais acelerarem ou estabilizarem maturação.
+- Integrar maturação com falência, Gazeta e reputação regional.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

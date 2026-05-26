@@ -1555,13 +1555,16 @@ func _recalculate_participant_asset_revenues(participant: Dictionary) -> Diction
 		var base_revenue := float(asset.get("base_monthly_revenue", building_data.get("monthly_revenue", 0.0)))
 		var monthly_cost := float(asset.get("monthly_cost", building_data.get("monthly_cost", 0.0)))
 		var demand_factor := _calculate_asset_revenue_demand_factor(asset, building_data)
-		var adjusted_revenue := _round_to(base_revenue * demand_factor, 2)
+		var maturity_factor := _calculate_asset_maturity_revenue_factor(asset)
+		var adjusted_revenue := _round_to(base_revenue * demand_factor * maturity_factor, 2)
 
 		asset["base_monthly_revenue"] = base_revenue
 		asset["demand_revenue_factor"] = demand_factor
+		asset["maturity_revenue_factor"] = maturity_factor
 		asset["monthly_revenue"] = adjusted_revenue
 		asset["monthly_cost"] = monthly_cost
 		asset["monthly_income"] = adjusted_revenue - monthly_cost
+		asset = _advance_asset_maturity(asset)
 		assets[index] = asset
 		updated_assets += 1
 
@@ -1572,6 +1575,8 @@ func _recalculate_participant_asset_revenues(participant: Dictionary) -> Diction
 			lot["monthly_cost"] = monthly_cost
 			lot["monthly_income"] = adjusted_revenue - monthly_cost
 			lot["demand_revenue_factor"] = demand_factor
+			lot["maturity_revenue_factor"] = maturity_factor
+			lot["business_maturity"] = float(asset.get("business_maturity", 100.0))
 			map_lots[lot_id] = lot.duplicate(true)
 
 	updated["assets"] = assets
@@ -1598,6 +1603,29 @@ func _calculate_asset_revenue_demand_factor(asset: Dictionary, building_data: Di
 	var min_factor: float = _get_rule_value(demand_rules, "empty_region_min_revenue_factor", 0.15)
 	var max_factor: float = _get_rule_value(demand_rules, "full_demand_max_revenue_factor", 1.25)
 	return _round_to(clamp(demand_index / required_demand, min_factor, max_factor), 3)
+
+func _calculate_asset_maturity_revenue_factor(asset: Dictionary) -> float:
+	var maturity_months: int = int(asset.get("maturity_months", 0))
+	if maturity_months <= 0:
+		return 1.0
+	var maturity: float = clamp(float(asset.get("business_maturity", 100.0)), 0.0, 100.0)
+	return _round_to(0.30 + (maturity / 100.0) * 0.85, 3)
+
+func _advance_asset_maturity(asset: Dictionary) -> Dictionary:
+	var updated := asset.duplicate(true)
+	var maturity_months: int = int(updated.get("maturity_months", 0))
+	if maturity_months <= 0:
+		updated["business_maturity"] = 100.0
+		return updated
+
+	var maturity: float = float(updated.get("business_maturity", 0.0))
+	if maturity >= 100.0:
+		updated["business_maturity"] = 100.0
+		return updated
+
+	var monthly_gain: float = 100.0 / float(maturity_months)
+	updated["business_maturity"] = min(100.0, maturity + monthly_gain)
+	return updated
 
 func _get_unlock_reputation_requirement(location_class: String) -> float:
 	match location_class:
@@ -1634,6 +1662,13 @@ func _create_building_asset(asset_id: String, lot: Dictionary, building_data: Di
 		"id": asset_id,
 		"type": "building",
 		"building_type": str(building_data.get("id", lot.get("building_type", ""))),
+		"category": str(building_data.get("category", "")),
+		"business_size": str(building_data.get("business_size", "pequeno")),
+		"asset_level": int(building_data.get("asset_level", 1)),
+		"requires_accountant": bool(building_data.get("requires_accountant", false)),
+		"maturity_months": int(building_data.get("maturity_months", 0)),
+		"business_maturity": float(building_data.get("initial_maturity", 100.0)),
+		"base_failure_risk": float(building_data.get("base_failure_risk", 0.0)),
 		"landplot_id": str(lot.get("lot_id", "")),
 		"neighborhood_id": str(lot.get("neighborhood_id", "")),
 		"location_class": str(lot.get("location_class", "")),
@@ -1641,6 +1676,12 @@ func _create_building_asset(asset_id: String, lot: Dictionary, building_data: Di
 		"upt_capacity": int(lot.get("upt_capacity", 0)),
 		"upt_occupied": int(lot.get("upt_occupied", 0)),
 		"market_value": float(building_data.get("market_value", 0.0)),
+		"base_monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
+		"demand_revenue_factor": 1.0,
+		"maturity_revenue_factor": _calculate_asset_maturity_revenue_factor({
+			"maturity_months": int(building_data.get("maturity_months", 0)),
+			"business_maturity": float(building_data.get("initial_maturity", 100.0))
+		}),
 		"monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
 		"monthly_cost": float(building_data.get("monthly_cost", 0.0)),
 		"monthly_income": float(building_data.get("monthly_income", 0.0))

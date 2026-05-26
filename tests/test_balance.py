@@ -157,6 +157,11 @@ def test_property_types_csv_rent_uses_half_percent_rule():
     assert "upt_cost" in columns
     assert "construction_cost" in columns
     assert "base_class_b_value" in columns
+    assert "business_size" in columns
+    assert "asset_level" in columns
+    assert "requires_accountant" in columns
+    assert "maturity_months" in columns
+    assert "initial_maturity" in columns
     assert len(rows) >= 10
     for row in rows:
         construction_cost = Decimal(row["construction_cost"])
@@ -173,6 +178,13 @@ def test_property_types_csv_rent_uses_half_percent_rule():
             assert rent == Decimal("0.00")
         else:
             assert rent == (value * rent_rate).quantize(Decimal("0.01"))
+
+    by_id = {row["id"]: row for row in rows}
+    assert by_id["loja_pequena"]["business_size"] == "pequeno"
+    assert by_id["loja_pequena"]["requires_accountant"] == "false"
+    assert Decimal(by_id["loja_pequena"]["initial_maturity"]) == Decimal("30")
+    assert by_id["mercado_bairro"]["business_size"] == "medio"
+    assert by_id["mercado_bairro"]["requires_accountant"] == "true"
 
 
 def test_population_and_demand_rule_csvs_are_valid():

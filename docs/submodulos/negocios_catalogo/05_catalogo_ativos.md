@@ -10,8 +10,9 @@ Tabela oficial de custo, UPT, renda, risco e requisitos.
 ## Estado atual
 
 - Parcial.
-- property_types.csv funciona como catálogo inicial de construções.
-- Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
+- `property_types.csv` funciona como catálogo inicial de construções e negócios.
+- O catálogo já possui categoria, porte, nível, UPT, custo, valor, renda base, custo mensal, exigência de contador, maturidade inicial, prazo de maturação e risco base.
+- Ainda não há catálogo completo de serviços, logística, negócios estratégicos e utilidades.
 
 ## Integrações esperadas
 
@@ -24,7 +25,8 @@ Tabela oficial de custo, UPT, renda, risco e requisitos.
 ## Pendências
 
 - Expandir catálogo em categorias oficiais.
-- Criar maturação e operação mensal por negócio.
+- Separar residenciais, comerciais, serviços, turismo, logística e estratégicos.
+- Adicionar requisitos de profissionais por tipo/porte.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

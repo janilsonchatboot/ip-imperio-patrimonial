@@ -10,8 +10,9 @@ Empresas intermediárias com maior custo e gestão.
 ## Estado atual
 
 - Parcial.
-- property_types.csv funciona como catálogo inicial de construções.
-- Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
+- `property_types.csv` já marca negócios médios com `business_size = medio`.
+- Mercado de Bairro e Pousada Simples já exigem contador em dado de catálogo (`requires_accountant = true`).
+- A exigência ainda é informativa; o bloqueio real será integrado ao módulo de profissionais.
 
 ## Integrações esperadas
 
@@ -23,8 +24,8 @@ Empresas intermediárias com maior custo e gestão.
 
 ## Pendências
 
-- Expandir catálogo em categorias oficiais.
-- Criar maturação e operação mensal por negócio.
+- Bloquear/penalizar operação sem contador quando o módulo de profissionais entrar.
+- Calibrar demanda mínima e risco por porte.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

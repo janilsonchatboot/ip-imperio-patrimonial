@@ -1,11 +1,11 @@
-id,name,category,base_area_m2,upt_cost,class_hint,type_multiplier,construction_cost,base_class_b_value,base_monthly_rent,rent_rate,monthly_cost_rate,tourism_sensitive,visual_height,color_offset
-kitnet_simples,Kitnet Simples,residential,30,1,C_D,0.90,45000,168750,843.75,0.005,0.004,false,1.0,0.00
-casa_simples,Casa Simples,residential,55,1,C_D,0.90,85000,309375,1546.88,0.005,0.004,false,1.4,0.00
-casa_media,Casa Media,residential,85,2,B_C,1.00,155000,531250,2656.25,0.005,0.004,false,2.2,0.15
-apartamento_medio,Apartamento Medio,residential,70,2,A_B,1.00,180000,437500,2187.50,0.005,0.004,false,3.0,0.22
-apartamento_premium,Apartamento Premium,residential,120,3,S_A,1.25,380000,937500,4687.50,0.005,0.004,false,4.0,0.30
-loja_pequena,Loja Pequena,commercial,45,1,B_C,1.10,90000,309375,1546.88,0.005,0.004,false,1.8,0.45
-sala_comercial,Sala Comercial,commercial,35,1,A_B,1.15,75000,251563,1257.82,0.005,0.004,false,2.5,0.55
-mercado_bairro,Mercado de Bairro,commercial,180,4,B_C,1.10,420000,1237500,6187.50,0.005,0.004,false,2.6,0.65
-pousada_simples,Pousada Simples,tourism,300,6,B_C,1.35,800000,2531250,0.00,0.005,0.006,true,3.2,0.75
-hotel_pequeno,Hotel Pequeno,tourism,700,12,S_A_B,1.35,1800000,5906250,0.00,0.005,0.006,true,5.0,0.85
+id,name,category,business_size,asset_level,requires_accountant,maturity_months,initial_maturity,base_failure_risk,base_area_m2,upt_cost,class_hint,type_multiplier,construction_cost,base_class_b_value,base_monthly_rent,rent_rate,monthly_cost_rate,tourism_sensitive,visual_height,color_offset
+kitnet_simples,Kitnet Simples,residential,pequeno,1,false,0,100,0.02,30,1,C_D,0.90,45000,168750,843.75,0.005,0.004,false,1.0,0.00
+casa_simples,Casa Simples,residential,pequeno,1,false,0,100,0.02,55,1,C_D,0.90,85000,309375,1546.88,0.005,0.004,false,1.4,0.00
+casa_media,Casa Media,residential,pequeno,1,false,0,100,0.02,85,2,B_C,1.00,155000,531250,2656.25,0.005,0.004,false,2.2,0.15
+apartamento_medio,Apartamento Medio,residential,medio,2,false,0,100,0.03,70,2,A_B,1.00,180000,437500,2187.50,0.005,0.004,false,3.0,0.22
+apartamento_premium,Apartamento Premium,residential,medio,2,false,0,100,0.03,120,3,S_A,1.25,380000,937500,4687.50,0.005,0.004,false,4.0,0.30
+loja_pequena,Loja Pequena,commercial,pequeno,1,false,6,30,0.08,45,1,B_C,1.10,90000,309375,1546.88,0.005,0.004,false,1.8,0.45
+sala_comercial,Sala Comercial,commercial,pequeno,1,false,6,35,0.07,35,1,A_B,1.15,75000,251563,1257.82,0.005,0.004,false,2.5,0.55
+mercado_bairro,Mercado de Bairro,commercial,medio,2,true,12,25,0.12,180,4,B_C,1.10,420000,1237500,6187.50,0.005,0.004,false,2.6,0.65
+pousada_simples,Pousada Simples,tourism,medio,2,true,12,25,0.14,300,6,B_C,1.35,800000,2531250,0.00,0.005,0.006,true,3.2,0.75
+hotel_pequeno,Hotel Pequeno,tourism,grande,3,true,18,20,0.18,700,12,S_A_B,1.35,1800000,5906250,0.00,0.005,0.006,true,5.0,0.85

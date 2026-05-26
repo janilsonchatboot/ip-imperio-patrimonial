@@ -224,6 +224,40 @@ func test_commercial_revenue_depends_on_regional_demand():
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
 
+func test_business_catalog_size_and_maturity_fields_are_loaded():
+	var loja := GameState.get_building_data("loja_pequena")
+	var mercado := GameState.get_building_data("mercado_bairro")
+
+	assert(loja.get("business_size") == "pequeno")
+	assert(not bool(loja.get("requires_accountant")))
+	assert(int(loja.get("maturity_months")) == 6)
+	assert(float(loja.get("initial_maturity")) == 30.0)
+
+	assert(mercado.get("business_size") == "medio")
+	assert(bool(mercado.get("requires_accountant")))
+	assert(int(mercado.get("asset_level")) == 2)
+
+func test_commercial_business_matures_monthly():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	assert(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert(bool(GameState.construct_on_lot(lot_id, "loja_pequena").get("ok")))
+
+	var first_maturity := float(GameState.get_lot_state(lot_id).get("business_maturity"))
+	GameState.recalculate_asset_revenues_from_regional_demand("teste_maturacao")
+	var second_maturity := float(GameState.get_lot_state(lot_id).get("business_maturity"))
+	assert(second_maturity > first_maturity)
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()
