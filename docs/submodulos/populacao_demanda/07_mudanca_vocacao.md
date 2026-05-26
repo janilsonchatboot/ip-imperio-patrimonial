@@ -9,9 +9,9 @@ Alterações graduais de vocação por comportamento da cidade.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Não implementado como mudança automática.
+- O sistema já calcula insumos iniciais para mudança futura: população, ocupação, demanda comercial, demanda de serviços, UPT comercial/turística e score de crescimento urbano.
+- A vocação base continua vindo de `data/balance/neighborhoods.csv`.
 
 ## Integrações esperadas
 
@@ -23,9 +23,10 @@ Alterações graduais de vocação por comportamento da cidade.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Definir limiares de mudança de vocação em `data/balance/urban_growth_rules.csv`.
+- Criar transições graduais: residencial, mista, comercial, turística, logística, premium e degradada.
+- Emitir `regional_vocation_changed`.
+- Integrar mudança de vocação com Gazeta, NPCs, precificação, turismo e desbloqueio de negócios maiores.
 
 ## Critério de conclusão
 

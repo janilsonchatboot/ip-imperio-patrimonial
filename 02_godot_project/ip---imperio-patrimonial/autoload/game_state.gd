@@ -9,6 +9,10 @@ const STOCKS_CSV := "res://data/balance/stocks.csv"
 const RENT_RULES_CSV := "res://data/balance/rent_rules.csv"
 const UPT_CSV := "res://data/balance/upt.csv"
 const NEIGHBORHOODS_CSV := "res://data/balance/neighborhoods.csv"
+const POPULATION_RULES_CSV := "res://data/balance/population_rules.csv"
+const DEMAND_RULES_CSV := "res://data/balance/demand_rules.csv"
+const OCCUPANCY_RULES_CSV := "res://data/balance/occupancy_rules.csv"
+const URBAN_GROWTH_RULES_CSV := "res://data/balance/urban_growth_rules.csv"
 const DEFAULT_MAP_GRID_WIDTH := 8
 const DEFAULT_MAP_GRID_DEPTH := 8
 const INITIAL_RELEASED_LOTS := 3
@@ -70,6 +74,10 @@ var rent_rules: Dictionary = {}
 var upt_lot_types: Dictionary = {}
 var neighborhoods: Dictionary = {}
 var neighborhood_rows: Array[Dictionary] = []
+var population_rules: Dictionary = {}
+var demand_rules: Dictionary = {}
+var occupancy_rules: Dictionary = {}
+var urban_growth_rules: Dictionary = {}
 
 func _ready() -> void:
 	_initialize_participants()
@@ -104,6 +112,10 @@ func load_balance_data() -> void:
 	upt_lot_types = _load_csv_dictionary(UPT_CSV, "id")
 	neighborhood_rows = _load_csv_rows(NEIGHBORHOODS_CSV)
 	neighborhoods = _rows_to_dictionary(neighborhood_rows, "id")
+	population_rules = _load_csv_dictionary(POPULATION_RULES_CSV, "id")
+	demand_rules = _load_csv_dictionary(DEMAND_RULES_CSV, "id")
+	occupancy_rules = _load_csv_dictionary(OCCUPANCY_RULES_CSV, "id")
+	urban_growth_rules = _load_csv_dictionary(URBAN_GROWTH_RULES_CSV, "id")
 	building_types = _load_property_types(PROPERTY_TYPES_CSV)
 	stock_types = _load_csv_dictionary(STOCKS_CSV, "ticker")
 
@@ -1032,6 +1044,18 @@ func get_upt_lot_types() -> Dictionary:
 func get_upt_lot_data(lot_type_id: String) -> Dictionary:
 	return upt_lot_types.get(lot_type_id, {})
 
+func get_population_rules() -> Dictionary:
+	return population_rules.duplicate(true)
+
+func get_demand_rules() -> Dictionary:
+	return demand_rules.duplicate(true)
+
+func get_occupancy_rules() -> Dictionary:
+	return occupancy_rules.duplicate(true)
+
+func get_urban_growth_rules() -> Dictionary:
+	return urban_growth_rules.duplicate(true)
+
 func create_lot_config(grid_x: int, grid_z: int, grid_depth: int = 8) -> Dictionary:
 	var lot_id := "Lot_%02d_%02d" % [grid_x, grid_z]
 	if map_lots.has(lot_id):
@@ -1212,12 +1236,26 @@ func recalculate_regional_population_demand(reason: String = "manual") -> Dictio
 		var commercial_upt := int(summary["commercial_upt"])
 		var tourism_upt := int(summary["tourism_upt"])
 		var active_buildings := int(summary["active_buildings"])
+		var commercial_population_divisor: float = max(1.0, _get_rule_value(demand_rules, "commercial_population_divisor", 1000.0))
+		var service_population_divisor: float = max(1.0, _get_rule_value(demand_rules, "service_population_divisor", 1200.0))
+		var tourism_upt_weight: float = _get_rule_value(demand_rules, "tourism_upt_weight", 0.03)
+		var commercial_service_weight: float = _get_rule_value(demand_rules, "commercial_upt_service_weight", 0.04)
+		var population_growth_weight: float = _get_rule_value(urban_growth_rules, "population_growth_weight", 0.001)
+		var active_building_growth_weight: float = _get_rule_value(urban_growth_rules, "active_building_growth_weight", 0.08)
+		var commercial_upt_growth_weight: float = _get_rule_value(urban_growth_rules, "commercial_upt_growth_weight", 0.03)
+		var tourism_upt_growth_weight: float = _get_rule_value(urban_growth_rules, "tourism_upt_growth_weight", 0.03)
 
 		if capacity > 0:
 			summary["occupancy_rate"] = _round_to(float(population) / float(capacity), 3)
-		summary["commercial_demand_index"] = _round_to(base_demand + (float(population) / 1000.0) + (float(tourism_upt) * tourism_factor * 0.03), 3)
-		summary["service_demand_index"] = _round_to(base_demand + (float(population) / 1200.0) + (float(commercial_upt) * 0.04), 3)
-		summary["urban_growth_score"] = _round_to((float(population) / 1000.0) + (float(active_buildings) * 0.08) + (float(commercial_upt + tourism_upt) * 0.03), 3)
+		summary["commercial_demand_index"] = _round_to(base_demand + (float(population) / commercial_population_divisor) + (float(tourism_upt) * tourism_factor * tourism_upt_weight), 3)
+		summary["service_demand_index"] = _round_to(base_demand + (float(population) / service_population_divisor) + (float(commercial_upt) * commercial_service_weight), 3)
+		summary["urban_growth_score"] = _round_to(
+			(float(population) * population_growth_weight)
+			+ (float(active_buildings) * active_building_growth_weight)
+			+ (float(commercial_upt) * commercial_upt_growth_weight)
+			+ (float(tourism_upt) * tourism_upt_growth_weight),
+			3
+		)
 		summaries[neighborhood_id] = summary
 
 	regional_population = summaries.duplicate(true)
@@ -1437,27 +1475,35 @@ func _get_location_class_factor(location_class: String) -> float:
 func _calculate_residential_capacity(building_data: Dictionary, lot: Dictionary) -> int:
 	var base_area_m2 := float(building_data.get("base_area_m2", 0.0))
 	var upt_used: int = max(1, int(building_data.get("upt_cost", lot.get("upt_occupied", 1))))
-	var units: int = max(1, int(round(base_area_m2 / 45.0)))
-	return max(1, units * 4 * upt_used)
+	var area_per_unit: float = max(1.0, _get_rule_value(population_rules, "area_per_residential_unit_m2", 45.0))
+	var people_per_unit: int = max(1, int(_get_rule_value(population_rules, "people_per_unit", 4.0)))
+	var units: int = max(1, int(round(base_area_m2 / area_per_unit)))
+	return max(1, units * people_per_unit * upt_used)
 
 func _calculate_lot_occupancy_factor(lot: Dictionary) -> float:
 	var demand := float(lot.get("market_demand", 1.0))
 	var class_factor := _get_location_class_factor(str(lot.get("location_class", "C")))
 	var visual_state := str(lot.get("visual_state", ""))
 	var visual_factor := 1.0
-	match visual_state:
-		"premium_reformado":
-			visual_factor = 1.08
-		"em_recuperacao":
-			visual_factor = 0.65
-		"degradado_abandonado", "interditado":
-			visual_factor = 0.0
+	for rule in occupancy_rules.values():
+		if typeof(rule) != TYPE_DICTIONARY:
+			continue
+		if str(rule.get("visual_state", "")) == visual_state:
+			visual_factor = float(rule.get("occupancy_factor", visual_factor))
+			break
 
-	return clamp(demand * class_factor * visual_factor, 0.0, 0.98)
+	var max_occupancy_rate := _get_rule_value(population_rules, "max_occupancy_rate", 0.98)
+	return clamp(demand * class_factor * visual_factor, 0.0, max_occupancy_rate)
 
 func _round_to(value: float, decimals: int) -> float:
 	var multiplier := pow(10.0, float(decimals))
 	return round(value * multiplier) / multiplier
+
+func _get_rule_value(rules: Dictionary, rule_id: String, fallback: float) -> float:
+	var rule: Dictionary = rules.get(rule_id, {})
+	if rule.is_empty():
+		return fallback
+	return float(rule.get("value", fallback))
 
 func _get_unlock_reputation_requirement(location_class: String) -> float:
 	match location_class:

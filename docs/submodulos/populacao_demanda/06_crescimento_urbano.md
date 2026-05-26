@@ -9,9 +9,11 @@ Expansão regional com infraestrutura e investimentos.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Parcialmente implementado.
+- `urban_growth_score` é calculado por bairro no `GameState`.
+- O score inicial considera população, prédios ativos, UPT comercial e UPT turística.
+- Os pesos ficam em `data/balance/urban_growth_rules.csv`.
+- O score ainda não altera valorização, vocação, desbloqueio de negócios ou interesse dos NPCs.
 
 ## Integrações esperadas
 
@@ -23,9 +25,10 @@ Expansão regional com infraestrutura e investimentos.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Usar crescimento urbano para valorização regional e mudança de classe/vocação.
+- Integrar empregos, fluxo, infraestrutura e utilidades.
+- Criar eventos `urban_growth_changed`, `regional_decay_started` e `regional_recovery_started`.
+- Fazer Gazeta e notificações reagirem a crescimento ou queda regional relevante.
 
 ## Critério de conclusão
 

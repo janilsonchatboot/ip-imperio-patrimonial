@@ -1,0 +1,32 @@
+[
+  {
+    "id": "normal",
+    "visual_state": "ativo_concluido",
+    "occupancy_factor": 1
+  },
+  {
+    "id": "premium",
+    "visual_state": "premium_reformado",
+    "occupancy_factor": 1.08
+  },
+  {
+    "id": "recovery",
+    "visual_state": "em_recuperacao",
+    "occupancy_factor": 0.65
+  },
+  {
+    "id": "degraded",
+    "visual_state": "degradado_abandonado",
+    "occupancy_factor": 0
+  },
+  {
+    "id": "interdicted",
+    "visual_state": "interditado",
+    "occupancy_factor": 0
+  },
+  {
+    "id": "blocked",
+    "visual_state": "bloqueado",
+    "occupancy_factor": 0
+  }
+]

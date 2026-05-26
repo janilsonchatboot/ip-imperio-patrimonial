@@ -9,9 +9,11 @@ Demanda operacional gerada por população, turismo e empresas.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Parcialmente implementado.
+- `service_demand_index` é calculado por bairro no `GameState`.
+- A fórmula inicial usa demanda base, população local e UPT comercial ativa.
+- Pesos e divisores ficam em `data/balance/demand_rules.csv`.
+- O índice ainda é informativo e não recalcula receita de serviços automaticamente.
 
 ## Integrações esperadas
 
@@ -23,9 +25,10 @@ Demanda operacional gerada por população, turismo e empresas.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Separar serviços por categoria: oficina, banco, educação, saúde, telecom e profissionais.
+- Fazer serviços comuns dependerem de população e fluxo.
+- Fazer serviços estratégicos dependerem também de empresas, turismo, logística e infraestrutura.
+- Emitir `service_demand_changed` quando houver variação relevante.
 
 ## Critério de conclusão
 

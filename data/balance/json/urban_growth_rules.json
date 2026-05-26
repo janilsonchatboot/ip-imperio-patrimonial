@@ -1,0 +1,32 @@
+[
+  {
+    "id": "population_growth_weight",
+    "description": "Peso da populacao no crescimento urbano",
+    "value": 0.001
+  },
+  {
+    "id": "active_building_growth_weight",
+    "description": "Peso de predios ativos no crescimento urbano",
+    "value": 0.08
+  },
+  {
+    "id": "commercial_upt_growth_weight",
+    "description": "Peso de UPT comercial no crescimento urbano",
+    "value": 0.03
+  },
+  {
+    "id": "tourism_upt_growth_weight",
+    "description": "Peso de UPT turistica no crescimento urbano",
+    "value": 0.03
+  },
+  {
+    "id": "decay_low_occupancy_threshold",
+    "description": "Limiar futuro para baixa ocupacao regional",
+    "value": 0.25
+  },
+  {
+    "id": "vocation_change_growth_threshold",
+    "description": "Limiar futuro para avaliar mudanca de vocacao",
+    "value": 2.5
+  }
+]

@@ -19,6 +19,7 @@ Fonte consolidada:
 9. `regras_gazeta.md` — Gazeta, NewsItem, publicações e gatilhos
 10. `regras_terrenos.md` — Terrenos, imóveis, construções, UPT e ativos físicos
 11. `regras_estados_visuais.md` — Estados visuais persistidos e leitura visual no mapa
+12. `regras_populacao_demanda.md` — População regional, ocupação, demanda e crescimento urbano
 
 ## Observação
 

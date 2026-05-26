@@ -60,6 +60,18 @@ func test_neighborhoods_loaded_and_lot_config_uses_regional_data():
 	var locked_lot := GameState.create_lot_config(0, 3)
 	assert(locked_lot.get("status") == "blocked")
 
+func test_population_and_demand_rules_loaded_from_csv():
+	var population_rules := GameState.get_population_rules()
+	var demand_rules := GameState.get_demand_rules()
+	var occupancy_rules := GameState.get_occupancy_rules()
+	var urban_growth_rules := GameState.get_urban_growth_rules()
+
+	assert(float(population_rules.get("people_per_unit", {}).get("value")) == 4.0)
+	assert(float(population_rules.get("max_occupancy_rate", {}).get("value")) == 0.98)
+	assert(float(demand_rules.get("commercial_population_divisor", {}).get("value")) == 1000.0)
+	assert(float(occupancy_rules.get("degraded", {}).get("occupancy_factor")) == 0.0)
+	assert(float(urban_growth_rules.get("population_growth_weight", {}).get("value")) == 0.001)
+
 func test_map_upt_summary_and_region_unlock_rules():
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	GameState.map_lots = {}

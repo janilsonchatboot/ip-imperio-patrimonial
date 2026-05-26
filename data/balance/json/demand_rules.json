@@ -1,0 +1,42 @@
+[
+  {
+    "id": "commercial_population_divisor",
+    "description": "Divisor populacional usado no indice de demanda comercial",
+    "value": 1000
+  },
+  {
+    "id": "service_population_divisor",
+    "description": "Divisor populacional usado no indice de demanda por servicos",
+    "value": 1200
+  },
+  {
+    "id": "tourism_upt_weight",
+    "description": "Peso da UPT turistica na demanda comercial",
+    "value": 0.03
+  },
+  {
+    "id": "commercial_upt_service_weight",
+    "description": "Peso da UPT comercial na demanda por servicos",
+    "value": 0.04
+  },
+  {
+    "id": "active_building_growth_weight",
+    "description": "Peso de predios ativos no score de crescimento urbano",
+    "value": 0.08
+  },
+  {
+    "id": "economic_upt_growth_weight",
+    "description": "Peso de UPT comercial e turistica no crescimento urbano",
+    "value": 0.03
+  },
+  {
+    "id": "empty_region_min_revenue_factor",
+    "description": "Fator minimo futuro para comercio comum em regiao vazia",
+    "value": 0.15
+  },
+  {
+    "id": "full_demand_max_revenue_factor",
+    "description": "Fator maximo futuro para receita atendida por demanda forte",
+    "value": 1.25
+  }
+]

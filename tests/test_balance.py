@@ -175,6 +175,31 @@ def test_property_types_csv_rent_uses_half_percent_rule():
             assert rent == (value * rent_rate).quantize(Decimal("0.01"))
 
 
+def test_population_and_demand_rule_csvs_are_valid():
+    """Validar regras iniciais do Módulo 6"""
+    population_columns, population_rows = read_csv_rows(BALANCE_DATA_DIR / "population_rules.csv")
+    demand_columns, demand_rows = read_csv_rows(BALANCE_DATA_DIR / "demand_rules.csv")
+    occupancy_columns, occupancy_rows = read_csv_rows(BALANCE_DATA_DIR / "occupancy_rules.csv")
+    growth_columns, growth_rows = read_csv_rows(BALANCE_DATA_DIR / "urban_growth_rules.csv")
+
+    assert {"id", "description", "value"}.issubset(population_columns)
+    assert {"id", "description", "value"}.issubset(demand_columns)
+    assert {"id", "visual_state", "occupancy_factor"}.issubset(occupancy_columns)
+    assert {"id", "description", "value"}.issubset(growth_columns)
+
+    population = {row["id"]: Decimal(row["value"]) for row in population_rows}
+    demand = {row["id"]: Decimal(row["value"]) for row in demand_rows}
+    occupancy = {row["visual_state"]: Decimal(row["occupancy_factor"]) for row in occupancy_rows}
+
+    assert population["people_per_unit"] == Decimal("4")
+    assert population["max_occupancy_rate"] == Decimal("0.98")
+    assert demand["empty_region_min_revenue_factor"] == Decimal("0.15")
+    assert demand["full_demand_max_revenue_factor"] == Decimal("1.25")
+    assert occupancy["ativo_concluido"] == Decimal("1")
+    assert occupancy["degradado_abandonado"] == Decimal("0")
+    assert len(growth_rows) >= 4
+
+
 def test_rent_rules_csv_has_expected_base_and_factors():
     """Validar regra base de aluguel e fatores de demanda/ocupação"""
     _, rows = read_csv_rows(BALANCE_DATA_DIR / "rent_rules.csv")
@@ -265,12 +290,16 @@ def test_godot_balance_csvs_mirror_root_balance_data():
     csv_names = [
         "constructions.csv",
         "costs.csv",
+        "demand_rules.csv",
         "neighborhoods.csv",
+        "occupancy_rules.csv",
+        "population_rules.csv",
         "property_types.csv",
         "rent_rules.csv",
         "revenues.csv",
         "stocks.csv",
         "upt.csv",
+        "urban_growth_rules.csv",
     ]
 
     for csv_name in csv_names:
@@ -286,12 +315,16 @@ def test_generated_json_balance_files_exist_and_keep_types():
     expected_json_names = {
         "constructions.json",
         "costs.json",
+        "demand_rules.json",
         "neighborhoods.json",
+        "occupancy_rules.json",
+        "population_rules.json",
         "property_types.json",
         "rent_rules.json",
         "revenues.json",
         "stocks.json",
         "upt.json",
+        "urban_growth_rules.json",
     }
 
     assert {path.name for path in json_dir.glob("*.json")} == expected_json_names

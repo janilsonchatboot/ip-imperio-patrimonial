@@ -1,0 +1,8 @@
+id,description,value
+people_per_unit,Media inicial de pessoas por unidade residencial,4
+area_per_residential_unit_m2,Area media inicial para estimar unidade residencial,45
+default_population_attraction_rate,Fator mensal base para crescimento populacional futuro,0.12
+max_occupancy_rate,Ocupacao residencial maxima inicial,0.98
+degraded_occupancy_factor,Fator de ocupacao para ativo degradado ou interditado,0
+recovery_occupancy_factor,Fator de ocupacao para ativo em recuperacao,0.65
+premium_occupancy_factor,Fator de ocupacao para ativo premium ou reformado,1.08

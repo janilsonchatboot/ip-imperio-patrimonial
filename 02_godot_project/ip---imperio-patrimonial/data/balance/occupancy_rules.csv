@@ -1,0 +1,7 @@
+id,visual_state,occupancy_factor
+normal,ativo_concluido,1
+premium,premium_reformado,1.08
+recovery,em_recuperacao,0.65
+degraded,degradado_abandonado,0
+interdicted,interditado,0
+blocked,bloqueado,0

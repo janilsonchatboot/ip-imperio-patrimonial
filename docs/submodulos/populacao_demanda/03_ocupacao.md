@@ -9,9 +9,11 @@ Taxa de ocupação residencial/comercial/turística.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Já existem fatores iniciais de demanda e turismo em data/balance/neighborhoods.csv.
-- Capacidade UPT por lote já existe como base territorial.
+- Parcialmente implementado.
+- A ocupação residencial é calculada em `GameState.recalculate_regional_population_demand()`.
+- A fórmula usa demanda regional, classe de localização e fator por estado visual.
+- Os fatores por estado visual ficam em `data/balance/occupancy_rules.csv`.
+- O limite inicial de ocupação máxima vem de `data/balance/population_rules.csv`.
 
 ## Integrações esperadas
 
@@ -23,9 +25,10 @@ Taxa de ocupação residencial/comercial/turística.
 
 ## Pendências
 
-- Criar estado populacional por bairro.
-- Calcular ocupação residencial e demanda por tipo de negócio.
-- Integrar demanda com renda, turismo, utilidades e crescimento urbano.
+- Separar ocupação residencial, comercial e turística.
+- Processar crescimento mensal gradual em vez de ocupação instantânea.
+- Fazer manutenção, utilidades e reputação regional afetarem ocupação.
+- Emitir eventos específicos `residential_occupancy_changed` quando houver variação relevante.
 
 ## Critério de conclusão
 
