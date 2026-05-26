@@ -322,6 +322,71 @@ func test_npc_monthly_income_preserves_npcs_without_income():
 
 	GameState.npcs = original_npcs
 
+func test_npc_six_month_cycle_auctions_builds_and_receives_income():
+	var original_day: int = GameState.current_day
+	var original_month: int = GameState.current_month
+	var original_year: int = GameState.current_year
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_regional_population := GameState.regional_population.duplicate(true)
+
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.player = Participant.create_player(250000.0, 0.0, 250000.0)
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.regional_population = {}
+	GameState.npcs = [Participant.create_npc("npc_001", "Antônio Valença", 250000.0, "imobiliario_patrimonialista")]
+	GameState.ensure_map_lots_initialized()
+
+	var month_events: Array = []
+	var auction_action_count: int = 0
+	var construction_action_count: int = 0
+	var finalized_auction_count: int = 0
+	var completed_construction_count: int = 0
+
+	for _day_index in range(180):
+		var result: Dictionary = GameState.advance_day()
+		finalized_auction_count += result.get("finalized_auctions", []).size()
+		completed_construction_count += result.get("completed_constructions", []).size()
+		if bool(result.get("month_changed", false)):
+			month_events.append(result)
+			for action in result.get("npc_actions", []):
+				if str(action.get("action", "")) == "entered_public_land_auction":
+					auction_action_count += 1
+				if str(action.get("action", "")) == "started_construction":
+					construction_action_count += 1
+
+	var npc: Dictionary = GameState.get_npc_participants_snapshot()[0]
+	var built_lots: Array = []
+	for lot in GameState.get_map_lots_snapshot().values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("owner_id", "")) == "npc_001" and not str(lot.get("building_type", "")).is_empty():
+			built_lots.append(lot)
+
+	assert_true(month_events.size() == 6)
+	assert_true(auction_action_count >= 1)
+	assert_true(finalized_auction_count >= 1)
+	assert_true(construction_action_count >= 1)
+	assert_true(completed_construction_count >= 1)
+	assert_true(built_lots.size() >= 1)
+	assert_true(float(npc.get("gross_monthly_revenue", 0.0)) > 0.0)
+	assert_true(float(npc.get("monthly_income", 0.0)) > 0.0)
+	assert_true(float(npc.get("net_worth", 0.0)) > 250000.0)
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs
+	GameState.regional_population = original_regional_population
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()
