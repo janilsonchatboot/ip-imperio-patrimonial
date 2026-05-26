@@ -93,8 +93,8 @@ func _initialize_participants() -> void:
 
 func _create_initial_npcs() -> Array[Dictionary]:
 	return [
-		Participant.create_npc("npc_001", "Antônio Valença", 500000.0, "empresarial"),
-		Participant.create_npc("npc_002", "Beatriz Monteiro", 350000.0, "imobiliario_patrimonialista"),
+		Participant.create_npc("npc_001", "Antônio Valença", 250000.0, "imobiliario_patrimonialista"),
+		Participant.create_npc("npc_002", "Beatriz Monteiro", 350000.0, "empresarial"),
 		Participant.create_npc("npc_003", "Carlos Dantas", 300000.0, "investidor"),
 		Participant.create_npc("npc_004", "Dra. Helena Fontes", 280000.0, "institucional"),
 		Participant.create_npc("npc_005", "Marina Albuquerque", 240000.0, "filantropo"),
@@ -232,6 +232,7 @@ func advance_day() -> Dictionary:
 	var monthly_result: float = 0.0
 	var income_received: float = 0.0
 	var expense_paid: float = 0.0
+	var npc_actions: Array = []
 	var completed_constructions := _process_construction_progress()
 	var finalized_auctions := _process_auction_deadlines()
 	if not completed_constructions.is_empty():
@@ -258,6 +259,7 @@ func advance_day() -> Dictionary:
 			var flow_type: String = "income" if monthly_result > 0.0 else "expense"
 			player = Participant.record_transaction(player, _create_transaction(category, monthly_result, "Fechamento mensal", flow_type, "core", ""))
 		_process_npc_monthly_income()
+		npc_actions = process_npc_simple_actions(2)
 		EventBus.emit("month_processed", {
 			"date": get_game_date_text(),
 			"monthly_result": monthly_result,
@@ -265,7 +267,8 @@ func advance_day() -> Dictionary:
 			"expense_paid": expense_paid,
 			"cash": player_cash,
 			"regional_population": regional_result,
-			"asset_revenues": revenue_result
+			"asset_revenues": revenue_result,
+			"npc_actions": npc_actions
 		})
 
 	if year_changed:
@@ -281,7 +284,8 @@ func advance_day() -> Dictionary:
 		"income_received": income_received,
 		"expense_paid": expense_paid,
 		"completed_constructions": completed_constructions,
-		"finalized_auctions": finalized_auctions
+		"finalized_auctions": finalized_auctions,
+		"npc_actions": npc_actions
 	}
 
 func get_state_snapshot() -> Dictionary:
@@ -379,6 +383,77 @@ func _process_npc_monthly_income() -> void:
 			)
 		updated_npcs.append(updated_npc)
 	npcs = updated_npcs
+
+func process_npc_simple_actions(max_actions: int = 2) -> Array:
+	ensure_map_lots_initialized()
+	var actions: Array = []
+	if max_actions <= 0:
+		return actions
+
+	for npc in npcs:
+		if actions.size() >= max_actions:
+			break
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+
+		var npc_id: String = str(npc.get("id", ""))
+		if npc_id.is_empty():
+			continue
+		if _participant_has_active_construction(npc_id):
+			continue
+
+		var construction_plan: Dictionary = _find_npc_owned_empty_lot_construction_plan(npc)
+		if not construction_plan.is_empty():
+			var construction_result: Dictionary = start_construction_on_lot(
+				str(construction_plan.get("lot_id", "")),
+				str(construction_plan.get("building_id", "")),
+				npc_id
+			)
+			if bool(construction_result.get("ok", false)):
+				actions.append({
+					"npc_id": npc_id,
+					"npc_name": str(npc.get("name", npc_id)),
+					"action": "started_construction",
+					"lot_id": str(construction_plan.get("lot_id", "")),
+					"building_id": str(construction_plan.get("building_id", "")),
+					"construction": construction_result
+				})
+				continue
+
+		var plan: Dictionary = _find_npc_simple_auction_plan(npc)
+		if plan.is_empty():
+			continue
+
+		var lot_id: String = str(plan.get("lot_id", ""))
+		var auction_result: Dictionary = start_public_land_auction(lot_id, npc_id)
+		if not bool(auction_result.get("ok", false)):
+			continue
+
+		var auction: Dictionary = auction_result.get("auction", {})
+		var auction_id: String = str(auction.get("id", ""))
+		var bid_amount: float = float(plan.get("bid_amount", auction.get("minimum_bid", 0.0)))
+		var bid_result: Dictionary = place_auction_bid(auction_id, npc_id, bid_amount)
+		if not bool(bid_result.get("ok", false)):
+			continue
+
+		actions.append({
+			"npc_id": npc_id,
+			"npc_name": str(npc.get("name", npc_id)),
+			"action": "entered_public_land_auction",
+			"lot_id": lot_id,
+			"building_id": str(plan.get("building_id", "")),
+			"auction_id": auction_id,
+			"bid_amount": bid_amount,
+			"score": float(plan.get("score", 0.0)),
+			"auction": get_auction_state(auction_id)
+		})
+
+	if not actions.is_empty():
+		EventBus.emit("npc_simple_actions_processed", {
+			"date": get_game_date_text(),
+			"actions": actions
+		})
+	return actions
 
 func _process_construction_progress() -> Array:
 	var completed: Array = []
@@ -1533,6 +1608,139 @@ func _get_rule_value(rules: Dictionary, rule_id: String, fallback: float) -> flo
 	if rule.is_empty():
 		return fallback
 	return float(rule.get("value", fallback))
+
+func _participant_has_active_construction(participant_id: String) -> bool:
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("owner_id", "")) != participant_id:
+			continue
+		if str(lot.get("status", "")) == "under_construction":
+			return true
+	return false
+
+func _find_npc_owned_empty_lot_construction_plan(npc: Dictionary) -> Dictionary:
+	var npc_id: String = str(npc.get("id", ""))
+	var npc_cash: float = float(npc.get("cash", 0.0))
+	var building_ids: Array[String] = _get_npc_preferred_building_ids(str(npc.get("personality_id", "")))
+	var best_plan: Dictionary = {}
+	var best_score: float = -1.0
+
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("owner_id", "")) != npc_id:
+			continue
+		if str(lot.get("status", "")) != "owned":
+			continue
+		if not str(lot.get("building_type", "")).is_empty():
+			continue
+		if not str(lot.get("planned_building_type", "")).is_empty():
+			continue
+
+		var lot_capacity: int = int(lot.get("upt_capacity", 0))
+		for building_id in building_ids:
+			var building_data: Dictionary = get_building_data(building_id)
+			if building_data.is_empty():
+				continue
+			if int(building_data.get("upt_cost", 0)) > lot_capacity:
+				continue
+
+			var construction_cost: float = float(building_data.get("cost", 0.0))
+			if construction_cost <= 0.0 or construction_cost > npc_cash * 0.75:
+				continue
+
+			var score: float = _score_npc_lot_building_fit(npc, lot, building_data)
+			if score > best_score:
+				best_score = score
+				best_plan = {
+					"lot_id": str(lot.get("lot_id", "")),
+					"building_id": building_id,
+					"score": score,
+					"construction_cost": construction_cost
+				}
+
+	return best_plan
+
+func _find_npc_simple_auction_plan(npc: Dictionary) -> Dictionary:
+	var npc_cash: float = float(npc.get("cash", 0.0))
+	var building_ids: Array[String] = _get_npc_preferred_building_ids(str(npc.get("personality_id", "")))
+	var best_plan: Dictionary = {}
+	var best_score: float = -1.0
+
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("status", "")) != "available":
+			continue
+
+		var lot_price: float = float(lot.get("price", 0.0))
+		var lot_capacity: int = int(lot.get("upt_capacity", 0))
+		var bid_limit: float = _get_npc_auction_bid_limit(npc, lot)
+		if bid_limit < lot_price or lot_price > npc_cash * 0.60:
+			continue
+
+		for building_id in building_ids:
+			var building_data: Dictionary = get_building_data(building_id)
+			if building_data.is_empty():
+				continue
+			if int(building_data.get("upt_cost", 0)) > lot_capacity:
+				continue
+
+			var construction_cost: float = float(building_data.get("cost", 0.0))
+			var total_commitment: float = lot_price + construction_cost
+			if total_commitment <= 0.0 or total_commitment > npc_cash * 0.75:
+				continue
+
+			var score: float = _score_npc_lot_building_fit(npc, lot, building_data)
+			if score > best_score:
+				best_score = score
+				best_plan = {
+					"lot_id": str(lot.get("lot_id", "")),
+					"building_id": building_id,
+					"score": score,
+					"bid_amount": lot_price,
+					"bid_limit": bid_limit,
+					"total_commitment": total_commitment
+				}
+
+	return best_plan
+
+func _get_npc_preferred_building_ids(personality_id: String) -> Array[String]:
+	match personality_id:
+		"turistico_hoteleiro":
+			return ["pousada_simples", "hotel_pequeno", "loja_pequena", "casa_simples"]
+		"empresarial", "gestor_organizado":
+			return ["loja_pequena", "mercado_bairro", "sala_comercial", "casa_simples"]
+		"imobiliario_patrimonialista", "conservador", "especulador":
+			return ["casa_simples", "casa_media", "apartamento_medio", "kitnet_simples"]
+		"agressivo_leiloes", "problematico_legal":
+			return ["loja_pequena", "casa_simples", "sala_comercial"]
+		_:
+			return ["casa_simples", "loja_pequena", "kitnet_simples"]
+
+func _score_npc_lot_building_fit(npc: Dictionary, lot: Dictionary, building_data: Dictionary) -> float:
+	var score: float = float(lot.get("market_demand", 1.0))
+	score += _get_location_class_factor(str(lot.get("location_class", "C"))) * 0.5
+
+	var personality_id: String = str(npc.get("personality_id", ""))
+	var category: String = str(building_data.get("category", ""))
+	var vocation: String = str(lot.get("regional_vocation", ""))
+
+	if personality_id == "turistico_hoteleiro" and category == "tourism":
+		score += float(lot.get("tourism_factor", 1.0))
+	if personality_id == "imobiliario_patrimonialista" and category == "residential":
+		score += 0.6
+	if personality_id in ["empresarial", "gestor_organizado"] and category == "commercial":
+		score += 0.6
+	if category == "tourism" and vocation.contains("tur"):
+		score += 0.5
+	if category == "commercial" and vocation.contains("comercial"):
+		score += 0.3
+	if category == "residential" and vocation.contains("residencial"):
+		score += 0.3
+
+	return score
 
 func _recalculate_participant_asset_revenues(participant: Dictionary) -> Dictionary:
 	var updated := participant.duplicate(true)

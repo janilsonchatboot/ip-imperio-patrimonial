@@ -18,6 +18,17 @@ O NPC comum pode guardar `personality_id`, mas a interpretação desse valor per
 
 No fechamento mensal, cada NPC processa sua renda mensal e registra entrada no extrato quando houver valor diferente de zero.
 
+O primeiro NPC do ciclo MVP é `npc_001`, Antônio Valença, com personalidade `imobiliario_patrimonialista`, caixa inicial de R$ 250.000 e comportamento simples conectado ao Módulo 14.
+
+`GameState.process_npc_simple_actions()` permite que NPCs executem ações econômicas iniciais no fechamento mensal:
+
+- se possuir lote privado vazio, escolhe uma construção compatível e inicia obra;
+- se não possuir lote pronto para obra, avalia lotes públicos disponíveis por score;
+- abre leilão público imperial para o lote escolhido;
+- dá lance inicial respeitando caixa, limite operacional e teto de lance da personalidade.
+
+Essa rotina ainda é de MVP. Ela usa a estrutura comum de participante, leilão, lote, construção, ativos, extrato e patrimônio, mas não substitui a IA avançada do Módulo 14.
+
 ## Integrações
 
 - Deve usar regras comuns semelhantes às do jogador.
@@ -26,9 +37,10 @@ No fechamento mensal, cada NPC processa sua renda mensal e registra entrada no e
 
 ## Pendências
 
-- Implementar ações reais dos NPCs no mundo.
-- Criar ativos, dívidas, reputação e patrimônio dinâmicos a partir de decisões de NPC.
-- Usar as 12 personalidades do módulo 14 para decidir ações econômicas reais.
+- Expandir ações reais dos NPCs além do ciclo inicial de lote, leilão e construção.
+- Criar dívidas, reputação e patrimônio dinâmicos a partir de decisões mais variadas de NPC.
+- Usar as 12 personalidades do módulo 14 para decisões econômicas mais completas.
+- Adicionar crédito, falência, venda de ativos, leilões privados, papéis, turismo, concessões e governança.
 
 ## Critério de conclusão
 

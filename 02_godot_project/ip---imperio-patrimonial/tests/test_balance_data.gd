@@ -258,6 +258,68 @@ func test_commercial_business_matures_monthly():
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
 
+func test_npc_simple_action_enters_public_land_auction():
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.ensure_map_lots_initialized()
+
+	var actions: Array = GameState.process_npc_simple_actions(1)
+	assert(actions.size() == 1)
+	assert(actions[0].get("action") == "entered_public_land_auction")
+	assert(str(actions[0].get("npc_id", "")) == "npc_001")
+
+	var auction_id: String = str(actions[0].get("auction_id", ""))
+	var auction: Dictionary = GameState.get_auction_state(auction_id)
+	assert(str(auction.get("status", "")) == "active")
+	assert(str(auction.get("highest_bidder_id", "")) == "npc_001")
+	assert(str(GameState.get_lot_state(str(actions[0].get("lot_id", ""))).get("status", "")) == "in_auction")
+
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs
+
+func test_npc_simple_action_starts_construction_after_auction_win():
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.ensure_map_lots_initialized()
+
+	var auction_actions: Array = GameState.process_npc_simple_actions(1)
+	assert(auction_actions.size() == 1)
+	var auction_id: String = str(auction_actions[0].get("auction_id", ""))
+	var final_result: Dictionary = GameState.finalize_auction(auction_id)
+	assert(bool(final_result.get("ok")))
+	assert(str(final_result.get("auction", {}).get("winner_id", "")) == "npc_001")
+
+	var construction_actions: Array = GameState.process_npc_simple_actions(1)
+	assert(construction_actions.size() == 1)
+	assert(construction_actions[0].get("action") == "started_construction")
+
+	var lot_id: String = str(construction_actions[0].get("lot_id", ""))
+	var lot: Dictionary = GameState.get_lot_state(lot_id)
+	assert(str(lot.get("owner_id", "")) == "npc_001")
+	assert(lot.get("status") == "under_construction")
+	assert(not str(lot.get("planned_building_type", "")).is_empty())
+
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs
+
+func test_npc_monthly_income_preserves_npcs_without_income():
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.npcs = [Participant.create_npc("npc_zero_income", "NPC Sem Renda", 100000.0, "conservador")]
+
+	GameState._process_npc_monthly_income()
+	assert(GameState.npcs.size() == 1)
+	assert(str(GameState.npcs[0].get("id", "")) == "npc_zero_income")
+
+	GameState.npcs = original_npcs
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()

@@ -321,5 +321,9 @@ Cada personalidade ainda precisa de calibração numérica:
 ## Status atual
 
 - Documentação inicial criada.
-- Ainda não implementado como sistema de IA/decisão no Godot.
-- O módulo 2 já possui entidade-base `Participant.create_npc()` com referência opcional `personality_id`, mas isso não substitui este módulo.
+- `GameState.npcs` cria 12 NPCs iniciais com `personality_id`.
+- O primeiro NPC de ciclo MVP é Antônio Valença (`npc_001`), perfil `imobiliario_patrimonialista`, usado como molde funcional.
+- `GameState.process_npc_simple_actions()` executa uma decisão simples por ciclo: construir em lote privado vazio ou escolher lote público disponível, abrir leilão público imperial e dar lance respeitando caixa, limite operacional e teto de lance.
+- A pontuação inicial considera classe do lote, demanda regional, vocação e aderência entre personalidade e categoria da construção.
+- O NPC ainda usa uma rotina de MVP, não uma IA completa. Rivalidade, parceria, falas públicas, crédito, falência, venda de ativos, leilões privados, concessões e reputação dinâmica continuam pendentes.
+- O módulo 2 possui a entidade-base `Participant.create_npc()` e a persistência do estado econômico; este módulo define como a personalidade usa esse estado para decidir.

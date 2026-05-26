@@ -93,11 +93,12 @@ Implementação consolidada nesta rodada:
 - Limites operacionais de leilão comum consideram nível, profissionais e estado legal.
 - Reputação institucional bloqueia concessões e leilões institucionais, mas não leilão comum por si só.
 - Bloqueios iniciais retornam motivo para leilões, papéis, crédito e concessões.
+- Primeiro ciclo econômico de NPC implementado: Antônio Valença (`npc_001`, imobiliário/patrimonialista) pode escolher lote público, abrir leilão, dar lance e iniciar construção em lote privado vazio após vencer.
 - `data/participants/progression_rules.json` registra a tabela estruturada inicial de níveis, limites, reputação e estados legais.
 
 Ainda falta no Módulo 2:
 
-- ações econômicas reais de NPCs no mapa;
+- expandir ações econômicas reais dos NPCs além do ciclo inicial de lote, leilão e construção;
 - UI/catálogo de profissionais;
 - integração dos bloqueios com leilões, investimentos, crédito e concessões reais;
 - transições automáticas de estado legal;
@@ -140,7 +141,7 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | # | Módulo oficial | Status | O que já existe |
 |---:|---|---|---|
 | 1 | Núcleo do Jogo | Parcial | `GameState`, tempo/dia/mês/ano, processamento mensal de fluxo líquido positivo/negativo, avanço diário de obras e prazos de leilões, `EventBus` com prevenção de inscrição duplicada e histórico simples, `Persistence`, save/load de participantes/mapa/leilões/Gazeta e regras consolidadas em `docs/regras/regras_nucleo.md`. Ainda sem obrigações completas, notificações de vencimentos e ciclo anual/sazonal. |
-| 2 | Participantes, Jogador e Progressão | Parcial | `scripts/participants/participant.gd`, `GameState.player`, `GameState.npcs` com 12 NPCs iniciais, save/load de participantes, caixa, patrimônio/renda derivados, extrato financeiro básico com origem/ativo, processamento mensal de NPCs, tabela `data/participants/progression_rules.json`, níveis, limites, profissionais como bônus, reputação/estado legal e bloqueios iniciais. Ainda sem ações econômicas reais de NPCs, UI de profissionais e integração final com leilões/investimentos/concessões. |
+| 2 | Participantes, Jogador e Progressão | Parcial | `scripts/participants/participant.gd`, `GameState.player`, `GameState.npcs` com 12 NPCs iniciais, save/load de participantes, caixa, patrimônio/renda derivados, extrato financeiro básico com origem/ativo, processamento mensal de NPCs, tabela `data/participants/progression_rules.json`, níveis, limites, profissionais como bônus, reputação/estado legal e bloqueios iniciais. O primeiro ciclo de NPC já abre leilão de lote, dá lance e inicia construção após vencer. Ainda sem UI de profissionais e integração final com investimentos/crédito/concessões. |
 | 3 | Mapa, Regiões e UPT | Parcial | Mapa 8x8, lotes clicáveis, `neighborhoods.csv`, `upt.csv`, lote ligado a bairro/classe/vocação/zona/tipo, preço calculado por bairro/classe/UPT/demanda, UPT por lote, resumo UPT por mapa/região, bloqueio por capacidade, 3 lotes iniciais liberados, desbloqueio gradual por região/interesse e save básico em `map.lots`. Ainda sem regiões visuais reais, sem UI de interesse/desbloqueio e sem histórico de desbloqueios. |
 | 4 | Terrenos, Imóveis e Construções | Parcial | Compra de lote, construção instantânea de compatibilidade e obra em andamento por prazo centralizadas em `GameState.purchase_lot()`, `construct_on_lot()` e `start_construction_on_lot()`, com desconto de caixa, propriedade, ativos físicos em `Participant.assets`, extrato, UPT e estado do lote. `advance_day()` conclui obras. Regras consolidadas em `docs/regras/regras_terrenos.md`. Ainda sem venda, reforma, expansão, manutenção, abandono, interdição ou disputa privada. |
 | 5 | Estados Visuais dos Ativos | Parcial | `visual_state` persistido em `GameState.map_lots`, `GameState.set_lot_visual_state()` com validação e evento `lot_visual_state_changed`, convenção visual procedural por cor no `Lot.gd`, obra em andamento com altura proporcional ao progresso, painel exibindo estado visual, dias e percentual da obra, estados ativos `terreno_vazio`, `obra_em_andamento`, `ativo_concluido`, `em_leilao_publico` e `bloqueado`, além de estados reservados para premium, degradação, leilões privados/forçados/concessão, interdição e recuperação. Ainda sem regras econômicas completas de manutenção, degradação, interdição e recuperação. |
@@ -151,8 +152,8 @@ Documentação ampliada nesta rodada com base na seção 7 do Documento Mestre:
 | 10 | Utilidades e Serviços Essenciais | Parcial mínimo | `costs.csv` tem custos base; documentação de concessionárias existe. Ainda sem consumo, tarifas, concessões ou empresas operando. |
 | 11 | Bancos, Crédito e Financiamentos | Não implementado | Apenas documentação. |
 | 12 | Investimentos, Papéis e Dividendos | Parcial | `stocks.csv`, carregamento de ações no `GameState` e fórmula de dividendo mensal médio. Ainda sem carteira, compra/venda, preço dinâmico ou UI. |
-| 13 | Leilões Públicos, Privados e Mercado Secundário | Parcial | `GameState.auctions`, criação de leilão público de terreno, lances com incremento mínimo, prazo por classe do lote, extensão simples no fim do prazo, encerramento automático diário, validação de caixa/limite operacional sem reputação limpa para leilão comum, cobertura simples por NPCs conforme caixa/limite/personalidade/localização, liquidação com transferência de terreno e controles básicos no painel do lote. Regra de leilão privado documentada: ao fim do prazo, melhor oferta aguarda decisão do vendedor. Ainda sem painel dedicado, rivalidade/parceria avançada, leilão privado executável, leilão forçado, concessões e notificações. |
-| 14 | NPCs, Personalidades e Estratégias | Parcial | Documentação de separação entre participante e comportamento de NPC, 12 personalidades, tabela S/A/B/C/D, JSON de eficiência e regras de rivalidade/parceria. `GameState.npcs` já cria 12 NPCs iniciais. Ainda sem IA/decisão econômica real no Godot. |
+| 13 | Leilões Públicos, Privados e Mercado Secundário | Parcial | `GameState.auctions`, criação de leilão público de terreno, lances com incremento mínimo, prazo por classe do lote, extensão simples no fim do prazo, encerramento automático diário, validação de caixa/limite operacional sem reputação limpa para leilão comum, cobertura simples por NPCs conforme caixa/limite/personalidade/localização, liquidação com transferência de terreno e controles básicos no painel do lote. NPCs simples já conseguem iniciar leilão público de lote e dar lance no próprio ciclo. Regra de leilão privado documentada: ao fim do prazo, melhor oferta aguarda decisão do vendedor. Ainda sem painel dedicado, rivalidade/parceria avançada, leilão privado executável, leilão forçado, concessões e notificações. |
+| 14 | NPCs, Personalidades e Estratégias | Parcial | Documentação de separação entre participante e comportamento de NPC, 12 personalidades, tabela S/A/B/C/D, JSON de eficiência e regras de rivalidade/parceria. `GameState.npcs` cria 12 NPCs iniciais e o `npc_001` Antônio Valença roda um ciclo MVP patrimonialista: escolhe lote por score, abre leilão público, dá lance dentro do teto e inicia construção residencial quando possui lote vazio. Ainda sem IA avançada, rivalidade/parceria operacional, Gazeta narrativa por fala pública, crédito, falência e estratégias completas por todas as personalidades. |
 | 15 | Sistema de Governança Patrimonial | Não implementado | Apenas documentação. |
 | 16 | Penalidades, Prisão e Gestão Assistida | Não implementado | Apenas documentação. |
 | 17 | Profissionais, Habilidades e Educação | Não implementado | Apenas documentação. |
@@ -253,5 +254,5 @@ Seguir pela ordem do MVP:
 1. Ligar `neighborhood_id`/classe/bairro em cada lote do mapa.
 2. Fazer preço do terreno vir de bairro, classe e UPT.
 3. Criar população/demanda regional simples.
-4. Criar NPC básico que compra e constrói.
-5. Depois disso, iniciar leilão público simples.
+4. Ampliar NPC básico para acompanhar leilões até o encerramento, construir após vitória e receber renda em ciclo completo.
+5. Criar notificações/Gazeta mínima para ações automáticas de NPC e leilões.

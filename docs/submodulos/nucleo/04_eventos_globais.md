@@ -21,6 +21,7 @@ Eventos já emitidos:
 - `npc_auction_bids_processed`
 - `auction_deadlines_processed`
 - `auction_finalized`
+- `npc_simple_actions_processed`
 - `lot_visual_state_changed`
 - `regional_population_updated`
 - `gazeta_news_published`
