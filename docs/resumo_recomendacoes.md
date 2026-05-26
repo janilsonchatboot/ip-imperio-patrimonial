@@ -3,14 +3,14 @@
 Resumo curto:
 
 - Documento Mestre pronto para virar especificação técnica e base de implementação.
-- Priorizar MVP (mapa pequeno, terrenos, leilões, compra, construção, renda e NPCs simples).
+- Priorizar MVP (notificações, Gazeta/UI para eventos, governança mínima e profissional básico), porque mapa, terrenos, compra, construção, renda, população/demanda inicial, leilão público e NPC simples já têm base funcional.
 
 Recomendações imediatas:
 
 1. Consolidar módulos em `docs/modulos/` (feito).
 2. Formalizar esquemas de dados em `spec/entities.json` (feito).
 3. Criar tabelas de balanceamento em `data/balance/` (feito).
-4. Configurar testes: GUT no Godot e `pytest` para simulações externas.
+4. Manter testes: GUT no Godot e `pytest` para simulações externas (feito).
 5. Criar issues detalhadas a partir do `issues_todo.md`.
 
 Atualização 2026-05-25:
@@ -26,4 +26,12 @@ Atualização 2026-05-25:
 - Módulo 3 passou a ligar cada lote a `neighborhood_id`, classe, vocação, zona e tipo de lote dos CSVs, com preço calculado e 3 lotes iniciais liberados.
 - Módulo 3 passou a calcular UPT agregada por mapa/região e ganhou desbloqueio gradual por região/interesse.
 - A imagem de referência do mapa base inspirado em Natal/RN foi incorporada aos dados: `neighborhoods.csv` agora usa os 22 bairros fictícios da imagem.
-- Próximo passo técnico recomendado: integrar interesse/desbloqueio com UI e notificações; depois iniciar ações reais dos NPCs no mapa.
+- Próximo passo técnico recomendado: notificações básicas para leilões, obras, renda e ações de NPC; depois Gazeta/UI para deixar o ciclo automático visível.
+
+Atualização 2026-05-26:
+
+- GUT v9.6.0 foi instalado em `02_godot_project/ip---imperio-patrimonial/addons/gut` e habilitado no `project.godot`.
+- Os testes Godot foram convertidos para `GutTest` e rodam pelo CLI.
+- Validação atual: 48 testes GUT, 290 asserts; 20 testes pytest; Godot headless inicializa sem erro.
+- O primeiro NPC de ciclo, Antônio Valença (`npc_001`, imobiliário/patrimonialista), foi validado em teste de 6 meses: entra em leilão, arremata, constrói, conclui obra, recebe renda e aumenta patrimônio.
+- A próxima trava real do MVP não é mais criar o primeiro NPC, mas criar notificações/Gazeta/UI para mostrar ao jogador o que aconteceu no ciclo.

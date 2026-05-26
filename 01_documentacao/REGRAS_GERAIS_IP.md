@@ -10,6 +10,18 @@ Este documento consolida as regras centrais do projeto para orientar implementa�
 3. `01_documentacao/PLANEJAMENTO_IP.md`
 4. código atual validado
 
+## Estado de implementação validado em 2026-05-26
+
+O MVP já possui base funcional para núcleo, calendário, ciclos mensais/anuais simples, participantes, mapa em lotes, UPT, compra direta temporária, leilão público imperial, construção básica, estados visuais iniciais, população/demanda regional, renda comercial por demanda, catálogo inicial de ativos, Gazeta simples e NPC patrimonialista de ciclo.
+
+O primeiro ciclo de NPC validado permite ao NPC escolher lote, abrir leilão público, dar lance, vencer, receber o terreno, construir, concluir a obra e receber renda mensal em simulação de seis meses.
+
+Validação atual:
+
+- GUT no Godot: 48 testes, 290 asserts.
+- Pytest Python: 20 testes.
+- Inicialização Godot headless sem erro.
+
 ## Regra-mãe
 
 Patrimônio cresce melhor quando dinheiro, gestão, reputação, responsabilidade social, mercado, instituições, território e NPCs estão conectados.

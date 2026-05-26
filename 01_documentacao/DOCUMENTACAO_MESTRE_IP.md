@@ -2,9 +2,11 @@
 
 ## Documento Mestre de Planejamento, Arquitetura e Regras
 
-**Versão:** 0.1 — consolidação inicial  
-**Status:** planejamento geral inicial fechado; pronto para virar documentação técnica e base de implementação  
-**Foco atual:** organizar módulos, submódulos, regras, dependências e ordem de construção do jogo
+**Versão:** 0.2 — planejamento consolidado com MVP em implementação
+**Status:** documentação mestre vigente; módulos 1 a 6, 8, 13, 14 e 20 já possuem base documental e/ou implementação parcial validada
+**Foco atual:** concluir o MVP jogável com núcleo, mapa, terrenos, leilões públicos, construção, população/demanda, negócios simples, NPC patrimonialista, Gazeta simples, notificações e governança básica
+
+**Estado validado em 2026-05-26:** GUT instalado no projeto Godot, 48 testes GUT com 290 asserts, 20 testes Python, inicialização headless sem erro e ciclo semestral de NPC patrimonialista validado.
 
 ---
 

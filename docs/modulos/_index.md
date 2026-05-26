@@ -43,4 +43,4 @@ A documentação individual de submódulos fica em:
 
 `docs/submodulos/_index.md`
 
-Atualmente há documentação inicial para os 24 módulos oficiais. Núcleo, Participantes, Mapa e NPCs possuem detalhamento mais avançado; os demais módulos receberam uma base documental de submódulos para orientar implementação futura.
+Atualmente há documentação inicial para os 24 módulos oficiais. Núcleo, Participantes, Mapa, Terrenos, População/Demanda, Leilões, NPCs, Negócios e Gazeta possuem implementação parcial no protótipo; os demais módulos mantêm base documental para orientar implementação futura.

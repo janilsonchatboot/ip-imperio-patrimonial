@@ -53,11 +53,12 @@ Já existe um protótipo funcional com:
 - lotes clicáveis;
 - seleção de terreno;
 - compra de terreno;
+- leilão público imperial básico para lotes;
 - HUD principal;
 - caixa;
 - patrimônio;
 - data;
-- construção de Casa Simples;
+- construção instantânea de compatibilidade e obra em andamento por prazo;
 - renda mensal;
 - avanço de dias e meses;
 - núcleo separado em `calendar.gd`, `economy_processor.gd`, `event_bus.gd` e `persistence.gd`;
@@ -67,6 +68,12 @@ Já existe um protótipo funcional com:
 - save/load de participantes;
 - extrato financeiro básico;
 - regras iniciais de nível, limites, reputação, estado legal e bloqueio de operações;
+- população/demanda regional inicial;
+- renda comercial ajustada por demanda regional;
+- catálogo inicial de ativos com porte, maturação e risco;
+- NPC patrimonialista inicial com ciclo testado de 6 meses: escolhe lote, entra em leilão, vence, constrói e recebe renda;
+- Gazeta básica com notícias automáticas iniciais;
+- GUT instalado em `res://addons/gut` e suíte Godot validada;
 - dados estruturados de NPCs em `data/npcs/` e no espelho do projeto Godot.
 
 ## NPCs e participantes
@@ -81,6 +88,8 @@ Fontes atuais:
 
 - `docs/modulos/participantes.md`
 - `docs/modulos/mapa.md`
+- `docs/modulos/populacao_demanda.md`
+- `docs/modulos/leiloes.md`
 - `docs/submodulos/mapa/_index.md`
 - `docs/modulos/npcs.md`
 - `docs/submodulos/npcs/_index.md`
@@ -120,3 +129,11 @@ Priorizar primeiro:
 12. notificações básicas;
 13. governança básica;
 14. Gazeta simples.
+
+## Validação atual
+
+- GUT: `godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+- Pytest: `.venv/bin/python -m pytest -q`
+- Godot: `godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit`
+
+Último estado validado: 48 testes GUT, 290 asserts, 20 testes pytest e inicialização headless sem erro.

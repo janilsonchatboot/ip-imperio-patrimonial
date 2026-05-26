@@ -117,7 +117,7 @@ Reputação baixa não bloqueia leilão comum por si só. Ela pode aumentar fisc
 
 ## Situação atual no código
 
-O protótipo ainda permite compra direta de lote pelo painel. Isso é simplificação temporária do MVP; a regra oficial para terrenos públicos é leilão público imperial.
+O protótipo ainda mantém compra direta de lote pelo painel como atalho temporário do MVP, mas o fluxo validado para terrenos públicos já é o leilão público imperial.
 
 Já existe base de leilão público simples em `GameState`:
 
@@ -126,6 +126,10 @@ Já existe base de leilão público simples em `GameState`:
 - `process_npc_auction_bids(auction_id, max_rounds)`;
 - `finalize_auction(auction_id)`.
 
-O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código já aplica limite operacional e caixa disponível. Leilões públicos simples possuem prazo por classe do lote: 1 dia para terreno comum, 2 dias para classe A e 3 dias para classe S. O Núcleo reduz esse prazo no avanço diário, finalizando automaticamente quando vence. Lance novo no fim estende parcialmente o prazo. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
+O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código aplica caixa disponível, lance mínimo e limite operacional. Leilões públicos simples possuem prazo por classe do lote: 1 dia para terreno comum, 2 dias para classe A e 3 dias para classe S.
 
-Ainda falta painel dedicado, rivalidade/parceria real nos lances de NPCs, prazos calibrados para leilão privado/forçado/concessões, leilão privado, leilão forçado, concessões e notificações.
+O Núcleo já reduz o prazo no avanço diário e finaliza automaticamente quando o prazo vence. Lance novo no fim estende parcialmente o prazo. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
+
+NPCs também já conseguem iniciar leilão público, dar lance, vencer a disputa, receber o lote e seguir para construção no ciclo MVP. O comportamento atual é intencionalmente simples e usa o NPC patrimonialista como primeiro molde.
+
+Ainda falta painel dedicado de leilões, rivalidade/parceria real nos lances de NPCs, leilão privado completo, leilão forçado, concessões temporárias, notificações, Gazeta/UI e integração com governança.

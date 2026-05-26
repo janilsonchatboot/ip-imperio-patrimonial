@@ -26,8 +26,10 @@ O primeiro NPC do ciclo MVP é `npc_001`, Antônio Valença, com personalidade `
 - se não possuir lote pronto para obra, avalia lotes públicos disponíveis por score;
 - abre leilão público imperial para o lote escolhido;
 - dá lance inicial respeitando caixa, limite operacional e teto de lance da personalidade.
+- se vencer a disputa, passa a ser dono do lote e pode construir no ciclo seguinte;
+- quando a obra fica pronta, recebe renda mensal pelo ativo e atualiza patrimônio.
 
-Essa rotina ainda é de MVP. Ela usa a estrutura comum de participante, leilão, lote, construção, ativos, extrato e patrimônio, mas não substitui a IA avançada do Módulo 14.
+Essa rotina ainda é de MVP. Ela usa a estrutura comum de participante, leilão, lote, construção, ativos, extrato e patrimônio, mas não substitui a IA avançada do Módulo 14. O ciclo de seis meses com NPC já possui cobertura em teste GUT.
 
 ## Integrações
 

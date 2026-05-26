@@ -51,7 +51,7 @@ Pelo Documento Mestre, um terreno deve evoluir para conter:
 - Construção.
 - UPT.
 - Estados visuais.
-- Leilões futuros.
+- Leilão público imperial já existente no MVP.
 - Participantes e donos.
 - NPCs disputando lotes.
 
@@ -60,7 +60,7 @@ Pelo Documento Mestre, um terreno deve evoluir para conter:
 - Persistir estado dos lotes.
 - Ligar lote a bairro, classe e tipo.
 - Diferenciar lote público, privado, bloqueado e em leilão.
-- Trocar compra direta atual por leilão público quando o Módulo 13 existir.
+- Remover a compra direta de compatibilidade quando o fluxo oficial de leilão público estiver suficientemente coberto pela UI.
 - Calcular preço por região, classe, UPT, demanda e vocação.
 - Exibir dono e região no painel do lote.
 

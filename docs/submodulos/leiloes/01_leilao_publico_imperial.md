@@ -27,6 +27,8 @@ Venda pública de ativos e terrenos do Império.
 - `GameState.process_npc_auction_bids(auction_id, max_rounds)` permite cobertura simples por NPCs usando caixa, limite, personalidade e localização.
 - `GameState.finalize_auction(auction_id)` liquida o leilão, transfere o terreno ao vencedor, registra ativo e lançamento no extrato.
 - `LotInfoPanel` permite abrir leilão, dar lance, acionar reação simples de NPCs e finalizar manualmente.
+- Leilões públicos simples já possuem prazo por classe do lote e encerramento automático no avanço diário do Núcleo.
+- NPCs simples já podem iniciar leilão público imperial, dar lance, vencer e seguir para construção no ciclo MVP.
 
 ## Integrações esperadas
 
@@ -39,7 +41,7 @@ Venda pública de ativos e terrenos do Império.
 ## Pendências
 
 - Criar painel dedicado/listagem de leilões ativos.
-- Criar duração, prazos e encerramento automático.
+- Tornar prazos e incrementos configuráveis por tipo de leilão.
 - Evoluir lances de NPCs com rivalidade, parceria, interesse regional e estratégia por perfil.
 - Criar anúncio inicial do Império por área desbloqueada, com poucos terrenos e prioridade para lotes menos estratégicos.
 - Integrar reputação e títulos como aviso/preferência institucional, sem bloquear leilão comum.

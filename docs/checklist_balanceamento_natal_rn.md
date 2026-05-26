@@ -2,7 +2,7 @@
 
 Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirado em Natal/RN, usando 22 bairros fictícios.
 
-Última pesquisa: 2026-05-25.
+Última atualização do estado do projeto: 2026-05-26.
 
 ## Status dos passos
 
@@ -26,6 +26,15 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Integrar dados de balanceamento ao `GameState` ou módulo econômico.
 - [x] Criar testes GUT para compra, construção, renda, custo e patrimônio.
 - [x] Revisar balanceamento após primeira rodada jogável.
+- [x] Instalar GUT no projeto Godot (`addons/gut`) e validar suíte por CLI.
+- [x] Criar teste GUT de ciclo de 6 meses com NPC patrimonialista.
+- [x] Validar NPC entrando em leilão, vencendo, construindo e recebendo renda.
+
+## Validação atual
+
+- GUT: 48 testes, 290 asserts.
+- Pytest: 20 testes.
+- Godot headless inicializa sem erro.
 
 ## Fontes pesquisadas
 

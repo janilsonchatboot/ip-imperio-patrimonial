@@ -72,7 +72,7 @@ Estados mínimos para lote:
 - Integrar avisos diferenciados por reputação/títulos.
 - Persistir estado de bloqueio por região e lote.
 - Persistir histórico de interesses e desbloqueios.
-- Fazer a manifestação de interesse gerar leilão quando o Módulo 13 existir.
+- Fazer a manifestação de interesse acionar o fluxo de leilão público imperial já existente no Módulo 13.
 
 ## Critério de conclusão
 

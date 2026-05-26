@@ -19,7 +19,11 @@
 - [[docs/modulos/participantes|Módulo 2 — Participantes]]
 - [[docs/modulos/mapa|Módulo 3 — Mapa]]
 - [[docs/modulos/terrenos|Módulo 4 — Terrenos e Construções]]
+- [[docs/modulos/populacao_demanda|Módulo 6 — População e Demanda]]
+- [[docs/modulos/negocios_catalogo|Módulo 8 — Negócios e Catálogo]]
+- [[docs/modulos/leiloes|Módulo 13 — Leilões]]
 - [[docs/modulos/npcs|Módulo 14 — NPCs]]
+- [[docs/modulos/gazeta|Módulo 20 — Gazeta]]
 
 ## Dados e regras
 
@@ -48,16 +52,24 @@
 - [[02_godot_project/ip---imperio-patrimonial/project.godot|Projeto Godot]]
 - [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|GameState]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/lot_info_panel.gd|Painel de lote]]
+- [[02_godot_project/ip---imperio-patrimonial/README_TESTS|Testes Godot / GUT]]
 - [[tests/test_balance.py|Testes Python]]
 
 ## Foco atual
 
-- Consolidar documentação dos 24 módulos
-- Implementar Módulo 4 no código
+- Manter documentação e código alinhados ao estado real da árvore.
 - Priorizar MVP jogável
-- Manter compra/construção centralizadas no GameState
-- Preparar NPCs para comprar/construir usando as mesmas regras
+- Manter compra, leilão público e construção centralizados no `GameState`
+- Evoluir o NPC patrimonialista inicial depois do ciclo semestral já testado
+- Criar notificações/Gazeta mínima para ações automáticas de NPC e leilões
+- Avançar governança básica, obrigações e profissionais do MVP
 - Manter o Codex/Copilot seguindo a documentação oficial
+
+## Validação atual
+
+- GUT: 48 testes, 290 asserts.
+- Pytest: 20 testes.
+- Godot headless inicializa sem erro.
 
 ## Ordem de consulta
 

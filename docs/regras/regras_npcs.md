@@ -28,6 +28,7 @@ As 12 personalidades oficiais estão documentadas em `docs/submodulos/npcs/perso
 ## Comportamento
 
 - Todos competem em várias áreas, mas têm especialidade.
+- No MVP atual, o NPC patrimonialista já executa um ciclo simples de lote, leilão, construção, renda e patrimônio.
 - NPC que quebra financeiramente sai do jogo.
 - Novo NPC entra depois com novo nome e personalidade aleatória.
 - NPCs podem provocar o jogador na Gazeta.
@@ -45,6 +46,25 @@ Ao clicar em ativo de NPC, o jogador deve ver pelo menos:
 - reputação;
 - títulos, quando existirem.
 
-## Integração futura
+## Implementação MVP atual
 
-NPCs devem usar as mesmas funções de compra, construção, leilão, crédito, investimento e governança usadas pelo jogador.
+O protótipo já possui uma coleção real de NPCs em `GameState.npcs`, criada a partir da estrutura comum de participante.
+
+O primeiro ciclo funcional usa Antônio Valença (`npc_001`), personalidade `imobiliario_patrimonialista`, como molde de IA simples:
+
+- avalia lotes públicos disponíveis por pontuação;
+- considera classe, vocação, demanda regional e caixa disponível;
+- abre leilão público imperial quando encontra lote viável;
+- dá lance respeitando caixa, limite operacional e teto de lance;
+- ao vencer, recebe o lote como ativo privado;
+- constrói ativo residencial simples quando possui lote vazio;
+- recebe renda mensal após a obra ficar concluída;
+- atualiza caixa, renda mensal e patrimônio no ciclo econômico.
+
+Esse fluxo já é coberto por teste GUT de seis meses, junto dos testes gerais do Godot.
+
+## Integração ainda pendente
+
+NPCs já usam as mesmas funções centrais de leilão, construção e processamento econômico usadas pelo jogador no MVP.
+
+Ainda falta expandir para compra e venda privada, leilão forçado, crédito, investimento, governança, reputação dinâmica, falência, substituição, rivalidade real, parcerias e falas públicas na Gazeta.

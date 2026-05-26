@@ -129,13 +129,14 @@ Eventos já usados ou reservados para o MVP:
 - `EventBus` possui `subscribe`, `unsubscribe`, `emit`, evita inscrição duplicada e guarda histórico simples.
 - `Persistence` salva/carrega JSON.
 - Save/load já inclui participantes, mapa/lotes, leilões e notícias da Gazeta.
+- O avanço diário já reduz prazos de leilões públicos simples e encerra automaticamente disputas vencidas.
 
 ## Pendências de calibração
 
 - velocidade do tempo;
 - dia exato de impostos e obrigações;
-- ciclo de obras;
-- encerramento automático de leilões;
+- ciclo de obras avançado;
+- prazos avançados por tipo de leilão privado, forçado e concessão;
 - estações/sazonalidade;
 - autosave mensal ou manual;
 - lista final de eventos do MVP;

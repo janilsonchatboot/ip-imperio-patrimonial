@@ -22,8 +22,8 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 - Parcial.
 - `GameState.auctions` já persiste leilões no snapshot.
-- Leilão público imperial de terrenos já possui abertura, lances, validação de caixa/limite e liquidação manual.
-- NPCs já podem cobrir lances de forma simples conforme caixa, limite, personalidade e localização.
+- Leilão público imperial de terrenos já possui abertura, lances, validação de caixa/limite, prazo por classe, encerramento automático diário e liquidação.
+- NPCs já podem iniciar leilão público, cobrir lances, vencer e receber lotes de forma simples conforme caixa, limite, personalidade e localização.
 - O painel do lote já permite abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente.
 - Leilão comum não exige reputação limpa; concessões e leilões institucionais continuam dependentes de reputação institucional.
 
@@ -33,6 +33,6 @@ Terrenos públicos pertencem ao Império e só podem ser adquiridos por leilão 
 
 ## Pendências macro
 
-- Criar prazos, encerramento automático e painel dedicado.
+- Criar painel dedicado e tornar prazos/incrementos configuráveis por tipo.
 - Criar leilão privado, leilão forçado e concessões temporárias.
 - Evoluir lances de NPCs com rivalidade, parceria, reputação institucional, governança, notificações e Gazeta.

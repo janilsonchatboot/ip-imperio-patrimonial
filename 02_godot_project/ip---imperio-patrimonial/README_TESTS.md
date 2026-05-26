@@ -17,3 +17,17 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 ```
 
 Os testes ficam em `res://tests/` e devem estender `GutTest`.
+
+Estado validado em 2026-05-26:
+
+- 48 testes GUT;
+- 290 asserts;
+- cobertura atual de núcleo, save/load, eventos, participantes, leilões, população/demanda, negócios, receita e ciclo semestral de NPC patrimonialista.
+
+Testes Python de balanceamento devem ser executados na raiz do repositório:
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+Estado validado em 2026-05-26: 20 testes Python.
