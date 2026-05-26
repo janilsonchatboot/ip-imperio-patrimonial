@@ -203,6 +203,27 @@ func test_regional_population_and_demand_are_derived_from_residential_buildings(
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
 
+func test_commercial_revenue_depends_on_regional_demand():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+
+	var commercial_lot_id := "Lot_00_00"
+	var commercial_base_revenue := float(GameState.get_building_data("loja_pequena").get("monthly_revenue"))
+	assert(bool(GameState.purchase_lot(commercial_lot_id).get("ok")))
+	assert(bool(GameState.construct_on_lot(commercial_lot_id, "loja_pequena").get("ok")))
+
+	var commercial_lot := GameState.get_lot_state(commercial_lot_id)
+	assert(float(commercial_lot.get("demand_revenue_factor")) < 1.0)
+	assert(float(commercial_lot.get("monthly_revenue")) < commercial_base_revenue)
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+
 func test_purchase_and_building_accounting_rules():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()

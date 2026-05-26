@@ -7,3 +7,4 @@ active_building_growth_weight,Peso de predios ativos no score de crescimento urb
 economic_upt_growth_weight,Peso de UPT comercial e turistica no crescimento urbano,0.03
 empty_region_min_revenue_factor,Fator minimo futuro para comercio comum em regiao vazia,0.15
 full_demand_max_revenue_factor,Fator maximo futuro para receita atendida por demanda forte,1.25
+common_business_required_demand_per_upt,Demanda necessaria por UPT para negocio comercial comum performar em 100 por cento,1

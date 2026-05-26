@@ -28,12 +28,13 @@ Controlar população regional, ocupação, demanda comercial, serviços, empreg
 - `GameState.recalculate_regional_population_demand()` calcula população, capacidade residencial, ocupação, demanda comercial, demanda de serviços e score de crescimento urbano por bairro.
 - Mudança de estado visual em ativo construído recalcula a população regional, permitindo que degradação/interdição retirem o ativo da população ativa.
 - As fórmulas iniciais usam `population_rules.csv`, `occupancy_rules.csv`, `demand_rules.csv` e `urban_growth_rules.csv`.
+- `GameState.recalculate_asset_revenues_from_regional_demand()` faz negócios comerciais comuns renderem conforme demanda comercial regional.
 - O snapshot/save inclui `map.regional_population`.
 - O ciclo mensal recalcula o resumo regional e emite `regional_population_updated`.
 
 ## Pendências principais
 
-- Integrar demanda regional ao cálculo de renda real dos negócios.
+- Expandir demanda regional para serviços, turismo, logística e maturação de negócios.
 - Criar UI/painel de população e demanda por bairro.
 - Adicionar empregos, fluxo urbano e crescimento/degradação por ciclo.
 - Calibrar capacidade residencial por tipo/nível de imóvel.

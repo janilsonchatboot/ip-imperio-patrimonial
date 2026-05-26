@@ -23,12 +23,14 @@ Organizar ativos residenciais, comerciais, turísticos e estratégicos por custo
 
 - Parcial.
 - property_types.csv funciona como catálogo inicial de construções.
+- Negócios comerciais comuns já recebem fator de receita por demanda regional via `GameState.recalculate_asset_revenues_from_regional_demand()`.
 - Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
 
 ## Pendências principais
 
 - Expandir catálogo em categorias oficiais.
 - Criar maturação e operação mensal por negócio.
+- Expandir a renda variável para serviços, turismo e logística.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério para considerar completo

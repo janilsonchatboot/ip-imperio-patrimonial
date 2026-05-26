@@ -246,6 +246,8 @@ func advance_day() -> Dictionary:
 		})
 
 	if month_changed:
+		var regional_result := recalculate_regional_population_demand("monthly_cycle")
+		var revenue_result := recalculate_asset_revenues_from_regional_demand("monthly_cycle")
 		var economy_result := EconomyProcessor.process_monthly_cash_flow(player_cash, player_monthly_income)
 		monthly_result = float(economy_result["monthly_result"])
 		income_received = float(economy_result["income_received"])
@@ -256,14 +258,14 @@ func advance_day() -> Dictionary:
 			var flow_type: String = "income" if monthly_result > 0.0 else "expense"
 			player = Participant.record_transaction(player, _create_transaction(category, monthly_result, "Fechamento mensal", flow_type, "core", ""))
 		_process_npc_monthly_income()
-		var regional_result := recalculate_regional_population_demand("monthly_cycle")
 		EventBus.emit("month_processed", {
 			"date": get_game_date_text(),
 			"monthly_result": monthly_result,
 			"income_received": income_received,
 			"expense_paid": expense_paid,
 			"cash": player_cash,
-			"regional_population": regional_result
+			"regional_population": regional_result,
+			"asset_revenues": revenue_result
 		})
 
 	if year_changed:
@@ -463,6 +465,7 @@ func _complete_construction_project(lot_id: String) -> Dictionary:
 	}
 	EventBus.emit("building_constructed", result)
 	recalculate_regional_population_demand("building_constructed")
+	recalculate_asset_revenues_from_regional_demand("building_constructed")
 	return result
 
 func can_afford(amount: float) -> bool:
@@ -666,6 +669,7 @@ func construct_on_lot(lot_id: String, building_id: String, participant_id: Strin
 	}
 	EventBus.emit("building_constructed", result)
 	recalculate_regional_population_demand("building_constructed")
+	recalculate_asset_revenues_from_regional_demand("building_constructed")
 	return result
 
 func start_construction_on_lot(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
@@ -1266,6 +1270,31 @@ func recalculate_regional_population_demand(reason: String = "manual") -> Dictio
 	EventBus.emit("regional_population_updated", result)
 	return result
 
+func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") -> Dictionary:
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("asset_revenue")
+
+	var player_result := _recalculate_participant_asset_revenues(player)
+	player = player_result.get("participant", player)
+
+	var updated_npcs: Array[Dictionary] = []
+	var updated_npc_assets := 0
+	for npc in npcs:
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+		var npc_result := _recalculate_participant_asset_revenues(npc)
+		updated_npcs.append(npc_result.get("participant", npc))
+		updated_npc_assets += int(npc_result.get("updated_assets", 0))
+	npcs = updated_npcs
+
+	var result := {
+		"reason": reason,
+		"player_updated_assets": int(player_result.get("updated_assets", 0)),
+		"npc_updated_assets": updated_npc_assets
+	}
+	EventBus.emit("asset_revenues_recalculated", result)
+	return result
+
 func get_region_upt_summary(neighborhood_id: String) -> Dictionary:
 	ensure_map_lots_initialized()
 	var neighborhood := get_neighborhood_data(neighborhood_id)
@@ -1504,6 +1533,71 @@ func _get_rule_value(rules: Dictionary, rule_id: String, fallback: float) -> flo
 	if rule.is_empty():
 		return fallback
 	return float(rule.get("value", fallback))
+
+func _recalculate_participant_asset_revenues(participant: Dictionary) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var assets: Array = updated.get("assets", [])
+	var updated_assets := 0
+
+	for index in range(assets.size()):
+		var asset_data = assets[index]
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data.duplicate(true)
+		var building_id := str(asset.get("building_type", ""))
+		if building_id.is_empty():
+			continue
+
+		var building_data := get_building_data(building_id)
+		if building_data.is_empty():
+			continue
+
+		var base_revenue := float(asset.get("base_monthly_revenue", building_data.get("monthly_revenue", 0.0)))
+		var monthly_cost := float(asset.get("monthly_cost", building_data.get("monthly_cost", 0.0)))
+		var demand_factor := _calculate_asset_revenue_demand_factor(asset, building_data)
+		var adjusted_revenue := _round_to(base_revenue * demand_factor, 2)
+
+		asset["base_monthly_revenue"] = base_revenue
+		asset["demand_revenue_factor"] = demand_factor
+		asset["monthly_revenue"] = adjusted_revenue
+		asset["monthly_cost"] = monthly_cost
+		asset["monthly_income"] = adjusted_revenue - monthly_cost
+		assets[index] = asset
+		updated_assets += 1
+
+		var lot_id := str(asset.get("landplot_id", ""))
+		if not lot_id.is_empty() and map_lots.has(lot_id):
+			var lot: Dictionary = map_lots.get(lot_id, {}).duplicate(true)
+			lot["monthly_revenue"] = adjusted_revenue
+			lot["monthly_cost"] = monthly_cost
+			lot["monthly_income"] = adjusted_revenue - monthly_cost
+			lot["demand_revenue_factor"] = demand_factor
+			map_lots[lot_id] = lot.duplicate(true)
+
+	updated["assets"] = assets
+	updated = Participant.refresh_financials(updated)
+	return {
+		"participant": updated,
+		"updated_assets": updated_assets
+	}
+
+func _calculate_asset_revenue_demand_factor(asset: Dictionary, building_data: Dictionary) -> float:
+	var category := str(building_data.get("category", ""))
+	if category != "commercial":
+		return 1.0
+
+	var neighborhood_id := str(asset.get("neighborhood_id", ""))
+	var summary: Dictionary = regional_population.get(neighborhood_id, {})
+	if summary.is_empty():
+		return 1.0
+
+	var demand_index: float = float(summary.get("commercial_demand_index", summary.get("market_demand", 1.0)))
+	var upt_used: int = max(1, int(asset.get("upt_occupied", building_data.get("upt_cost", 1))))
+	var required_per_upt: float = max(0.1, _get_rule_value(demand_rules, "common_business_required_demand_per_upt", 1.0))
+	var required_demand: float = float(upt_used) * required_per_upt
+	var min_factor: float = _get_rule_value(demand_rules, "empty_region_min_revenue_factor", 0.15)
+	var max_factor: float = _get_rule_value(demand_rules, "full_demand_max_revenue_factor", 1.25)
+	return _round_to(clamp(demand_index / required_demand, min_factor, max_factor), 3)
 
 func _get_unlock_reputation_requirement(location_class: String) -> float:
 	match location_class:

@@ -38,5 +38,10 @@
     "id": "full_demand_max_revenue_factor",
     "description": "Fator maximo futuro para receita atendida por demanda forte",
     "value": 1.25
+  },
+  {
+    "id": "common_business_required_demand_per_upt",
+    "description": "Demanda necessaria por UPT para negocio comercial comum performar em 100 por cento",
+    "value": 1
   }
 ]

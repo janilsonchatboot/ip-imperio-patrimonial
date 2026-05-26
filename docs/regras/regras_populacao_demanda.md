@@ -41,6 +41,8 @@ No código atual, esse resumo fica em `GameState.regional_population`.
 
 Ativos degradados, interditados ou bloqueados não contam como população ativa.
 
+`GameState.recalculate_asset_revenues_from_regional_demand()` ajusta a receita mensal de negócios comerciais comuns usando o índice de demanda comercial do bairro. Residenciais continuam usando aluguel base e turismo será calibrado no módulo próprio.
+
 O snapshot salva `map.regional_population`.
 
 O ciclo mensal recalcula o resumo e emite `regional_population_updated`.
@@ -83,7 +85,7 @@ crescimento = populacao * peso_populacao
 ## Pendências
 
 - Fazer população crescer mensalmente de forma gradual.
-- Integrar demanda com renda real de negócios.
+- Expandir renda variável para serviços, turismo, logística e maturação de negócios.
 - Criar empregos e fluxo regional.
 - Criar degradação e recuperação regional.
 - Fazer mudança de vocação afetar preço, renda, NPCs e Gazeta.
