@@ -2,8 +2,18 @@
 
 Como rodar os testes GUT (Godot):
 
-1. Abra o Godot e instale o add-on GUT (AssetLib → GUT).
-2. Coloque os testes em `res://tests/` (ex.: `tests/test_balance.gd`).
-3. Execute o runner do GUT pelo editor (Project → Tools → Run Unit Tests) ou pelo CLI com templates adequados.
+O projeto já inclui o add-on GUT em `res://addons/gut/`.
 
-Observação: este repositório inclui um teste de exemplo em `tests/test_balance.gd` que verifica uma asserção simples.
+Antes da primeira execução após instalar/atualizar o add-on, importe as classes:
+
+```bash
+godot --headless --path 02_godot_project/ip---imperio-patrimonial --import
+```
+
+Execute a suíte pelo CLI:
+
+```bash
+godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+```
+
+Os testes ficam em `res://tests/` e devem estender `GutTest`.

@@ -1,4 +1,4 @@
-extends Node
+extends GutTest
 
 const Calendar := preload("res://scripts/core/calendar.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
@@ -9,41 +9,41 @@ var _event_bus_call_count := 0
 
 func test_calendar_advances_day_month_and_year():
 	var day_result := Calendar.advance_day(1, 1, 1)
-	assert(day_result["day"] == 2)
-	assert(day_result["month"] == 1)
-	assert(day_result["year"] == 1)
-	assert(not day_result["month_changed"])
-	assert(not day_result["year_changed"])
+	assert_true(day_result["day"] == 2)
+	assert_true(day_result["month"] == 1)
+	assert_true(day_result["year"] == 1)
+	assert_true(not day_result["month_changed"])
+	assert_true(not day_result["year_changed"])
 
 	var month_result := Calendar.advance_day(30, 1, 1)
-	assert(month_result["day"] == 1)
-	assert(month_result["month"] == 2)
-	assert(month_result["year"] == 1)
-	assert(month_result["month_changed"])
-	assert(not month_result["year_changed"])
+	assert_true(month_result["day"] == 1)
+	assert_true(month_result["month"] == 2)
+	assert_true(month_result["year"] == 1)
+	assert_true(month_result["month_changed"])
+	assert_true(not month_result["year_changed"])
 
 	var year_result := Calendar.advance_day(30, 12, 1)
-	assert(year_result["day"] == 1)
-	assert(year_result["month"] == 1)
-	assert(year_result["year"] == 2)
-	assert(year_result["month_changed"])
-	assert(year_result["year_changed"])
+	assert_true(year_result["day"] == 1)
+	assert_true(year_result["month"] == 1)
+	assert_true(year_result["year"] == 2)
+	assert_true(year_result["month_changed"])
+	assert_true(year_result["year_changed"])
 
 func test_economy_processor_applies_positive_monthly_income():
 	var result := EconomyProcessor.process_monthly_income(1000.0, 250.0)
 
-	assert(result["cash"] == 1250.0)
-	assert(result["monthly_result"] == 250.0)
-	assert(result["income_received"] == 250.0)
-	assert(result["expense_paid"] == 0.0)
+	assert_true(result["cash"] == 1250.0)
+	assert_true(result["monthly_result"] == 250.0)
+	assert_true(result["income_received"] == 250.0)
+	assert_true(result["expense_paid"] == 0.0)
 
 func test_economy_processor_applies_negative_monthly_cash_flow():
 	var result := EconomyProcessor.process_monthly_cash_flow(1000.0, -125.0)
 
-	assert(result["cash"] == 875.0)
-	assert(result["monthly_result"] == -125.0)
-	assert(result["income_received"] == 0.0)
-	assert(result["expense_paid"] == 125.0)
+	assert_true(result["cash"] == 875.0)
+	assert_true(result["monthly_result"] == -125.0)
+	assert_true(result["income_received"] == 0.0)
+	assert_true(result["expense_paid"] == 125.0)
 
 func test_game_state_month_cycle_emits_event_and_adds_income():
 	var original_day := GameState.current_day
@@ -63,13 +63,13 @@ func test_game_state_month_cycle_emits_event_and_adds_income():
 
 	var result := GameState.advance_day()
 
-	assert(result["month_changed"])
-	assert(not result["year_changed"])
-	assert(result["monthly_result"] == 250.0)
-	assert(result["income_received"] == 250.0)
-	assert(GameState.player_cash == 1250.0)
-	assert(_last_month_event.get("monthly_result") == 250.0)
-	assert(_last_month_event.get("income_received") == 250.0)
+	assert_true(result["month_changed"])
+	assert_true(not result["year_changed"])
+	assert_true(result["monthly_result"] == 250.0)
+	assert_true(result["income_received"] == 250.0)
+	assert_true(GameState.player_cash == 1250.0)
+	assert_true(_last_month_event.get("monthly_result") == 250.0)
+	assert_true(_last_month_event.get("income_received") == 250.0)
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	GameState.current_day = original_day
@@ -96,13 +96,13 @@ func test_game_state_month_cycle_charges_negative_monthly_result():
 
 	var result := GameState.advance_day()
 
-	assert(result["month_changed"])
-	assert(result["monthly_result"] == -150.0)
-	assert(result["income_received"] == 0.0)
-	assert(result["expense_paid"] == 150.0)
-	assert(GameState.player_cash == 850.0)
-	assert(_last_month_event.get("monthly_result") == -150.0)
-	assert(_last_month_event.get("expense_paid") == 150.0)
+	assert_true(result["month_changed"])
+	assert_true(result["monthly_result"] == -150.0)
+	assert_true(result["income_received"] == 0.0)
+	assert_true(result["expense_paid"] == 150.0)
+	assert_true(GameState.player_cash == 850.0)
+	assert_true(_last_month_event.get("monthly_result") == -150.0)
+	assert_true(_last_month_event.get("expense_paid") == 150.0)
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	GameState.current_day = original_day
@@ -131,17 +131,17 @@ func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
 
 	var result := GameState.advance_day()
 
-	assert(result["month_changed"])
-	assert(result["year_changed"])
-	assert(result["monthly_result"] == 300.0)
-	assert(GameState.current_day == 1)
-	assert(GameState.current_month == 1)
-	assert(GameState.current_year == 2)
-	assert(GameState.player_cash == 1300.0)
-	assert(_last_month_event.get("date") == "Ano 2, Mês 1, Dia 1")
-	assert(_last_month_event.get("monthly_result") == 300.0)
-	assert(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1")
-	assert(_last_year_event.get("year") == 2)
+	assert_true(result["month_changed"])
+	assert_true(result["year_changed"])
+	assert_true(result["monthly_result"] == 300.0)
+	assert_true(GameState.current_day == 1)
+	assert_true(GameState.current_month == 1)
+	assert_true(GameState.current_year == 2)
+	assert_true(GameState.player_cash == 1300.0)
+	assert_true(_last_month_event.get("date") == "Ano 2, Mês 1, Dia 1")
+	assert_true(_last_month_event.get("monthly_result") == 300.0)
+	assert_true(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1")
+	assert_true(_last_year_event.get("year") == 2)
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	EventBus.unsubscribe("year_started", _on_year_started)
@@ -161,16 +161,16 @@ func test_game_state_snapshot_and_save_load_roundtrip():
 	GameState.player_net_worth = 67890.0
 	GameState.player_monthly_income = 321.0
 
-	assert(GameState.save_game(path))
+	assert_true(GameState.save_game(path))
 
 	GameState.player_cash = 1.0
 	GameState.player_net_worth = 1.0
 	GameState.player_monthly_income = 1.0
 
-	assert(GameState.load_game(path))
-	assert(GameState.player_cash == 12345.0)
-	assert(GameState.player_net_worth == 67890.0)
-	assert(GameState.player_monthly_income == 321.0)
+	assert_true(GameState.load_game(path))
+	assert_true(GameState.player_cash == 12345.0)
+	assert_true(GameState.player_net_worth == 67890.0)
+	assert_true(GameState.player_monthly_income == 321.0)
 
 	GameState.player_cash = original_cash
 	GameState.player_net_worth = original_net_worth
@@ -184,9 +184,9 @@ func test_event_bus_avoids_duplicate_subscription_and_tracks_history():
 
 	EventBus.emit("test_event_bus_event", {"value": 7})
 
-	assert(_event_bus_call_count == 1)
-	assert(EventBus.get_event_history().size() == 1)
-	assert(EventBus.get_event_history()[0].get("name") == "test_event_bus_event")
+	assert_true(_event_bus_call_count == 1)
+	assert_true(EventBus.get_event_history().size() == 1)
+	assert_true(EventBus.get_event_history()[0].get("name") == "test_event_bus_event")
 
 	EventBus.unsubscribe("test_event_bus_event", _on_test_event_bus_event)
 	EventBus.clear_event_history()

@@ -22,6 +22,10 @@ EventBus="*res://scripts/core/event_bus.gd"
 Gazeta="*res://scripts/gazeta/gazeta.gd"
 Persistence="*res://scripts/core/persistence.gd"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

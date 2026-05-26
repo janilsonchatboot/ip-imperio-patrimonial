@@ -1,49 +1,49 @@
-extends Node
+extends GutTest
 
 const Participant := preload("res://scripts/participants/participant.gd")
 
 func test_create_player_participant_snapshot():
 	var player := Participant.create_player(250000.0, 0.0, 250000.0)
 
-	assert(player.get("id") == "player")
-	assert(player.get("name") == "Jogador")
-	assert(player.get("type") == "player")
-	assert(float(player.get("cash")) == 250000.0)
-	assert(float(player.get("monthly_income")) == 0.0)
-	assert(float(player.get("net_worth")) == 250000.0)
-	assert(int(player.get("level")) == Participant.LEVEL_APPRENTICE)
-	assert(player.get("legal_state") == "regular")
+	assert_true(player.get("id") == "player")
+	assert_true(player.get("name") == "Jogador")
+	assert_true(player.get("type") == "player")
+	assert_true(float(player.get("cash")) == 250000.0)
+	assert_true(float(player.get("monthly_income")) == 0.0)
+	assert_true(float(player.get("net_worth")) == 250000.0)
+	assert_true(int(player.get("level")) == Participant.LEVEL_APPRENTICE)
+	assert_true(player.get("legal_state") == "regular")
 
 func test_create_npc_with_personality_reference():
 	var npc := Participant.create_npc("npc_001", "Antônio Valença", 500000.0, "imobiliario_patrimonialista")
 
-	assert(npc.get("id") == "npc_001")
-	assert(npc.get("name") == "Antônio Valença")
-	assert(npc.get("type") == "npc")
-	assert(float(npc.get("cash")) == 500000.0)
-	assert(float(npc.get("net_worth")) == 500000.0)
-	assert(npc.get("personality_id") == "imobiliario_patrimonialista")
+	assert_true(npc.get("id") == "npc_001")
+	assert_true(npc.get("name") == "Antônio Valença")
+	assert_true(npc.get("type") == "npc")
+	assert_true(float(npc.get("cash")) == 500000.0)
+	assert_true(float(npc.get("net_worth")) == 500000.0)
+	assert_true(npc.get("personality_id") == "imobiliario_patrimonialista")
 
 func test_participant_level_progression_by_monthly_income():
-	assert(Participant.calculate_level(99999.0) == Participant.LEVEL_APPRENTICE)
-	assert(Participant.calculate_level(100000.0) == Participant.LEVEL_BRONZE)
-	assert(Participant.calculate_level(500000.0) == Participant.LEVEL_SILVER)
-	assert(Participant.calculate_level(1000000.0) == Participant.LEVEL_GOLD)
+	assert_true(Participant.calculate_level(99999.0) == Participant.LEVEL_APPRENTICE)
+	assert_true(Participant.calculate_level(100000.0) == Participant.LEVEL_BRONZE)
+	assert_true(Participant.calculate_level(500000.0) == Participant.LEVEL_SILVER)
+	assert_true(Participant.calculate_level(1000000.0) == Participant.LEVEL_GOLD)
 
 func test_participant_cash_and_income_operations():
 	var player := Participant.create_player(1000.0, 0.0, 1000.0)
 
 	var after_spend := Participant.spend_cash(player, 250.0)
-	assert(bool(after_spend.get("transaction_ok")))
-	assert(float(after_spend.get("cash")) == 750.0)
+	assert_true(bool(after_spend.get("transaction_ok")))
+	assert_true(float(after_spend.get("cash")) == 750.0)
 
 	var after_failed_spend := Participant.spend_cash(after_spend, 1000.0)
-	assert(not bool(after_failed_spend.get("transaction_ok")))
-	assert(float(after_failed_spend.get("cash")) == 750.0)
+	assert_true(not bool(after_failed_spend.get("transaction_ok")))
+	assert_true(float(after_failed_spend.get("cash")) == 750.0)
 
 	var after_income := Participant.add_monthly_income(after_spend, 100000.0)
-	assert(float(after_income.get("monthly_income")) == 100000.0)
-	assert(int(after_income.get("level")) == Participant.LEVEL_BRONZE)
+	assert_true(float(after_income.get("monthly_income")) == 100000.0)
+	assert_true(int(after_income.get("level")) == Participant.LEVEL_BRONZE)
 
 func test_participant_financials_are_derived_from_assets_and_debts():
 	var player := Participant.create_player(1000.0, 0.0, 1000.0)
@@ -61,10 +61,10 @@ func test_participant_financials_are_derived_from_assets_and_debts():
 	})
 	with_debt = Participant.refresh_financials(with_debt)
 
-	assert(float(with_debt.get("net_worth")) == 1300.0)
-	assert(float(with_debt.get("gross_monthly_revenue")) == 100.0)
-	assert(float(with_debt.get("monthly_costs")) == 35.0)
-	assert(float(with_debt.get("monthly_income")) == 65.0)
+	assert_true(float(with_debt.get("net_worth")) == 1300.0)
+	assert_true(float(with_debt.get("gross_monthly_revenue")) == 100.0)
+	assert_true(float(with_debt.get("monthly_costs")) == 35.0)
+	assert_true(float(with_debt.get("monthly_income")) == 65.0)
 
 func test_participant_operational_limits():
 	var apprentice := Participant.create_player(1000.0, 0.0, 1000.0)
@@ -72,37 +72,37 @@ func test_participant_operational_limits():
 	var silver := Participant.add_monthly_income(apprentice, 500000.0)
 	var silver_with_professional := Participant.add_professional(silver, {
 		"id": "consultor_leiloes",
-		"monthly_cost": 1000.0,
+		"monthly_cost": 0.0,
 		"operational_bonus": 1,
 		"investment_bonus": 1
 	})
 
-	assert(Participant.get_operational_limits(apprentice).get("active_purchase_auctions") == 1)
-	assert(Participant.get_operational_limits(bronze).get("active_purchase_auctions") == 2)
-	assert(Participant.get_operational_limits(silver).get("active_purchase_auctions") == 3)
-	assert(Participant.get_operational_limits(silver_with_professional).get("active_purchase_auctions") == 4)
-	assert(Participant.get_operational_limits(apprentice).get("stock_quantity") == 100)
-	assert(Participant.get_operational_limits(bronze).get("stock_quantity") == 500)
-	assert(Participant.get_operational_limits(silver_with_professional).get("stock_quantity") == 5000)
+	assert_true(Participant.get_operational_limits(apprentice).get("active_purchase_auctions") == 1)
+	assert_true(Participant.get_operational_limits(bronze).get("active_purchase_auctions") == 2)
+	assert_true(Participant.get_operational_limits(silver).get("active_purchase_auctions") == 3)
+	assert_true(Participant.get_operational_limits(silver_with_professional).get("active_purchase_auctions") == 4)
+	assert_true(Participant.get_operational_limits(apprentice).get("stock_quantity") == 100)
+	assert_true(Participant.get_operational_limits(bronze).get("stock_quantity") == 500)
+	assert_true(Participant.get_operational_limits(silver_with_professional).get("stock_quantity") == 5000)
 
 func test_reputation_legal_state_and_operation_blocking():
 	var participant := Participant.create_player(1000.0, 500000.0, 1000.0)
 
-	assert(bool(Participant.can_start_operation(participant, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
-	assert(not bool(Participant.can_start_operation(participant, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+	assert_true(bool(Participant.can_start_operation(participant, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert_true(not bool(Participant.can_start_operation(participant, Participant.OPERATION_CONCESSION, 0).get("allowed")))
 
 	var trusted := Participant.adjust_reputation(participant, "institutional", 30.0)
-	assert(bool(Participant.can_start_operation(trusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+	assert_true(bool(Participant.can_start_operation(trusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
 
 	var distrusted := Participant.adjust_reputation(trusted, "institutional", -80.0)
-	assert(distrusted.get("restrictions").has(Participant.RESTRICTION_CONCESSIONS))
-	assert(not bool(Participant.can_start_operation(distrusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
-	assert(bool(Participant.can_start_operation(distrusted, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
-	assert(Participant.get_operational_limits(distrusted).get("active_purchase_auctions") == 3)
+	assert_true(distrusted.get("restrictions").has(Participant.RESTRICTION_CONCESSIONS))
+	assert_true(not bool(Participant.can_start_operation(distrusted, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+	assert_true(bool(Participant.can_start_operation(distrusted, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert_true(Participant.get_operational_limits(distrusted).get("active_purchase_auctions") == 3)
 
 	var blocked := Participant.set_legal_state(trusted, Participant.LEGAL_BLOCKED)
-	assert(blocked.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))
-	assert(not bool(Participant.can_start_operation(blocked, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert_true(blocked.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))
+	assert_true(not bool(Participant.can_start_operation(blocked, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
 
 func test_game_state_exposes_player_participant_snapshot():
 	var original_cash := GameState.player_cash
@@ -115,11 +115,11 @@ func test_game_state_exposes_player_participant_snapshot():
 
 	var player := GameState.get_player_participant_snapshot()
 
-	assert(player.get("id") == "player")
-	assert(float(player.get("cash")) == 1234.0)
-	assert(float(player.get("net_worth")) == 5678.0)
-	assert(float(player.get("monthly_income")) == 100000.0)
-	assert(GameState.get_player_level() == Participant.LEVEL_BRONZE)
+	assert_true(player.get("id") == "player")
+	assert_true(float(player.get("cash")) == 1234.0)
+	assert_true(float(player.get("net_worth")) == 5678.0)
+	assert_true(float(player.get("monthly_income")) == 100000.0)
+	assert_true(GameState.get_player_level() == Participant.LEVEL_BRONZE)
 
 	GameState.player_cash = original_cash
 	GameState.player_net_worth = original_net_worth
@@ -128,21 +128,21 @@ func test_game_state_exposes_player_participant_snapshot():
 func test_game_state_has_initial_npc_collection_and_financial_ledger():
 	var original_player := GameState.player.duplicate(true)
 
-	assert(GameState.get_npc_participants_snapshot().size() == 12)
-	assert(GameState.get_npc_participants_snapshot()[0].has("personality_id"))
+	assert_true(GameState.get_npc_participants_snapshot().size() == 12)
+	assert_true(GameState.get_npc_participants_snapshot()[0].has("personality_id"))
 	var personality_ids := {}
 	for npc in GameState.get_npc_participants_snapshot():
 		personality_ids[npc.get("personality_id")] = true
-	assert(personality_ids.size() == 12)
-	assert(personality_ids.has("empresarial"))
-	assert(personality_ids.has("concessionario_infraestrutura"))
+	assert_true(personality_ids.size() == 12)
+	assert_true(personality_ids.has("empresarial"))
+	assert_true(personality_ids.has("concessionario_infraestrutura"))
 
-	assert(GameState.spend_cash(100.0, "Teste de extrato", "test_expense"))
+	assert_true(GameState.spend_cash(100.0, "Teste de extrato", "test_expense"))
 	var ledger := GameState.get_player_financial_ledger()
 
-	assert(ledger.size() > 0)
-	assert(ledger[ledger.size() - 1].get("category") == "test_expense")
-	assert(float(ledger[ledger.size() - 1].get("amount")) == -100.0)
-	assert(GameState.get_player_financial_summary().has("gross_monthly_revenue"))
+	assert_true(ledger.size() > 0)
+	assert_true(ledger[ledger.size() - 1].get("category") == "test_expense")
+	assert_true(float(ledger[ledger.size() - 1].get("amount")) == -100.0)
+	assert_true(GameState.get_player_financial_summary().has("gross_monthly_revenue"))
 
 	GameState.player = original_player

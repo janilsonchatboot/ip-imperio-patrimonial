@@ -1,4 +1,4 @@
-extends Node
+extends GutTest
 
 func test_simple_arithmetic():
-    assert(1 + 1 == 2)
+    assert_true(1 + 1 == 2)
