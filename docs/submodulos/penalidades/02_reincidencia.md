@@ -9,8 +9,9 @@ Agravamento por repetição.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Parcial funcional.
+- Reincidência simples já existe na governança mensal: contas atrasadas de meses anteriores alimentam contadores de infração e podem escalar estado legal.
+- Ainda não existe reincidência formal por categoria de infração, severidade, processo ou prisão.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Agravamento por repetição.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Criar histórico detalhado por tipo de infração.
+- Criar agravantes, atenuantes, prazo de expiração e recurso.
+- Integrar reincidência com processo, prisão, Gazeta e reputação social.
 
 ## Critério de conclusão
 

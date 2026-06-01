@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/dashboard_panel.gd" id="1_dashboard_script"]
+
+[node name="DashboardPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(640, 620)
+script = ExtResource("1_dashboard_script")

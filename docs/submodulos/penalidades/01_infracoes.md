@@ -9,8 +9,11 @@ Ações irregulares e obrigações descumpridas.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Parcial funcional.
+- Infrações financeiras simples já surgem de contas pendentes de meses anteriores, processadas pelo `GovernanceProcessor`.
+- A ausência de profissionais obrigatórios também gera penalidade financeira.
+- Inadimplência bancária pode gerar restrição de crédito pelo `BankProcessor`.
+- Infrações narrativas, criminais, contratuais e processuais ainda não existem.
 
 ## Integrações esperadas
 
@@ -22,9 +25,9 @@ Ações irregulares e obrigações descumpridas.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Criar tipos completos de infração, severidade, reincidência e prova.
+- Criar avisos formais, processo, prisão e recurso.
+- Integrar infrações com Gazeta, NPCs, títulos, concessões e histórico.
 
 ## Critério de conclusão
 

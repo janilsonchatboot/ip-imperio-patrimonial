@@ -20,6 +20,13 @@ Utilidades incluem:
 
 O custo depende de tipo, porte, nível, consumo, região, ocupação, eficiência e qualidade do serviço.
 
+No MVP atual, utilidades ainda são um agregado financeiro mensal junto com IPTU:
+
+- Residenciais: utilidades + IPTU não podem ultrapassar 55% do aluguel-caixa líquido.
+- Comércios, hotéis, pousadas e negócios até nível 3: utilidades + IPTU são custo fixo mensal de 70% da base líquida de 1% do custo de construção ou aquisição, sem tratar o ativo como aluguel residencial.
+
+Quando o sistema completo de utilidades for implementado, esse agregado deve ser aberto em energia, água, saneamento, telecom, gás e coleta, preservando a régua econômica definida acima.
+
 ## Empresas de utilidade
 
 Empresas de utilidades são ativos estratégicos raros. Não podem ser abertas livremente como negócios comuns.

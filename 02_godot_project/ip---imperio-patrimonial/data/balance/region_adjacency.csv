@@ -1,0 +1,12 @@
+from_region,to_region,access_type,blocked_by,priority
+nova_esperanca,parque_dos_coqueiros,land_growth,initial_maturity,1
+parque_dos_coqueiros,jardim_das_palmeiras,green_corridor,green_project_required,2
+jardim_das_palmeiras,vale_verde,green_corridor,neighborhood_park_required,3
+recanto_das_pontes,rio_claro,bridge_access,bridge_required,4
+rio_claro,lagoa_clara,river_access,bridge_required,5
+porto_azul,distrito_das_dunas,logistics_corridor,road_required,6
+nova_redinha,dunas_do_sol,coastal_access,transit_required,7
+dunas_do_sol,mar_serena,coastal_tourism,sanitation_required,8
+centro_imperial,alto_do_farol,institutional_access,reputation_required,9
+bela_enseada,costa_clara,coastal_tourism,coastal_road_required,10
+costa_clara,praia_bela,premium_tourism,tourism_infra_required,11

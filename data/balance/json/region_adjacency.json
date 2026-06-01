@@ -1,0 +1,79 @@
+[
+  {
+    "from_region": "nova_esperanca",
+    "to_region": "parque_dos_coqueiros",
+    "access_type": "land_growth",
+    "blocked_by": "initial_maturity",
+    "priority": 1
+  },
+  {
+    "from_region": "parque_dos_coqueiros",
+    "to_region": "jardim_das_palmeiras",
+    "access_type": "green_corridor",
+    "blocked_by": "green_project_required",
+    "priority": 2
+  },
+  {
+    "from_region": "jardim_das_palmeiras",
+    "to_region": "vale_verde",
+    "access_type": "green_corridor",
+    "blocked_by": "neighborhood_park_required",
+    "priority": 3
+  },
+  {
+    "from_region": "recanto_das_pontes",
+    "to_region": "rio_claro",
+    "access_type": "bridge_access",
+    "blocked_by": "bridge_required",
+    "priority": 4
+  },
+  {
+    "from_region": "rio_claro",
+    "to_region": "lagoa_clara",
+    "access_type": "river_access",
+    "blocked_by": "bridge_required",
+    "priority": 5
+  },
+  {
+    "from_region": "porto_azul",
+    "to_region": "distrito_das_dunas",
+    "access_type": "logistics_corridor",
+    "blocked_by": "road_required",
+    "priority": 6
+  },
+  {
+    "from_region": "nova_redinha",
+    "to_region": "dunas_do_sol",
+    "access_type": "coastal_access",
+    "blocked_by": "transit_required",
+    "priority": 7
+  },
+  {
+    "from_region": "dunas_do_sol",
+    "to_region": "mar_serena",
+    "access_type": "coastal_tourism",
+    "blocked_by": "sanitation_required",
+    "priority": 8
+  },
+  {
+    "from_region": "centro_imperial",
+    "to_region": "alto_do_farol",
+    "access_type": "institutional_access",
+    "blocked_by": "reputation_required",
+    "priority": 9
+  },
+  {
+    "from_region": "bela_enseada",
+    "to_region": "costa_clara",
+    "access_type": "coastal_tourism",
+    "blocked_by": "coastal_road_required",
+    "priority": 10
+  },
+  {
+    "from_region": "costa_clara",
+    "to_region": "praia_bela",
+    "access_type": "premium_tourism",
+    "blocked_by": "tourism_infra_required",
+    "priority": 11
+  }
+]

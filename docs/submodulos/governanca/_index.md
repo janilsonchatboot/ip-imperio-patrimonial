@@ -20,11 +20,13 @@ Controlar órgãos físicos no mapa, fiscalização, notificações instituciona
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- `GovernanceProcessor` executa checagens mensais de contas atrasadas, profissionais obrigatórios, reputação institucional e estado legal.
+- `GameState` aplica multas, reputação, escalada legal e eventos para jogador e NPCs.
+- O painel genérico de Governança no `RightDock` já expõe o estado operacional atual.
 
 ## Pendências macro
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar órgãos no mapa e casos institucionais.
+- Expandir fiscalização, processos, acordos e notificações.
+- Integrar concessões reguladas, Gazeta, histórico e UI dedicada.

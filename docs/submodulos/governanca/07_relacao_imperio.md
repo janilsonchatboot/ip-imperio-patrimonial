@@ -9,8 +9,10 @@ Prestígio, convites e risco institucional.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- A relação com o Império já aparece por meio de reputação institucional, estado legal, restrições e governança mensal.
+- Atrasos e ausência de profissionais podem piorar essa relação; mês limpo pode recuperar reputação institucional.
+- Convites, tratamento institucional especial e capital político ainda não existem.
 
 ## Integrações esperadas
 
@@ -22,9 +24,9 @@ Prestígio, convites e risco institucional.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar órgãos no mapa, convites, riscos e oportunidades institucionais.
+- Integrar títulos, filantropia, concessões, Gazeta e capital institucional.
+- Criar painel/histórico da relação com o Império.
 
 ## Critério de conclusão
 

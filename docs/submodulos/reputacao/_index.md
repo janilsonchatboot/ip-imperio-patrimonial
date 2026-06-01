@@ -20,12 +20,14 @@ Controlar reputação institucional, social, empresarial, regional, relação co
 
 ## Implementação atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Parcial funcional.
+- Participantes possuem reputação `institutional`, `social` e `business`, ajustada por `Participant.adjust_reputation()` na faixa -100 a 100.
+- Reputação institucional afeta concessões, requisitos territoriais e governança; reputação empresarial afeta crédito e score bancário.
+- Dashboard, painel de NPCs e painel de Governança já exibem esses sinais.
+- Reputação regional ainda não é sistema ativo separado.
 
 ## Pendências macro
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Criar histórico de ganhos/perdas por evento.
+- Implementar reputação social, regional e relação com NPCs/Império em regras próprias.
+- Criar UI dedicada de reputação, tendências e causas.

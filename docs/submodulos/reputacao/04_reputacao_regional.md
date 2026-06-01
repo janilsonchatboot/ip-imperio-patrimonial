@@ -9,9 +9,9 @@ Imagem por bairro/região.
 
 ## Estado atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Planejado.
+- O código atual possui reputação geral do participante, mas ainda não possui motor próprio de reputação por bairro/região.
+- População, demanda, ocupação, degradação e crescimento regional já existem como bases para futura reputação regional.
 
 ## Integrações esperadas
 
@@ -23,9 +23,9 @@ Imagem por bairro/região.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Definir reputação por bairro/região com causas locais.
+- Integrar obras, abandono, serviços, turismo, filantropia e conflitos com NPCs.
+- Exibir reputação regional no painel de Região e no mapa visual.
 
 ## Critério de conclusão
 

@@ -20,7 +20,7 @@ As classes atuais usadas nos dados são:
 - `C`: regiões populares ou em desenvolvimento;
 - `D`: regiões fracas, periféricas ou pouco atrativas.
 
-Hoje a classe já é aplicada aos lotes da grade 8x8, aparece no painel do lote e entra no cálculo de preço do terreno.
+Hoje a classe já é aplicada aos lotes da grade visual 50x40, aparece no painel do lote e entra no cálculo de preço do terreno.
 
 ## Integrações
 

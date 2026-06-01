@@ -10,7 +10,8 @@ Ensino gradual das regras.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- A UI 22A já fornece a base de painéis/docks para ajuda contextual, mas o manual progressivo ainda não foi implementado.
+- A referência `docs/referencias/comparativo_monopoly_tycoon_ip.md` define que o IP deve ensinar por contexto, filtros, tooltips e painéis claros, não por manual externo pesado.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Ensino gradual das regras.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Criar ajuda progressiva por contexto: primeiro lote, primeiro leilão, primeira construção, primeira conta, primeiro NPC rival, primeira região degradada e primeira concessão.
+- Ligar ajuda a tooltips, Gazeta, notificações e painéis do 22A.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

@@ -10,6 +10,8 @@ Receita recorrente, valorização regional e perda por abandono.
 ## Regras oficiais
 
 - Aluguel e renda devem depender de tipo, nível, localização, ocupação, demanda, turismo, gestão e custos.
+- Residenciais usam aluguel-caixa mensal de 1% do custo de construção/aquisição; o bruto residencial soma utilidades + IPTU, mas o caixa efetivo após contas permanece a base de 1%.
+- Comércios, hotéis, pousadas e negócios até nível 3 não usam aluguel residencial: utilidades + IPTU são custo fixo mensal de 70% da base líquida de 1%, ajustado por demanda/sazonalidade quando aplicável.
 - Habitação atrai população; população sustenta comércio e serviços.
 - Valorização aumenta com infraestrutura, fluxo, demanda, reputação regional e vocação adequada.
 - Depreciação considera queda populacional, má gestão, degradação, vacância, abandono, queda regional e custo de recuperação.
@@ -20,6 +22,7 @@ Receita recorrente, valorização regional e perda por abandono.
 - Parcial.
 - O protótipo já permite compra de lote, construção de Casa Simples e persistência básica do estado do mapa.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
+- `GameState` e `AssetRevenueProcessor` recalculam `monthly_income`, `monthly_cost`, `monthly_property_tax`, `pass_through_cap_rate` e `cost_model` para manter residencial e negócio com modelos diferentes.
 
 ## Integrações esperadas
 
@@ -31,7 +34,6 @@ Receita recorrente, valorização regional e perda por abandono.
 
 ## Pendências
 
-- Recalcular renda mensal por ativos e ocupação real.
 - Criar valorização/depreciação por ciclo.
 - Integrar população, demanda, turismo, manutenção, utilidades e reputação regional.
 

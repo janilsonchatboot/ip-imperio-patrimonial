@@ -40,12 +40,12 @@ def test_constructions_csv_valid():
     path = BALANCE_DATA_DIR / "constructions.csv"
     if not path.exists():
         pytest.skip(f"Arquivo {path} não encontrado")
-    
+
     columns, rows = read_csv_rows(path)
     required_cols = ["id", "type", "level", "base_cost", "base_monthly_revenue"]
     for col in required_cols:
         assert col in columns, f"Coluna '{col}' não encontrada em constructions.csv"
-    
+
     assert all(float(row["base_cost"]) >= 0 for row in rows), "Custos devem ser >= 0"
     assert all(float(row["base_monthly_revenue"]) >= 0 for row in rows), "Receitas devem ser >= 0"
 
@@ -55,7 +55,7 @@ def test_costs_csv_valid():
     path = BALANCE_DATA_DIR / "costs.csv"
     if not path.exists():
         pytest.skip(f"Arquivo {path} não encontrado")
-    
+
     columns, rows = read_csv_rows(path)
     assert "id" in columns
     assert "category" in columns
@@ -67,7 +67,7 @@ def test_revenues_csv_valid():
     path = BALANCE_DATA_DIR / "revenues.csv"
     if not path.exists():
         pytest.skip(f"Arquivo {path} não encontrado")
-    
+
     columns, rows = read_csv_rows(path)
     assert "id" in columns
     assert "category" in columns
@@ -79,10 +79,10 @@ def test_hotel_occupancy_formula():
     base_revenue = 2000.0
     occupancy_high = 0.9
     occupancy_low = 0.3
-    
+
     revenue_high = base_revenue * occupancy_high
     revenue_low = base_revenue * occupancy_low
-    
+
     assert revenue_high == 1800.0, "Cálculo de receita alta temporada incorreto"
     assert revenue_low == 600.0, "Cálculo de receita baixa temporada incorreto"
 
@@ -92,7 +92,7 @@ def test_maintenance_cost_calculation():
     asset_value = 100000.0
     maintenance_rate = 0.05
     monthly_maintenance = asset_value * maintenance_rate
-    
+
     assert monthly_maintenance == 5000.0, "Cálculo de manutenção incorreto"
 
 
@@ -150,8 +150,8 @@ def test_neighborhood_class_price_anchors():
     assert prices_by_class["D"] == {Decimal("3440")}
 
 
-def test_property_types_csv_rent_uses_half_percent_rule():
-    """Validar regra de aluguel mensal de 0,5% para imóveis não turísticos"""
+def test_property_types_csv_rent_uses_one_percent_rule():
+    """Validar regra de aluguel-caixa mensal de 1% para todos os imóveis"""
     columns, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
 
     assert "upt_cost" in columns
@@ -163,6 +163,9 @@ def test_property_types_csv_rent_uses_half_percent_rule():
     assert "maturity_months" in columns
     assert "initial_maturity" in columns
     assert len(rows) >= 10
+    _, tax_rows = read_csv_rows(BALANCE_DATA_DIR / "tax_rules.csv")
+    tax_rules = {row["id"]: Decimal(row["value"]) for row in tax_rows}
+    property_tax_rate = tax_rules["property_tax_rate"]
     for row in rows:
         construction_cost = Decimal(row["construction_cost"])
         value = Decimal(row["base_class_b_value"])
@@ -173,11 +176,14 @@ def test_property_types_csv_rent_uses_half_percent_rule():
         assert upt_cost > 0
         assert construction_cost > 0
         assert construction_cost < value
-        assert rent_rate == Decimal("0.005")
-        if row["tourism_sensitive"] == "true":
-            assert rent == Decimal("0.00")
-        else:
-            assert rent == (value * rent_rate).quantize(Decimal("0.01"))
+        assert rent_rate == Decimal("0.01")
+        assert rent == (construction_cost * rent_rate).quantize(Decimal("0.01"))
+        cap_rate = Decimal("0.70") if row["category"] in {"commercial", "tourism", "hotel", "business"} and int(row["asset_level"]) <= 3 else Decimal("0.55")
+        pass_through_total = (
+            value * Decimal(row["monthly_cost_rate"])
+            + value * property_tax_rate
+        )
+        assert pass_through_total <= rent * cap_rate
 
     by_id = {row["id"]: row for row in rows}
     assert by_id["loja_pequena"]["business_size"] == "pequeno"
@@ -217,7 +223,7 @@ def test_rent_rules_csv_has_expected_base_and_factors():
     _, rows = read_csv_rows(BALANCE_DATA_DIR / "rent_rules.csv")
     rules = {row["id"]: Decimal(row["value"]) for row in rows}
 
-    assert rules["base_rent_rate"] == Decimal("0.005")
+    assert rules["base_rent_rate"] == Decimal("0.01")
     assert rules["residential_demand_low"] < rules["residential_demand_normal"] < rules["residential_demand_high"]
     assert rules["commercial_demand_low"] < rules["commercial_demand_normal"] < rules["commercial_demand_high"]
     assert rules["tourism_low_low"] < rules["tourism_low_normal"] < rules["tourism_low_high"]
@@ -248,22 +254,27 @@ def test_monthly_dividend_average_formula():
 
 
 def test_60_month_property_simulation():
-    """Simular 60 meses de renda líquida de um imóvel simples"""
+    """Simular 60 meses de aluguel-caixa de um imóvel simples"""
     _, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
     casa_simples = next(row for row in rows if row["id"] == "casa_simples")
 
-    value = Decimal(casa_simples["base_class_b_value"])
+    market_value = Decimal(casa_simples["base_class_b_value"])
+    construction_cost = Decimal(casa_simples["construction_cost"])
     monthly_rent = Decimal(casa_simples["base_monthly_rent"])
-    monthly_cost = value * Decimal(casa_simples["monthly_cost_rate"])
-    net_monthly_income = monthly_rent - monthly_cost
+    monthly_cost = market_value * Decimal(casa_simples["monthly_cost_rate"])
+    monthly_property_tax = market_value * Decimal("0.0001")
+    gross_monthly_rent = monthly_rent + monthly_cost + monthly_property_tax
+    net_monthly_income = gross_monthly_rent - monthly_cost - monthly_property_tax
     accumulated_cash = net_monthly_income * Decimal("60")
 
-    assert net_monthly_income > 0
-    assert accumulated_cash.quantize(Decimal("0.01")) == Decimal("18562.80")
+    assert monthly_rent == (construction_cost * Decimal("0.01")).quantize(Decimal("0.01"))
+    assert (monthly_cost + monthly_property_tax) <= monthly_rent * Decimal("0.55")
+    assert net_monthly_income.quantize(Decimal("0.01")) == Decimal("850.00")
+    assert accumulated_cash.quantize(Decimal("0.01")) == Decimal("51000.00")
 
 
 def test_upt_map_share_formula_and_building_fit():
-    """Validar ocupação territorial em UPT contra mapa de 6.000 UPT"""
+    """Validar ocupação territorial em UPT contra mapa de 11.000 UPT"""
     _, property_rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
     _, lot_rows = read_csv_rows(BALANCE_DATA_DIR / "upt.csv")
 
@@ -277,7 +288,7 @@ def test_upt_map_share_formula_and_building_fit():
     assert property_upt["casa_media"] <= lot_capacity["lot_small"]
     assert property_upt["hotel_pequeno"] > lot_capacity["lot_large"]
     assert property_upt["hotel_pequeno"] <= lot_capacity["lot_strategic"]
-    assert Decimal(property_upt["hotel_pequeno"]) / Decimal("6000") * Decimal("100") == Decimal("0.200")
+    assert (Decimal(property_upt["hotel_pequeno"]) / Decimal("11000") * Decimal("100")).quantize(Decimal("0.0001")) == Decimal("0.1091")
 
 
 def test_60_month_stock_portfolio_simulation():
@@ -309,6 +320,10 @@ def test_godot_balance_csvs_mirror_root_balance_data():
         "property_types.csv",
         "rent_rules.csv",
         "revenues.csv",
+        "region_adjacency.csv",
+        "region_unlock_rules.csv",
+        "region_upt_distribution.csv",
+        "road_infrastructure.csv",
         "stocks.csv",
         "upt.csv",
         "urban_growth_rules.csv",
@@ -327,14 +342,24 @@ def test_generated_json_balance_files_exist_and_keep_types():
     expected_json_names = {
         "constructions.json",
         "costs.json",
+        "credit_rules.json",
+        "decay_rules.json",
         "demand_rules.json",
+        "governance_rules.json",
+        "jobs_rules.json",
         "neighborhoods.json",
         "occupancy_rules.json",
         "population_rules.json",
+        "professional_types.json",
         "property_types.json",
         "rent_rules.json",
         "revenues.json",
+        "region_adjacency.json",
+        "region_unlock_rules.json",
+        "region_upt_distribution.json",
+        "road_infrastructure.json",
         "stocks.json",
+        "tax_rules.json",
         "upt.json",
         "urban_growth_rules.json",
     }
@@ -345,7 +370,17 @@ def test_generated_json_balance_files_exist_and_keep_types():
     casa_simples = next(row for row in property_types if row["id"] == "casa_simples")
     assert casa_simples["tourism_sensitive"] is False
     assert casa_simples["base_area_m2"] == 55
-    assert casa_simples["rent_rate"] == 0.005
+    assert casa_simples["rent_rate"] == 0.01
+
+    region_distribution = json.loads((json_dir / "region_upt_distribution.json").read_text(encoding="utf-8"))
+    assert sum(row["upt_total"] for row in region_distribution) == 11000
+    assert sum(row["playable_lots"] for row in region_distribution) == 1990
+    assert sum(row["construction_min"] for row in region_distribution) == 1250
+    assert sum(row["construction_max"] for row in region_distribution) == 1590
+
+    road_infrastructure = json.loads((json_dir / "road_infrastructure.json").read_text(encoding="utf-8"))
+    assert len(road_infrastructure) == 22
+    assert next(row for row in road_infrastructure if row["neighborhood_id"] == "porto_azul")["unlock_road_type"] == "via_portuaria"
 
 
 if __name__ == "__main__":

@@ -12,6 +12,9 @@ Tabela oficial de custo, UPT, renda, risco e requisitos.
 - Parcial.
 - `property_types.csv` funciona como catálogo inicial de construções e negócios.
 - O catálogo já possui categoria, porte, nível, UPT, custo, valor, renda base, custo mensal, exigência de contador, maturidade inicial, prazo de maturação e risco base.
+- O schema consolidado também registra `construction_days`, `fast_track_cost_multiplier`, `fast_track_day_factor`, `max_construction_crews`, `min_lot_type`, `allow_lot_annexation`, `allowed_categories`, `ideal_vocation`, `recommended_class`, `residential_capacity`, `tourism_capacity`, `commercial_capacity`, `jobs_generated`, `utility_consumption`, `required_professional`, `operation_regime`, `failure_mode`, `can_be_stock_asset` e `strategic_asset_type`.
+- O catálogo alimenta o `cost_model`: residenciais usam `residential_pass_through`; comércios, hotéis, pousadas e negócios até nível 3 usam `business_utilities_tax_fixed`, com utilidades + IPTU fixados em 70% da base líquida de 1%.
+- `construction_days` define o prazo normal da obra. `fast_track_cost_multiplier`, `fast_track_day_factor` e `max_construction_crews` já são regra ativa para aceleração paga de obras do jogador e dos NPCs.
 - Ainda não há catálogo completo de serviços, logística, negócios estratégicos e utilidades.
 
 ## Integrações esperadas
@@ -24,9 +27,9 @@ Tabela oficial de custo, UPT, renda, risco e requisitos.
 
 ## Pendências
 
-- Expandir catálogo em categorias oficiais.
+- Expandir catálogo em categorias oficiais usando o schema consolidado.
 - Separar residenciais, comerciais, serviços, turismo, logística e estratégicos.
-- Adicionar requisitos de profissionais por tipo/porte.
+- Fazer o código usar `required_professional`, `operation_regime`, capacidades, empregos e consumo de utilidades como regra ativa.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

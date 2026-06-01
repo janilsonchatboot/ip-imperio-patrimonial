@@ -1,0 +1,222 @@
+[
+  {
+    "neighborhood_id": "porto_azul",
+    "road_access": "port",
+    "street_quality": 72,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "via_portuaria",
+    "unlock_road_type": "via_portuaria",
+    "logistics_access": 95
+  },
+  {
+    "neighborhood_id": "nova_redinha",
+    "road_access": "coastal",
+    "street_quality": 66,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 55
+  },
+  {
+    "neighborhood_id": "dunas_do_sol",
+    "road_access": "coastal",
+    "street_quality": 58,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 45
+  },
+  {
+    "neighborhood_id": "jardim_potengi",
+    "road_access": "local",
+    "street_quality": 68,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 55
+  },
+  {
+    "neighborhood_id": "mar_serena",
+    "road_access": "coastal",
+    "street_quality": 74,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 60
+  },
+  {
+    "neighborhood_id": "mirante_azul",
+    "road_access": "avenue",
+    "street_quality": 76,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 62
+  },
+  {
+    "neighborhood_id": "vale_verde",
+    "road_access": "local",
+    "street_quality": 62,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 42
+  },
+  {
+    "neighborhood_id": "rio_claro",
+    "road_access": "bridge",
+    "street_quality": 70,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "ponte_acesso",
+    "unlock_road_type": "ponte_acesso",
+    "logistics_access": 72
+  },
+  {
+    "neighborhood_id": "lagoa_clara",
+    "road_access": "avenue",
+    "street_quality": 78,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "ponte_acesso",
+    "logistics_access": 66
+  },
+  {
+    "neighborhood_id": "alto_do_farol",
+    "road_access": "avenue",
+    "street_quality": 82,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 58
+  },
+  {
+    "neighborhood_id": "centro_imperial",
+    "road_access": "avenue",
+    "street_quality": 88,
+    "main_access": 1,
+    "local_road_type": "avenida",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 85
+  },
+  {
+    "neighborhood_id": "jardim_das_palmeiras",
+    "road_access": "local",
+    "street_quality": 64,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 48
+  },
+  {
+    "neighborhood_id": "bela_enseada",
+    "road_access": "coastal",
+    "street_quality": 72,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 58
+  },
+  {
+    "neighborhood_id": "costa_clara",
+    "road_access": "coastal",
+    "street_quality": 78,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 62
+  },
+  {
+    "neighborhood_id": "praia_bela",
+    "road_access": "coastal",
+    "street_quality": 84,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 65
+  },
+  {
+    "neighborhood_id": "vila_atlantica",
+    "road_access": "coastal",
+    "street_quality": 76,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 70
+  },
+  {
+    "neighborhood_id": "morada_do_vento",
+    "road_access": "local",
+    "street_quality": 56,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 38
+  },
+  {
+    "neighborhood_id": "parque_dos_coqueiros",
+    "road_access": "local",
+    "street_quality": 48,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "avenida",
+    "unlock_road_type": "avenida",
+    "logistics_access": 30
+  },
+  {
+    "neighborhood_id": "ponta_dourada",
+    "road_access": "coastal",
+    "street_quality": 86,
+    "main_access": 1,
+    "local_road_type": "rua_simples",
+    "main_road_type": "estrada_costeira",
+    "unlock_road_type": "estrada_costeira",
+    "logistics_access": 68
+  },
+  {
+    "neighborhood_id": "nova_esperanca",
+    "road_access": "local",
+    "street_quality": 42,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "rua_simples",
+    "unlock_road_type": "rua_simples",
+    "logistics_access": 25
+  },
+  {
+    "neighborhood_id": "recanto_das_pontes",
+    "road_access": "bridge",
+    "street_quality": 52,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "ponte_acesso",
+    "unlock_road_type": "ponte_acesso",
+    "logistics_access": 64
+  },
+  {
+    "neighborhood_id": "distrito_das_dunas",
+    "road_access": "logistics",
+    "street_quality": 60,
+    "main_access": 0,
+    "local_road_type": "rua_simples",
+    "main_road_type": "corredor_logistico",
+    "unlock_road_type": "corredor_logistico",
+    "logistics_access": 78
+  }
+]

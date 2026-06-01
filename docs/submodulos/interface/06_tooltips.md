@@ -10,7 +10,8 @@ Explicações contextuais sem poluir a tela.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- A UI 22A ainda precisa de tooltips contextuais consistentes para botões, filtros, indicadores, lotes, estados visuais e regras econômicas.
+- Tooltips novos devem ser compatíveis com `UIManager`, docks e painéis registrados.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Explicações contextuais sem poluir a tela.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Criar tooltips para UPT, vocação, demanda, maturidade, risco, reputação, estado legal, leilão, cor de NPC e ações bloqueadas.
+- Usar tooltips como base do manual progressivo, evitando telas explicativas pesadas.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

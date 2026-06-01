@@ -10,7 +10,8 @@ Séries de renda, patrimônio, dívida e mercado.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- A UI 22A já fornece base para abrir painéis de informação por dock, mas ainda não há gráficos econômicos dedicados.
+- Gráficos devem ser abertos por `UIManager`/`PanelRegistry`, não por fluxo legado de `MainHUD`/`PanelManager`.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Séries de renda, patrimônio, dívida e mercado.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Criar gráficos de caixa, renda, patrimônio, dívida, demanda regional, ocupação, maturidade dos ativos e comparação com NPCs.
+- Permitir leitura por região, lote/ativo, carteira e concorrência.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

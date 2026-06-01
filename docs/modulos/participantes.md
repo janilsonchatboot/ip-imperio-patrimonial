@@ -24,6 +24,7 @@ Responsabilidades:
 - `scripts/participants/participant.gd` define a entidade-base de participante e regras iniciais de progressão/limites.
 - `GameState.player` é a entidade real do jogador.
 - `GameState.npcs` mantém a coleção inicial de 12 NPCs vivos, cada um com `personality_id`.
+- Cada um dos 12 NPCs iniciais possui `color_hex` único para identificação visual em lotes e negócios.
 - Os campos antigos `player_cash`, `player_net_worth` e `player_monthly_income` continuam como ponte de compatibilidade para UI/testes.
 - Caixa, patrimônio e renda mensal já aparecem no HUD.
 - Save/load persiste jogador e NPCs.
@@ -38,6 +39,7 @@ Responsabilidades:
 
 - Jogador consolidado como entidade real em `GameState.player`, mantendo campos antigos como ponte de compatibilidade.
 - Coleção inicial de 12 NPCs vivos criada em `GameState.npcs`, com 12 `personality_id` únicos alinhados ao Módulo 14.
+- Identidade visual dos 12 NPCs adicionada via `color_hex`, preservada em save/load.
 - Save/load passou a persistir jogador, NPCs e snapshot de participantes.
 - Participante ganhou ativos, dívidas, profissionais, extrato financeiro, reputação, estado legal e restrições.
 - Patrimônio e renda mensal passaram a ser recalculados por caixa, ativos, dívidas, receitas, custos e profissionais.

@@ -1,40 +1,400 @@
+---
+tipo: submodulo
+status: parcial
+projeto: IP — Império Patrimonial
+modulo: 1
+submodulo: 1.3
+submodulo_nome: Ciclos Anuais
+documento_normativo: true
+implementacao: parcial
+---
+
 # Submódulo 1.3 — Ciclos Anuais
 
-## Responsabilidade
+## Módulo pai
+
+- [[docs/modulos/nucleo|Módulo 1 — Núcleo do Jogo]]
+- [[docs/submodulos/nucleo/_index|Submódulos — Módulo 1]]
+
+## Documentos centrais relacionados
+
+- [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]]
+- [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]]
+- [[01_documentacao/REGRAS_GERAIS_IP|REGRAS_GERAIS_IP]]
+- [[11_modulos/MODULOS_OFICIAIS_IP|MODULOS_OFICIAIS_IP]]
+- [[11_modulos/ARVORE_DE_MODULOS|ARVORE_DE_MODULOS]]
+
+## Submódulos relacionados
+
+- [[docs/submodulos/nucleo/01_calendario_tempo|1.1 — Calendário e Tempo do Jogo]]
+- [[docs/submodulos/nucleo/02_ciclos_mensais|1.2 — Ciclos mensais]]
+- [[docs/submodulos/nucleo/04_eventos_globais|1.4 — Eventos globais]]
+- [[docs/submodulos/nucleo/05_processador_economico|1.5 — Processador econômico]]
+- [[docs/submodulos/nucleo/06_barramento_eventos|1.6 — Barramento de eventos]]
+- [[docs/submodulos/nucleo/07_salvamento_carregamento|1.7 — Salvamento e carregamento]]
+
+---
+
+# Responsabilidade
 
 Executar rotinas que devem ocorrer na virada de ano.
 
-## Implementação atual
+O ciclo anual deve consolidar sistemas de longo prazo, como:
 
-A virada anual é detectada por:
+- balanço anual;
+- evolução patrimonial;
+- reputação;
+- auditorias;
+- rankings;
+- concessões;
+- sazonalidade turística;
+- valorização e depreciação;
+- títulos;
+- reportagens especiais;
+- eventos institucionais;
+- evolução urbana.
 
-- `Calendar.advance_day()`
-- `GameState.advance_day()`
+---
 
-Quando o mês avança de 12 para 1, o jogo:
+# Implementação atual
+
+Status: **parcial**.
+
+A virada anual já é detectada por:
+
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|Calendar.advance_day()]]
+- [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|GameState.advance_day()]]
+
+Quando o mês avança de **12 para 1**, o jogo:
 
 - incrementa o ano;
+- detecta a virada anual;
 - emite o evento `year_started`.
 
-## Regra oficial
+---
 
-O ciclo anual deve processar sistemas de longo prazo: concessões vencendo, sazonalidade turística, títulos e reputação, eventos institucionais, balanço de empresas, valorização/desvalorização anual, evolução urbana, auditorias, rankings e reportagens especiais.
+# Regra oficial
 
-## Integrações
+O ciclo anual deve processar sistemas de longo prazo.
 
-- Depende do calendário.
-- Emite evento via `EventBus`.
-- Deve futuramente alimentar turismo, impostos anuais, relatórios e governança.
+Ele não deve substituir o ciclo mensal.
 
-## Pendências
+A lógica correta é:
 
-- Criar fechamento anual.
-- Criar relatórios anuais de patrimônio, renda, custos e reputação.
+```text
+ciclo diário
+→ acompanha eventos de curto prazo
+
+ciclo mensal
+→ fecha receitas, custos, contas, cobranças e obrigações recorrentes
+
+ciclo anual
+→ consolida evolução estrutural, reputação, rankings, concessões, auditorias e eventos especiais
+```
+
+O ciclo anual deve ser acionado pelo Núcleo, mas as regras específicas devem ficar nos módulos responsáveis.
+
+---
+
+# Fluxo esperado
+
+Na virada de ano, o fluxo esperado é:
+
+```text
+Calendar.advance_day()
+→ detecta mudança de ano
+→ GameState.advance_day()
+→ emite year_started
+→ processadores anuais são chamados
+→ relatórios anuais são calculados
+→ eventos relevantes são publicados
+→ Gazeta publica reportagens especiais
+→ UI recebe dados de fechamento anual
+→ autosave registra estado pós-fechamento
+```
+
+---
+
+# Sistemas anuais esperados
+
+## Balanço anual
+
+O balanço anual deve consolidar:
+
+- patrimônio inicial do ano;
+- patrimônio final do ano;
+- crescimento patrimonial;
+- caixa inicial;
+- caixa final;
+- renda acumulada;
+- custos acumulados;
+- dívidas;
+- inadimplência;
+- impostos;
+- multas;
+- ativos adquiridos;
+- ativos vendidos;
+- obras concluídas;
+- leilões vencidos.
+
+Relacionado:
+
+- [[docs/modulos/participantes|Módulo 2 — Participantes]]
+- [[docs/modulos/bancos_credito|Módulo 11 — Bancos, Crédito e Financiamentos]]
+- [[docs/modulos/governanca|Módulo 15 — Governança]]
+
+## Concessões
+
+Concessões temporárias devem ser verificadas no ciclo anual ou em ciclos plurianuais.
+
+Exemplos:
+
+- concessões de 2 anos;
+- concessões de 5 anos;
+- renovação;
+- vencimento;
+- penalidades;
+- disputa por nova concessão.
+
+Relacionado:
+
+- [[docs/modulos/utilidades|Módulo 10 — Utilidades e Serviços Essenciais]]
+- [[docs/modulos/leiloes|Módulo 13 — Leilões]]
+- [[docs/modulos/governanca|Módulo 15 — Governança]]
+
+## Turismo e sazonalidade
+
+O ciclo anual deve futuramente alimentar:
+
+- alta temporada;
+- baixa temporada;
+- eventos turísticos;
+- demanda reprimida;
+- ocupação hoteleira;
+- valorização de regiões turísticas;
+- calendário de praias e atrativos.
+
+Relacionado:
+
+- [[docs/modulos/turismo|Módulo 9 — Turismo e Hotelaria]]
+- [[docs/modulos/populacao_demanda|Módulo 6 — População, Demanda e Crescimento Urbano]]
+- [[docs/modulos/vocacao_localizacao|Módulo 7 — Vocação Regional e Localização]]
+
+## Reputação e títulos
+
+A virada anual pode consolidar reputação, títulos e reconhecimento público.
+
+Exemplos:
+
+- melhor empresário do ano;
+- maior filantropo;
+- maior devedor;
+- maior crescimento patrimonial;
+- destaque institucional;
+- empresário mais confiável;
+- empreendedor turístico do ano.
+
+Relacionado:
+
+- [[docs/modulos/reputacao|Módulo 19 — Reputação e Relacionamentos Institucionais]]
+- [[docs/modulos/filantropia_titulos|Módulo 18 — Filantropia, Instituições Sociais e Títulos]]
+- [[docs/modulos/gazeta|Módulo 20 — Jornal / Gazeta Patrimonial]]
+
+## Governança e auditorias
+
+O ciclo anual deve futuramente processar:
+
+- auditorias;
+- irregularidades acumuladas;
+- multas institucionais;
+- restrições;
+- avaliação de reputação institucional;
+- risco legal;
+- bloqueios de crédito ou concessões.
+
+Relacionado:
+
+- [[docs/modulos/governanca|Módulo 15 — Sistema de Governança Patrimonial]]
+- [[docs/modulos/penalidades|Módulo 16 — Penalidades, Prisão e Gestão Assistida]]
+- [[docs/regras/regras_governanca|Regras de Governança]]
+
+## Rankings
+
+Rankings anuais devem permitir comparação entre jogador e NPCs.
+
+Possíveis rankings:
+
+- maior patrimônio;
+- maior crescimento anual;
+- maior renda mensal;
+- maior número de ativos;
+- maior reputação;
+- maior influência institucional;
+- maior atuação filantrópica;
+- maior endividamento;
+- maior número de leilões vencidos.
+
+Relacionado:
+
+- [[docs/modulos/npcs|Módulo 14 — NPCs, Personalidades e Estratégias]]
+- [[docs/modulos/reputacao|Módulo 19 — Reputação]]
+- [[docs/modulos/gazeta|Módulo 20 — Gazeta]]
+
+---
+
+# Integrações atuais
+
+## Calendar
+
+A virada anual depende do calendário.
+
+Relacionado:
+
+- [[docs/submodulos/nucleo/01_calendario_tempo|1.1 — Calendário e Tempo do Jogo]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
+
+## GameState
+
+`GameState.advance_day()` detecta a virada de ano e emite evento.
+
+Relacionado:
+
+- [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
+
+## EventBus
+
+O evento anual principal é:
+
+- `year_started`
+
+Relacionado:
+
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
+- [[docs/submodulos/nucleo/06_barramento_eventos|1.6 — Barramento de eventos]]
+
+---
+
+# Integrações futuras
+
+| Módulo | Uso no ciclo anual |
+|---|---|
+| [[docs/modulos/participantes|Módulo 2 — Participantes]] | Balanço anual de jogador e NPCs |
+| [[docs/modulos/terrenos|Módulo 4 — Terrenos]] | Valorização, depreciação e manutenção anual |
+| [[docs/modulos/populacao_demanda|Módulo 6 — População e Demanda]] | Evolução urbana e crescimento anual |
+| [[docs/modulos/vocacao_localizacao|Módulo 7 — Vocação e Localização]] | Reavaliação de vocação territorial |
+| [[docs/modulos/negocios_catalogo|Módulo 8 — Negócios e Catálogo]] | Maturidade anual de negócios |
+| [[docs/modulos/turismo|Módulo 9 — Turismo]] | Sazonalidade, eventos e turismo anual |
+| [[docs/modulos/utilidades|Módulo 10 — Utilidades]] | Concessões e serviços essenciais |
+| [[docs/modulos/bancos_credito|Módulo 11 — Bancos e Crédito]] | Histórico anual de dívida e inadimplência |
+| [[docs/modulos/leiloes|Módulo 13 — Leilões]] | Estatísticas de leilões e concessões |
+| [[docs/modulos/npcs|Módulo 14 — NPCs]] | Rankings e evolução dos competidores |
+| [[docs/modulos/governanca|Módulo 15 — Governança]] | Auditorias, obrigações e reputação institucional |
+| [[docs/modulos/penalidades|Módulo 16 — Penalidades]] | Penalidades acumuladas e restrições |
+| [[docs/modulos/profissionais|Módulo 17 — Profissionais]] | Avaliação anual de eficiência profissional |
+| [[docs/modulos/filantropia_titulos|Módulo 18 — Filantropia e Títulos]] | Títulos sociais e reconhecimento público |
+| [[docs/modulos/reputacao|Módulo 19 — Reputação]] | Consolidação de reputação anual |
+| [[docs/modulos/gazeta|Módulo 20 — Gazeta]] | Edição especial de fim de ano |
+| [[docs/modulos/notificacoes|Módulo 21 — Notificações]] | Alertas e resumo anual |
+| [[docs/modulos/interface|Módulo 22 — Interface]] | Tela de relatório anual |
+
+---
+
+# Payload esperado de `year_started`
+
+O evento `year_started` deve futuramente carregar dados úteis para módulos, UI, testes e Gazeta.
+
+Payload recomendado:
+
+```gdscript
+{
+	"year": year,
+	"previous_year": previous_year,
+	"player_summary": player_summary,
+	"npc_summaries": npc_summaries,
+	"rankings": rankings,
+	"annual_events": annual_events,
+	"reputation_changes": reputation_changes,
+	"concessions_due": concessions_due,
+	"tourism_season_summary": tourism_season_summary
+}
+```
+
+No estado atual, o payload pode ser simples enquanto os processadores anuais não forem implementados.
+
+---
+
+# Implementação relacionada
+
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/persistence.gd|persistence.gd]]
+
+---
+
+# Pendências
+
+- Criar fechamento anual completo.
+- Criar relatório anual do jogador.
+- Criar relatório anual dos NPCs.
+- Criar rankings patrimoniais.
+- Criar rankings de reputação.
+- Criar rankings de leilões.
+- Criar auditorias anuais.
 - Integrar obrigações anuais.
 - Integrar ciclos turísticos e econômicos de longo prazo.
 - Integrar concessões de 2 e 5 anos.
-- Integrar rankings patrimoniais e Gazeta.
+- Integrar valorização e depreciação anual.
+- Integrar títulos e filantropia.
+- Integrar Gazeta com edição especial anual.
+- Criar UI de relatório anual.
+- Criar testes de virada anual com efeitos reais.
 
-## Critério de conclusão
+---
+
+# Critério de conclusão
 
 O submódulo estará completo quando a virada de ano executar rotinas próprias além de apenas emitir evento.
+
+Critérios mínimos:
+
+- detectar virada de ano;
+- emitir evento anual;
+- consolidar balanço anual do jogador;
+- consolidar balanço anual dos NPCs;
+- gerar rankings;
+- processar obrigações anuais;
+- processar concessões vencendo;
+- aplicar eventos institucionais;
+- atualizar reputação anual;
+- gerar notícia ou edição especial da Gazeta;
+- persistir o estado após o fechamento anual;
+- possuir testes automatizados de virada anual.
+
+---
+
+# Testes relacionados
+
+- [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/README_TESTS|README_TESTS]]
+
+---
+
+# Status
+
+| Área | Status |
+|---|---|
+| Detecção de virada anual | Implementado |
+| Incremento do ano | Implementado |
+| Evento `year_started` | Implementado |
+| Fechamento anual financeiro | Pendente |
+| Relatório anual do jogador | Pendente |
+| Relatório anual dos NPCs | Pendente |
+| Rankings anuais | Pendente |
+| Auditorias anuais | Pendente |
+| Concessões plurianuais | Pendente |
+| Sazonalidade turística anual | Pendente |
+| Títulos anuais | Pendente |
+| Gazeta especial anual | Pendente |
+| UI de relatório anual | Pendente |

@@ -9,8 +9,10 @@ Bloqueios operacionais temporários.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Parcial funcional.
+- `Participant.can_start_operation()` bloqueia ações quando há restrições como `auctions_blocked`, `concessions_blocked`, `credit_blocked` e `investments_blocked`.
+- Estados legais aplicam restrições: `notificado` limita concessões; `restrito` limita concessões e crédito; `bloqueado`/`falido` bloqueiam leilões, concessões, crédito e investimentos.
+- As restrições já são consumidas por fluxos como crédito, concessões e validações operacionais.
 
 ## Integrações esperadas
 
@@ -22,9 +24,9 @@ Bloqueios operacionais temporários.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Expandir bloqueios para todas as telas e ações futuras.
+- Criar prazos, expiração, recurso e regularização de restrições.
+- Criar comunicação visual dedicada para explicar cada bloqueio ao jogador.
 
 ## Critério de conclusão
 

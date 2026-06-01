@@ -22,12 +22,23 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 
 ## Implementação atual
 
-- Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- Parcial funcional.
+- O fluxo principal da UI está na arquitetura 22A com `UIManager`, `PanelRegistry`, `TopBar`, `LeftDock`, `RightDock`, `BottomStatusBar`, `ToastLayer` e `ModalLayer`.
+- `DashboardPanel` abre como primeira tela do `LeftDock` e mostra o Resumo inicial.
+- `RightDock` concentra os links de navegação e abre o conteúdo correspondente.
+- Os docks são gavetas recolhíveis; quando fechadas, ocultam o fundo lateral para não criar película sobre o mapa.
+- Painéis de Contas, Extrato, Carteira, Região, Gazeta, NPCs e Leilões foram ajustados para o padrão responsivo do `RightDock`.
+- A suíte focada de painéis/dashboard (`test_ui_panels.gd` + `test_ui_manager_22a.gd`) está registrada com 47 testes e 296 asserts.
+- `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo.
+- `LotInfoPanel` é aberto via `UIManager.open_lot_panel()` e exibido no `RightDock`, substituindo o conteúdo anterior.
+- A referência `docs/referencias/comparativo_monopoly_tycoon_ip.md` orienta visões, painéis, navegador, comparação de jogadores e ajuda progressiva.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Pendências macro
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Evoluir ações dentro das telas já existentes de finanças, portfólio, NPCs, leilões e notificações.
+- Completar ações nos painéis dedicados para bancos/crédito, profissionais e governança; criar telas específicas para investimentos e concessões.
+- Criar visão de cidade/região/lote/carteira/concorrência com filtros claros.
+- Criar painel de comparação entre jogador e os 12 NPCs.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.

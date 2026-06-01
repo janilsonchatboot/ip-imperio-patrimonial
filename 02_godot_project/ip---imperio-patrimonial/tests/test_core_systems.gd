@@ -2,6 +2,10 @@ extends GutTest
 
 const Calendar := preload("res://scripts/core/calendar.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
+const EventCatalog := preload("res://scripts/core/event_catalog.gd")
+const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
+const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
+const Participant := preload("res://scripts/participants/participant.gd")
 
 var _last_month_event: Dictionary = {}
 var _last_year_event: Dictionary = {}
@@ -45,12 +49,246 @@ func test_economy_processor_applies_negative_monthly_cash_flow():
 	assert_true(result["income_received"] == 0.0)
 	assert_true(result["expense_paid"] == 125.0)
 
-func test_game_state_month_cycle_emits_event_and_adds_income():
+func test_economy_processor_generates_monthly_bills():
+	var tax_rules := {
+		"property_tax_rate": {"id": "property_tax_rate", "description": "IPTU mensal", "value": 0.0003},
+		"income_tax_rate": {"id": "income_tax_rate", "description": "IR", "value": 0.10},
+		"tax_free_threshold": {"id": "tax_free_threshold", "description": "Limite isencao", "value": 5000.0}
+	}
+
+	# Caso 1: receita bruta positiva com custos
+	var bills := EconomyProcessor.generate_monthly_bills(
+		5000.0,  # gross_income
+		1000.0,  # monthly_costs
+		300000.0, # net_worth
+		tax_rules,
+		1, 2026,
+		300000.0,
+		1
+	)
+
+	assert_true(bills.size() >= 3, "Deve gerar custo de vida + utilidade + IPTU")
+
+	# Verifica conta de utilidade
+	var living_bill := {}
+	var utility_bill := {}
+	var iptu_bill := {}
+	for bill in bills:
+		if bill["type"] == "living_cost":
+			living_bill = bill
+		elif bill["type"] == "utility":
+			utility_bill = bill
+		elif bill["type"] == "property_tax":
+			iptu_bill = bill
+
+	assert_true(not living_bill.is_empty(), "Deve gerar custo de vida")
+	assert_almost_eq(living_bill.get("amount", 0.0), 1621.0, 0.01, "Custo de vida nivel 1")
+
+	assert_true(not utility_bill.is_empty(), "Deve gerar conta de utilidade")
+	assert_eq(utility_bill.get("amount", 0.0), 1000.0, "Custo de utilidade deve ser 1000.0")
+	assert_false(utility_bill.get("paid", true), "Conta deve comecar como nao paga")
+
+	assert_true(not iptu_bill.is_empty(), "Deve gerar conta de IPTU")
+	assert_almost_eq(iptu_bill.get("amount", 0.0), 90.0, 0.01, "IPTU = 300000 * 0.0003 = 90.0")
+
+	# Caso 2: sem custos e sem patrimonio
+	bills = EconomyProcessor.generate_monthly_bills(
+		3000.0, 0.0, 0.0, tax_rules, 1, 2026
+	)
+	assert_eq(bills.size(), 1, "Sem ativos deve gerar apenas custo de vida")
+	assert_eq(bills[0].get("type", ""), "living_cost")
+
+	# Caso 3: com imposto de renda (receita acima do limite)
+	bills = EconomyProcessor.generate_monthly_bills(
+		10000.0,  # acima de 5000
+		2000.0,
+		500000.0,
+		tax_rules,
+		1, 2026,
+		500000.0,
+		1
+	)
+	assert_true(bills.size() >= 4, "Deve gerar custo de vida + utilidade + IPTU + IR")
+	var has_income_tax := false
+	for bill in bills:
+		if bill["type"] == "income_tax":
+			has_income_tax = true
+			assert_almost_eq(bill["amount"], 1000.0, 0.01, "IR = 10000 * 0.10 = 1000")
+	assert_true(has_income_tax, "Deve gerar imposto de renda")
+
+func test_economy_processor_living_cost_by_level():
+	assert_almost_eq(EconomyProcessor.calculate_living_cost(1), 1621.00, 0.01)
+	assert_almost_eq(EconomyProcessor.calculate_living_cost(2), 2107.30, 0.01)
+	assert_almost_eq(EconomyProcessor.calculate_living_cost(3), 2739.49, 0.01)
+	assert_almost_eq(EconomyProcessor.calculate_living_cost(4), 4109.24, 0.01)
+	assert_almost_eq(EconomyProcessor.calculate_living_cost(5), 6163.85, 0.01)
+
+func test_participant_pending_bills():
+	var participant := Participant.create_participant("test", "Teste", "player", 50000.0)
+
+	# Adiciona contas pendentes
+	var bill1 := {"type": "utility", "amount": 1000.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "utility_co"}
+	var bill2 := {"type": "property_tax", "amount": 300.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "city_hall"}
+
+	participant = Participant.add_pending_bill(participant, bill1)
+	participant = Participant.add_pending_bill(participant, bill2)
+
+	var total := Participant.get_pending_bills_total(participant)
+	assert_eq(total.get("total_unpaid", 0.0), 1300.0, "Total de contas nao pagas = 1300")
+	assert_eq(total.get("by_type", {}).get("utility", 0.0), 1000.0, "Utilidade = 1000")
+	assert_eq(total.get("by_type", {}).get("property_tax", 0.0), 300.0, "IPTU = 300")
+
+	# Paga as contas
+	var payment_result := Participant.pay_pending_bills(participant)
+	participant = payment_result.get("participant", participant)
+
+	assert_eq(payment_result.get("total_paid", 0.0), 1300.0, "Total pago = 1300")
+	assert_eq(participant.get("cash", 0.0), 48700.0, "Caixa apos pagamento = 50000 - 1300 = 48700")
+	assert_eq(payment_result.get("paid_bills", []).size(), 2, "2 contas pagas")
+	assert_true(payment_result.get("unpaid_bills", []).is_empty(), "Nenhuma conta nao paga")
+
+func test_participant_pending_bills_insufficient_funds():
+	var participant := Participant.create_participant("test", "Teste", "player", 500.0)
+
+	var bill := {"type": "utility", "amount": 1000.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "utility_co"}
+	participant = Participant.add_pending_bill(participant, bill)
+
+	var payment_result := Participant.pay_pending_bills(participant)
+	participant = payment_result.get("participant", participant)
+
+	assert_eq(payment_result.get("total_paid", 0.0), 0.0, "Nada pago - saldo insuficiente")
+	assert_eq(payment_result.get("unpaid_bills", []).size(), 1, "1 conta nao paga")
+	assert_eq(participant.get("cash", 0.0), 500.0, "Caixa permanece 500")
+
+func test_participant_pays_single_pending_bill_only():
+	var participant := Participant.create_participant("test", "Teste", "player", 2000.0)
+
+	var bill1 := {"type": "utility", "amount": 700.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "utility_co", "description": "Utilidades"}
+	var bill2 := {"type": "property_tax", "amount": 300.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "city_hall", "description": "IPTU"}
+	participant = Participant.add_pending_bill(participant, bill1)
+	participant = Participant.add_pending_bill(participant, bill2)
+
+	var payment_result := Participant.pay_pending_bill(participant, 0)
+	participant = payment_result.get("participant", participant)
+	var bills: Array = participant.get("pending_bills", [])
+
+	assert_true(bool(payment_result.get("ok", false)), "Pagamento individual deve ser aceito")
+	assert_eq(payment_result.get("total_paid", 0.0), 700.0, "Paga somente a primeira conta")
+	assert_eq(participant.get("cash", 0.0), 1300.0, "Caixa deduz apenas 700")
+	assert_true(bool(bills[0].get("paid", false)), "Primeira conta fica paga")
+	assert_false(bool(bills[1].get("paid", false)), "Segunda conta permanece pendente")
+
+func test_npc_decides_partial_bill_payment_when_cash_is_limited():
+	var npc := Participant.create_npc("npc_test", "NPC Teste", 1000.0, "conservador")
+	npc["monthly_costs"] = 800.0
+	npc = Participant.add_pending_bill(npc, {"type": "utility", "amount": 700.0, "paid": false})
+	npc = Participant.add_pending_bill(npc, {"type": "property_tax", "amount": 400.0, "paid": false})
+	npc = Participant.add_pending_bill(npc, {"type": "living_cost", "amount": 300.0, "paid": false})
+
+	var decision := NpcDecisionProcessor.decide_bill_payment(npc)
+	var indexes: Array = decision.get("bill_indexes", [])
+
+	assert_eq(decision.get("mode", ""), "partial", "NPC com caixa limitado deve pagar em partes")
+	assert_true(indexes.has(1), "IPTU deve ter prioridade quando cabe no caixa disponivel")
+	assert_false(indexes.has(0), "Conta maior que o orcamento parcial nao deve ser paga")
+
+func test_npc_monthly_cycle_applies_partial_bill_payment():
+	var npc := Participant.create_npc("npc_test", "NPC Teste", 1000.0, "conservador")
+	npc = Participant.add_pending_bill(npc, {"type": "property_tax", "amount": 400.0, "month": 1, "year": 1, "paid": false})
+	npc = Participant.add_pending_bill(npc, {"type": "utility", "amount": 300.0, "month": 1, "year": 1, "paid": false})
+	var tax_rules := {
+		"property_tax_rate": {"id": "property_tax_rate", "description": "IPTU mensal", "value": 0.0003},
+		"income_tax_rate": {"id": "income_tax_rate", "description": "IR", "value": 0.10},
+		"tax_free_threshold": {"id": "tax_free_threshold", "description": "Limite isencao", "value": 5000.0}
+	}
+
+	var result := MonthlyCycleProcessor.process_single_npc_monthly_cycle(npc, tax_rules, 2, 1, "Ano 1, Mês 2, Dia 1")
+	var updated_npc: Dictionary = result.get("participant", {})
+	var bills: Array = updated_npc.get("pending_bills", [])
+
+	assert_eq(result.get("payment_decision", {}).get("mode", ""), "partial", "Ciclo mensal deve aplicar decisao parcial")
+	assert_almost_eq(float(result.get("total_paid", 0.0)), 400.0, 0.01, "NPC paga so uma conta no caixa limitado")
+	assert_almost_eq(float(updated_npc.get("cash", 0.0)), 600.0, 0.01, "Caixa reduz apenas pelo pagamento parcial")
+	assert_true(bool(bills[0].get("paid", false)), "Conta priorizada foi paga")
+	assert_false(bool(bills[1].get("paid", false)), "Conta restante continua pendente")
+
+func test_monthly_cycle_processor_player_generates_pending_bills_and_income():
+	var participant := Participant.create_player(1000.0, 250.0, 1000.0)
+	var tax_rules := {
+		"property_tax_rate": {"id": "property_tax_rate", "description": "IPTU mensal", "value": 0.0003},
+		"income_tax_rate": {"id": "income_tax_rate", "description": "IR", "value": 0.10},
+		"tax_free_threshold": {"id": "tax_free_threshold", "description": "Limite isencao", "value": 5000.0}
+	}
+
+	var result := MonthlyCycleProcessor.process_player_monthly_cycle(
+		participant,
+		250.0,
+		0.0,
+		1000.0,
+		tax_rules,
+		2,
+		1,
+		"Ano 1, Mês 2, Dia 1"
+	)
+	var updated_participant: Dictionary = result.get("participant", {})
+
+	assert_almost_eq(float(result.get("monthly_result", 0.0)), 250.0, 0.01)
+	assert_almost_eq(float(result.get("income_received", 0.0)), 250.0, 0.01)
+	assert_almost_eq(float(updated_participant.get("cash", 0.0)), 1250.0, 0.01)
+	assert_eq(result.get("new_bills", []).size(), 1, "1 conta gerada (custo de vida)")
+	assert_almost_eq(float(result.get("pending_total", 0.0)), 1621.0, 0.01)
+
+func test_game_state_pending_bills_after_month_cycle():
+	# Testa o fluxo completo: receita bruta entra, contas viram pending_bills
+	var original_player := GameState.player.duplicate(true)
 	var original_day := GameState.current_day
 	var original_month := GameState.current_month
 	var original_year := GameState.current_year
-	var original_cash := GameState.player_cash
-	var original_income := GameState.player_monthly_income
+
+	# Limpa contas pendentes de testes anteriores
+	GameState.pay_player_pending_bills()
+	GameState.player = Participant.create_player(10000.0, 3000.0, 10000.0)
+
+	GameState.current_day = 30
+	GameState.current_month = 1
+	GameState.current_year = 1
+
+	var result := GameState.advance_day()
+
+	assert_true(result["month_changed"])
+	assert_almost_eq(result["monthly_result"], 3000.0, 0.01, "Receita bruta de 3000")
+	assert_almost_eq(result["income_received"], 3000.0, 0.01, "Receita recebida = 3000")
+	assert_almost_eq(result["expense_paid"], 0.0, 0.01, "Nenhuma despesa auto-deduzida")
+	assert_almost_eq(GameState.player_cash, 13000.0, 0.01, "Caixa = 10000 + 3000 = 13000")
+
+	# Sem ativos tributáveis: não gera IPTU; gera custo de vida.
+	var bills_total := GameState.get_player_pending_bills_total()
+	assert_almost_eq(bills_total.get("total_unpaid", 0.0), 1621.0, 0.01, "Custo de vida pendente")
+	assert_almost_eq(bills_total.get("by_type", {}).get("property_tax", 0.0), 0.0, 0.01, "Sem IPTU sem imóvel")
+
+	# Paga as contas
+	var pay_result := GameState.pay_player_pending_bills()
+	assert_almost_eq(pay_result.get("total_paid", 0.0), 1621.0, 0.01, "Pagou custo de vida")
+	assert_almost_eq(GameState.player_cash, 11379.0, 0.01, "Caixa apos pagar = 13000 - 1621")
+
+	# Verifica que nao ha mais contas pendentes
+	bills_total = GameState.get_player_pending_bills_total()
+	assert_almost_eq(bills_total.get("total_unpaid", 0.0), 0.0, 0.01, "Nenhuma conta pendente apos pagamento")
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.player = original_player
+
+func test_game_state_month_cycle_emits_event_and_adds_gross_income():
+	var original_player := GameState.player.duplicate(true)
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+
+	# Limpa contas pendentes de testes anteriores
+	GameState.pay_player_pending_bills()
+	GameState.player = Participant.create_player(1000.0, 250.0, 1000.0)
 
 	_last_month_event = {}
 	EventBus.subscribe("month_processed", _on_month_processed)
@@ -58,32 +296,37 @@ func test_game_state_month_cycle_emits_event_and_adds_income():
 	GameState.current_day = 30
 	GameState.current_month = 1
 	GameState.current_year = 1
-	GameState.player_cash = 1000.0
-	GameState.player_monthly_income = 250.0
 
 	var result := GameState.advance_day()
 
 	assert_true(result["month_changed"])
-	assert_true(not result["year_changed"])
-	assert_true(result["monthly_result"] == 250.0)
-	assert_true(result["income_received"] == 250.0)
-	assert_true(GameState.player_cash == 1250.0)
-	assert_true(_last_month_event.get("monthly_result") == 250.0)
-	assert_true(_last_month_event.get("income_received") == 250.0)
+	# NOVO FLUXO: player_monthly_income=250 (revenue - costs)
+	# gross_monthly_revenue = 250 (sem ativos, o manual_monthly_revenue = monthly_income)
+	# Receita bruta de 250 vai para income_sources
+	# Nenhuma despesa auto-deduzida (virou pending_bills)
+	# net_result = 250, income_received = 250
+	assert_almost_eq(result["monthly_result"], 250.0, 0.01)
+	assert_almost_eq(result["income_received"], 250.0, 0.01)
+	assert_almost_eq(GameState.player_cash, 1250.0, 0.01)
+
+	assert_almost_eq(_last_month_event.get("pending_bills_total", 0.0), 1621.0, 0.01)
+	assert_eq(_last_month_event.get("pending_bills_generated", 0), 1, "1 conta gerada (custo de vida)")
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	GameState.current_day = original_day
 	GameState.current_month = original_month
 	GameState.current_year = original_year
-	GameState.player_cash = original_cash
-	GameState.player_monthly_income = original_income
+	GameState.player = original_player
 
 func test_game_state_month_cycle_charges_negative_monthly_result():
+	var original_player := GameState.player.duplicate(true)
 	var original_day := GameState.current_day
 	var original_month := GameState.current_month
 	var original_year := GameState.current_year
-	var original_cash := GameState.player_cash
-	var original_income := GameState.player_monthly_income
+
+	# Limpa contas pendentes de testes anteriores
+	GameState.pay_player_pending_bills()
+	GameState.player = Participant.create_player(1000.0, -150.0, 1000.0)
 
 	_last_month_event = {}
 	EventBus.subscribe("month_processed", _on_month_processed)
@@ -91,32 +334,38 @@ func test_game_state_month_cycle_charges_negative_monthly_result():
 	GameState.current_day = 30
 	GameState.current_month = 1
 	GameState.current_year = 1
-	GameState.player_cash = 1000.0
-	GameState.player_monthly_income = -150.0
 
 	var result := GameState.advance_day()
 
 	assert_true(result["month_changed"])
-	assert_true(result["monthly_result"] == -150.0)
-	assert_true(result["income_received"] == 0.0)
-	assert_true(result["expense_paid"] == 150.0)
-	assert_true(GameState.player_cash == 850.0)
-	assert_true(_last_month_event.get("monthly_result") == -150.0)
-	assert_true(_last_month_event.get("expense_paid") == 150.0)
+	# NOVO FLUXO: player_monthly_income=-150 => gross_monthly_revenue = -150
+	# Como receita bruta negativa, expense_sources["negative_asset_revenue"] = 150
+	# net_result = -150, expense_paid = 150
+	assert_almost_eq(result["monthly_result"], -150.0, 0.01)
+	assert_almost_eq(result["income_received"], 0.0, 0.01)
+	assert_almost_eq(result["expense_paid"], 150.0, 0.01)
+	assert_almost_eq(GameState.player_cash, 850.0, 0.01)
+
+	# Pending bills: custo de vida pessoal, sem IPTU porque nao ha ativo tributavel.
+	var bills_total := GameState.get_player_pending_bills_total()
+	assert_almost_eq(bills_total.get("total_unpaid", 0.0), 1621.0, 0.01, "Custo de vida pendente")
+	assert_almost_eq(bills_total.get("by_type", {}).get("property_tax", 0.0), 0.0, 0.01)
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	GameState.current_day = original_day
 	GameState.current_month = original_month
 	GameState.current_year = original_year
-	GameState.player_cash = original_cash
-	GameState.player_monthly_income = original_income
+	GameState.player = original_player
 
 func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
+	var original_player := GameState.player.duplicate(true)
 	var original_day := GameState.current_day
 	var original_month := GameState.current_month
 	var original_year := GameState.current_year
-	var original_cash := GameState.player_cash
-	var original_income := GameState.player_monthly_income
+
+	# Limpa contas pendentes de testes anteriores
+	GameState.pay_player_pending_bills()
+	GameState.player = Participant.create_player(1000.0, 300.0, 1000.0)
 
 	_last_month_event = {}
 	_last_year_event = {}
@@ -126,30 +375,30 @@ func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
 	GameState.current_day = 30
 	GameState.current_month = 12
 	GameState.current_year = 1
-	GameState.player_cash = 1000.0
-	GameState.player_monthly_income = 300.0
 
 	var result := GameState.advance_day()
 
 	assert_true(result["month_changed"])
 	assert_true(result["year_changed"])
-	assert_true(result["monthly_result"] == 300.0)
+	# NOVO FLUXO: receita bruta de 300, sem auto-deducao
+	assert_almost_eq(result["monthly_result"], 300.0, 0.01)
 	assert_true(GameState.current_day == 1)
 	assert_true(GameState.current_month == 1)
 	assert_true(GameState.current_year == 2)
-	assert_true(GameState.player_cash == 1300.0)
+	assert_almost_eq(GameState.player_cash, 1300.0, 0.01)
 	assert_true(_last_month_event.get("date") == "Ano 2, Mês 1, Dia 1")
-	assert_true(_last_month_event.get("monthly_result") == 300.0)
+	assert_almost_eq(_last_month_event.get("monthly_result"), 300.0, 0.01)
 	assert_true(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1")
 	assert_true(_last_year_event.get("year") == 2)
+
+	assert_almost_eq(_last_month_event.get("pending_bills_total", 0.0), 1621.0, 0.01)
 
 	EventBus.unsubscribe("month_processed", _on_month_processed)
 	EventBus.unsubscribe("year_started", _on_year_started)
 	GameState.current_day = original_day
 	GameState.current_month = original_month
 	GameState.current_year = original_year
-	GameState.player_cash = original_cash
-	GameState.player_monthly_income = original_income
+	GameState.player = original_player
 
 func test_game_state_snapshot_and_save_load_roundtrip():
 	var path := "user://test_core_save.json"
@@ -179,16 +428,16 @@ func test_game_state_snapshot_and_save_load_roundtrip():
 func test_event_bus_avoids_duplicate_subscription_and_tracks_history():
 	_event_bus_call_count = 0
 	EventBus.clear_event_history()
-	EventBus.subscribe("test_event_bus_event", _on_test_event_bus_event)
-	EventBus.subscribe("test_event_bus_event", _on_test_event_bus_event)
+	EventBus.subscribe(EventCatalog.DAY_ENDED, _on_test_event_bus_event)
+	EventBus.subscribe(EventCatalog.DAY_ENDED, _on_test_event_bus_event)
 
-	EventBus.emit("test_event_bus_event", {"value": 7})
+	EventBus.emit(EventCatalog.DAY_ENDED, {"value": 7})
 
 	assert_true(_event_bus_call_count == 1)
 	assert_true(EventBus.get_event_history().size() == 1)
-	assert_true(EventBus.get_event_history()[0].get("name") == "test_event_bus_event")
+	assert_true(EventBus.get_event_history()[0].get("name") == EventCatalog.DAY_ENDED)
 
-	EventBus.unsubscribe("test_event_bus_event", _on_test_event_bus_event)
+	EventBus.unsubscribe(EventCatalog.DAY_ENDED, _on_test_event_bus_event)
 	EventBus.clear_event_history()
 
 func _on_month_processed(data: Dictionary) -> void:

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "jobs_per_commercial_upt",
+    "description": "Empregos gerados por UPT comercial",
+    "value": 2.5
+  },
+  {
+    "id": "jobs_per_tourism_upt",
+    "description": "Empregos gerados por UPT turistica",
+    "value": 1.8
+  },
+  {
+    "id": "jobs_consumed_per_resident",
+    "description": "Empregos consumidos por residente (fraction)",
+    "value": 0.35
+  },
+  {
+    "id": "flow_capacity_ratio",
+    "description": "Razao maxima de trabalhadores vindos de fora por emprego local",
+    "value": 1.5
+  },
+  {
+    "id": "jobs_flow_demand_boost_weight",
+    "description": "Peso do fluxo liquido de trabalhadores na demanda comercial",
+    "value": 0.04
+  },
+  {
+    "id": "jobs_high_occupation_threshold",
+    "description": "Threshold para ocupacao de empregos considerada alta",
+    "value": 0.92
+  },
+  {
+    "id": "jobs_low_occupation_threshold",
+    "description": "Threshold para ocupacao de empregos considerada baixa",
+    "value": 0.45
+  },
+  {
+    "id": "jobs_empty_region_penalty",
+    "description": "Penalidade na demanda se bairro tem sobra de empregos mas pouca populacao",
+    "value": 0.15
+  }
+]

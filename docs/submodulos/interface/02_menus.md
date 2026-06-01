@@ -10,7 +10,8 @@ Navegação principal e telas de sistema.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- A navegação principal deve seguir a arquitetura 22A com `UIManager`, docks e painéis registrados no `PanelRegistry`.
+- Menus legados ligados a `MainHUD`/`PanelManager` não devem orientar novas telas.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Navegação principal e telas de sistema.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Organizar menus e atalhos para cidade, região, lote/ativo, carteira, concorrência, leilões, Gazeta e configurações.
+- Integrar filtros de mapa e troca de visões sem sobrepor a tela inteira.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

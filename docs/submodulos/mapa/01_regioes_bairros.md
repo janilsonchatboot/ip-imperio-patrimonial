@@ -8,6 +8,8 @@ O Documento Mestre define que o mapa deve ser inspirado em Natal/RN, mas com nom
 
 A imagem de referência gerada para o projeto passa a orientar a primeira versão do mapa base: **IP — Mapa Base da Cidade**, com 22 bairros fictícios, Rio Potengi, costa atlântica, pontes, avenidas principais, porto, áreas residenciais, turísticas, mistas, logísticas e institucionais.
 
+As referências visuais de mapa em partes representam a cidade completa e sua expansão de longo prazo. Na regra do jogo, porém, a expansão territorial acontece **bairro por bairro**: cada bairro/região possui estado próprio de bloqueio, prévia, liberação parcial e maturação econômica.
+
 ## Implementação atual
 
 Parcial.
@@ -29,9 +31,11 @@ Campos atuais da tabela:
 - `market_demand`
 - `tourism_factor`
 
-O código já usa esses bairros para gerar os dados territoriais dos lotes da grade 8x8. O visual ainda é uma grade simples, mas os lotes já recebem bairro, classe, vocação, zona, demanda, fator turístico, tipo de lote e preço regional.
+O código já usa esses bairros para gerar os dados territoriais dos lotes da grade visual 50x40. No protótipo visual, os bairros são distribuídos em blocos contíguos na ordem de acesso, começando pelo bairro mais barato (`Nova Esperança`), mas a quantidade de células por bairro é ponderada por `playable_lots` da régua UPT v0.3. Assim, bairros comuns ficam na faixa de 70 a 100 lotes, Centro Imperial e bairros premium ocupam áreas maiores, e o mapa deixa de representar um bairro inteiro com poucos quadrados iguais. Os lotes já recebem bairro, classe, vocação, zona, demanda, fator turístico, tipo de lote e preço regional.
 
-## Bairros oficiais v0.2
+A disponibilidade de aquisição deve continuar ligada ao estado do bairro e dos lotes. Mesmo quando um bairro for desbloqueado, a liberação operacional deve ocorrer por fatias de aproximadamente `25%` da área/UPT do bairro, começando pelos lotes piores e mais baratos, mantendo leilões, reputação, interesse explícito e eventos como mecanismos de progressão.
+
+## Bairros oficiais
 
 A lista atual de 22 bairros segue a imagem de referência:
 
@@ -93,6 +97,7 @@ Pelo Documento Mestre, uma região deve evoluir para conter:
 
 - Definir recorte visual dos 22 bairros no mapa 3D.
 - Criar estrutura `Region` em dados/código.
+- Registrar estado de liberação por bairro/região.
 - Calcular UPT, população, demanda, fluxo e valorização por região.
 - Persistir estado regional.
 

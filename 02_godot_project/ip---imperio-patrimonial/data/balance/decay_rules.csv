@@ -1,0 +1,9 @@
+id,description,value
+decay_degraded_weight,Peso de propriedades degradadas no score de degradacao,0.55
+decay_low_occupancy_weight,Peso de baixa ocupacao no score de degradacao,0.45
+decay_demand_reduction_factor,Reducao maxima na demanda por degradacao,0.4
+decay_tourism_reduction_factor,Reducao maxima no turismo por degradacao,0.3
+decay_growth_reduction_weight,Peso do decay score na reducao do crescimento,0.3
+decay_recovery_bonus,Bonus de recuperacao por propriedade em recuperacao,0.25
+decay_critical_threshold,Score de degradacao considerado critico para noticias,0.3
+decay_significant_change,Variacao minima no score para notificar,0.1

@@ -9,8 +9,10 @@ Fiscalização de serviços regulados.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- A relação com concessões existe hoje por reputação institucional e restrições operacionais do participante.
+- Reputação institucional baixa pode bloquear concessões; estado legal `notificado`, `restrito`, `bloqueado` ou `falido` também pode impedir operações reguladas.
+- Ainda não existe fiscalização específica de serviço concedido, renovação, cassação ou agência física de concessões.
 
 ## Integrações esperadas
 
@@ -22,9 +24,9 @@ Fiscalização de serviços regulados.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar agência de concessões, fiscalização regulatória e renovação/cassação.
+- Integrar concessões com leilões institucionais e utilidades.
+- Criar notificações e decisões específicas para serviços regulados.
 
 ## Critério de conclusão
 

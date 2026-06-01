@@ -1,37 +1,105 @@
 extends PanelContainer
 
+const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
+
 @onready var cash_label: Label = %CashLabel
 @onready var lot_name_label: Label = %LotNameLabel
 @onready var price_label: Label = %PriceLabel
 @onready var status_label: Label = %StatusLabel
 @onready var building_label: Label = %BuildingLabel
 @onready var income_label: Label = %IncomeLabel
+@onready var action_hint_label: Label = %ActionHintLabel
 @onready var buy_button: Button = %BuyButton
 @onready var auction_label: Label = %AuctionLabel
 @onready var start_auction_button: Button = %StartAuctionButton
 @onready var bid_button: Button = %BidButton
 @onready var finalize_auction_button: Button = %FinalizeAuctionButton
+@onready var fast_track_button: Button = %FastTrackButton
 @onready var build_button: Button = %BuildButton
 @onready var build_type_option: OptionButton = %BuildTypeOption
 
 var selected_lot: Node = null
 var selected_building_type: String = ""
 
+# Metadados de identificação do painel.
+var panel_type: String = "IMÓVEL"
+var panel_title: String = ""
+
+# Propriedade para o id único do painel
+var _panel_id: String = ""
+
 func _ready() -> void:
-	visible = false
+	_setup_panel_style()
 	buy_button.pressed.connect(_on_buy_button_pressed)
 	start_auction_button.pressed.connect(_on_start_auction_button_pressed)
 	bid_button.pressed.connect(_on_bid_button_pressed)
 	finalize_auction_button.pressed.connect(_on_finalize_auction_button_pressed)
+	fast_track_button.pressed.connect(_on_fast_track_button_pressed)
 	build_button.pressed.connect(_on_build_button_pressed)
 	build_type_option.item_selected.connect(_on_build_type_selected)
 	EventBus.subscribe("construction_progress_updated", _on_construction_progress_updated)
 	_populate_building_types()
 
+func _setup_panel_style() -> void:
+	add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.82))
+
+	var labels: Array[Label] = [
+		$MarginContainer/VBoxContainer/TitleLabel,
+		cash_label,
+		lot_name_label,
+		price_label,
+		status_label,
+		building_label,
+		income_label,
+		auction_label,
+		action_hint_label,
+		$MarginContainer/VBoxContainer/BuildTypeContainer/BuildTypeLabel
+	]
+	for label: Label in labels:
+		_UIStyle.style_label(label, _UIStyle.PARCHMENT, 13)
+
+	var title_label: Label = $MarginContainer/VBoxContainer/TitleLabel
+	_UIStyle.style_label(title_label, _UIStyle.GOLD_LIGHT, 15)
+	var section_labels: Array[Label] = [
+		$MarginContainer/VBoxContainer/SectionIdentityLabel,
+		$MarginContainer/VBoxContainer/SectionSituationLabel,
+		$MarginContainer/VBoxContainer/SectionVocationLabel,
+		$MarginContainer/VBoxContainer/SectionActionsLabel
+	]
+	for section_label: Label in section_labels:
+		_UIStyle.style_label(section_label, _UIStyle.GOLD_LIGHT, 12)
+
+	var buttons: Array[Button] = [
+		buy_button,
+		start_auction_button,
+		bid_button,
+		finalize_auction_button,
+		fast_track_button,
+		build_button
+	]
+	for button: Button in buttons:
+		_UIStyle.style_button(button, 12)
+
+	_UIStyle.style_option_button(build_type_option, 12)
+
 func show_lot(lot: Node) -> void:
 	selected_lot = lot
+
+	# Atualiza título do painel
+	var lot_id: String = str(lot.get("lot_id"))
+	var bairro: String = str(lot.get("neighborhood_name"))
+	panel_title = "%s [%s]" % [lot_id, bairro]
+	_panel_id = "lot_info"
+
 	visible = true
 	_refresh()
+
+# Fecha o painel de lote quando o dock/contexto for limpo.
+func close_panel() -> void:
+	selected_lot = null
+	visible = false
+	_panel_id = ""
+	panel_title = ""
 
 func _populate_building_types() -> void:
 	build_type_option.clear()
@@ -57,12 +125,14 @@ func _refresh() -> void:
 		price_label.text = "Preço: -"
 		status_label.text = "Status: -"
 		building_label.text = "Construção: -"
-		income_label.text = "Renda: -"
+		income_label.text = "Vocação: -"
 		auction_label.text = "Leilão: -"
+		action_hint_label.text = "Ação sugerida: selecione um lote"
 		buy_button.disabled = true
 		start_auction_button.disabled = true
 		bid_button.disabled = true
 		finalize_auction_button.disabled = true
+		fast_track_button.disabled = true
 		build_button.disabled = true
 		build_type_option.disabled = true
 		return
@@ -71,6 +141,8 @@ func _refresh() -> void:
 	var price: float = float(selected_lot.get("price"))
 	var upt_capacity: int = int(selected_lot.get("upt_capacity"))
 	var upt_occupied: int = int(selected_lot.get("upt_occupied"))
+	var combined_upt_capacity: int = int(selected_lot.get("combined_upt_capacity"))
+	var building_upt_occupied: int = int(selected_lot.get("building_upt_occupied"))
 	var status: String = str(selected_lot.get("status"))
 	var owner_id: String = str(selected_lot.get("owner_id"))
 	var neighborhood_name: String = str(selected_lot.get("neighborhood_name"))
@@ -80,15 +152,18 @@ func _refresh() -> void:
 	var lot_type_id: String = str(selected_lot.get("lot_type_id"))
 	var building_text: String = "Nenhuma"
 	var visual_state_text: String = _translate_visual_state(str(selected_lot.get("visual_state")))
+	var active_construction: bool = status == "under_construction"
 
 	if selected_lot.has_method("get_building_text"):
 		building_text = selected_lot.get_building_text()
 	if selected_lot.has_method("get_visual_state_text"):
 		visual_state_text = selected_lot.get_visual_state_text()
 
-	lot_name_label.text = "Lote: %s | Bairro: %s" % [lot_id, neighborhood_name]
-	price_label.text = "Preço: R$ %.2f | Classe: %s | UPT: %d/%d" % [price, location_class, upt_occupied, upt_capacity]
-	status_label.text = "Status: %s | Visual: %s | Dono: %s | Tipo: %s" % [_translate_status(status), visual_state_text, _translate_owner(owner_id), lot_type_id]
+	var display_upt_capacity: int = combined_upt_capacity if combined_upt_capacity > upt_capacity else upt_capacity
+	var display_upt_occupied: int = building_upt_occupied if building_upt_occupied > upt_occupied else upt_occupied
+	lot_name_label.text = "Lote: %s\nBairro: %s" % [lot_id, neighborhood_name]
+	price_label.text = "Preço: R$ %.2f\nClasse: %s\nUPT: %d/%d" % [price, location_class, display_upt_occupied, display_upt_capacity]
+	status_label.text = "Status: %s\nVisual: %s\nDono: %s\nTipo: %s" % [_translate_status(status), visual_state_text, _translate_owner(owner_id), lot_type_id]
 	building_label.text = "Construção: %s" % building_text
 
 	var can_build_lot: bool = false
@@ -105,21 +180,49 @@ func _refresh() -> void:
 	var monthly_cost: float = building_data.get("monthly_cost", 0.0)
 	var income: float = building_data.get("monthly_income", 0.0)
 	var building_name: String = building_data.get("name", "Desconhecido")
+	var lot_group_preview: Dictionary = {}
+	if can_build_lot:
+		lot_group_preview = GameState.get_building_lot_group_preview(lot_id, selected_building_type)
 
-	income_label.text = "Receita: R$ %.2f | Custo: R$ %.2f | Líquido: R$ %.2f/mês" % [
+	income_label.text = "Vocação: %s\nZona: %s\nReceita: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
+		regional_vocation,
+		zone,
 		revenue,
 		monthly_cost,
 		income
 	]
 	if status == "blocked":
-		income_label.text = "Vocação: %s | Zona: %s | Área aguardando liberação do Império" % [regional_vocation, zone]
+		income_label.text = "Vocação: %s\nZona: %s\nÁrea aguardando liberação do Império" % [regional_vocation, zone]
 	elif building_text == "Nenhuma":
-		income_label.text = "Vocação: %s | Zona: %s" % [regional_vocation, zone]
+		income_label.text = "Vocação: %s\nZona: %s" % [regional_vocation, zone]
 	build_button.text = "Construir %s\nR$ %.2f" % [building_name, building_cost]
-	if building_upt_cost > upt_capacity:
+	if can_build_lot and not bool(lot_group_preview.get("ok", false)):
 		build_button.text = "%s exige %d UPT" % [building_name, building_upt_cost]
+	var preview_lot_ids: Array = lot_group_preview.get("lot_ids", [])
+	if preview_lot_ids.size() > 1:
+		build_button.text = "Construir %s\n%d lotes | R$ %.2f" % [
+			building_name,
+			preview_lot_ids.size(),
+			building_cost
+		]
 
-	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost) or building_upt_cost > upt_capacity
+	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost) or not bool(lot_group_preview.get("ok", building_upt_cost <= upt_capacity))
+	build_button.visible = not active_construction
+
+	var fast_track_quote: Dictionary = {}
+	if active_construction:
+		fast_track_quote = GameState.get_construction_fast_track_quote(lot_id)
+	if active_construction and bool(fast_track_quote.get("ok", false)):
+		var fast_track_cost := float(fast_track_quote.get("cost", 0.0))
+		fast_track_button.text = "Acelerar obra\n-%d dias | R$ %.2f" % [
+			int(fast_track_quote.get("reduced_days", 0)),
+			fast_track_cost
+		]
+		fast_track_button.disabled = not GameState.can_afford(fast_track_cost)
+	else:
+		fast_track_button.text = "Acelerar obra"
+		fast_track_button.disabled = true
+	fast_track_button.visible = active_construction
 
 	buy_button.disabled = status != "available"
 	var auction: Dictionary = GameState.get_active_auction_for_lot(lot_id)
@@ -141,6 +244,7 @@ func _refresh() -> void:
 	start_auction_button.disabled = status != "available"
 	bid_button.disabled = not has_active_auction
 	finalize_auction_button.disabled = not has_active_auction
+	action_hint_label.text = "Ação sugerida: %s" % _get_action_hint(status, has_active_auction, can_build_lot, building_text)
 
 func _translate_status(status: String) -> String:
 	match status:
@@ -188,6 +292,19 @@ func _translate_owner(owner_id: String) -> String:
 	if owner_id == "player":
 		return "Jogador"
 	return owner_id
+
+func _get_action_hint(status: String, has_active_auction: bool, can_build_lot: bool, building_text: String) -> String:
+	if has_active_auction:
+		return "avaliar lance ou finalizar leilão"
+	if status == "available":
+		return "comparar preço e comprar ou abrir leilão"
+	if can_build_lot and building_text == "Nenhuma":
+		return "escolher construção compatível"
+	if status == "owned":
+		return "acompanhar renda e ocupação"
+	if status == "blocked":
+		return "aguardar liberação"
+	return "acompanhar situação do lote"
 
 func _on_buy_button_pressed() -> void:
 	if selected_lot == null:
@@ -304,7 +421,7 @@ func _on_build_button_pressed() -> void:
 	if selected_lot == null:
 		return
 
-	if not selected_lot.has_method("can_build_type") or not selected_lot.can_build_type(selected_building_type):
+	if not selected_lot.has_method("can_build") or not selected_lot.can_build():
 		print("Construção bloqueada: lote indisponível para construir.")
 		_refresh()
 		return
@@ -332,6 +449,29 @@ func _on_build_button_pressed() -> void:
 
 	_refresh()
 
+func _on_fast_track_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var result: Dictionary = GameState.fast_track_construction_on_lot(lot_id)
+	if not bool(result.get("ok", false)):
+		print("Aceleração recusada: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+
+	print("Obra acelerada em %s: -%d dias por R$ %.2f" % [
+		lot_id,
+		int(result.get("reduced_days", 0)),
+		float(result.get("cost", 0.0))
+	])
+	_refresh()
+
 func _on_build_type_selected(index: int) -> void:
 	var building_ids: PackedStringArray = GameState.get_all_building_ids()
 
@@ -340,5 +480,11 @@ func _on_build_type_selected(index: int) -> void:
 		_refresh()
 
 func _on_construction_progress_updated(_data: Dictionary) -> void:
+	if selected_lot != null:
+		_refresh()
+
+# Método de compatibilidade para abertura direta por testes ou containers.
+func show_panel() -> void:
+	visible = true
 	if selected_lot != null:
 		_refresh()

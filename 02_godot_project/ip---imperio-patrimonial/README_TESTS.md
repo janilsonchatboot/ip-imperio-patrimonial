@@ -1,10 +1,55 @@
-# Testes automatizados (GUT)
+---
+tipo: testes
+status: vigente
+projeto: IP — Império Patrimonial
+frameworks:
+- GUT
+- Pytest
+ultima_validacao: 2026-06-01
+gut_testes: 182
+gut_asserts: 1309
+pytest_testes: 20
 
-Como rodar os testes GUT (Godot):
+---
 
-O projeto já inclui o add-on GUT em `res://addons/gut/`.
+# Testes automatizados — GUT e Pytest
 
-Antes da primeira execução após instalar/atualizar o add-on, importe as classes:
+Este documento registra como executar os testes automatizados do projeto **IP — Império Patrimonial**.
+
+## Documentos relacionados
+
+- [[README|README]]
+- [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]]
+- [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]]
+- [[docs/status_modulos_implementacao|Status dos Módulos]]
+- [[PAINEL_IP|PAINEL_IP]]
+
+## Implementação relacionada
+
+- [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/map/map_state.gd|map_state.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/terrain_processor.gd|terrain_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|auction_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/governance_processor.gd|governance_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/participants/participant.gd|participant.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/bills_panel.gd|bills_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/financial_statement_panel.gd|financial_statement_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/portfolio_panel.gd|portfolio_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/notification_manager.gd|notification_manager.gd]]
+
+---
+
+# Testes GUT — Godot
+
+O projeto já inclui o add-on GUT em:
+
+- [[02_godot_project/ip---imperio-patrimonial/addons/gut|addons/gut]]
+
+Antes da primeira execução após instalar ou atualizar o add-on, importe as classes:
 
 ```bash
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --import
@@ -16,18 +61,162 @@ Execute a suíte pelo CLI:
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 ```
 
-Os testes ficam em `res://tests/` e devem estender `GutTest`.
+Os testes ficam em:
 
-Estado validado em 2026-05-26:
+- [[02_godot_project/ip---imperio-patrimonial/tests|tests]]
 
-- 48 testes GUT;
-- 290 asserts;
-- cobertura atual de núcleo, save/load, eventos, participantes, leilões, população/demanda, negócios, receita e ciclo semestral de NPC patrimonialista.
+Os arquivos de teste devem estender `GutTest`.
 
-Testes Python de balanceamento devem ser executados na raiz do repositório:
+---
+
+# Estado validado
+
+Estado validado em **2026-06-01**:
+
+- **182 testes GUT**
+- **1309 asserts**
+- todos passando
+- **20 testes Python**
+- Godot headless inicializa sem erro
+
+## Cobertura atual
+
+A cobertura atual inclui:
+
+- núcleo;
+- `MonthlyCycleProcessor` como domínio do fechamento mensal do jogador e NPCs;
+- save/load;
+- eventos;
+- participantes;
+- custo de vida mensal por nível e IPTU calculado apenas sobre ativos imobiliários tributáveis;
+- aluguel-caixa residencial em 1% do custo de construção/aquisição, com bruto residencial somando utilidades e IPTU;
+- custo operacional de comércios/hotéis/negócios até nível 3 com utilidades + IPTU fixos em 70% da base líquida de 1%, sem aluguel residencial;
+- leilões;
+- `AuctionProcessor` como domínio do Módulo 13 para criação, lance, prazo e fechamento de leilão público;
+- `TerrainProcessor` como domínio do Módulo 4 para compra de lote, ativo de terreno, construção instantânea e início de obra;
+- mapa, lotes, UPT e desbloqueios do Módulo 3, incluindo UPT v0.3 com 11.000 UPT, 1.990 lotes planejados, início pelo bairro mais barato, liberação de 25% da UPT do bairro por rodada, validação dos CSVs de distribuição/adjacência/projetos e `RegionUnlockProcessor`;
+- mapa visual 50x40 com modo padrão por propriedade/status, API de modos visuais, seletor no HUD, modo Expansão para leitura de estágios territoriais por bairro e `RoadLayer` com ruas locais/avenidas/acessos especiais;
+- construção visual limitada ao tamanho do lote, colisão elevada e destaque azul no prédio selecionado;
+- navegação do mapa com pan, zoom próximo para inspeção de construção, rotação, foco em lote, retorno ao centro e foco em bairro pelo painel regional;
+- população/demanda;
+- negócios;
+- receita;
+- ciclo semestral de NPC patrimonialista;
+- UI de painéis;
+- UIManager, PanelRegistry, docks e Dashboard 22A;
+- `BillsPanel`;
+- `FinancialStatementPanel`;
+- `PortfolioPanel`;
+- `NotificationManager`;
+- governança;
+- banco/crédito, incluindo `BankProcessor.build_collection_events()` para manter eventos de cobrança fora do `GameState`;
+- profissionais.
+
+---
+
+# Suítes GUT
+
+| Suíte | Testes |
+|---|---:|
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance.gd|test_balance.gd]] | 1/1 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_advanced.gd|test_balance_advanced.gd]] | 6/6 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 33/33 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 23/23 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 14/14 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 13/13 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 11/11 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 24/24 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 40/40 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 14/14 |
+| **Total** | **182/182** |
+
+## Suíte focada — painéis e dashboard 22A
+
+Use esta suíte durante ajustes de interface, docks, painéis do `RightDock`, Dashboard e `PanelRegistry`:
+
+```bash
+godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
+```
+
+Estado validado em **2026-06-01**:
+
+- **54/54 testes**
+- **354 asserts**
+- todos passando
+
+Essa suíte cobre:
+
+- inicialização de `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel` e `NotificationManager`;
+- `NotificationManager` não gera toast de `day_started`/Novo dia durante aceleração;
+- abertura de painéis pelo `UIManager`;
+- `PanelRegistry` com cenas existentes e script no nó raiz;
+- Dashboard fixo no `LeftDock`;
+- Dashboard com status e ação sugerida nos cards estratégicos;
+- conteúdo estratégico no `RightDock`;
+- `LotInfoPanel` com blocos de leitura e ação sugerida;
+- ausência de legenda fixa do mapa quando ela não corresponde claramente ao visual real;
+- seletor de modo visual do mapa ligado ao mapa real;
+- navegação do mapa com foco em lote e foco em bairro pelo painel Região;
+- gavetas recolhíveis sem destruir nodes;
+- docks recolhidos sem fundo lateral/película;
+- runtime da cena principal sem `PanelManager` legado.
+- guardas de remoção para `MainHUD`, `PanelManager`, `PanelTab` e cenas temporárias de layout.
+
+---
+
+# Nota técnica
+
+`test_core_systems.gd` teve 4 testes corrigidos indiretamente via ajuste em:
+
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/governance_processor.gd|governance_processor.gd]]
+
+A função `_check_late_bills()` agora só multa contas de meses **anteriores**, evitando multas indevidas em contas recém-geradas.
+
+---
+
+# Testes Python de balanceamento
+
+Os testes Python de balanceamento devem ser executados na raiz do repositório:
 
 ```bash
 .venv/bin/python -m pytest -q
 ```
 
-Estado validado em 2026-05-26: 20 testes Python.
+Estado validado em **2026-05-28**:
+
+- **20 testes Python**
+
+## Arquivos relacionados
+
+- [[tests/test_balance.py|test_balance.py]]
+- [[requirements|requirements.txt]]
+
+---
+
+# Comandos rápidos
+
+## GUT
+
+```bash
+godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+```
+
+## Painéis e Dashboard 22A
+
+```bash
+godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
+```
+
+## Pytest
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+## Godot headless
+
+```bash
+godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit
+```

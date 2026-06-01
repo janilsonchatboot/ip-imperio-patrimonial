@@ -1,0 +1,178 @@
+[
+  {
+    "neighborhood_id": "porto_azul",
+    "role": "porto_logistica",
+    "upt_total": 620,
+    "playable_lots": 110,
+    "construction_min": 68,
+    "construction_max": 85
+  },
+  {
+    "neighborhood_id": "nova_redinha",
+    "role": "residencial_inicial",
+    "upt_total": 360,
+    "playable_lots": 75,
+    "construction_min": 45,
+    "construction_max": 60
+  },
+  {
+    "neighborhood_id": "dunas_do_sol",
+    "role": "ambiental_turistica",
+    "upt_total": 420,
+    "playable_lots": 65,
+    "construction_min": 38,
+    "construction_max": 50
+  },
+  {
+    "neighborhood_id": "jardim_potengi",
+    "role": "residencial_medio",
+    "upt_total": 440,
+    "playable_lots": 85,
+    "construction_min": 55,
+    "construction_max": 68
+  },
+  {
+    "neighborhood_id": "mar_serena",
+    "role": "turistica_praia",
+    "upt_total": 530,
+    "playable_lots": 95,
+    "construction_min": 62,
+    "construction_max": 78
+  },
+  {
+    "neighborhood_id": "mirante_azul",
+    "role": "alta_valorizacao",
+    "upt_total": 480,
+    "playable_lots": 90,
+    "construction_min": 58,
+    "construction_max": 72
+  },
+  {
+    "neighborhood_id": "vale_verde",
+    "role": "verde_residencial",
+    "upt_total": 430,
+    "playable_lots": 75,
+    "construction_min": 45,
+    "construction_max": 60
+  },
+  {
+    "neighborhood_id": "rio_claro",
+    "role": "fluvial_conexao",
+    "upt_total": 480,
+    "playable_lots": 85,
+    "construction_min": 55,
+    "construction_max": 68
+  },
+  {
+    "neighborhood_id": "lagoa_clara",
+    "role": "lazer_turismo_leve",
+    "upt_total": 500,
+    "playable_lots": 90,
+    "construction_min": 58,
+    "construction_max": 72
+  },
+  {
+    "neighborhood_id": "alto_do_farol",
+    "role": "institucional_turistico",
+    "upt_total": 580,
+    "playable_lots": 105,
+    "construction_min": 68,
+    "construction_max": 84
+  },
+  {
+    "neighborhood_id": "centro_imperial",
+    "role": "centro_principal",
+    "upt_total": 820,
+    "playable_lots": 150,
+    "construction_min": 95,
+    "construction_max": 120
+  },
+  {
+    "neighborhood_id": "jardim_das_palmeiras",
+    "role": "bairro_inicial",
+    "upt_total": 360,
+    "playable_lots": 75,
+    "construction_min": 45,
+    "construction_max": 60
+  },
+  {
+    "neighborhood_id": "bela_enseada",
+    "role": "turistica_residencial",
+    "upt_total": 510,
+    "playable_lots": 95,
+    "construction_min": 62,
+    "construction_max": 78
+  },
+  {
+    "neighborhood_id": "costa_clara",
+    "role": "costeiro_medio",
+    "upt_total": 470,
+    "playable_lots": 90,
+    "construction_min": 58,
+    "construction_max": 72
+  },
+  {
+    "neighborhood_id": "praia_bela",
+    "role": "premium_turistica",
+    "upt_total": 600,
+    "playable_lots": 110,
+    "construction_min": 70,
+    "construction_max": 88
+  },
+  {
+    "neighborhood_id": "vila_atlantica",
+    "role": "turistica_residencial",
+    "upt_total": 540,
+    "playable_lots": 95,
+    "construction_min": 62,
+    "construction_max": 78
+  },
+  {
+    "neighborhood_id": "morada_do_vento",
+    "role": "expansao_residencial",
+    "upt_total": 430,
+    "playable_lots": 75,
+    "construction_min": 45,
+    "construction_max": 60
+  },
+  {
+    "neighborhood_id": "parque_dos_coqueiros",
+    "role": "verde_residencial",
+    "upt_total": 460,
+    "playable_lots": 70,
+    "construction_min": 40,
+    "construction_max": 55
+  },
+  {
+    "neighborhood_id": "ponta_dourada",
+    "role": "premium_estrategico",
+    "upt_total": 660,
+    "playable_lots": 125,
+    "construction_min": 78,
+    "construction_max": 100
+  },
+  {
+    "neighborhood_id": "nova_esperanca",
+    "role": "popular_expansao",
+    "upt_total": 380,
+    "playable_lots": 80,
+    "construction_min": 50,
+    "construction_max": 64
+  },
+  {
+    "neighborhood_id": "recanto_das_pontes",
+    "role": "conexao_infraestrutura",
+    "upt_total": 480,
+    "playable_lots": 85,
+    "construction_min": 55,
+    "construction_max": 68
+  },
+  {
+    "neighborhood_id": "distrito_das_dunas",
+    "role": "ambiental_futuro",
+    "upt_total": 450,
+    "playable_lots": 65,
+    "construction_min": 38,
+    "construction_max": 50
+  }
+]

@@ -1,6 +1,10 @@
 extends GutTest
 
 const Participant := preload("res://scripts/participants/participant.gd")
+const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
+const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
+const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
+const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
 
 func test_property_types_loaded_from_csv():
 	var building_ids := GameState.get_all_building_ids()
@@ -12,9 +16,59 @@ func test_property_types_loaded_from_csv():
 	assert_true(casa_simples.get("name") == "Casa Simples")
 	assert_true(float(casa_simples.get("cost")) == 85000.0)
 	assert_true(float(casa_simples.get("market_value")) == 309375.0)
-	assert_true(float(casa_simples.get("monthly_revenue")) == 1546.875)
-	assert_true(float(casa_simples.get("monthly_cost")) == 1237.5)
-	assert_true(float(casa_simples.get("monthly_income")) == 309.375)
+	assert_true(abs(float(casa_simples.get("base_monthly_cash_rent")) - 850.0) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_property_tax")) - 30.9375) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_revenue")) - 1252.1875) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_cost")) - 371.25) < 0.01)
+	assert_true(float(casa_simples.get("monthly_income")) == 850.0)
+	assert_true(float(casa_simples.get("pass_through_cap_rate")) == 0.55)
+	assert_true(str(casa_simples.get("cost_model")) == "residential_pass_through")
+	assert_true(str(casa_simples.get("min_lot_type")) == "lot_micro")
+	assert_true(str(casa_simples.get("operation_regime")) == "residential")
+	assert_true(int(casa_simples.get("residential_capacity")) == 4)
+	assert_eq(int(casa_simples.get("construction_days")), 75)
+	assert_eq(int(casa_simples.get("max_construction_crews")), 1)
+	assert_false(bool(casa_simples.get("allow_lot_annexation", true)))
+	assert_true(
+		float(casa_simples.get("monthly_cost")) + float(casa_simples.get("monthly_property_tax"))
+		<= float(casa_simples.get("base_monthly_cash_rent")) * 0.55 + 0.01
+	)
+
+	var loja_pequena := GameState.get_building_data("loja_pequena")
+	assert_true(float(loja_pequena.get("pass_through_cap_rate")) == 0.70)
+	assert_true(str(loja_pequena.get("cost_model")) == "business_utilities_tax_fixed")
+	assert_true(str(loja_pequena.get("operation_regime")) == "day_business")
+	assert_true(int(loja_pequena.get("commercial_capacity")) == 20)
+	assert_true(int(loja_pequena.get("jobs_generated")) == 2)
+	assert_true(abs(float(loja_pequena.get("monthly_income")) - 900.0) < 0.01)
+	assert_true(abs(float(loja_pequena.get("monthly_cost")) - 581.54) < 0.01)
+	assert_true(abs(float(loja_pequena.get("monthly_property_tax")) - 48.46) < 0.01)
+	assert_true(
+		abs(
+			float(loja_pequena.get("monthly_cost")) + float(loja_pequena.get("monthly_property_tax"))
+			- float(loja_pequena.get("base_monthly_cash_rent")) * 0.70
+		) < 0.01
+	)
+
+	var hotel_pequeno := GameState.get_building_data("hotel_pequeno")
+	assert_true(float(hotel_pequeno.get("pass_through_cap_rate")) == 0.70)
+	assert_true(str(hotel_pequeno.get("cost_model")) == "business_utilities_tax_fixed")
+	assert_eq(int(hotel_pequeno.get("construction_days")), 360)
+	assert_true(float(hotel_pequeno.get("fast_track_cost_multiplier")) > 1.0)
+	assert_true(float(hotel_pequeno.get("fast_track_day_factor")) < 1.0)
+	assert_true(str(hotel_pequeno.get("min_lot_type")) == "lot_strategic")
+	assert_true(bool(hotel_pequeno.get("allow_lot_annexation")))
+	assert_true(str(hotel_pequeno.get("operation_regime")) == "seasonal_tourism")
+	assert_true(int(hotel_pequeno.get("tourism_capacity")) == 60)
+	assert_true(str(hotel_pequeno.get("required_professional")) == "contador_n1")
+	assert_true(abs(float(hotel_pequeno.get("monthly_cost")) - 7560.0) < 0.01)
+	assert_true(abs(float(hotel_pequeno.get("monthly_property_tax")) - 630.0) < 0.01)
+	assert_true(
+		abs(
+			float(hotel_pequeno.get("monthly_cost")) + float(hotel_pequeno.get("monthly_property_tax"))
+			- float(hotel_pequeno.get("base_monthly_cash_rent")) * 0.70
+		) < 0.01
+	)
 
 func test_stocks_loaded_from_csv_and_dividend_formula():
 	var tickers := GameState.get_all_stock_tickers()
@@ -37,9 +91,14 @@ func test_upt_rules_loaded_from_csv():
 	assert_true(GameState.can_build_on_lot("casa_media", 2))
 	assert_true(not GameState.can_build_on_lot("hotel_pequeno", 8))
 	assert_true(GameState.can_build_on_lot("hotel_pequeno", 12))
-	assert_true(abs(GameState.calculate_map_share_percent(10) - 0.1667) < 0.001)
+	assert_true(abs(GameState.calculate_map_share_percent(10) - 0.0909) < 0.001)
+	assert_true(abs(GameState.calculate_map_share_percent(11000) - 100.0) < 0.001)
+	assert_true(abs(float(GameState.get_upt_lot_data("lot_micro").get("map_share_percent")) - 0.0091) < 0.0001)
 
 func test_neighborhoods_loaded_and_lot_config_uses_regional_data():
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+
 	var neighborhood_ids := GameState.get_all_neighborhood_ids()
 
 	assert_true(neighborhood_ids.size() >= 20)
@@ -50,9 +109,11 @@ func test_neighborhoods_loaded_and_lot_config_uses_regional_data():
 	assert_true(praia.get("location_class") == "S")
 	assert_true(praia.get("vocation") == "turismo_hotelaria")
 
+	GameState.ensure_map_lots_initialized()
 	var first_lot := GameState.create_lot_config(0, 0)
 	assert_true(first_lot.get("lot_id") == "Lot_00_00")
 	assert_true(not str(first_lot.get("neighborhood_id")).is_empty())
+	assert_true(first_lot.get("neighborhood_id") == GameState.get_initial_map_neighborhood_id())
 	assert_true(not str(first_lot.get("location_class")).is_empty())
 	assert_true(not str(first_lot.get("regional_vocation")).is_empty())
 	assert_true(float(first_lot.get("price")) > 0.0)
@@ -60,7 +121,89 @@ func test_neighborhoods_loaded_and_lot_config_uses_regional_data():
 	assert_true(first_lot.get("status") == "available")
 
 	var locked_lot := GameState.create_lot_config(0, 3)
+	assert_true(locked_lot.get("neighborhood_id") == GameState.get_initial_map_neighborhood_id())
 	assert_true(locked_lot.get("status") == "blocked")
+
+	GameState.map_lots = original_map_lots
+
+func test_road_infrastructure_loaded_into_regions_and_lots():
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+
+	var road_data := GameState.get_road_infrastructure()
+	assert_eq(road_data.size(), 22)
+	assert_true(road_data.has("nova_esperanca"))
+	assert_true(road_data.has("porto_azul"))
+	assert_eq(str(road_data.get("porto_azul", {}).get("unlock_road_type")), "via_portuaria")
+
+	var nova_esperanca := GameState.get_neighborhood_data("nova_esperanca")
+	assert_eq(str(nova_esperanca.get("road_access")), "local")
+	assert_true(int(nova_esperanca.get("street_quality")) > 0)
+	assert_true(nova_esperanca.has("main_access"))
+
+	GameState.ensure_map_lots_initialized()
+	var first_lot := GameState.create_lot_config(0, 0)
+	assert_eq(str(first_lot.get("neighborhood_id")), "nova_esperanca")
+	assert_eq(str(first_lot.get("road_access")), "local")
+	assert_true(int(first_lot.get("street_quality")) > 0)
+	assert_true(float(first_lot.get("road_value_factor")) > 0.0)
+	assert_true(float(first_lot.get("road_demand_factor")) > 0.0)
+	assert_true(float(first_lot.get("logistics_access_factor")) > 0.0)
+
+	GameState.map_lots = original_map_lots
+
+func test_initial_neighborhood_uses_contiguous_grid_block():
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
+
+	var initial_region_id := GameState.get_initial_map_neighborhood_id()
+	assert_eq(initial_region_id, "nova_esperanca")
+	var initial_region_summary := GameState.get_region_upt_summary(initial_region_id)
+	assert_true(int(initial_region_summary.get("lot_count")) >= 75)
+	assert_true(int(initial_region_summary.get("lot_count")) <= 90)
+
+	for z in range(3):
+		var lot := GameState.get_lot_state("Lot_00_%02d" % z)
+		assert_eq(str(lot.get("neighborhood_id")), initial_region_id)
+		assert_eq(str(lot.get("status")), "available")
+
+	var next_lot := GameState.get_lot_state("Lot_00_03")
+	assert_eq(str(next_lot.get("neighborhood_id")), initial_region_id)
+	assert_eq(str(next_lot.get("status")), "blocked")
+
+	var same_block_row_lot := GameState.get_lot_state("Lot_08_00")
+	assert_eq(str(same_block_row_lot.get("neighborhood_id")), initial_region_id,
+		"Bairro inicial deve ocupar bloco retangular, não só faixa comprida em uma coluna")
+	var outside_block_lot := GameState.get_lot_state("Lot_00_08")
+	assert_ne(str(outside_block_lot.get("neighborhood_id")), initial_region_id,
+		"Bairro inicial deve terminar como retângulo/banda, não seguir indefinidamente no comprimento")
+
+	GameState.map_lots = original_map_lots
+
+func test_monthly_active_map_lots_excludes_blocked_inactive_lots():
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
+
+	var active_lots: Dictionary = GameState.get_monthly_active_map_lots()
+	var map_summary: Dictionary = GameState.get_map_upt_summary()
+
+	assert_eq(active_lots.size(), int(map_summary.get("available_lots", 0)))
+	assert_true(active_lots.has("Lot_00_00"))
+	assert_true(active_lots.has("Lot_00_01"))
+	assert_true(active_lots.has("Lot_00_02"))
+	assert_false(active_lots.has("Lot_00_03"))
+
+	var owned_lot := GameState.get_lot_state("Lot_00_03")
+	owned_lot["status"] = "owned"
+	owned_lot["owner_id"] = "player"
+	GameState.update_lot_state(owned_lot)
+
+	var active_after_owner: Dictionary = GameState.get_monthly_active_map_lots()
+	assert_true(active_after_owner.has("Lot_00_03"))
+
+	GameState.map_lots = original_map_lots
 
 func test_population_and_demand_rules_loaded_from_csv():
 	var population_rules := GameState.get_population_rules()
@@ -75,15 +218,20 @@ func test_population_and_demand_rules_loaded_from_csv():
 	assert_true(float(urban_growth_rules.get("population_growth_weight", {}).get("value")) == 0.001)
 
 func test_map_upt_summary_and_region_unlock_rules():
-	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
 	GameState.map_lots = {}
 	GameState.ensure_map_lots_initialized()
 
 	var map_summary := GameState.get_map_upt_summary()
-	assert_true(int(map_summary.get("lot_count")) == 64)
-	assert_true(int(map_summary.get("available_lots")) == 3)
-	assert_true(int(map_summary.get("blocked_lots")) == 61)
+	assert_true(int(map_summary.get("lot_count")) == GameState.DEFAULT_MAP_GRID_WIDTH * GameState.DEFAULT_MAP_GRID_DEPTH)
+	assert_true(int(map_summary.get("available_lots")) >= 1)
+	assert_true(int(map_summary.get("blocked_lots")) == int(map_summary.get("lot_count")) - int(map_summary.get("available_lots")))
 	assert_true(int(map_summary.get("upt_total")) > 0)
+	var initial_region_id := GameState.get_initial_map_neighborhood_id()
+	var initial_region_summary := GameState.get_region_upt_summary(initial_region_id)
+	assert_eq(str(initial_region_summary.get("neighborhood_id")), "nova_esperanca")
+	assert_true(int(initial_region_summary.get("available_lots")) >= 3)
+	assert_true(int(initial_region_summary.get("available_lots")) <= int(initial_region_summary.get("lot_count")))
 
 	var locked_lot := GameState.create_lot_config(0, 3)
 	var neighborhood_id := str(locked_lot.get("neighborhood_id"))
@@ -96,6 +244,223 @@ func test_map_upt_summary_and_region_unlock_rules():
 	assert_true(GameState.get_lot_state(unlocked[0]).get("status") == "available")
 
 	GameState.map_lots = original_map_lots
+
+func test_region_unlock_releases_twenty_five_percent_area_by_cheapest_lots():
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	GameState.ensure_map_lots_initialized()
+
+	var target_neighborhood_id: String = _find_region_with_multiple_blocked_lots()
+	assert_false(target_neighborhood_id.is_empty())
+
+	var snapshot_before: Dictionary = GameState.get_map_lots_snapshot()
+	var blocked_before: Array[Dictionary] = _get_blocked_lots_for_region(snapshot_before, target_neighborhood_id)
+	var total_upt: int = _get_total_upt_for_region(snapshot_before, target_neighborhood_id)
+	var target_upt: int = max(1, int(ceil(float(total_upt) * 0.25)))
+	var expected_ids: Array[String] = _get_expected_unlock_ids_for_upt_target(blocked_before, target_upt)
+
+	var unlocked: Array[String] = GameState.unlock_next_area_batch_for_region(target_neighborhood_id)
+
+	assert_eq(unlocked, expected_ids, "Desbloqueio de bairro deve começar pelos lotes mais baratos/ruins")
+	assert_true(_get_total_upt_for_lot_ids(unlocked) >= target_upt)
+	for lot_id in unlocked:
+		assert_eq(GameState.get_lot_state(str(lot_id)).get("status"), "available")
+
+	GameState.map_lots = original_map_lots
+
+func test_region_unlock_rule_files_reference_existing_neighborhoods():
+	var neighborhood_ids := GameState.get_all_neighborhood_ids()
+	var adjacency_rows := _load_csv_rows_for_test("res://data/balance/region_adjacency.csv")
+	var unlock_rows := _load_csv_rows_for_test("res://data/balance/region_unlock_rules.csv")
+
+	assert_true(adjacency_rows.size() >= 10)
+	assert_true(unlock_rows.size() >= 10)
+
+	for row in adjacency_rows:
+		assert_true(neighborhood_ids.has(str(row.get("from_region"))))
+		assert_true(neighborhood_ids.has(str(row.get("to_region"))))
+		assert_false(str(row.get("access_type")).is_empty())
+		assert_false(str(row.get("blocked_by")).is_empty())
+
+	for row in unlock_rows:
+		assert_true(neighborhood_ids.has(str(row.get("region_id"))))
+		assert_true(neighborhood_ids.has(str(row.get("unlock_target"))))
+		assert_false(str(row.get("requirement_type")).is_empty())
+		assert_false(str(row.get("project_type")).is_empty())
+
+func test_region_upt_distribution_v03_density_totals():
+	var neighborhood_ids := GameState.get_all_neighborhood_ids()
+	var rows := _load_csv_rows_for_test("res://data/balance/region_upt_distribution.csv")
+	var total_upt := 0
+	var total_lots := 0
+	var total_construction_min := 0
+	var total_construction_max := 0
+	var ids := {}
+
+	assert_eq(rows.size(), 22)
+
+	for row in rows:
+		var neighborhood_id := str(row.get("neighborhood_id"))
+		ids[neighborhood_id] = true
+		assert_true(neighborhood_ids.has(neighborhood_id))
+		assert_false(str(row.get("role")).is_empty())
+		total_upt += int(row.get("upt_total"))
+		total_lots += int(row.get("playable_lots"))
+		total_construction_min += int(row.get("construction_min"))
+		total_construction_max += int(row.get("construction_max"))
+
+	assert_eq(total_upt, 11000)
+	assert_eq(total_lots, 1990)
+	assert_eq(total_construction_min, 1250)
+	assert_eq(total_construction_max, 1590)
+	assert_true(ids.has("centro_imperial"))
+	assert_true(ids.has("nova_esperanca"))
+
+func test_region_unlock_rules_keep_twenty_five_percent_release_default():
+	var unlock_rows := _load_csv_rows_for_test("res://data/balance/region_unlock_rules.csv")
+
+	for row in unlock_rows:
+		assert_eq(float(row.get("area_release_percent")), 0.25)
+		assert_true(float(row.get("required_value")) >= 0.0)
+		assert_true(float(row.get("cost")) >= 0.0)
+		assert_true(int(row.get("duration_days")) >= 0)
+
+func test_region_unlock_processor_evaluates_maturity_project():
+	var rules := {
+		"unlock_r1_r2": {
+			"id": "unlock_r1_r2",
+			"region_id": "r1",
+			"unlock_target": "r2",
+			"requirement_type": "maturity",
+			"requirement_id": "upt_occupied_percent",
+			"required_value": 0.50,
+			"cost": 0.0,
+			"duration_days": 0,
+			"project_type": "natural_growth",
+			"area_release_percent": 0.25
+		}
+	}
+	var adjacency_rows: Array[Dictionary] = [{
+		"from_region": "r1",
+		"to_region": "r2",
+		"access_type": "land_growth",
+		"blocked_by": "initial_maturity",
+		"priority": 1
+	}]
+	var summaries := {
+		"r1": {"neighborhood_name": "Regiao 1", "upt_total": 100, "upt_occupied": 50, "available_lots": 1, "owned_lots": 1, "blocked_lots": 0},
+		"r2": {"neighborhood_name": "Regiao 2", "upt_total": 100, "upt_occupied": 0, "available_lots": 0, "owned_lots": 0, "blocked_lots": 5}
+	}
+	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
+
+	var projects := RegionUnlockProcessor.get_available_projects(rules, adjacency_rows, summaries, {}, participant, {})
+
+	assert_eq(projects.size(), 1)
+	assert_eq(str(projects[0].get("id")), "unlock_r1_r2")
+	assert_eq(float(projects[0].get("area_release_percent")), 0.25)
+
+func test_region_unlock_visual_states_explain_release_stage():
+	var rules := {
+		"unlock_r1_r2": {
+			"id": "unlock_r1_r2",
+			"region_id": "r1",
+			"unlock_target": "r2",
+			"requirement_type": "maturity",
+			"requirement_id": "upt_occupied_percent",
+			"required_value": 0.25,
+			"cost": 0.0,
+			"duration_days": 0,
+			"project_type": "natural_growth",
+			"area_release_percent": 0.25
+		},
+		"unlock_r2_r3": {
+			"id": "unlock_r2_r3",
+			"region_id": "r2",
+			"unlock_target": "r3",
+			"requirement_type": "maturity",
+			"requirement_id": "upt_occupied_percent",
+			"required_value": 0.25,
+			"cost": 0.0,
+			"duration_days": 0,
+			"project_type": "natural_growth",
+			"area_release_percent": 0.25
+		}
+	}
+	var adjacency_rows: Array[Dictionary] = [
+		{"from_region": "r1", "to_region": "r2", "access_type": "land_growth", "blocked_by": "initial_maturity", "priority": 1},
+		{"from_region": "r2", "to_region": "r3", "access_type": "land_growth", "blocked_by": "initial_maturity", "priority": 2}
+	]
+	var summaries := {
+		"r1": {"neighborhood_name": "Regiao 1", "upt_total": 100, "upt_occupied": 10, "available_lots": 3, "owned_lots": 1, "blocked_lots": 6},
+		"r2": {"neighborhood_name": "Regiao 2", "upt_total": 100, "upt_occupied": 0, "available_lots": 0, "owned_lots": 0, "blocked_lots": 10},
+		"r3": {"neighborhood_name": "Regiao 3", "upt_total": 100, "upt_occupied": 0, "available_lots": 0, "owned_lots": 0, "blocked_lots": 10}
+	}
+	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
+
+	var states := RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, {})
+
+	assert_eq(str(states.get("r1")), "partial")
+	assert_eq(str(states.get("r2")), "preview")
+	assert_eq(str(states.get("r3")), "blocked")
+
+	summaries["r1"]["upt_occupied"] = 25
+	states = RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, {})
+
+	assert_eq(str(states.get("r1")), "project_source")
+	assert_eq(str(states.get("r2")), "project_available")
+
+	var active_projects := {
+		"unlock_r1_r2": {
+			"id": "unlock_r1_r2",
+			"region_id": "r1",
+			"unlock_target": "r2",
+			"status": "active"
+		}
+	}
+	states = RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, active_projects)
+
+	assert_eq(str(states.get("r1")), "project_source")
+	assert_eq(str(states.get("r2")), "project_active")
+
+func test_game_state_starts_region_unlock_project_and_unlocks_target_batch():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	var original_projects: Dictionary = GameState.get_region_unlock_projects_snapshot()
+	var original_regional_population: Dictionary = GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.region_unlock_projects = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+	var updated_player := GameState.player.duplicate(true)
+	updated_player["reputation"] = updated_player.get("reputation", {}).duplicate(true)
+	updated_player["reputation"]["institutional"] = 70
+	GameState.player = updated_player
+	EventBus.clear_event_history()
+
+	var target_before := GameState.get_region_upt_summary("alto_do_farol")
+	assert_true(int(target_before.get("blocked_lots", 0)) > 0)
+
+	var result := GameState.start_region_unlock_project("unlock_centro_farol")
+
+	assert_true(bool(result.get("ok")))
+	assert_eq(result.get("completed", []).size(), 1)
+	var unlocked_lots: Array = result.get("completed", [])[0].get("unlocked_lots", [])
+	assert_true(unlocked_lots.size() > 0)
+	for lot_id in unlocked_lots:
+		assert_eq(GameState.get_lot_state(str(lot_id)).get("status"), "available")
+
+	var event_names := []
+	for event in EventBus.get_event_history():
+		event_names.append(str(event.get("name", "")))
+	assert_true(event_names.has("region_unlock_project_started"))
+	assert_true(event_names.has("region_unlocked"))
+	assert_true(event_names.has("regional_infrastructure_updated"))
+
+	EventBus.clear_event_history()
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.region_unlock_projects = original_projects
+	GameState.regional_population = original_regional_population
 
 func test_lot_visual_state_defaults_and_transitions():
 	var original_player := GameState.player.duplicate(true)
@@ -221,10 +586,68 @@ func test_commercial_revenue_depends_on_regional_demand():
 	var commercial_lot := GameState.get_lot_state(commercial_lot_id)
 	assert_true(float(commercial_lot.get("demand_revenue_factor")) < 1.0)
 	assert_true(float(commercial_lot.get("monthly_revenue")) < commercial_base_revenue)
+	assert_true(str(commercial_lot.get("cost_model")) == "business_utilities_tax_fixed")
+	assert_true(
+		abs(
+			float(commercial_lot.get("monthly_cost")) + float(commercial_lot.get("monthly_property_tax"))
+			- float(commercial_lot.get("monthly_income")) * float(commercial_lot.get("pass_through_cap_rate"))
+		) < 0.01
+	)
 
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
+
+func _find_region_with_multiple_blocked_lots() -> String:
+	var summaries := GameState.get_all_region_upt_summaries()
+	for neighborhood_id in summaries.keys():
+		var summary: Dictionary = summaries[neighborhood_id]
+		if int(summary.get("blocked_lots", 0)) >= 2:
+			return str(neighborhood_id)
+	return ""
+
+func _get_blocked_lots_for_region(map_lots: Dictionary, neighborhood_id: String) -> Array[Dictionary]:
+	var lots: Array[Dictionary] = []
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		var lot_data: Dictionary = lot
+		if str(lot_data.get("neighborhood_id", "")) == neighborhood_id and str(lot_data.get("status", "")) == "blocked":
+			lots.append(lot_data.duplicate(true))
+	lots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var price_a := float(a.get("price", 0.0))
+		var price_b := float(b.get("price", 0.0))
+		if not is_equal_approx(price_a, price_b):
+			return price_a < price_b
+		return str(a.get("lot_id", "")) < str(b.get("lot_id", ""))
+	)
+	return lots
+
+func _get_total_upt_for_region(map_lots: Dictionary, neighborhood_id: String) -> int:
+	var total := 0
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		var lot_data: Dictionary = lot
+		if str(lot_data.get("neighborhood_id", "")) == neighborhood_id:
+			total += int(lot_data.get("upt_capacity", 0))
+	return total
+
+func _get_expected_unlock_ids_for_upt_target(blocked_lots: Array[Dictionary], target_upt: int) -> Array[String]:
+	var ids: Array[String] = []
+	var released_upt := 0
+	for lot in blocked_lots:
+		if released_upt >= target_upt:
+			break
+		ids.append(str(lot.get("lot_id", "")))
+		released_upt += int(lot.get("upt_capacity", 0))
+	return ids
+
+func _get_total_upt_for_lot_ids(lot_ids: Array[String]) -> int:
+	var total := 0
+	for lot_id in lot_ids:
+		total += int(GameState.get_lot_state(lot_id).get("upt_capacity", 0))
+	return total
 
 func test_business_catalog_size_and_maturity_fields_are_loaded():
 	var loja := GameState.get_building_data("loja_pequena")
@@ -264,39 +687,48 @@ func test_npc_simple_action_enters_public_land_auction():
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_auctions := GameState.get_auctions_snapshot()
 	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_professional_types := GameState.professional_types.duplicate(true)
 	GameState.map_lots = {}
 	GameState.auctions = {}
+	GameState.npcs = [Participant.create_npc("npc_001", "Antônio Valença", 250000.0, "imobiliario_patrimonialista")]
+	GameState.professional_types = {}
 	GameState.ensure_map_lots_initialized()
 
 	var actions: Array = GameState.process_npc_simple_actions(1)
 	assert_true(actions.size() == 1)
 	assert_true(actions[0].get("action") == "entered_public_land_auction")
-	assert_true(str(actions[0].get("npc_id", "")) == "npc_001")
+	var npc_id: String = str(actions[0].get("npc_id", ""))
+	assert_true(npc_id == "npc_001")
 
 	var auction_id: String = str(actions[0].get("auction_id", ""))
 	var auction: Dictionary = GameState.get_auction_state(auction_id)
 	assert_true(str(auction.get("status", "")) == "active")
-	assert_true(str(auction.get("highest_bidder_id", "")) == "npc_001")
+	assert_true(str(auction.get("highest_bidder_id", "")) == npc_id)
 	assert_true(str(GameState.get_lot_state(str(actions[0].get("lot_id", ""))).get("status", "")) == "in_auction")
 
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
 	GameState.npcs = original_npcs
+	GameState.professional_types = original_professional_types
 
 func test_npc_simple_action_starts_construction_after_auction_win():
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_auctions := GameState.get_auctions_snapshot()
 	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_professional_types := GameState.professional_types.duplicate(true)
 	GameState.map_lots = {}
 	GameState.auctions = {}
+	GameState.npcs = [Participant.create_npc("npc_001", "Antônio Valença", 250000.0, "imobiliario_patrimonialista")]
+	GameState.professional_types = {}
 	GameState.ensure_map_lots_initialized()
 
 	var auction_actions: Array = GameState.process_npc_simple_actions(1)
 	assert_true(auction_actions.size() == 1)
+	var npc_id: String = str(auction_actions[0].get("npc_id", ""))
 	var auction_id: String = str(auction_actions[0].get("auction_id", ""))
 	var final_result: Dictionary = GameState.finalize_auction(auction_id)
 	assert_true(bool(final_result.get("ok")))
-	assert_true(str(final_result.get("auction", {}).get("winner_id", "")) == "npc_001")
+	assert_true(str(final_result.get("auction", {}).get("winner_id", "")) == npc_id)
 
 	var construction_actions: Array = GameState.process_npc_simple_actions(1)
 	assert_true(construction_actions.size() == 1)
@@ -304,13 +736,14 @@ func test_npc_simple_action_starts_construction_after_auction_win():
 
 	var lot_id: String = str(construction_actions[0].get("lot_id", ""))
 	var lot: Dictionary = GameState.get_lot_state(lot_id)
-	assert_true(str(lot.get("owner_id", "")) == "npc_001")
+	assert_true(str(lot.get("owner_id", "")) == npc_id)
 	assert_true(lot.get("status") == "under_construction")
 	assert_true(not str(lot.get("planned_building_type", "")).is_empty())
 
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
 	GameState.npcs = original_npcs
+	GameState.professional_types = original_professional_types
 
 func test_npc_monthly_income_preserves_npcs_without_income():
 	var original_npcs := GameState.get_npc_participants_snapshot()
@@ -418,6 +851,212 @@ func test_purchase_and_building_accounting_rules():
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 
+func test_terrain_processor_purchase_and_start_construction_state():
+	var participant := Participant.create_player(250000.0, 0.0, 250000.0)
+	var lot := {
+		"lot_id": "Lot_TERRAIN",
+		"status": "available",
+		"price": 50000.0,
+		"owner_id": "",
+		"visual_state": "terreno_vazio",
+		"neighborhood_id": "bairro_teste",
+		"location_class": "B",
+		"regional_vocation": "residencial",
+		"lot_type_id": "lot_small",
+		"upt_capacity": 2,
+		"upt_occupied": 0
+	}
+	var purchase := TerrainProcessor.purchase_lot(lot, participant, "player", "Ano 1, Mês 1, Dia 1")
+	assert_true(bool(purchase.get("ok")))
+	assert_true(str(purchase.get("lot", {}).get("status", "")) == "owned")
+	assert_true(str(purchase.get("lot", {}).get("owner_id", "")) == "player")
+	assert_true(float(purchase.get("participant", {}).get("cash", 0.0)) == 200000.0)
+
+	var building := GameState.get_building_data("casa_simples")
+	var construction := TerrainProcessor.start_construction_on_lot(
+		purchase.get("lot", {}),
+		building,
+		"casa_simples",
+		purchase.get("participant", {}),
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(construction.get("ok")))
+	assert_true(str(construction.get("lot", {}).get("status", "")) == "under_construction")
+	assert_true(str(construction.get("lot", {}).get("planned_building_type", "")) == "casa_simples")
+	assert_true(int(construction.get("construction_days", 0)) > 0)
+
+func test_terrain_processor_groups_owned_lots_for_larger_construction():
+	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
+	var map_lots := {
+		"Lot_GROUP_00": {
+			"lot_id": "Lot_GROUP_00",
+			"grid_x": 0,
+			"grid_z": 0,
+			"status": "owned",
+			"price": 30000.0,
+			"owner_id": "player",
+			"visual_state": "terreno_vazio",
+			"neighborhood_id": "nova_esperanca",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0
+		},
+		"Lot_GROUP_01": {
+			"lot_id": "Lot_GROUP_01",
+			"grid_x": 1,
+			"grid_z": 0,
+			"status": "owned",
+			"price": 31000.0,
+			"owner_id": "player",
+			"visual_state": "terreno_vazio",
+			"neighborhood_id": "nova_esperanca",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0
+		},
+		"Lot_GROUP_02": {
+			"lot_id": "Lot_GROUP_02",
+			"grid_x": 2,
+			"grid_z": 0,
+			"status": "owned",
+			"price": 32000.0,
+			"owner_id": "player",
+			"visual_state": "terreno_vazio",
+			"neighborhood_id": "nova_esperanca",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0
+		}
+	}
+	var building: Dictionary = GameState.get_building_data("casa_media")
+	var preview: Dictionary = TerrainProcessor.get_building_lot_group(
+		map_lots["Lot_GROUP_00"],
+		map_lots,
+		building,
+		"player"
+	)
+	assert_true(bool(preview.get("ok")))
+	assert_eq(int(preview.get("required_upt", 0)), 2)
+	assert_eq(int(preview.get("total_upt", 0)), 2)
+	assert_eq((preview.get("lot_ids", []) as Array).size(), 2)
+
+	var construction: Dictionary = TerrainProcessor.start_construction_on_lot_group(
+		map_lots["Lot_GROUP_00"],
+		map_lots,
+		building,
+		"casa_media",
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(construction.get("ok")))
+	var updated_lots: Dictionary = construction.get("updated_lots", {})
+	assert_eq(updated_lots.size(), 2)
+	assert_eq(str(updated_lots["Lot_GROUP_00"].get("status", "")), "under_construction")
+	assert_eq(str(updated_lots["Lot_GROUP_00"].get("planned_building_type", "")), "casa_media")
+	assert_eq(int(updated_lots["Lot_GROUP_00"].get("combined_upt_capacity", 0)), 2)
+	assert_eq(int(updated_lots["Lot_GROUP_00"].get("building_upt_occupied", 0)), 2)
+	assert_eq(str(updated_lots["Lot_GROUP_01"].get("reserved_by_lot_id", "")), "Lot_GROUP_00")
+	assert_eq(str(updated_lots["Lot_GROUP_01"].get("visual_state", "")), "area_anexada")
+	assert_false(TerrainProcessor.get_building_lot_group(updated_lots["Lot_GROUP_01"], updated_lots, building, "player").get("ok"))
+	assert_eq(float(construction.get("participant", {}).get("cash", 0.0)), 300000.0 - float(building.get("cost", 0.0)))
+
+	var apartment: Dictionary = GameState.get_building_data("apartamento_medio")
+	var apartment_preview: Dictionary = TerrainProcessor.get_building_lot_group(
+		map_lots["Lot_GROUP_00"],
+		map_lots,
+		apartment,
+		"player"
+	)
+	assert_false(bool(apartment_preview.get("ok")))
+	assert_true(str(apartment_preview.get("reason", "")).contains("Lote Pequeno"))
+
+func test_terrain_processor_fast_tracks_active_construction():
+	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
+	var lot := {
+		"lot_id": "Lot_FAST",
+		"status": "owned",
+		"price": 30000.0,
+		"owner_id": "player",
+		"visual_state": "terreno_vazio",
+		"neighborhood_id": "nova_esperanca",
+		"location_class": "D",
+		"regional_vocation": "residencial_inicial",
+		"lot_type_id": "lot_micro",
+		"upt_capacity": 1,
+		"upt_occupied": 0
+	}
+	var building: Dictionary = GameState.get_building_data("casa_simples")
+	var construction: Dictionary = TerrainProcessor.start_construction_on_lot(
+		lot,
+		building,
+		"casa_simples",
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(construction.get("ok")))
+
+	var started_lot: Dictionary = construction.get("lot", {})
+	var started_participant: Dictionary = construction.get("participant", {})
+	var quote: Dictionary = TerrainProcessor.get_construction_fast_track_quote(started_lot, building)
+	assert_true(bool(quote.get("ok")))
+	assert_eq(int(quote.get("remaining_days", 0)), 75)
+	assert_eq(int(quote.get("new_remaining_days", 0)), 53)
+	assert_eq(int(quote.get("reduced_days", 0)), 22)
+	assert_eq(float(quote.get("cost", 0.0)), 21250.0)
+
+	var accelerated: Dictionary = TerrainProcessor.fast_track_construction(
+		started_lot,
+		building,
+		started_participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(accelerated.get("ok")))
+	assert_eq(int(accelerated.get("lot", {}).get("construction_days_remaining", 0)), 53)
+	assert_eq(int(accelerated.get("lot", {}).get("construction_fast_tracks_used", 0)), 1)
+	assert_eq(float(accelerated.get("participant", {}).get("cash", 0.0)), 300000.0 - 85000.0 - 21250.0)
+	assert_false(bool(TerrainProcessor.get_construction_fast_track_quote(accelerated.get("lot", {}), building).get("ok")))
+
+func test_npc_decision_can_plan_paid_construction_acceleration():
+	var npc := Participant.create_npc("npc_fast", "NPC Fast", 250000.0, "empresarial")
+	var building: Dictionary = GameState.get_building_data("casa_simples")
+	var map_lots := {
+		"Lot_NPC_FAST": {
+			"lot_id": "Lot_NPC_FAST",
+			"status": "under_construction",
+			"owner_id": "npc_fast",
+			"planned_building_type": "casa_simples",
+			"construction_days_total": 75,
+			"construction_days_remaining": 75,
+			"construction_fast_tracks_used": 0,
+			"building_cost": float(building.get("cost", 0.0)),
+			"neighborhood_id": "nova_esperanca",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 1
+		}
+	}
+	var plan: Dictionary = NpcDecisionProcessor.find_active_construction_fast_track_plan(
+		npc,
+		map_lots,
+		{"casa_simples": building}
+	)
+	assert_false(plan.is_empty())
+	assert_eq(str(plan.get("lot_id", "")), "Lot_NPC_FAST")
+	assert_eq(str(plan.get("building_id", "")), "casa_simples")
+	assert_eq(int(plan.get("reduced_days", 0)), 22)
+
 func test_public_land_auction_lifecycle():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()
@@ -450,6 +1089,36 @@ func test_public_land_auction_lifecycle():
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
+
+func test_auction_processor_public_land_state_transitions():
+	var lot := {
+		"lot_id": "Lot_TEST",
+		"status": "available",
+		"price": 1000.0,
+		"location_class": "S",
+		"visual_state": "terreno_vazio"
+	}
+	var start := AuctionProcessor.start_public_land_auction({}, lot, "Lot_TEST", "player", "Ano 1, Mês 1, Dia 1")
+	assert_true(bool(start.get("ok")))
+	assert_true(str(start.get("lot", {}).get("status", "")) == "in_auction")
+
+	var auctions: Dictionary = start.get("auctions", {})
+	var auction_id := str(start.get("auction", {}).get("id", ""))
+	assert_true(not auction_id.is_empty())
+	assert_true(int(start.get("auction", {}).get("duration_days", 0)) == 3)
+
+	var low_bid := AuctionProcessor.place_bid(auctions, auction_id, "player", 999.0, "Ano 1, Mês 1, Dia 1")
+	assert_true(not bool(low_bid.get("ok")))
+
+	var bid := AuctionProcessor.place_bid(auctions, auction_id, "player", 1000.0, "Ano 1, Mês 1, Dia 1")
+	assert_true(bool(bid.get("ok")))
+	auctions = bid.get("auctions", auctions)
+	assert_true(AuctionProcessor.get_active_purchase_auction_count(auctions, "player") == 1)
+
+	var close := AuctionProcessor.finalize_with_winner(auctions, auction_id, start.get("lot", {}), "player")
+	assert_true(bool(close.get("ok")))
+	assert_true(str(close.get("auction", {}).get("status", "")) == "closed")
+	assert_true(str(close.get("lot", {}).get("owner_id", "")) == "player")
 
 func test_npcs_can_cover_public_land_auction_bid():
 	var original_map_lots := GameState.get_map_lots_snapshot()
@@ -567,3 +1236,44 @@ func test_late_auction_bid_extends_deadline():
 	GameState.current_year = original_year
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
+
+func _load_csv_rows_for_test(path: String) -> Array[Dictionary]:
+	var file := FileAccess.open(path, FileAccess.READ)
+	assert_not_null(file)
+	if file == null:
+		return []
+
+	var headers := PackedStringArray(file.get_csv_line())
+	var rows: Array[Dictionary] = []
+
+	while not file.eof_reached():
+		var values := PackedStringArray(file.get_csv_line())
+		if values.size() == 0 or (values.size() == 1 and values[0].strip_edges().is_empty()):
+			continue
+
+		var row: Dictionary = {}
+		for index in range(headers.size()):
+			var value := ""
+			if index < values.size():
+				value = values[index]
+			row[headers[index]] = _convert_csv_value_for_test(value)
+		rows.append(row)
+
+	return rows
+
+func _convert_csv_value_for_test(value: String):
+	var normalized := value.strip_edges()
+	var lowered := normalized.to_lower()
+
+	if lowered == "true":
+		return true
+	if lowered == "false":
+		return false
+	if normalized == "":
+		return ""
+	if normalized.is_valid_int():
+		return int(normalized)
+	if normalized.is_valid_float():
+		return float(normalized)
+
+	return normalized

@@ -32,6 +32,7 @@ Estados mínimos a representar: terreno vazio, obra em andamento, ativo concluí
 - `GameState.map_lots` já persiste `visual_state` por lote.
 - `GameState.set_lot_visual_state()` centraliza mudanças de estado visual e emite `lot_visual_state_changed`.
 - `Lot.gd` já aplica convenção visual procedural por cor para estados principais.
+- Lotes e negócios de NPCs usam a cor `color_hex` do proprietário, permitindo identificar rapidamente qual concorrente controla cada ativo.
 - O estado `under_construction` já aparece como obra em andamento e usa o visual de construção planejada.
 - A obra em andamento usa altura procedural proporcional ao progresso e texto com percentual no painel.
 - Construções são representadas por geometria procedural simples.

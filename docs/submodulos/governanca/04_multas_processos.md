@@ -9,8 +9,10 @@ Sanções financeiras e casos legais.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- Multas por contas atrasadas já são calculadas mensalmente com taxa configurada em `governance_rules.csv`.
+- Ausência de profissional obrigatório já gera multa base mais valor por profissional faltante.
+- Processos formais ainda não existem; a consequência atual é financeira, reputacional e de escalada de estado legal.
 
 ## Integrações esperadas
 
@@ -22,9 +24,9 @@ Sanções financeiras e casos legais.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar processo formal, defesa, acordo, execução e recurso.
+- Persistir histórico detalhado de multas/processos por participante.
+- Integrar processos com leilões forçados, Gazeta e UI dedicada.
 
 ## Critério de conclusão
 

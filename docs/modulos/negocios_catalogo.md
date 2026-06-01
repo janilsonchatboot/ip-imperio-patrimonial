@@ -24,13 +24,17 @@ Organizar ativos residenciais, comerciais, turísticos e estratégicos por custo
 - Parcial.
 - property_types.csv funciona como catálogo inicial de construções.
 - Negócios comerciais comuns já recebem fator de receita por demanda regional via `GameState.recalculate_asset_revenues_from_regional_demand()`.
-- `property_types.csv` possui porte (`business_size`), nível, exigência de contador, maturidade inicial, prazo de maturação e risco base.
+- `property_types.csv` possui porte (`business_size`), nível, exigência de contador, maturidade inicial, prazo de maturação, risco base, lote mínimo, permissão de anexação de lotes, vocação ideal, classe recomendada, capacidades, empregos, consumo de utilidades, profissional exigido, regime operacional, modo de falha e marcação para ativo estratégico/papel futuro.
 - Negócios com `maturity_months > 0` crescem mensalmente em maturidade e aplicam `maturity_revenue_factor` sobre a receita.
+- Comércios, hotéis, pousadas e negócios até nível 3 usam modelo operacional próprio: não têm aluguel residencial; utilidades + IPTU são custo fixo mensal de 70% da base líquida de 1% do custo de construção/aquisição, identificado por `cost_model = business_utilities_tax_fixed`.
+- A referência de lojas/estoque/horário de funcionamento do manual de Monopoly Tycoon deve ser adaptada ao IP como regime operacional, capacidade, demanda atendida, custo variável, risco e maturidade, sem copiar microgestão diária de estoque para todo negócio.
 - Ainda não há operação complexa, falência operacional ou exigência ativa de profissionais.
 
 ## Pendências principais
 
-- Expandir catálogo em categorias oficiais.
+- Expandir catálogo em categorias oficiais usando o schema consolidado de `property_types.csv`.
+- Implementar uso real dos novos campos de regime operacional, capacidade, consumo, profissional exigido e falha operacional.
+- Ligar custo variável e demanda atendida a utilidades, população, vocação, concorrência, profissionais e infraestrutura regional.
 - Integrar exigência de contador/profissionais com bloqueios reais.
 - Expandir a renda variável para serviços, turismo e logística.
 - Integrar falência operacional com leilões, reputação e Gazeta.

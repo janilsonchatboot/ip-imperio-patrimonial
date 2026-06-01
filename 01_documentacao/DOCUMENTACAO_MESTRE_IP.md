@@ -2,14 +2,70 @@
 
 ## Documento Mestre de Planejamento, Arquitetura e Regras
 
-**Versão:** 0.2 — planejamento consolidado com MVP em implementação
-**Status:** documentação mestre vigente; módulos 1 a 6, 8, 13, 14 e 20 já possuem base documental e/ou implementação parcial validada
+**Versão:** 0.4 — UI consolidada com UIManager, estilo mockup (borda dourada, texto parchment), MainHUD/PanelManager/PanelTab removidos do projeto ativo, Dashboard no LeftDock e conteúdo/lote no RightDock em gavetas recolhíveis, núcleo mensal extraído para MonthlyCycleProcessor, 163 testes
+**Status:** documentação mestre vigente; módulos 1 a 6, 8, 13, 14, 20 e 22 já possuem base documental e/ou implementação parcial validada
 **Foco atual:** concluir o MVP jogável com núcleo, mapa, terrenos, leilões públicos, construção, população/demanda, negócios simples, NPC patrimonialista, Gazeta simples, notificações e governança básica
 
-**Estado validado em 2026-05-26:** GUT instalado no projeto Godot, 48 testes GUT com 290 asserts, 20 testes Python, inicialização headless sem erro e ciclo semestral de NPC patrimonialista validado.
+**Estado validado em 2026-05-31:** 163 testes GUT com 863 asserts, 20 testes Python, inicialização headless sem erro.
+Módulo 1.2 — `MonthlyCycleProcessor` extraído para manter `GameState.advance_day()` como orquestrador fino da virada mensal.
+22A.1.15 — UI consolidada: `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo; o `DashboardPanel` abre como Resumo no `LeftDock`; lote e demais conteúdos são abertos por `UIManager` via `PanelRegistry` no `RightDock`; os dois docks funcionam como gavetas recolhíveis.
+Documentação atualizada para refletir o estado real pós-implementação.
 
 ---
+## Documentos centrais relacionados
 
+- [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]]
+- [[01_documentacao/REGRAS_GERAIS_IP|REGRAS_GERAIS_IP]]
+- [[11_modulos/MODULOS_OFICIAIS_IP|MODULOS_OFICIAIS_IP]]
+- [[11_modulos/ARVORE_DE_MODULOS|ARVORE_DE_MODULOS]]
+- [[01_documentacao/SUMARIO_MODULO6_IMPLEMENTACAO|SUMARIO_MODULO6_IMPLEMENTACAO]]
+- [[PAINEL_IP|PAINEL_IP]]
+- [[docs/status_modulos_implementacao|Status dos Módulos]]
+
+## Índices relacionados
+
+- [[docs/modulos/_index|Índice de Módulos]]
+- [[docs/submodulos/_index|Índice de Submódulos]]
+- [[docs/regras/_index|Índice de Regras]]
+
+## Módulos oficiais relacionados
+
+- [[docs/modulos/nucleo|Módulo 1 — Núcleo do Jogo]]
+- [[docs/modulos/participantes|Módulo 2 — Participantes, Jogador e Progressão]]
+- [[docs/modulos/mapa|Módulo 3 — Mapa, Regiões e UPT]]
+- [[docs/modulos/terrenos|Módulo 4 — Terrenos, Imóveis e Construções]]
+- [[docs/modulos/estados_visuais|Módulo 5 — Estados Visuais dos Ativos]]
+- [[docs/modulos/populacao_demanda|Módulo 6 — População, Demanda e Crescimento Urbano]]
+- [[docs/modulos/vocacao_localizacao|Módulo 7 — Vocação Regional e Localização]]
+- [[docs/modulos/negocios_catalogo|Módulo 8 — Negócios e Catálogo de Ativos]]
+- [[docs/modulos/turismo|Módulo 9 — Turismo e Hotelaria]]
+- [[docs/modulos/utilidades|Módulo 10 — Utilidades e Serviços Essenciais]]
+- [[docs/modulos/bancos_credito|Módulo 11 — Bancos, Crédito e Financiamentos]]
+- [[docs/modulos/investimentos|Módulo 12 — Investimentos, Papéis e Dividendos]]
+- [[docs/modulos/leiloes|Módulo 13 — Leilões Públicos, Privados e Mercado Secundário]]
+- [[docs/modulos/npcs|Módulo 14 — NPCs, Personalidades e Estratégias]]
+- [[docs/modulos/governanca|Módulo 15 — Sistema de Governança Patrimonial]]
+- [[docs/modulos/penalidades|Módulo 16 — Penalidades, Prisão e Gestão Assistida]]
+- [[docs/modulos/profissionais|Módulo 17 — Profissionais, Habilidades e Educação]]
+- [[docs/modulos/filantropia_titulos|Módulo 18 — Filantropia, Instituições Sociais e Títulos]]
+- [[docs/modulos/reputacao|Módulo 19 — Reputação e Relacionamentos Institucionais]]
+- [[docs/modulos/gazeta|Módulo 20 — Jornal / Gazeta Patrimonial]]
+- [[docs/modulos/notificacoes|Módulo 21 — Notificações, Eventos e Alertas]]
+- [[docs/modulos/interface|Módulo 22 — Interface, Gráficos e Manual do Jogador]]
+- [[docs/modulos/finais|Módulo 23 — Finais, Vitória e Game Over]]
+- [[docs/modulos/multiplayer|Módulo 24 — Multiplayer Futuro]]
+
+## Regras relacionadas
+
+- [[docs/regras/regras_leiloes|Regras de Leilões]]
+- [[docs/regras/regras_npcs|Regras de NPCs]]
+- [[docs/regras/regras_turismo|Regras de Turismo]]
+- [[docs/regras/regras_governanca|Regras de Governança]]
+- [[docs/regras/regras_profissionais|Regras de Profissionais]]
+- [[docs/regras/regras_precificacao|Regras de Precificação]]
+- [[docs/regras/regras_utilidades|Regras de Utilidades]]
+- [[docs/regras/regras_terrenos|Regras de Terrenos]]
+- [[docs/regras/regras_populacao_demanda|Regras de População]]
 # 1. Visão Geral do Projeto
 
 **IP — Império Patrimonial** é um jogo de simulação patrimonial, empresarial, urbana e institucional. O jogador começa pequeno e precisa construir patrimônio, renda, reputação, negócios, investimentos e influência dentro de uma cidade viva, competitiva e regulada.
@@ -52,28 +108,28 @@ O jogador que construir capital institucional, manter reputação limpa, investi
 
 ## 2.2 Princípios de design
 
-1. **Realismo jogável**  
+1. **Realismo jogável**
    As regras devem lembrar a vida real, mas sem ficarem burocráticas demais para o jogador.
 
-2. **Cidade viva**  
+2. **Cidade viva**
    A cidade deve crescer, mudar de vocação, se valorizar, se degradar e reagir às decisões de jogadores e NPCs.
 
-3. **Competição justa**  
+3. **Competição justa**
    NPCs e jogador devem viver sob as mesmas regras principais: leilões, limites, impostos, reputação, penalidades, profissionais e falência.
 
-4. **Múltiplos estilos de vitória**  
+4. **Múltiplos estilos de vitória**
    O jogo deve permitir caminhos diferentes: imobiliário, investidor, filantropo, empresário, institucional ou platinador.
 
-5. **Complexidade progressiva**  
+5. **Complexidade progressiva**
    O jogador começa com regras simples e desbloqueia camadas mais profundas conforme cresce.
 
-6. **Profissionais reduzem sobrecarga**  
+6. **Profissionais reduzem sobrecarga**
    Quanto maior o patrimônio e a complexidade, mais importante será contratar contador, advogado, gestor, auditor, diretor executivo, consultor patrimonial e gestor social.
 
-7. **Reputação tem efeito prático**  
+7. **Reputação tem efeito prático**
    Títulos e reputação não devem ser apenas cosméticos. Eles afetam oportunidades, fiscalização, impostos, disputas, penalidades e relacionamento institucional.
 
-8. **Sem impunidade automática**  
+8. **Sem impunidade automática**
    Títulos e reputação podem aliviar certos efeitos, mas infrações graves, reincidência e fraude devem continuar tendo consequências sérias.
 
 ---
@@ -252,7 +308,7 @@ A UPT é uma métrica abstrata de ocupação territorial usada para balanceament
 
 Exemplo:
 
-> 10 UPT em um mapa de 6.000 UPT = 0,166% do território de referência.
+> 10 UPT em um mapa de 11.000 UPT = 0,0909% do território de referência.
 
 ## 7.3 Escala territorial definida
 
@@ -260,9 +316,11 @@ Referência atual de balanceamento:
 
 | Elemento | Referência |
 |---|---:|
-| Capacidade residencial equivalente | cerca de 5.000 UPT |
-| Margem estrutural para governo, instituições, infraestrutura e outros ativos | cerca de 1.000 UPT |
-| Total de referência do mapa | cerca de 6.000 UPT |
+| Total de referência do mapa | cerca de 11.000 UPT |
+| Território econômico/jogável | cerca de 70% a 78% |
+| Infraestrutura, vias, parques, rios, pontes, órgãos e áreas técnicas | cerca de 22% a 30% |
+| Lotes jogáveis estimados | cerca de 1.900 a 2.000 |
+| Construções econômicas ativas no late game | cerca de 1.250 a 1.590 |
 | População urbana final aproximada | cerca de 1.000.000 habitantes |
 | Capacidade hoteleira máxima | cerca de 60.000 acomodações/quartos |
 | Rotatividade turística anual | cerca de 2.000.000 turistas/ano |
@@ -776,11 +834,13 @@ Regras:
 
 ---
 
-# 14. Módulo 10 — Bancos, Crédito e Financiamentos
+# 14. Módulo 11 — Bancos, Crédito e Financiamentos
 
 ## 14.1 Responsabilidade
 
 Controlar empréstimos, financiamentos, garantias, análise de risco, programas públicos/incentivados e cobrança.
+
+Estado implementado atual: o MVP bancário roda por `BankProcessor`, com análise de crédito, score 0-100, empréstimos, financiamentos, garantias básicas, amortização SAC, cobrança mensal, inadimplência, bloqueio de crédito, eventos publicados pelo `GameState` e painel genérico `BankPanel.tscn` para score, risco, dívida e contratos ativos.
 
 ## 14.2 Separação bancária definida
 
@@ -860,7 +920,7 @@ O crédito deve conversar com:
 
 ---
 
-# 15. Módulo 11 — Investimentos, Papéis e Dividendos
+# 15. Módulo 12 — Investimentos, Papéis e Dividendos
 
 ## 15.1 Responsabilidade
 
@@ -1209,6 +1269,22 @@ Infrações graves e reincidência continuam podendo gerar:
 - falência;
 - game over.
 
+## 18.5 Estado implementado atual
+
+O código atual já possui uma camada funcional parcial de governança em `scripts/core/governance_processor.gd`.
+
+Essa camada executa no ciclo mensal por meio do `GameState.advance_day()` e processa jogador e NPCs:
+
+- multas por contas pendentes de meses anteriores;
+- penalidade de reputação institucional por atraso;
+- bônus institucional por mês limpo;
+- escalada de estado legal;
+- multa por ausência de profissionais obrigatórios.
+
+O `GameState` aplica os efeitos no participante, emite eventos de multa/mudança de estado legal e a UI já possui painel genérico de Governança no `RightDock`.
+
+Ainda continuam pendentes órgãos físicos, processos completos, acordos, fiscalização narrativa, concessões reguladas completas e histórico institucional.
+
 ---
 
 # 19. Módulo 15 — Penalidades, Prisão e Gestão Assistida
@@ -1263,6 +1339,29 @@ Durante prisão ou restrição:
 - se falhar, acumula multas e punições;
 - sem auditoria, aumenta risco de irregularidades serem descobertas;
 - sem diretor executivo, empresas maiores podem quebrar e ir a leilão;
+
+## 19.6 Estado implementado atual
+
+O código atual já possui penalidades operacionais parciais por estado legal e restrições em `Participant`.
+
+Estados legais ativos:
+
+- `regular`;
+- `notificado`;
+- `restrito`;
+- `bloqueado`;
+- `falido`.
+
+Restrições aplicadas em código:
+
+- bloqueio de concessões;
+- bloqueio de crédito;
+- bloqueio de leilões;
+- bloqueio de investimentos/papéis.
+
+`Participant.can_start_operation()` valida essas restrições antes de operações relevantes. `GovernanceProcessor` pode escalar estado legal por reincidência e `BankProcessor` pode aplicar restrição de crédito por inadimplência.
+
+Prisões, gestão assistida, execução judicial, falência durante prisão e leilões forçados ainda são planejamento.
 - sem advogado, a pena pode aumentar em mais 2 ou 3 anos;
 - ausência de profissionais pode levar a falência, aumento de pena e game over.
 
@@ -1537,6 +1636,28 @@ Ao investir em contribuição social, instituições, reputação e títulos, o 
 - tem acesso a oportunidades melhores;
 - melhora sua imagem perante NPCs e população.
 
+## 22.5 Estado implementado atual
+
+O código atual já possui reputação funcional parcial em `Participant`.
+
+Reputações ativas:
+
+- `institutional`;
+- `social`;
+- `business`.
+
+Efeitos já aplicados:
+
+- reputação institucional abaixo de -40 bloqueia concessões;
+- recuperação institucional pode remover bloqueio de concessões quando o estado legal permite;
+- reputação empresarial abaixo de -60 bloqueia crédito;
+- recuperação empresarial pode remover bloqueio de crédito quando o estado legal permite;
+- governança mensal reduz reputação institucional por atraso e concede bônus por mês limpo;
+- banco usa reputação empresarial no score de crédito;
+- concessões e alguns requisitos territoriais consultam reputação institucional.
+
+Reputação regional, histórico detalhado, relação reputacional profunda com NPCs/Império, títulos e filantropia ainda são planejamento.
+
 ---
 
 # 23. Módulo 20 — Gazeta Patrimonial
@@ -1675,7 +1796,9 @@ Ou seja, o valor de venda pode representar aproximadamente o lucro acumulado de 
 
 Aluguel mensal pode ser calculado como cerca de:
 
-> 0,5% do valor do imóvel por mês
+> 1% do custo de construção ou aquisição do ativo por mês como aluguel-caixa
+
+O preço final cobrado do inquilino residencial soma esse aluguel-caixa com utilidades e IPTU. No ciclo mensal, utilidades e IPTU continuam aparecendo como contas pendentes do proprietário, então o ganho efetivo após pagamento das contas é o valor da fórmula de 1%. Utilidades + IPTU do ativo não podem ultrapassar 55% do aluguel-caixa líquido em residenciais. Em comércios, hotéis, pousadas e negócios até nível 3, não há aluguel residencial: utilidades + IPTU formam custo fixo mensal equivalente a 70% da base líquida de 1%, ajustada por demanda/sazonalidade quando aplicável.
 
 ## 25.4 Hotéis, condomínios e prédios com várias unidades
 
@@ -1778,6 +1901,113 @@ Gráficos e painéis:
 - Reputação
 - Dívidas e obrigações
 - Leilões ativos
+
+## 26.4 Arquitetura de UI Implementada (22A.1 + 22A.1.5)
+
+A interface foi reestruturada em módulos independentes com um controlador central.
+
+### Componentes-base
+
+| Componente | Tipo | Descrição |
+|---|---|---|
+| **UIManager** | `Node` (autoload) | Controlador central da UI. Gerencia painéis, modais e toasts via API pública. |
+| **PanelRegistry** | `RefCounted` | Catálogo dos 11 painéis: id, título, dock, cena. Fonte única de verdade. |
+| **PanelState** | `RefCounted` | Estado individual de painel aberto (nó, contexto, visibilidade). |
+| **DockManager** | `RefCounted` | Gerencia qual painel está ativo em cada dock (left/right). |
+
+### Componentes de Layout
+
+| Componente | Hierarquia | Descrição |
+|---|---|---|
+| **TopBar** | ColorRect | Barra superior: caixa, patrimônio, renda, reputação, data completa e comando `Avancar Dia`. |
+| **LeftDock** | PanelContainer | Gaveta esquerda com `DashboardPanel` fixo: Resumo inicial e indicadores patrimoniais. |
+| **RightDock** | PanelContainer | Gaveta direita de navegação e conteúdo: Lote, Contas, Extrato, Carteira, Região, Gazeta, NPCs, Leilões, Banco, Equipe e Governança. |
+| **BottomStatusBar** | ColorRect | Barra inferior: estado legal, alertas, NPCs, resumo do dia. |
+| **ToastLayer** | CanvasLayer (layer=10) | Camada de notificações toast com pooling (máx. 4 simultâneos). |
+| **ModalLayer** | CanvasLayer (layer=20) | Camada de modais com overlay escuro + container central. |
+
+### Arquitetura de Autoloads (ordem atual)
+
+```ini
+[autoload]
+GameState="*res://autoload/game_state.gd"
+EventBus="*res://scripts/core/event_bus.gd"
+Gazeta="*res://scripts/gazeta/gazeta.gd"
+Persistence="*res://scripts/core/persistence.gd"
+NotificationManager="*res://scripts/ui/notification_manager.gd"
+UIManager="*res://scripts/ui/core/ui_manager.gd"
+```
+
+### Regra Arquitetural — class_name vs Autoload
+
+No Godot 4, autoloads são carregados antes dos scripts com `class_name`.
+Para evitar erros de parse, scripts `RefCounted` que têm dependências não usam `class_name`.
+Usa-se `preload` explícito com duck typing:
+
+```gdscript
+const _PanelRegistryScript = preload("res://scripts/ui/core/panel_registry.gd")
+const _PanelStateScript = preload("res://scripts/ui/core/panel_state.gd")
+const _DockManagerScript = preload("res://scripts/ui/core/dock_manager.gd")
+```
+
+### Estrutura de Cena
+
+```
+Main (Node3D)
+├── UI (CanvasLayer, layer=0) ← camada reservada, sem UI legada instanciada
+├── NewUI (CanvasLayer, layer=5) ← UI nova
+│   ├── TopBar
+│   ├── LeftDock
+│   ├── RightDock
+│   └── BottomStatusBar
+├── ToastLayer (CanvasLayer, layer=10)
+└── ModalLayer (CanvasLayer, layer=20)
+```
+
+### Estado de visibilidade das camadas
+
+| Camada | Visibilidade | Responsabilidade |
+|--------|-------------|------------------|
+| UI (layer=0) | Vazia/reservada | `MainHUD`, `PanelManager` e `PanelTab` foram removidos; `main.gd` não instancia painéis legados |
+| Painéis registrados | ⚡ dinâmicos | Instanciados sob demanda via `PanelRegistry` e `UIManager` |
+| NewUI (layer=5) | ✅ TopBar | Dados principais, data completa e avanço manual de dia |
+| NewUI (layer=5) | ✅ LeftDock | Gaveta recolhível com Dashboard Patrimonial e Resumo |
+| NewUI (layer=5) | ✅ RightDock | Gaveta recolhível de navegação e conteúdo para Lote, Extrato, Contas e demais painéis |
+| NewUI (layer=5) | ✅ BottomStatusBar | Estado legal, alertas, NPCs, resumo |
+| ToastLayer (layer=10) | ✅ Ativo | Notificações temporárias (máx. 4) |
+| ModalLayer (layer=20) | ⏸️ Overlay invisível | Só aparece ao abrir modal |
+
+### Estilo visual (mockup)
+
+Os componentes da NewUI seguem a paleta do mockup HTML (`ip_ui_mockup.html (1).html`):
+
+- **Paleta**: fundo `#0D0D0F`, ouro `#C9A84C`, pergaminho claro `#EDE6D6`, pergaminho escuro `#C4B896`, muted `#9A9080`
+- **Docks**: `StyleBoxFlat` com borda dourada sutil `border_color = #7A622A`, background `Color(0.051, 0.051, 0.059, 0.55)`
+- **Abas**: texto inativo `#9A9080`, ativo `#C9A84C` (gold), hover `#EDE6D6`, `font_size=10`
+- **TopBar**: texto `#EDE6D6` com `font_size=14`, fundo `Color(0.086, 0.086, 0.102, 0.96)`, botão dourado `Avancar Dia`
+- **BottomStatusBar**: texto `#C4B896` com `font_size=12`, fundo `Color(0.086, 0.086, 0.102, 0.95)`
+
+### Fluxo de clique no lote (22A.1.11)
+
+```
+Map.lot_selected signal
+  → main.gd._on_lot_selected(lot)
+    1. UIManager.open_lot_panel(lot)
+    2. PanelRegistry["lot_info"] instancia LotInfoPanel
+    3. RightDock.show_panel("lot_info", panel_instance)
+    4. LotInfoPanel.show_lot(lot)
+```
+
+### Integração atual (UIManager ↔ Docks)
+
+- O `UIManager._add_panel_to_dock()` usa a API oficial dos docks (`show_panel`) quando disponível.
+- `open_left_panel()` e `open_right_panel()` instanciam a cena registrada no `PanelRegistry`, criam `PanelState` e entregam o nó ao dock correto.
+- `open_lot_panel()` substitui a ponte antiga: o `LotInfoPanel` nasce pelo registro oficial e recebe o lote selecionado por contexto.
+- A regra arquitetural "Painel não abre outro painel" está implementada no `UIManager`.
+- `test_ui_manager_22a.gd` cobre registro de cenas, abertura pelos docks, lote selecionado e ausência de `MainHUD`/`PanelManager` no runtime principal.
+- `test_full_screen_functions.gd` valida que `MainHUD.tscn`, `main_hud.gd`, `panel_manager.gd`, `panel_tab.gd` e cenas temporárias de layout permanecem removidos do projeto ativo.
+
+A UI nova gerencia a abertura de painéis via `UIManager.open_left_panel()` e `UIManager.open_right_panel()`.
 
 ---
 
@@ -1912,7 +2142,7 @@ Deixar para fases posteriores:
 - grandes empresas nível 5;
 - manipulação societária;
 - jornal narrativo avançado;
-- mapa completo com 6.000 UPT.
+- mapa completo com 11.000 UPT.
 
 ---
 

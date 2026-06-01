@@ -27,12 +27,18 @@ Cada ativo físico deve carregar dados de propriedade, UPT, valor, renda, custo,
 ## Implementação atual
 
 - Parcial.
+- `TerrainProcessor` concentra compra de lote, criação de ativo de terreno, construção instantânea e início de obra em andamento.
+- `GameState` permanece como fachada para mapa, participantes, eventos, recálculos de população/receita, NPCs e UI.
+- `ConstructionProcessor` segue responsável por progresso diário, finalização de obra, dias de construção e `BuildingAsset`.
 - O protótipo já permite compra de lote, construção, registro de ativos físicos em `Participant.assets` e persistência básica do estado do mapa.
-- Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
+- Construções maiores já podem anexar lotes próprios, vazios, próximos e no mesmo bairro, usando a soma de UPT do grupo.
+- Os dados de custo, valor, renda, custo mensal, UPT, lote mínimo, vocação, classe recomendada, capacidades, consumo, profissional e regime operacional vêm de data/balance/property_types.csv e do espelho Godot.
+- Cobertura GUT inclui fluxos pelo `GameState`, teste direto de compra/início de obra no `TerrainProcessor` e construção maior com grupo de lotes.
 
 ## Pendências macro
 
-- Separar melhor terreno, construção e operação como entidades persistidas (`LandPlot`, `BuildingAsset`, `ConstructionRule`).
+- Evoluir terreno, construção e operação como entidades persistidas mais completas (`LandPlot`, `BuildingAsset`, `ConstructionRule`).
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
 - Calcular aluguel, valorização e depreciação pelo portfólio.
+- Criar UI para escolha manual de lotes anexados em obras maiores.
 - Criar obra em andamento, interdição, abandono, recuperação e integração com utilidades/governança/Gazeta.

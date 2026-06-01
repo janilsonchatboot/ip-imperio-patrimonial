@@ -10,7 +10,11 @@ Valor do terreno, construção, renda, risco, classe e demanda.
 ## Regras oficiais
 
 - Ativos que geram lucro usam como referência: valor de venda = lucro anual líquido x 5.
-- Casas e imóveis residenciais simples podem usar aluguel mensal próximo de 0,5% do valor do imóvel.
+- Todos os imóveis usam aluguel-caixa base mensal próximo de 1% do custo de construção ou aquisição do ativo.
+- O aluguel bruto cobrado do inquilino residencial soma aluguel-caixa, utilidades e IPTU. Após pagar as contas pendentes, o ganho efetivo do proprietário é o aluguel-caixa.
+- Utilidades + IPTU do ativo ficam limitados a 55% do aluguel-caixa líquido em residenciais.
+- Em comércios, hotéis, pousadas e negócios até nível 3, não há aluguel residencial: utilidades + IPTU formam custo fixo mensal equivalente a 70% da base líquida de 1%, com ajustes de demanda/sazonalidade quando existirem.
+- Hotéis, pousadas e imóveis sensíveis a turismo partem da mesma base, mas a renda efetiva é ajustada por ocupação, sazonalidade, demanda e gestão.
 - Hotéis, condomínios e prédios com várias unidades usam cálculo próprio com unidades, ocupação, diária/aluguel, custos, vacância, sazonalidade, localização e gestão.
 - NPCs podem pedir 10% a 20% acima do valor justo; ativos estratégicos podem ter sobrepreço maior.
 - Classe de localização, vocação regional, população, turismo, infraestrutura, concorrência e risco de degradação afetam avaliação.

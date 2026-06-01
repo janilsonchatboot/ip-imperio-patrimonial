@@ -22,14 +22,33 @@ Controlar contadores, advogados, auditores, gerentes, diretoria, consultores, cu
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **MVP implementado.** Catálogo de 16 profissionais carregado de `data/balance/professional_types.csv`.
+- `ProfessionalProcessor` (RefCounted estático): carregamento, validação, cálculo de bônus, consulta por nível.
+- Contratação/demissão via `GameState.hire_professional()` / `fire_professional()` com eventos `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
+- 4 profissionais MVP imediatamente funcionais:
+  - **Contador N1** (R$ 3.000/mês) — nível Aprendiz, obrigatório para governança.
+  - **Gerente N1** (R$ 5.000/mês) — nível Bronze, obrigatório para governança.
+  - **Consultor de Leilões** (R$ 4.000/mês, bônus operacional +1) — nível Bronze.
+  - **Gestor Patrimonial** (R$ 6.000/mês, bônus operacional +2) — nível Prata.
+- **12 profissionais adicionais** no catálogo (contadores N2/N3, gerente N2, advogados, auditores, diretor executivo, etc.) — prontos para UI.
+- **Bônus operacional** (limite de leilões) e **bônus de investimento** (limite de ações) integrados a `Participant.get_operational_limits()`.
+- **Governança** multa participantes sem contador ou gerente obrigatório.
+- **NPCs** contratam profissionais automaticamente:
+  - Contador ao atingir nível Bronze.
+  - Gerente ao atingir nível Prata.
+  - Consultor de Leilões se personalidade for agressiva/empresarial/especuladora.
+  - Gestor Patrimonial se tiver 3+ ativos.
+- 24 testes GUT (65 asserts) validam todo o fluxo.
+- Pendente: UI de contratação/demissão, notificações toast e custo automático no ciclo mensal.
 
 ## Pendências principais
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
-- Integrar limites, eficiência, governança, leilões e dicas.
+- UI de contratação/demissão no painel do jogador.
+- Notificações toast para eventos de profissional.
+- Custo mensal dos profissionais debitado automaticamente no ciclo econômico.
+- Integração completa com Governança (multas por falta de profissional obrigatório — já implementada).
+- Dicas e alertas gerados por profissionais.
+- Cursos e habilidades para evolução do jogador.
 
 ## Critério para considerar completo
 

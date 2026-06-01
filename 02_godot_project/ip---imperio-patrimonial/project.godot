@@ -21,6 +21,8 @@ GameState="*res://autoload/game_state.gd"
 EventBus="*res://scripts/core/event_bus.gd"
 Gazeta="*res://scripts/gazeta/gazeta.gd"
 Persistence="*res://scripts/core/persistence.gd"
+NotificationManager="*res://scripts/ui/notification_manager.gd"
+UIManager="*res://scripts/ui/core/ui_manager.gd"
 
 [editor_plugins]
 
@@ -33,3 +35,5 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"

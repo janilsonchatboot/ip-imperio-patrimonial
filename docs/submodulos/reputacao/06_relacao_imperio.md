@@ -9,9 +9,10 @@ Prestígio e risco institucional.
 
 ## Estado atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Parcial funcional.
+- A relação com o Império hoje é representada principalmente por reputação institucional, estado legal e restrições operacionais.
+- Governança mensal pode piorar ou melhorar reputação institucional; reputação baixa e estado legal ruim afetam concessões e bloqueios.
+- Ainda não existe capital político/institucional separado nem órgãos físicos do Império.
 
 ## Integrações esperadas
 
@@ -23,9 +24,9 @@ Prestígio e risco institucional.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Criar métricas próprias de relação com o Império.
+- Integrar órgãos físicos, títulos, filantropia, processos, concessões e Gazeta.
+- Criar histórico e UI de confiança institucional.
 
 ## Critério de conclusão
 

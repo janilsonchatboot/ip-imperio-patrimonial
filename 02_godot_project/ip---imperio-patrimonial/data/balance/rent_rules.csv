@@ -1,5 +1,5 @@
 id,description,factor_type,value
-base_rent_rate,Aluguel mensal base como percentual do valor do imovel,rent_rate,0.005
+base_rent_rate,Aluguel mensal base como percentual do custo de construcao/aquisicao,rent_rate,0.01
 residential_demand_low,Demanda residencial baixa,demand_factor,0.85
 residential_demand_normal,Demanda residencial normal,demand_factor,1.00
 residential_demand_high,Demanda residencial alta,demand_factor,1.15

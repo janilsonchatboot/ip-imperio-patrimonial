@@ -21,14 +21,19 @@ Controlar órgãos físicos no mapa, fiscalização, notificações instituciona
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- `scripts/core/governance_processor.gd` processa governança mensal para jogador e NPCs a partir de `GameState.advance_day()`.
+- O fluxo atual aplica multa por contas pendentes de meses anteriores, penalidade de reputação institucional, bônus por mês limpo, escalada de estado legal e multa por profissional obrigatório ausente.
+- As regras vêm de `governance_rules.csv`, incluindo taxa de multa por atraso, penalidade/bônus reputacional, limites de reincidência e multa por ausência de contador/gerente.
+- `GameState` aplica os resultados, desconta caixa, ajusta reputação/estado legal e emite eventos `governance_fine_applied` e `governance_legal_state_changed`.
+- A interface já possui painel genérico de Governança no `RightDock`, via `BackendModulePanel`, exibindo estado legal, restrições, reputação e contas pendentes.
 
 ## Pendências principais
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar órgãos físicos no mapa e casos institucionais navegáveis.
+- Expandir fiscalização para vistorias, auditorias, processos e acordos.
+- Integrar concessões reguladas, notificações institucionais avançadas, Gazeta e histórico de reincidência.
+- Criar UI dedicada de governança quando o painel genérico não for mais suficiente.
 
 ## Critério para considerar completo
 

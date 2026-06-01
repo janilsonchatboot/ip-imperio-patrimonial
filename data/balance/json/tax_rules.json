@@ -1,0 +1,17 @@
+[
+  {
+    "id": "income_tax_rate",
+    "description": "Aliquota do Imposto de Renda sobre a renda bruta mensal",
+    "value": 0.1
+  },
+  {
+    "id": "property_tax_rate",
+    "description": "Aliquota do IPTU mensal sobre ativos imobiliarios tributaveis",
+    "value": 0.0001
+  },
+  {
+    "id": "tax_free_threshold",
+    "description": "Renda mensal isenta de imposto",
+    "value": 5000.0
+  }
+]

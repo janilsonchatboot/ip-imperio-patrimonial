@@ -1,0 +1,12 @@
+id,region_id,unlock_target,requirement_type,requirement_id,required_value,cost,duration_days,project_type,area_release_percent
+unlock_nova_esperanca_parque,nova_esperanca,parque_dos_coqueiros,maturity,upt_occupied_percent,0.25,0,0,natural_growth,0.25
+unlock_parque_palmeiras,parque_dos_coqueiros,jardim_das_palmeiras,green_area,praca_arborizada,1,35000,15,urban_improvement,0.25
+unlock_palmeiras_vale_verde,jardim_das_palmeiras,vale_verde,green_area,parque_bairro,1,45000,20,urban_improvement,0.25
+unlock_recanto_rio_claro,recanto_das_pontes,rio_claro,bridge,ponte_recanto_rio_claro,1,160000,40,access,0.25
+unlock_rio_lagoa,rio_claro,lagoa_clara,bridge,ponte_rio_claro,1,180000,45,access,0.25
+unlock_porto_dunas,porto_azul,distrito_das_dunas,road_access,avenida_portuaria,1,120000,30,logistics,0.25
+unlock_redinha_dunas,nova_redinha,dunas_do_sol,transit,linha_costeira,1,70000,22,transport,0.25
+unlock_dunas_mar,dunas_do_sol,mar_serena,sanitation,saneamento_costeiro,1,90000,25,infrastructure,0.25
+unlock_centro_farol,centro_imperial,alto_do_farol,reputation,institutional_reputation,60,0,0,institutional,0.25
+unlock_enseada_costa,bela_enseada,costa_clara,coastal_road,estrada_costeira,1,140000,35,tourism_access,0.25
+unlock_costa_praia,costa_clara,praia_bela,tourism_infra,marina_turistica,1,220000,50,tourism_access,0.25

@@ -16,9 +16,9 @@ Escala territorial definida:
 
 | Elemento | Referência |
 |---|---:|
-| Capacidade residencial equivalente | cerca de 5.000 UPT |
-| Margem estrutural para governo, instituições, infraestrutura e outros ativos | cerca de 1.000 UPT |
-| Total de referência do mapa | cerca de 6.000 UPT |
+| Total de referência do mapa | cerca de 11.000 UPT |
+| Território econômico/jogável | cerca de 70% a 78% |
+| Infraestrutura, vias, parques, rios, pontes, órgãos e áreas técnicas | cerca de 22% a 30% |
 | População urbana final aproximada | cerca de 1.000.000 habitantes |
 
 Essas capacidades são metas de balanceamento para o mapa completo, não obrigação de cada bairro individual.

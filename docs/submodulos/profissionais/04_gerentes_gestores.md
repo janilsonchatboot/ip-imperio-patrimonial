@@ -9,23 +9,34 @@ Operação, custos e expansão.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **MVP implementado.** Catálogo com 2 níveis de gerente (N1, N2) no CSV.
+- Gerente N1 (R$ 5.000/mês) disponível a partir do nível Bronze (2).
+- Gerente N2 (R$ 12.000/mês) disponível a partir do nível Prata (3).
+- **Gestor Patrimonial** (R$ 6.000/mês, bônus operacional +2) disponível a partir do nível Prata (3).
+- **Gestor de Investimentos** (R$ 8.000/mês, bônus de investimento +1) disponível a partir do nível Prata (3).
+- Custo mensal integrado ao `monthly_costs` do participante.
+- Profissional obrigatório para governança: `GovernanceProcessor` multa quem não tem gerente.
+- NPCs contratam gerente automaticamente ao atingir nível Prata.
+- NPCs contratam gestor patrimonial quando possuem 3+ ativos.
+- `ProfessionalProcessor.has_manager()` disponível para consulta.
 
 ## Integrações esperadas
 
-- Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
-- Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
-- Mapa, regiões e UPT quando houver impacto territorial.
-- NPCs quando a regra puder afetar competição, rivalidade, parceria ou falência.
-- Notificações e Gazeta quando o evento precisar ficar visível ao jogador.
+- ✅ Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
+- ✅ Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
+- ✅ NPCs contratam automaticamente (Módulo 14).
+- ✅ Governança multa ausência de gerente (Módulo 15).
+- ✅ Bônus operacional de gestor (+2 leilões) integrado a `Participant.get_operational_limits()`.
+- ✅ Bônus de investimento (+1 ações) integrado.
+- Pendente: Notificações e Gazeta.
+- Pendente: UI de contratação/demissão.
 
 ## Pendências
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
-- Integrar limites, eficiência, governança, leilões e dicas.
+- UI de contratação/demissão.
+- Notificações toast.
+- Custos debitados automaticamente no ciclo mensal.
 
 ## Critério de conclusão
 
-Este submódulo estará pronto quando tiver dados persistidos, regra executável, efeito econômico ou visual claro, integração mínima com UI/notificações quando aplicável e documentação atualizada com o comportamento real implementado.
+Parcial. Catálogo, contratação, bônus, governança e NPCs implementados. Falta UI e notificações.

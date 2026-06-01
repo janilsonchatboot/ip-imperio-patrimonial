@@ -2,7 +2,7 @@
   {
     "id": "rental_baseline",
     "category": "real_estate",
-    "formula_notes": "0.5% do valor do imóvel por mês (sugestão inicial)"
+    "formula_notes": "1% do custo de construcao/aquisicao por mes como caixa; residenciais limitam utilidades + IPTU a 55%; comercio/turismo/hotel/negocio nivel ate 3 usa utilidades + IPTU fixos em 70% da base liquida"
   },
   {
     "id": "hotel_seasonal",

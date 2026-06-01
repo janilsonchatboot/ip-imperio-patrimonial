@@ -9,8 +9,9 @@ Restrição severa de ações e consequência legal.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Planejado.
+- O código atual já possui estado legal e restrições operacionais, mas ainda não possui modo prisão.
+- Prisão deve ser tratada como consequência severa futura, acima dos bloqueios atuais de crédito, leilões, concessões e investimentos.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Restrição severa de ações e consequência legal.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Criar regra de entrada/saída de prisão, duração, ações permitidas e restrições.
+- Integrar prisão com gestão assistida, profissionais, falência e Gazeta.
+- Criar UI clara para o jogador entender o que ainda pode fazer.
 
 ## Critério de conclusão
 

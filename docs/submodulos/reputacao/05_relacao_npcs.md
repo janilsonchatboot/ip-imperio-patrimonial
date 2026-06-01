@@ -9,9 +9,9 @@ Rivalidade, parceria e cooperação.
 
 ## Estado atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Parcial documental e por módulo 14.
+- Relações, rivalidade e parceria estão documentadas no Módulo 14 e em dados de NPCs, mas o Módulo 19 ainda não possui reputação relacional própria por NPC.
+- O jogo já possui NPCs ativos, mas a reputação entre participantes ainda não dirige decisões profundas.
 
 ## Integrações esperadas
 
@@ -23,9 +23,9 @@ Rivalidade, parceria e cooperação.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Criar pontuação relacional por NPC.
+- Integrar disputas, parcerias, leilões, Gazeta e histórico de interação.
+- Exibir relação no painel de NPCs.
 
 ## Critério de conclusão
 

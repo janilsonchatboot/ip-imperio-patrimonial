@@ -1,9 +1,9 @@
 [
   {
     "id": "base_rent_rate",
-    "description": "Aluguel mensal base como percentual do valor do imovel",
+    "description": "Aluguel mensal base como percentual do custo de construcao/aquisicao",
     "factor_type": "rent_rate",
-    "value": 0.005
+    "value": 0.01
   },
   {
     "id": "residential_demand_low",

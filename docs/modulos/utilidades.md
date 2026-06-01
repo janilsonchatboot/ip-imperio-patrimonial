@@ -22,12 +22,15 @@ Controlar energia, água, saneamento, internet/telecom, gás, coleta, concession
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
+- Parcial como regra financeira agregada.
+- Ainda não existe rede ativa de energia/água/saneamento/telecom por concessionária, mas utilidades já entram no ciclo econômico mensal dos ativos.
+- Em residenciais, utilidades + IPTU ficam limitados a 55% do aluguel-caixa líquido.
+- Em comércios, hotéis, pousadas e negócios até nível 3, utilidades + IPTU formam custo fixo mensal equivalente a 70% da base líquida de 1% do custo de construção/aquisição, sem tratar comércio como aluguel residencial.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
 
 ## Pendências principais
 
-- Criar consumo por prédio, casa, hotel e negócio.
+- Separar o agregado atual de utilidades em consumo por energia, água, saneamento, telecom, gás e coleta.
 - Criar concessões, tarifas, fiscalização e falhas de serviço.
 - Integrar infraestrutura com governança, leilões e NPC concessionário.
 

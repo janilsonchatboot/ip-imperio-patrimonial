@@ -11,7 +11,7 @@ Recomendações imediatas:
 2. Formalizar esquemas de dados em `spec/entities.json` (feito).
 3. Criar tabelas de balanceamento em `data/balance/` (feito).
 4. Manter testes: GUT no Godot e `pytest` para simulações externas (feito).
-5. Criar issues detalhadas a partir do `issues_todo.md`.
+5. Usar `PAINEL_IP.md`, `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` e `docs/status_modulos_implementacao.md` como guias vivos. O antigo `issues_todo.md` foi movido para histórico.
 
 Atualização 2026-05-25:
 
@@ -32,6 +32,7 @@ Atualização 2026-05-26:
 
 - GUT v9.6.0 foi instalado em `02_godot_project/ip---imperio-patrimonial/addons/gut` e habilitado no `project.godot`.
 - Os testes Godot foram convertidos para `GutTest` e rodam pelo CLI.
-- Validação atual: 48 testes GUT, 290 asserts; 20 testes pytest; Godot headless inicializa sem erro.
+- Validação atual: **110 testes GUT, 563 asserts**; 20 testes pytest; Godot headless inicializa sem erro.
+- Governança corrigida: `_check_late_bills()` filtra apenas contas de meses anteriores.
 - O primeiro NPC de ciclo, Antônio Valença (`npc_001`, imobiliário/patrimonialista), foi validado em teste de 6 meses: entra em leilão, arremata, constrói, conclui obra, recebe renda e aumenta patrimônio.
 - A próxima trava real do MVP não é mais criar o primeiro NPC, mas criar notificações/Gazeta/UI para mostrar ao jogador o que aconteceu no ciclo.

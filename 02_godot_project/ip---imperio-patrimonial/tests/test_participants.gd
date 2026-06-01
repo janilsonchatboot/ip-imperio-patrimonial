@@ -23,6 +23,19 @@ func test_create_npc_with_personality_reference():
 	assert_true(float(npc.get("cash")) == 500000.0)
 	assert_true(float(npc.get("net_worth")) == 500000.0)
 	assert_true(npc.get("personality_id") == "imobiliario_patrimonialista")
+	assert_true(str(npc.get("color_hex")) == "#E45756")
+
+func test_initial_npcs_have_unique_visual_colors():
+	var color_by_id: Dictionary = {}
+
+	for npc in GameState.get_npc_participants_snapshot():
+		var npc_id: String = str(npc.get("id", ""))
+		var color_hex: String = str(npc.get("color_hex", ""))
+		assert_false(color_hex.is_empty(), "NPC deve ter cor visual: %s" % npc_id)
+		assert_false(color_by_id.has(color_hex), "Cor visual de NPC deve ser única: %s" % color_hex)
+		color_by_id[color_hex] = npc_id
+
+	assert_eq(color_by_id.size(), 12, "Os 12 NPCs iniciais devem ter 12 cores distintas")
 
 func test_participant_level_progression_by_monthly_income():
 	assert_true(Participant.calculate_level(99999.0) == Participant.LEVEL_APPRENTICE)
@@ -65,6 +78,20 @@ func test_participant_financials_are_derived_from_assets_and_debts():
 	assert_true(float(with_debt.get("gross_monthly_revenue")) == 100.0)
 	assert_true(float(with_debt.get("monthly_costs")) == 35.0)
 	assert_true(float(with_debt.get("monthly_income")) == 65.0)
+
+func test_participant_taxable_property_value_excludes_exempt_social_assets():
+	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
+	participant = Participant.add_asset(participant, {"id": "land_1", "type": "land", "market_value": 100000.0})
+	participant = Participant.add_asset(participant, {"id": "building_1", "type": "building", "market_value": 250000.0})
+	participant = Participant.add_asset(participant, {
+		"id": "social_1",
+		"type": "building",
+		"market_value": 500000.0,
+		"property_tax_exempt": true
+	})
+	participant = Participant.add_asset(participant, {"id": "stock_1", "type": "stock", "market_value": 75000.0})
+
+	assert_almost_eq(Participant.calculate_taxable_property_value(participant), 350000.0, 0.01)
 
 func test_participant_operational_limits():
 	var apprentice := Participant.create_player(1000.0, 0.0, 1000.0)

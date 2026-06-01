@@ -4,7 +4,7 @@
     "name": "Lote Micro",
     "upt_value": 1,
     "max_building_upt": 1,
-    "map_share_percent": 0.0167,
+    "map_share_percent": 0.0091,
     "description": "Lote mínimo; suporta kitnet, casa simples, loja pequena ou sala comercial"
   },
   {
@@ -12,7 +12,7 @@
     "name": "Lote Pequeno",
     "upt_value": 2,
     "max_building_upt": 2,
-    "map_share_percent": 0.0333,
+    "map_share_percent": 0.0182,
     "description": "Lote pequeno; suporta casa média ou apartamento médio"
   },
   {
@@ -20,7 +20,7 @@
     "name": "Lote Médio",
     "upt_value": 4,
     "max_building_upt": 4,
-    "map_share_percent": 0.0667,
+    "map_share_percent": 0.0364,
     "description": "Lote médio; suporta apartamento premium ou mercado de bairro"
   },
   {
@@ -28,7 +28,7 @@
     "name": "Lote Grande",
     "upt_value": 8,
     "max_building_upt": 8,
-    "map_share_percent": 0.1333,
+    "map_share_percent": 0.0727,
     "description": "Lote grande; suporta pousada simples e ativos médios"
   },
   {
@@ -36,7 +36,7 @@
     "name": "Lote Estratégico",
     "upt_value": 12,
     "max_building_upt": 12,
-    "map_share_percent": 0.2,
+    "map_share_percent": 0.1091,
     "description": "Lote estratégico; suporta hotel pequeno e ativos raros"
   }
 ]

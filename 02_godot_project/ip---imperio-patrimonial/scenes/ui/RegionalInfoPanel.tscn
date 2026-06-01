@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/regional_info_panel.gd" id="1_regional_info"]
+
+[node name="RegionalInfoPanel" type="PanelContainer"]
+anchors_preset = 0
+custom_minimum_size = Vector2(850, 500)
+script = ExtResource("1_regional_info")

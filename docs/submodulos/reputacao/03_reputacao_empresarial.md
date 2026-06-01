@@ -9,9 +9,10 @@ Confiança de mercado, operação e crédito.
 
 ## Estado atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Parcial funcional.
+- `Participant.adjust_reputation("business", valor)` altera reputação empresarial e pode bloquear crédito quando cai abaixo de -60.
+- O `BankProcessor` usa reputação empresarial como componente do score de crédito.
+- Recuperação empresarial pode remover o bloqueio de crédito quando o estado legal permite.
 
 ## Integrações esperadas
 
@@ -23,9 +24,9 @@ Confiança de mercado, operação e crédito.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Criar eventos de mercado, parceria, inadimplência e qualidade operacional.
+- Integrar reputação empresarial com investidores, papéis e confiança de fornecedores.
+- Criar histórico e UI dedicada de reputação empresarial.
 
 ## Critério de conclusão
 

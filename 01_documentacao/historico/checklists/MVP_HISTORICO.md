@@ -1,5 +1,8 @@
 # MVP — IP: Império Patrimonial
 
+> Documento histórico. Não usar como guia ativo de implementação.
+> Guias oficiais ativos: `PAINEL_IP.md`, `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` e `docs/status_modulos_implementacao.md`.
+
 ## Objetivo do MVP
 
 Criar uma versão jogável mínima que prove o ciclo central do jogo.

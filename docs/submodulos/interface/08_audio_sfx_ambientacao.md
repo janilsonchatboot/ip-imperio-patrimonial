@@ -10,7 +10,8 @@ Som e clima do jogo.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- A interface 22A está funcional em estrutura, mas áudio, SFX e ambientação ainda não foram integrados.
+- Qualquer feedback sonoro deve respeitar eventos do `EventBus`, notificações, Gazeta e ações abertas pelo `UIManager`.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Som e clima do jogo.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Criar sinais sonoros discretos para avanço de dia, conta vencida, leilão, lance, construção concluída, multa, notícia da Gazeta e alerta crítico.
+- Definir volume, categorias e opção de silenciar sem afetar feedback visual.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

@@ -40,10 +40,18 @@ Outros módulos usam essa base:
 8. `08_capacidade_residencial.md` — Capacidade residencial
 9. `09_capacidade_turistica.md` — Capacidade turística
 10. `10_mapa_visual.md` — Mapa visual
+11. `11_desbloqueio_bairros_projetos.md` — Desbloqueio de bairros e projetos
+12. `12_sistema_navegacao_mapa.md` — Sistema de navegação do mapa
+13. `13_organizacao_bairros_quadras.md` — Organização de bairros e quadras
+14. `plano_implementacao_mapa_visual.md` — Plano operacional do mapa visual
 
 ## Documento de apoio
 
 - `apoio_transportes_logistica.md` — Transportes e logística territorial como fator de conectividade do mapa.
+- `11_desbloqueio_bairros_projetos.md` — Desbloqueio bairro por bairro por maturidade, infraestrutura e projetos urbanos.
+- `12_sistema_navegacao_mapa.md` — navegação operacional de câmera, zoom, rotação, foco e seleção no mapa.
+- `13_organizacao_bairros_quadras.md` — organização visual/funcional entre bairro, quadra e lote.
+- `plano_implementacao_mapa_visual.md` — plano de 6 passos para consolidar modos visuais do mapa.
 
 ## Fontes de dados
 
@@ -53,14 +61,20 @@ Outros módulos usam essa base:
 - `data/balance/json/upt.json`
 - `data/balance/property_types.csv`
 - `data/balance/json/property_types.json`
+- `data/balance/region_adjacency.csv`
+- `data/balance/region_unlock_rules.csv`
 
 ## Código atual relacionado
 
 - `02_godot_project/ip---imperio-patrimonial/scripts/map/map_generator.gd`
 - `02_godot_project/ip---imperio-patrimonial/scripts/map/lot.gd`
+- `02_godot_project/ip---imperio-patrimonial/scripts/map/map_state.gd`
 - `02_godot_project/ip---imperio-patrimonial/scenes/map/Map.tscn`
 - `02_godot_project/ip---imperio-patrimonial/scenes/map/LandPlot.tscn`
+- `02_godot_project/ip---imperio-patrimonial/scenes/ui/layout/map_mode_selector.tscn`
+- `02_godot_project/ip---imperio-patrimonial/scripts/ui/layout/map_mode_selector.gd`
 - `02_godot_project/ip---imperio-patrimonial/scripts/ui/lot_info_panel.gd`
+- `02_godot_project/ip---imperio-patrimonial/scripts/main/main.gd`
 
 ## Regra central
 
@@ -79,4 +93,6 @@ Todo lote deve ter:
 - estado visual;
 - persistência.
 
-O protótipo atual já liga lotes aos bairros dos CSVs, calcula preço por classe/demanda/UPT e persiste estado básico em `map.lots`. Ainda falta transformar isso em regiões visuais reais e persistir histórico de desbloqueios/interesses.
+O protótipo atual já liga lotes aos bairros dos CSVs, calcula preço por classe/demanda/UPT e persiste estado básico em `map.lots`. A regra territorial foi extraída para `MapState` e os projetos de desbloqueio foram extraídos para `RegionUnlockProcessor`, enquanto `GameState` permanece como orquestrador/fachada pública para os demais módulos. Ainda falta transformar isso em regiões visuais reais e expor histórico/projetos de desbloqueio na UI.
+
+O avanço visual do mapa segue o plano operacional em `plano_implementacao_mapa_visual.md`: modo padrão por propriedade/status, modos separados para vocação/classe/UPT/atividade, seletor de modo no HUD, navegação operacional de câmera e testes de regressão visual.

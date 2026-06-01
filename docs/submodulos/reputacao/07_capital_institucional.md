@@ -9,9 +9,9 @@ Recurso abstrato para desbloquear oportunidades.
 
 ## Estado atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Planejado.
+- O código atual usa reputação institucional como proxy para oportunidades e bloqueios, mas ainda não possui recurso separado chamado capital institucional.
+- A base futura deve nascer de reputação, títulos, filantropia, regularidade e relação com o Império.
 
 ## Integrações esperadas
 
@@ -23,9 +23,9 @@ Recurso abstrato para desbloquear oportunidades.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Definir capital institucional como recurso, índice ou camada derivada.
+- Integrar títulos, filantropia, governança, concessões e oportunidades especiais.
+- Exibir saldo/tendência no painel de reputação.
 
 ## Critério de conclusão
 

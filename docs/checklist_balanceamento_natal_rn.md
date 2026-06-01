@@ -18,7 +18,7 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Definir preço base por m2 de cada classe.
 - [x] Definir tipos de imóveis residenciais, comerciais e turísticos.
 - [x] Criar tabela de imóveis com valor de construção, valor de mercado, aluguel e custo mensal.
-- [x] Criar regra de aluguel mensal baseada em percentual do valor do imóvel.
+- [x] Criar regra de aluguel mensal baseada em percentual do custo de construção ou aquisição.
 - [x] Criar fórmula de sazonalidade para hotéis e turismo.
 - [x] Criar tabela de ações fictícias com preço, setor, dividend yield médio e risco.
 - [x] Criar simulação Python de 60 meses para imóveis.
@@ -31,8 +31,7 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Validar NPC entrando em leilão, vencendo, construindo e recebendo renda.
 
 ## Validação atual
-
-- GUT: 48 testes, 290 asserts.
+- GUT: **110 testes, 563 asserts** (todos passando).
 - Pytest: 20 testes.
 - Godot headless inicializa sem erro.
 
@@ -71,15 +70,28 @@ Esse valor arredonda a referência recente de Natal para facilitar balanceamento
 
 ### Aluguel
 
-Regra inicial conservadora:
+Regra revisada:
 
 ```text
-aluguel_mensal = valor_do_imovel * 0,005
+aluguel_caixa = custo_de_construcao_ou_aquisicao * 0,01
+aluguel_bruto = aluguel_caixa + utilidades + IPTU
 ```
 
-Ou seja, 0,5% do valor do imóvel por mês.
+Ou seja, 1% do custo de construção ou aquisição por mês como caixa efetivo. Utilidades e IPTU são repassados no preço bruto cobrado do inquilino e depois entram como contas pendentes do proprietário. Valor de mercado continua separado para patrimônio, avaliação e IPTU.
 
-Observação: a razão aluguel/preço sugerida pelos dados recentes de Natal pode ficar acima disso quando calculada por m2. Para o jogo, 0,5% é uma boa base inicial porque evita renda muito forte no começo.
+Teto operacional:
+
+```text
+residenciais:
+utilidades + IPTU <= aluguel_caixa * 0,55
+
+comércios, hotéis, pousadas e negócios até nível 3:
+utilidades + IPTU = base_liquida * 0,70
+```
+
+Em residenciais, os repasses calculados por tabela são reduzidos proporcionalmente se ultrapassarem o limite. Em comércios, hotéis, pousadas e negócios até nível 3, não há aluguel residencial: utilidades + IPTU formam custo fixo operacional equivalente a 70% da base líquida de 1%, ajustada por demanda/sazonalidade quando aplicável.
+
+Observação: a regra anterior de 0,5% ficou baixa para a progressão atual e foi substituída pela régua de 1%.
 
 ### Dividendos
 
@@ -140,18 +152,18 @@ Nomes fictícios para evitar reproduzir bairros reais diretamente. A inspiraçã
 
 ## Tipos iniciais de imóveis
 
-| Imóvel | Área base | Classe indicada | Valor em classe B | Aluguel mensal 0,5% | Observação |
+| Imóvel | Área base | Classe indicada | Valor em classe B | Aluguel-caixa 1% | Observação |
 |---|---:|---|---:|---:|---|
-| Kitnet simples | 30 m2 | C/D | R$ 187.500 | R$ 937,50 | entrada residencial |
-| Casa simples | 55 m2 | C/D | R$ 343.750 | R$ 1.718,75 | primeiro ativo do jogador |
-| Casa média | 85 m2 | B/C | R$ 531.250 | R$ 2.656,25 | evolução residencial |
-| Apartamento médio | 70 m2 | A/B | R$ 437.500 | R$ 2.187,50 | demanda urbana |
-| Apartamento premium | 120 m2 | S/A | R$ 750.000 | R$ 3.750,00 | alto padrão |
-| Loja pequena | 45 m2 | B/C | R$ 281.250 | R$ 1.406,25 | comércio inicial |
-| Sala comercial | 35 m2 | A/B | R$ 218.750 | R$ 1.093,75 | serviços |
-| Mercado de bairro | 180 m2 | B/C | R$ 1.125.000 | R$ 5.625,00 | negócio maior |
-| Pousada simples | 300 m2 | B/C | R$ 1.875.000 | variável | usar ocupação turística |
-| Hotel pequeno | 700 m2 | S/A/B | R$ 4.375.000 | variável | usar sazonalidade |
+| Kitnet simples | 30 m2 | C/D | R$ 187.500 | R$ 450,00 | entrada residencial |
+| Casa simples | 55 m2 | C/D | R$ 343.750 | R$ 850,00 | primeiro ativo do jogador |
+| Casa média | 85 m2 | B/C | R$ 531.250 | R$ 1.550,00 | evolução residencial |
+| Apartamento médio | 70 m2 | A/B | R$ 437.500 | R$ 1.800,00 | demanda urbana |
+| Apartamento premium | 120 m2 | S/A | R$ 750.000 | R$ 3.800,00 | alto padrão |
+| Loja pequena | 45 m2 | B/C | R$ 281.250 | R$ 900,00 | comércio inicial |
+| Sala comercial | 35 m2 | A/B | R$ 218.750 | R$ 750,00 | serviços |
+| Mercado de bairro | 180 m2 | B/C | R$ 1.125.000 | R$ 4.200,00 | negócio maior |
+| Pousada simples | 300 m2 | B/C | R$ 1.875.000 | R$ 8.000,00 base | usar ocupação turística |
+| Hotel pequeno | 700 m2 | S/A/B | R$ 4.375.000 | R$ 18.000,00 base | usar sazonalidade |
 
 ## Fórmula inicial de valor de imóvel
 
@@ -174,9 +186,11 @@ Multiplicador por tipo:
 ## Fórmula inicial de aluguel
 
 ```text
-aluguel_base = valor_imovel * 0,005
+aluguel_base = custo_de_construcao_ou_aquisicao * 0,01
 aluguel_final = aluguel_base * fator_demanda * fator_ocupacao
 ```
+
+Para turismo e hotelaria, `aluguel_base` também usa 1% do custo de construção/aquisição; o que varia é o resultado final após ocupação, sazonalidade, demanda e gestão.
 
 Fatores iniciais:
 
@@ -223,7 +237,7 @@ Usar ações fictícias para evitar dependência legal/narrativa de empresas rea
 - [x] Espelhar esses CSVs em `02_godot_project/ip---imperio-patrimonial/data/balance/`.
 - [x] Atualizar `scripts/tools/csv2json.py` para gerar JSONs desses arquivos.
 - [x] Criar teste Python para validar 22 bairros.
-- [x] Criar teste Python para validar aluguel 0,5%.
+- [x] Criar teste Python para validar aluguel 1%.
 - [x] Criar teste Python para validar dividendos mensais médios.
 - [x] Criar simulação Python de 60 meses com 1 imóvel.
 - [x] Criar simulação Python de 60 meses com carteira de ações.
@@ -236,7 +250,7 @@ Usar ações fictícias para evitar dependência legal/narrativa de empresas rea
 - [x] Confirmar se o mapa terá exatamente 22 bairros no MVP ou se 22 será o mapa completo futuro.
 - [x] Confirmar se os bairros fictícios acima serão os nomes oficiais.
 - [x] Confirmar se o jogo usará valores em escala real ou escala reduzida para melhorar progressão.
-- [x] Confirmar se aluguel residencial fica fixo em 0,5% ao mês ou varia por classe/demanda.
+- [x] Confirmar se aluguel residencial fica fixo em 1% ao mês como caixa efetivo ou varia por classe/demanda.
 - [x] Confirmar se ações terão pagamentos mensais simplificados ou calendário irregular.
 - [x] Confirmar se dividendos entram como renda passiva direta no caixa ou em extrato separado.
 

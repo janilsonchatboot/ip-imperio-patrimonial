@@ -19,10 +19,13 @@ Aquisição, titularidade, transferência e restrições de posse.
 ## Estado atual
 
 - Parcial.
-- A compra de lote está centralizada em `GameState.purchase_lot(lot_id, participant_id)`.
+- A regra de compra de lote foi extraída para `TerrainProcessor.purchase_lot()`.
+- `GameState.purchase_lot(lot_id, participant_id)` permanece como fachada para buscar lote/participante, aplicar resultado no mapa/participante e emitir evento.
 - A regra valida existência do lote, disponibilidade, participante, preço e caixa.
 - Quando aprovada, a regra desconta caixa, muda `status` para `owned`, define `owner_id`, registra o ativo de terreno em `Participant.assets` e cria lançamento no extrato financeiro.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
+- `TerrainProcessor.create_land_asset()` cria o ativo de terreno usado por compra direta e liquidação de leilão.
+- `test_balance_data.gd` cobre a compra pelo `GameState` e uma transição direta no `TerrainProcessor`.
 
 ## Integrações esperadas
 

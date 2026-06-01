@@ -21,14 +21,18 @@ Venda pública de ativos e terrenos do Império.
 ## Estado atual
 
 - Parcial.
-- `GameState.start_public_land_auction(lot_id, requested_by)` cria leilão público imperial para lote disponível do mapa.
+- `AuctionProcessor.start_public_land_auction()` cria o estado do leilão público imperial e o lote em `in_auction`.
+- `GameState.start_public_land_auction(lot_id, requested_by)` valida participante e limite operacional, delega a criação ao `AuctionProcessor`, aplica o estado no mapa e emite evento.
 - O lote entra em estado `in_auction`.
-- `GameState.place_auction_bid(auction_id, participant_id, amount)` registra lances e valida caixa, lance mínimo e limite operacional.
+- `AuctionProcessor.place_bid()` calcula/aplica o lance mínimo e estende o prazo quando necessário.
+- `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa e limite operacional antes de delegar o lance.
 - `GameState.process_npc_auction_bids(auction_id, max_rounds)` permite cobertura simples por NPCs usando caixa, limite, personalidade e localização.
-- `GameState.finalize_auction(auction_id)` liquida o leilão, transfere o terreno ao vencedor, registra ativo e lançamento no extrato.
+- `AuctionProcessor.finalize_without_bids()` e `AuctionProcessor.finalize_with_winner()` fecham o estado do leilão/lote.
+- `GameState.finalize_auction(auction_id)` liquida caixa, registra ativo, lança extrato e emite evento.
 - `LotInfoPanel` permite abrir leilão, dar lance, acionar reação simples de NPCs e finalizar manualmente.
 - Leilões públicos simples já possuem prazo por classe do lote e encerramento automático no avanço diário do Núcleo.
 - NPCs simples já podem iniciar leilão público imperial, dar lance, vencer e seguir para construção no ciclo MVP.
+- `test_balance_data.gd` cobre o fluxo público via `GameState` e a transição direta do `AuctionProcessor`.
 
 ## Integrações esperadas
 

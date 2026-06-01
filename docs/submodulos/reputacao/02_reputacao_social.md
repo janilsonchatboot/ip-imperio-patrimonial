@@ -10,8 +10,8 @@ Imagem pública, filantropia e títulos.
 ## Estado atual
 
 - Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Participantes possuem reputação `social`, mas ela ainda não alimenta regras próprias de filantropia, títulos ou imagem pública.
+- O motor funcional atual está mais avançado em reputação institucional e empresarial.
 
 ## Integrações esperadas
 
@@ -23,9 +23,9 @@ Imagem pública, filantropia e títulos.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Criar ganhos/perdas por filantropia, títulos, eventos públicos e Gazeta.
+- Integrar reputação social a convites, instituições, população e relação com NPCs.
+- Criar UI de reputação social e histórico.
 
 ## Critério de conclusão
 

@@ -59,9 +59,11 @@ Referências de escala:
 
 | Métrica | Referência |
 |---|---:|
-| Capacidade residencial/econômica | 5.000 UPT |
-| Governo, instituições, infraestrutura e outros ativos | 1.000 UPT |
-| Total de referência do mapa | 6.000 UPT |
+| Total de referência do mapa | 11.000 UPT |
+| Território econômico/jogável | 70% a 78% |
+| Infraestrutura, vias, parques, rios, pontes, órgãos e áreas técnicas | 22% a 30% |
+| Lotes jogáveis estimados | 1.900 a 2.000 |
+| Construções econômicas ativas no late game | 1.250 a 1.590 |
 | População urbana final aproximada | 1.000.000 habitantes |
 | Capacidade hoteleira máxima | 60.000 acomodações/quartos |
 | Rotatividade turística anual | 2.000.000 turistas |
@@ -125,7 +127,11 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 ## Precificação, aluguel e depreciação
 
 - Ativos que geram lucro usam como referência: valor de venda = lucro anual líquido x 5.
-- Casas e imóveis residenciais simples podem usar aluguel mensal perto de 0,5% do valor do imóvel.
+- Todos os imóveis usam aluguel-caixa base mensal perto de 1% do custo de construção ou aquisição do ativo.
+- O preço final cobrado do inquilino residencial soma o aluguel-caixa, utilidades e IPTU; utilidades e IPTU depois aparecem como contas pendentes do proprietário.
+- Utilidades + IPTU do ativo não podem ultrapassar 55% do aluguel-caixa líquido em imóveis residenciais.
+- Comércios, hotéis, pousadas e negócios até nível 3 não usam aluguel residencial; usam custo fixo mensal de utilidades + IPTU equivalente a 70% da base líquida (`custo_de_construcao_ou_aquisicao * 1%`), ajustada por demanda/sazonalidade quando aplicável.
+- Hotéis, pousadas e imóveis sensíveis a turismo usam essa base de 1%, mas têm renda efetiva ajustada por ocupação, sazonalidade, demanda e gestão.
 - Hotéis, condomínios e prédios com várias unidades usam cálculo próprio com unidades, ocupação, diária/aluguel, custos, vacância, sazonalidade, lucro líquido, localização e gestão.
 - NPCs podem pedir 10% a 20% acima do valor justo; ativos estratégicos podem ter sobrepreço maior.
 - Depreciação considera queda populacional, má gestão, degradação, vacância, abandono, queda regional e custo de recuperação.
@@ -161,6 +167,10 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 - `construction_cost`;
 - `construction_days_total`;
 - `construction_days_remaining`;
+- `construction_days`;
+- `fast_track_cost_multiplier`;
+- `fast_track_day_factor`;
+- `max_construction_crews`;
 - `monthly_revenue`;
 - `monthly_cost`;
 - `net_profit`;
@@ -192,7 +202,12 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 - `GameState.purchase_lot()` transfere lote, desconta caixa, registra ativo de terreno e extrato.
 - `GameState.construct_on_lot()` valida dono, UPT, caixa e tipo de construção, registra ativo de construção e extrato.
 - `GameState.start_construction_on_lot()` inicia obra em andamento com prazo, reserva UPT e desconta caixa.
+- `GameState.fast_track_construction_on_lot()` acelera obra em andamento mediante pagamento, reduzindo apenas o prazo restante da obra selecionada.
 - `GameState.advance_day()` reduz `construction_days_remaining` e conclui obras ao chegar a zero.
+- O prazo normal de cada construção vem de `property_types.csv` (`construction_days`). Se o campo não existir, `ConstructionProcessor` usa fallback `upt_cost * 7`.
+- A régua ativa define obra simples a partir de 60 dias de jogo e aumenta conforme porte, UPT e complexidade do ativo. Avançar o calendário reduz o prazo normalmente; concluir antes do prazo normal exige aceleração paga.
+- A aceleração usa `building_cost * (fast_track_cost_multiplier - 1)` como custo extra, reduz o prazo para `ceil(construction_days_remaining * fast_track_day_factor)` e respeita `max_construction_crews`.
+- NPCs não aceleram calendário, mas podem pagar aceleração pela mesma regra quando a decisão estratégica considerar caixa, perfil e pressão de prazo.
 - `Participant.assets` já funciona como carteira inicial de ativos físicos.
 - `property_types.csv` define catálogo inicial com custo, valor, renda, custo mensal, sensibilidade turística e UPT.
 - `upt.csv` define lotes e capacidade UPT.

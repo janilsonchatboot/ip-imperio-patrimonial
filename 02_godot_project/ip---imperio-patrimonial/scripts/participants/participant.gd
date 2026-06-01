@@ -25,6 +25,22 @@ const OPERATION_STOCK_PURCHASE := "stock_purchase"
 const OPERATION_CONCESSION := "concession"
 const OPERATION_CREDIT := "credit"
 
+const PLAYER_COLOR_HEX := "#4C7AC9"
+const NPC_COLOR_HEX_BY_ID := {
+	"npc_001": "#E45756",
+	"npc_002": "#4E79A7",
+	"npc_003": "#F28E2B",
+	"npc_004": "#59A14F",
+	"npc_005": "#B07AA1",
+	"npc_006": "#EDC948",
+	"npc_007": "#76B7B2",
+	"npc_008": "#FF9DA7",
+	"npc_009": "#9C755F",
+	"npc_010": "#BAB0AC",
+	"npc_011": "#2F9C95",
+	"npc_012": "#8CD17D"
+}
+
 static func create_participant(
 	participant_id: String,
 	participant_name: String,
@@ -40,6 +56,7 @@ static func create_participant(
 		"cash": cash,
 		"monthly_income": monthly_income,
 		"net_worth": net_worth,
+		"color_hex": get_default_color_hex(participant_id),
 		"level": calculate_level(monthly_income),
 		"reputation": {
 			"institutional": 0,
@@ -56,7 +73,8 @@ static func create_participant(
 		"gross_monthly_revenue": monthly_income,
 		"monthly_costs": 0.0,
 		"legal_state": LEGAL_REGULAR,
-		"restrictions": []
+		"restrictions": [],
+		"pending_bills": []
 	}
 
 static func create_player(cash: float, monthly_income: float, net_worth: float) -> Dictionary:
@@ -70,7 +88,21 @@ static func create_npc(
 ) -> Dictionary:
 	var npc := create_participant(participant_id, participant_name, TYPE_NPC, cash, 0.0, cash)
 	npc["personality_id"] = personality_id
+	npc["color_hex"] = get_default_color_hex(participant_id)
 	return npc
+
+static func ensure_visual_identity(participant: Dictionary) -> Dictionary:
+	var updated := participant.duplicate(true)
+	if str(updated.get("color_hex", "")).is_empty():
+		updated["color_hex"] = get_default_color_hex(str(updated.get("id", "")))
+	return updated
+
+static func get_default_color_hex(participant_id: String) -> String:
+	if participant_id == "player":
+		return PLAYER_COLOR_HEX
+	if NPC_COLOR_HEX_BY_ID.has(participant_id):
+		return str(NPC_COLOR_HEX_BY_ID.get(participant_id, PLAYER_COLOR_HEX))
+	return "#9A9080"
 
 static func calculate_level(monthly_income: float) -> int:
 	if monthly_income >= 1000000.0:
@@ -215,6 +247,28 @@ static func calculate_asset_value(participant: Dictionary) -> float:
 		total += float(asset.get("market_value", asset.get("value", 0.0)))
 	return total
 
+static func calculate_taxable_property_value(participant: Dictionary) -> float:
+	var total := 0.0
+	for asset in participant.get("assets", []):
+		if typeof(asset) != TYPE_DICTIONARY:
+			continue
+		if bool(asset.get("property_tax_exempt", false)):
+			continue
+		var asset_type := str(asset.get("type", ""))
+		if asset_type in ["land", "building", "business", "hotel", "warehouse", "store", "market", "apartment", "house"]:
+			total += float(asset.get("market_value", asset.get("value", 0.0)))
+	return total
+
+static func calculate_monthly_property_tax(participant: Dictionary) -> float:
+	var total := 0.0
+	for asset in participant.get("assets", []):
+		if typeof(asset) != TYPE_DICTIONARY:
+			continue
+		if bool(asset.get("property_tax_exempt", false)):
+			continue
+		total += float(asset.get("monthly_property_tax", 0.0))
+	return total
+
 static func calculate_debt_value(participant: Dictionary) -> float:
 	var total := 0.0
 	for debt in participant.get("debts", []):
@@ -248,7 +302,27 @@ static func calculate_monthly_costs(participant: Dictionary) -> float:
 	return total
 
 static func calculate_monthly_income(participant: Dictionary) -> float:
-	return calculate_gross_monthly_revenue(participant) - calculate_monthly_costs(participant)
+	var total := float(participant.get("manual_monthly_revenue", 0.0))
+	for asset in participant.get("assets", []):
+		if typeof(asset) != TYPE_DICTIONARY:
+			continue
+		if asset.has("monthly_income"):
+			total += float(asset.get("monthly_income", 0.0))
+		else:
+			total += (
+				float(asset.get("monthly_revenue", 0.0))
+				- float(asset.get("monthly_cost", 0.0))
+				- float(asset.get("monthly_property_tax", 0.0))
+			)
+	for debt in participant.get("debts", []):
+		if typeof(debt) != TYPE_DICTIONARY:
+			continue
+		total -= float(debt.get("monthly_payment", 0.0))
+	for professional in participant.get("professionals", []):
+		if typeof(professional) != TYPE_DICTIONARY:
+			continue
+		total -= float(professional.get("monthly_cost", 0.0))
+	return total
 
 static func calculate_net_worth(participant: Dictionary) -> float:
 	return (
@@ -281,6 +355,8 @@ static func refresh_financials(participant: Dictionary) -> Dictionary:
 		updated["restrictions"] = []
 	if not updated.has("financial_ledger"):
 		updated["financial_ledger"] = []
+	if not updated.has("pending_bills"):
+		updated["pending_bills"] = []
 	updated["gross_monthly_revenue"] = calculate_gross_monthly_revenue(updated)
 	updated["monthly_costs"] = calculate_monthly_costs(updated)
 	updated["monthly_income"] = calculate_monthly_income(updated)
@@ -388,6 +464,176 @@ static func apply_reputation_effects(participant: Dictionary) -> Dictionary:
 		updated = remove_restriction(updated, RESTRICTION_CREDIT)
 
 	return updated
+
+static func add_pending_bill(participant: Dictionary, bill: Dictionary) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var bills: Array = updated.get("pending_bills", [])
+	bills.append(bill.duplicate(true))
+	updated["pending_bills"] = bills
+	return updated
+
+static func pay_pending_bills(participant: Dictionary) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var bills: Array = updated.get("pending_bills", [])
+	var total_paid := 0.0
+	var cash := float(updated.get("cash", 0.0))
+	var paid_bills: Array = []
+	var unpaid_bills: Array = []
+
+	for bill in bills:
+		if bool(bill.get("paid", false)):
+			continue
+		var amount := float(bill.get("amount", 0.0))
+		if amount <= 0.0:
+			continue
+		if cash < amount:
+			bill["paid"] = false
+			unpaid_bills.append(bill)
+			continue
+		cash -= amount
+		total_paid += amount
+		bill["paid"] = true
+		bill["paid_date"] = _get_current_date_str()
+		paid_bills.append(bill)
+
+	# Mantem contas pagas e nao pagas no historico
+	var final_bills: Array = bills.duplicate(true)
+
+	updated["pending_bills"] = final_bills
+	updated["cash"] = cash
+	updated["net_worth"] = calculate_net_worth(updated)
+
+	if total_paid > 0.0:
+		var ledger: Array = updated.get("financial_ledger", [])
+		ledger.append({
+			"date": _get_current_date_str(),
+			"category": "bill_payment",
+			"amount": -total_paid,
+			"description": "Pagamento de contas pendentes (%d itens)" % paid_bills.size(),
+			"flow_type": "expense",
+			"source_module": "core",
+			"asset_id": ""
+		})
+		updated["financial_ledger"] = ledger
+
+	return {
+		"participant": updated,
+		"paid_bills": paid_bills,
+		"total_paid": total_paid,
+		"unpaid_bills": unpaid_bills,
+		"remaining_cash": cash
+	}
+
+static func pay_pending_bill(participant: Dictionary, bill_index: int) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var bills: Array = updated.get("pending_bills", [])
+	var cash := float(updated.get("cash", 0.0))
+	var paid_bills: Array = []
+	var unpaid_bills: Array = []
+	var total_paid := 0.0
+
+	if bill_index < 0 or bill_index >= bills.size():
+		return {
+			"participant": updated,
+			"paid_bills": paid_bills,
+			"total_paid": total_paid,
+			"unpaid_bills": unpaid_bills,
+			"remaining_cash": cash,
+			"ok": false,
+			"reason": "Conta invalida"
+		}
+
+	var bill: Dictionary = (bills[bill_index] as Dictionary).duplicate(true)
+	if bool(bill.get("paid", false)):
+		return {
+			"participant": updated,
+			"paid_bills": paid_bills,
+			"total_paid": total_paid,
+			"unpaid_bills": unpaid_bills,
+			"remaining_cash": cash,
+			"ok": false,
+			"reason": "Conta ja paga"
+		}
+
+	var amount := float(bill.get("amount", 0.0))
+	if amount <= 0.0:
+		return {
+			"participant": updated,
+			"paid_bills": paid_bills,
+			"total_paid": total_paid,
+			"unpaid_bills": unpaid_bills,
+			"remaining_cash": cash,
+			"ok": false,
+			"reason": "Valor invalido"
+		}
+
+	if cash < amount:
+		bill["paid"] = false
+		unpaid_bills.append(bill)
+		return {
+			"participant": updated,
+			"paid_bills": paid_bills,
+			"total_paid": total_paid,
+			"unpaid_bills": unpaid_bills,
+			"remaining_cash": cash,
+			"ok": false,
+			"reason": "Caixa insuficiente"
+		}
+
+	cash -= amount
+	total_paid = amount
+	bill["paid"] = true
+	bill["paid_date"] = _get_current_date_str()
+	bills[bill_index] = bill
+	paid_bills.append(bill)
+
+	updated["pending_bills"] = bills
+	updated["cash"] = cash
+	updated["net_worth"] = calculate_net_worth(updated)
+
+	var ledger: Array = updated.get("financial_ledger", [])
+	ledger.append({
+		"date": _get_current_date_str(),
+		"category": "bill_payment",
+		"amount": -total_paid,
+		"description": "Pagamento de conta pendente: %s" % str(bill.get("description", bill.get("type", "conta"))),
+		"flow_type": "expense",
+		"source_module": "core",
+		"asset_id": str(bill.get("asset_id", ""))
+	})
+	updated["financial_ledger"] = ledger
+
+	return {
+		"participant": updated,
+		"paid_bills": paid_bills,
+		"total_paid": total_paid,
+		"unpaid_bills": unpaid_bills,
+		"remaining_cash": cash,
+		"ok": true,
+		"reason": "Conta paga"
+	}
+
+static func get_pending_bills_total(participant: Dictionary) -> Dictionary:
+	var bills: Array = participant.get("pending_bills", [])
+	var total_unpaid := 0.0
+	var by_type := {}
+
+	for bill in bills:
+		if bool(bill.get("paid", false)):
+			continue
+		var amount := float(bill.get("amount", 0.0))
+		total_unpaid += amount
+		var bill_type := str(bill.get("type", "unknown"))
+		by_type[bill_type] = float(by_type.get(bill_type, 0.0)) + amount
+
+	return {
+		"total_unpaid": total_unpaid,
+		"by_type": by_type,
+		"bill_count": bills.size()
+	}
+
+static func _get_current_date_str() -> String:
+	return "Ano X, Mes X, Dia X"
 
 static func apply_legal_state_effects(participant: Dictionary) -> Dictionary:
 	var updated := participant.duplicate(true)

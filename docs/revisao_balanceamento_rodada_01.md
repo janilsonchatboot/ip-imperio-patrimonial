@@ -2,6 +2,10 @@
 
 Data: 2026-05-25
 
+Nota de vigência: esta rodada continua válida como base econômica inicial do MVP. A parte territorial/UPT foi parcialmente substituída pela [[revisao_balanceamento_rodada_02|Revisão de Balanceamento — Rodada 02]], que definiu 11.000 UPT totais e expansão bairro por bairro. A densidade de lotes vigente foi depois ampliada pela UPT v0.3 registrada nos guias oficiais do Módulo 3.
+
+Nota de revisão 2026-05-31: a taxa de aluguel residencial foi atualizada de `0,5%` para `1%` ao mês sobre o custo de construção ou aquisição. O `1%` representa o caixa efetivo do imóvel; o aluguel bruto cobrado do inquilino soma esse valor com utilidades e IPTU repassados. Valor de mercado permanece separado para patrimônio, avaliação e IPTU.
+
 Escopo: primeira revisão após integrar CSVs de imóveis, ações, aluguel e dividendos ao protótipo Godot.
 
 ## Decisões fechadas para o MVP
@@ -14,7 +18,8 @@ Escopo: primeira revisão após integrar CSVs de imóveis, ações, aluguel e di
   - custo de construção reduzido para manter progressão jogável;
   - patrimônio usa valor de mercado;
   - caixa usa custo de construção.
-- O aluguel residencial começa fixo em `0,5%` ao mês sobre o valor de mercado.
+- O aluguel residencial começa fixo em `1%` ao mês sobre o custo de construção ou aquisição como caixa efetivo.
+- O aluguel bruto cobrado do inquilino soma aluguel-caixa, utilidades e IPTU.
 - Fatores de demanda, classe e ocupação turística podem alterar a renda final depois que população/demanda entrar no MVP.
 - Ações usam dividendos mensais médios no MVP, mesmo que no mundo real pagamentos sejam irregulares.
 - Dividendos entram como renda passiva direta no caixa no MVP.
@@ -68,4 +73,3 @@ Os valores de mercado estão altos o suficiente para parecerem inspirados em Nat
 ## Resultado
 
 Balanceamento aprovado para seguir para o próximo bloco do MVP.
-

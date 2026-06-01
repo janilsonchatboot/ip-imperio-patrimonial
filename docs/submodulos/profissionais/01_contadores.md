@@ -9,23 +9,32 @@ Impostos, multas, obrigações e eficiência fiscal.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **MVP implementado.** Catálogo com 3 níveis de contador (N1, N2, N3) no CSV `professional_types.csv`.
+- Contratação e demissão funcionais via `GameState.hire_professional()` / `fire_professional()`.
+- Contador N1 disponível a partir do nível Aprendiz (1), N2 no Prata (3), N3 no Ouro (5).
+- Custo mensal de R$ 3.000 (N1), R$ 7.000 (N2), R$ 15.000 (N3) — integrado ao `monthly_costs` do participante.
+- Profissional obrigatório para governança: `GovernanceProcessor` multa quem não tem contador.
+- NPCs contratam contador automaticamente ao atingir nível Bronze.
+- Eventos `PROFESSIONAL_HIRED` / `PROFESSIONAL_FIRED` emitidos no `EventBus`.
+- `ProfessionalProcessor.has_accountant()` disponível para consulta.
+- 24 testes GUT validam contratação/demissão/regras.
 
 ## Integrações esperadas
 
-- Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
-- Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
-- Mapa, regiões e UPT quando houver impacto territorial.
-- NPCs quando a regra puder afetar competição, rivalidade, parceria ou falência.
-- Notificações e Gazeta quando o evento precisar ficar visível ao jogador.
+- ✅ Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
+- ✅ Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
+- ✅ NPCs contratam automaticamente (Módulo 14).
+- ✅ Governança multa ausência de contador (Módulo 15).
+- Pendente: Notificações e Gazeta.
+- Pendente: UI de contratação/demissão via `UIManager`/`PanelRegistry`.
 
 ## Pendências
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
-- Integrar limites, eficiência, governança, leilões e dicas.
+- UI de contratação/demissão no painel do jogador.
+- Notificações toast para eventos de profissional.
+- Custo mensal debitado automaticamente no ciclo econômico.
+- Dicas fiscais geradas por contador.
 
 ## Critério de conclusão
 
-Este submódulo estará pronto quando tiver dados persistidos, regra executável, efeito econômico ou visual claro, integração mínima com UI/notificações quando aplicável e documentação atualizada com o comportamento real implementado.
+Parcial. Catálogo, contratação, demissão, eventos, governança e NPCs implementados. Falta UI e notificações.

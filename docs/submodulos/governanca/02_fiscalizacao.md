@@ -9,8 +9,9 @@ Vistorias, auditorias e checagens.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- A fiscalização ainda não possui vistoria física no mapa, mas o `GovernanceProcessor` já executa checagens mensais automáticas.
+- As checagens atuais cobrem contas atrasadas de meses anteriores, ausência de profissionais obrigatórios e reincidência para escalada de estado legal.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Vistorias, auditorias e checagens.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar vistorias e auditorias por órgão físico no mapa.
+- Criar casos de fiscalização com prazo, defesa, acordo e processo.
+- Integrar fiscalização com Gazeta, notificações institucionais e concessões reguladas.
 
 ## Critério de conclusão
 

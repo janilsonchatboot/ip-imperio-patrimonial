@@ -1,0 +1,794 @@
+## Testes de UI — Painéis do Módulo 22
+##
+## BillsPanel, FinancialStatementPanel, PortfolioPanel, NotificationManager
+##
+## Dependências: GameState (autoload), EventBus (autoload)
+
+extends GutTest
+
+# ─── Preloads ──────────────────────────────────────────────
+
+const BillsPanel := preload("res://scripts/ui/bills_panel.gd")
+const FinancialStatementPanel := preload("res://scripts/ui/financial_statement_panel.gd")
+const PortfolioPanel := preload("res://scripts/ui/portfolio_panel.gd")
+const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
+const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
+const Participant := preload("res://scripts/participants/participant.gd")
+
+# ─── Variáveis auxiliares ─────────────────────────────────
+
+var _bills_panel_instance: PanelContainer = null
+var _financial_panel_instance: PanelContainer = null
+var _portfolio_panel_instance: PanelContainer = null
+var _regional_panel_instance: PanelContainer = null
+var _notification_instance: Node = null
+
+func _event_history_has(event_name: String) -> bool:
+	for event: Dictionary in EventBus.get_event_history():
+		if str(event.get("name", "")) == event_name:
+			return true
+	return false
+
+func _mark_initial_region_mature_for_expansion() -> void:
+	var initial_region := GameState.get_initial_map_neighborhood_id()
+	var region_summary := GameState.get_region_upt_summary(initial_region)
+	var target_upt := maxi(1, int(ceil(float(region_summary.get("upt_total", 0)) * 0.30)))
+	var occupied_upt := int(region_summary.get("upt_occupied", 0))
+	var snapshot := GameState.get_map_lots_snapshot()
+	var lot_ids: Array[String] = []
+	for lot_id in snapshot.keys():
+		var lot: Dictionary = snapshot.get(lot_id, {})
+		if str(lot.get("neighborhood_id", "")) == initial_region:
+			lot_ids.append(str(lot_id))
+	lot_ids.sort()
+
+	for lot_id in lot_ids:
+		if occupied_upt >= target_upt:
+			break
+		var lot: Dictionary = GameState.get_lot_state(lot_id)
+		if lot.is_empty():
+			continue
+		lot["status"] = "owned"
+		lot["owner_id"] = "player"
+		lot["building_type"] = "casa_simples"
+		lot["upt_occupied"] = int(lot.get("upt_capacity", 1))
+		GameState.update_lot_state(lot)
+		occupied_upt += int(lot.get("upt_occupied", 0))
+
+# ====================================================================
+# BILLSPANEL
+# ====================================================================
+
+func test_bills_panel_script_loads() -> void:
+	assert_not_null(BillsPanel, "BillsPanel.gd deve ser carregável")
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+	assert_eq(panel.panel_type, "CONTAS", "panel_type deve ser CONTAS")
+	assert_eq(panel.panel_title, "Pendentes", "panel_title deve ser Pendentes")
+
+func test_bills_panel_constants() -> void:
+	assert_eq(BillsPanel.PANEL_WIDTH, 430, "Largura responsiva 430")
+	assert_eq(BillsPanel.PANEL_HEIGHT, 500, "Altura padrão 500")
+	assert_eq(BillsPanel.ITEM_MARGIN, 8, "Margem padrão 8")
+
+func test_bills_panel_type_icons() -> void:
+	assert_has(BillsPanel.TYPE_ICONS, "utility", "Deve ter utility")
+	assert_has(BillsPanel.TYPE_ICONS, "property_tax", "Deve ter property_tax")
+	assert_has(BillsPanel.TYPE_ICONS, "income_tax", "Deve ter income_tax")
+	assert_eq(BillsPanel.TYPE_LABELS.get("utility", ""), "Utilidades")
+	assert_eq(BillsPanel.TYPE_LABELS.get("property_tax", ""), "IPTU")
+	assert_eq(BillsPanel.TYPE_LABELS.get("income_tax", ""), "Imposto de Renda")
+
+func test_bills_panel_initializes_ui_nodes() -> void:
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+
+	# Força o _ready() (chamado pelo add_child)
+	await get_tree().process_frame
+
+	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
+	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
+	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
+	assert_not_null(panel.get("_bills_container"), "_bills_container deve existir")
+	assert_not_null(panel.get("_pay_all_button"), "_pay_all_button deve existir")
+	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+
+func test_bills_panel_shows_empty_when_no_bills() -> void:
+	var original_bills := GameState.get_player_pending_bills().duplicate(true)
+	var original_cash := GameState.player_cash
+	GameState.pay_player_pending_bills()  # limpa contas
+	GameState.player_cash = 0.0
+
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_true(panel.get("_empty_label").visible, "Label vazio deve estar visível quando sem contas")
+	assert_true(panel.get("_pay_all_button").disabled, "Botão pagar deve estar desativado")
+
+	# Restaura
+	GameState.player_cash = original_cash
+	# Re-adiciona contas
+	for b in original_bills:
+		if not b.get("paid", false):
+			GameState.player = Participant.add_pending_bill(GameState.player, b)
+
+func test_bills_panel_shows_pending_bills() -> void:
+	# Cria participante com contas
+	var original_cash := GameState.player_cash
+	var original_pending := GameState.get_player_pending_bills().duplicate(true)
+
+	GameState.pay_player_pending_bills()
+	GameState.player_cash = 10000.0
+
+	# Adiciona contas manuais
+	var bill1 := {"type": "utility", "amount": 1500.0, "month": 1, "year": 1, "paid": false, "recipient_id": "util_co", "recipient_name": "Concessionária", "description": "Conta de luz"}
+	var bill2 := {"type": "property_tax", "amount": 300.0, "month": 1, "year": 1, "paid": false, "recipient_id": "pref", "recipient_name": "Prefeitura", "description": "IPTU mensal"}
+	GameState.player = Participant.add_pending_bill(GameState.player, bill1)
+	GameState.player = Participant.add_pending_bill(GameState.player, bill2)
+
+	var panel := BillsPanel.new()
+	add_child(panel)
+	await get_tree().process_frame
+
+	assert_false(panel.get("_empty_label").visible, "Label vazio deve estar escondido quando há contas")
+	assert_false(panel.get("_pay_all_button").disabled, "Botão pagar deve estar ativado")
+	assert_eq(panel.get("_pay_all_button").text, "💳  Pagar Todas (R$ 1800.00)", "Texto do botão deve mostrar total de R$ 1800.00")
+
+	# Verifica que widgets de conta foram criados
+	var bills_container = panel.get("_bills_container")
+	var widget_count := 0
+	for child in bills_container.get_children():
+		if child != panel.get("_empty_label"):
+			widget_count += 1
+	assert_eq(widget_count, 2, "Deve exibir 2 widgets de conta")
+
+	# Restaura
+	GameState.player_cash = original_cash
+	panel.free()
+	await get_tree().process_frame
+	GameState.pay_player_pending_bills()
+	for b in original_pending:
+		if not b.get("paid", false):
+			GameState.player = Participant.add_pending_bill(GameState.player, b)
+
+func test_bills_panel_pay_all() -> void:
+	var original_cash := GameState.player_cash
+	var original_pending := GameState.get_player_pending_bills().duplicate(true)
+
+	GameState.pay_player_pending_bills()
+	GameState.player_cash = 10000.0
+
+	# Adiciona 1 conta
+	var single_bill := {"type": "utility", "amount": 500.0, "month": 1, "year": 1, "paid": false, "recipient_id": "util", "recipient_name": "Util", "description": "Conta"}
+	GameState.player = Participant.add_pending_bill(GameState.player, single_bill)
+
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	# Simula clique em pagar todas
+	panel.get("_pay_all_button").emit_signal("pressed")
+	await get_tree().process_frame
+
+	# Verifica que o saldo foi deduzido
+	assert_almost_eq(GameState.player_cash, 9500.0, 0.01, "Caixa deve ser 9500 após pagar 500")
+
+	# Restaura
+	GameState.player_cash = original_cash
+	GameState.pay_player_pending_bills()
+	for b in original_pending:
+		if not b.get("paid", false):
+			GameState.player = Participant.add_pending_bill(GameState.player, b)
+
+func test_bills_panel_pay_single_keeps_other_bills_pending() -> void:
+	var original_player := GameState.player.duplicate(true)
+
+	GameState.player = Participant.create_player(3000.0, 0.0, 3000.0)
+	var bill1 := {"type": "utility", "amount": 900.0, "month": 1, "year": 1, "paid": false, "recipient_id": "util", "recipient_name": "Util", "description": "Utilidades"}
+	var bill2 := {"type": "property_tax", "amount": 400.0, "month": 1, "year": 1, "paid": false, "recipient_id": "pref", "recipient_name": "Prefeitura", "description": "IPTU"}
+	GameState.player = Participant.add_pending_bill(GameState.player, bill1)
+	GameState.player = Participant.add_pending_bill(GameState.player, bill2)
+
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	panel.call("_on_pay_single_pressed", 0, 900.0)
+	await get_tree().process_frame
+
+	var bills: Array = GameState.get_player_pending_bills()
+	assert_almost_eq(GameState.player_cash, 2100.0, 0.01, "Caixa deduz apenas a conta selecionada")
+	assert_true(bool(bills[0].get("paid", false)), "Conta selecionada fica paga")
+	assert_false(bool(bills[1].get("paid", false)), "Outra conta continua pendente")
+	assert_almost_eq(GameState.get_player_pending_bills_total().get("total_unpaid", 0.0), 400.0, 0.01, "Total pendente restante fica so da segunda conta")
+
+	GameState.player = original_player
+
+func test_bills_panel_event_subscriptions() -> void:
+	# Verifica que o painel se inscreve nos eventos corretos
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	# Emite bills_paid - não deve crashar
+	EventBus.emit("bills_paid", {"total_paid": 100.0})
+	await get_tree().process_frame
+
+	# Emite month_processed - não deve crashar
+	EventBus.emit("month_processed", {"monthly_result": 500.0, "month": 2, "year": 1})
+	await get_tree().process_frame
+
+	# Se chegou aqui sem erro, subscriptions funcionam
+	assert_true(true, "Event subscriptions ativas sem erro")
+
+# ====================================================================
+# FINANCIAL STATEMENT PANEL
+# ====================================================================
+
+func test_financial_panel_script_loads() -> void:
+	assert_not_null(FinancialStatementPanel, "FinancialStatementPanel.gd deve ser carregável")
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+	assert_eq(panel.panel_type, "EXTRATO", "panel_type deve ser EXTRATO")
+	assert_eq(panel.panel_title, "Financeiro", "panel_title deve ser Financeiro")
+
+func test_financial_panel_constants() -> void:
+	assert_eq(FinancialStatementPanel.PANEL_WIDTH, 430, "Largura responsiva 430")
+	assert_eq(FinancialStatementPanel.PANEL_HEIGHT, 520, "Altura padrão 520")
+	assert_eq(FinancialStatementPanel.SUMMARY_HEIGHT, 90, "Altura do resumo 90")
+
+func test_financial_panel_filter_enum() -> void:
+	assert_eq(FinancialStatementPanel.Filter.TODOS, 0, "TODOS deve ser 0")
+	assert_eq(FinancialStatementPanel.Filter.RECEITAS, 1, "RECEITAS deve ser 1")
+	assert_eq(FinancialStatementPanel.Filter.DESPESAS, 2, "DESPESAS deve ser 2")
+	assert_eq(FinancialStatementPanel.Filter.MENSALIDADES, 3, "MENSALIDADES deve ser 3")
+	assert_eq(FinancialStatementPanel.Filter.CONTAS, 4, "CONTAS deve ser 4")
+	assert_eq(FinancialStatementPanel.Filter.LEILOES, 5, "LEILOES deve ser 5")
+	assert_eq(FinancialStatementPanel.Filter.CONSTRUCOES, 6, "CONSTRUCOES deve ser 6")
+
+func test_financial_panel_category_config() -> void:
+	var config = FinancialStatementPanel.CATEGORY_CONFIG
+	assert_has(config, "monthly_income", "Deve ter monthly_income")
+	assert_has(config, "bill_payment", "Deve ter bill_payment")
+	assert_has(config, "land_purchase", "Deve ter land_purchase")
+	assert_has(config, "construction", "Deve ter construction")
+	assert_has(config, "auction_land_purchase", "Deve ter auction_land_purchase")
+	assert_eq(config["monthly_income"]["type"], "income", "monthly_income deve ser income")
+	assert_eq(config["bill_payment"]["type"], "expense", "bill_payment deve ser expense")
+
+func test_financial_panel_initializes_ui_nodes() -> void:
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
+	assert_not_null(panel.get("_summary_panel"), "_summary_panel deve existir")
+	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
+	assert_not_null(panel.get("_filter_buttons"), "_filter_buttons deve existir")
+	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
+	assert_not_null(panel.get("_entries_container"), "_entries_container deve existir")
+	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+
+func test_financial_panel_shows_summary() -> void:
+	var original_player := GameState.player.duplicate(true)
+	GameState.player = Participant.create_player(50000.0, 5000.0, 200000.0)
+
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var summary_text: String = panel.get("_summary_label").text
+	assert_true(summary_text.length() > 0, "Texto do resumo não deve estar vazio")
+	assert_true(summary_text.contains("R$"), "Resumo deve conter valores em R$")
+	assert_true(summary_text.contains("Caixa"), "Resumo deve conter Caixa")
+	assert_true(summary_text.contains("Patrimônio"), "Resumo deve conter Patrimônio")
+
+	GameState.player = original_player
+
+func test_financial_panel_has_filter_buttons() -> void:
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var filter_box = panel.get("_filter_buttons")
+	assert_true(filter_box.get_child_count() >= 7, "Deve ter 7 botões de filtro")
+
+	var btn_texts := []
+	for child in filter_box.get_children():
+		if child is Button:
+			btn_texts.append(child.text)
+	assert_true("Todos" in btn_texts, "Botão 'Todos' deve existir")
+	assert_true("Receitas" in btn_texts, "Botão 'Receitas' deve existir")
+	assert_true("Desp." in btn_texts, "Botão 'Desp.' deve existir")
+	assert_true("Mensal" in btn_texts, "Botão 'Mensal' deve existir")
+	assert_true("Contas" in btn_texts, "Botão 'Contas' deve existir")
+	assert_true("Leilões" in btn_texts, "Botão 'Leilões' deve existir")
+	assert_true("Obras" in btn_texts, "Botão 'Obras' deve existir")
+
+func test_financial_panel_filter_by_flow() -> void:
+	# Testa o método _filter_by_flow diretamente
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+
+	var entries := [
+		{"flow_type": "income", "amount": 1000.0, "category": "monthly_income"},
+		{"flow_type": "expense", "amount": -500.0, "category": "bill_payment"},
+		{"flow_type": "income", "amount": 200.0, "category": "monthly_income"},
+	]
+
+	var income_result = panel._filter_by_flow(entries, "income")
+	var expense_result = panel._filter_by_flow(entries, "expense")
+
+	assert_eq(income_result.size(), 2, "2 entradas de receita")
+	assert_eq(expense_result.size(), 1, "1 entrada de despesa")
+
+func test_financial_panel_filter_by_category() -> void:
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+
+	var entries := [
+		{"category": "monthly_income", "amount": 1000.0},
+		{"category": "monthly_expense", "amount": -300.0},
+		{"category": "bill_payment", "amount": -500.0},
+		{"category": "land_purchase", "amount": -2000.0},
+	]
+
+	var prefix_result = panel._filter_by_category_prefix(entries, "monthly")
+	assert_eq(prefix_result.size(), 2, "2 entradas mensais (income + expense)")
+
+	var exact_result = panel._filter_by_category(entries, "bill_payment")
+	assert_eq(exact_result.size(), 1, "1 pagamento de conta")
+
+	var source_result = panel._filter_by_source(entries, "land")
+	# land_purchase tem source_module = "land" em transações reais
+	assert_eq(source_result.size(), 0, "Nenhuma com source_module='land' (category filter diferente)")
+
+func test_financial_panel_filter_by_source() -> void:
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+
+	var entries := [
+		{"category": "monthly_income", "source_module": "core", "amount": 1000.0},
+		{"category": "auction_land_purchase", "source_module": "auction", "amount": -5000.0},
+		{"category": "construction", "source_module": "construction", "amount": -3000.0},
+		{"category": "land_purchase", "source_module": "land", "amount": -2000.0},
+	]
+
+	var auction_result = panel._filter_by_source(entries, "auction")
+	assert_eq(auction_result.size(), 1, "1 entrada de leilão")
+
+	var construction_result = panel._filter_by_source(entries, "construction")
+	assert_eq(construction_result.size(), 1, "1 entrada de construção")
+
+func test_financial_panel_event_subscriptions() -> void:
+	var panel := FinancialStatementPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	# Emite eventos - não deve crashar
+	EventBus.emit("month_processed", {"monthly_result": 1000.0})
+	EventBus.emit("bills_paid", {"total_paid": 500.0})
+	EventBus.emit("lot_purchased", {"lot_id": "Lot_00_00", "participant_id": "player"})
+	EventBus.emit("building_constructed", {"lot_id": "Lot_00_00", "building_id": "casa"})
+	EventBus.emit("auction_finalized", {"lot_id": "Lot_00_00", "winner_id": "player"})
+	await get_tree().process_frame
+
+	assert_true(true, "5 event subscriptions ativas sem erro")
+
+# ====================================================================
+# PORTFOLIO PANEL
+# ====================================================================
+
+func test_portfolio_panel_script_loads() -> void:
+	assert_not_null(PortfolioPanel, "PortfolioPanel.gd deve ser carregável")
+	var panel := PortfolioPanel.new()
+	add_child_autofree(panel)
+	assert_eq(panel.panel_type, "CARTEIRA", "panel_type deve ser CARTEIRA")
+	assert_eq(panel.panel_title, "Ativos", "panel_title deve ser Ativos")
+
+func test_portfolio_panel_constants() -> void:
+	assert_eq(PortfolioPanel.PANEL_WIDTH, 430, "Largura responsiva 430")
+	assert_eq(PortfolioPanel.PANEL_HEIGHT, 540, "Altura padrão 540")
+	assert_eq(PortfolioPanel.SUMMARY_HEIGHT, 80, "Altura do resumo 80")
+
+func test_portfolio_panel_asset_colors() -> void:
+	assert_has(PortfolioPanel.ASSET_COLORS, "land", "Deve ter cor para land")
+	assert_has(PortfolioPanel.ASSET_COLORS, "building", "Deve ter cor para building")
+
+func test_portfolio_panel_category_icons() -> void:
+	assert_has(PortfolioPanel.CATEGORY_ICONS, "residential", "Deve ter residential")
+	assert_has(PortfolioPanel.CATEGORY_ICONS, "commercial", "Deve ter commercial")
+	assert_has(PortfolioPanel.CATEGORY_ICONS, "tourism", "Deve ter tourism")
+
+func test_portfolio_panel_initializes_ui_nodes() -> void:
+	var panel := PortfolioPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
+	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
+	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
+	assert_not_null(panel.get("_content_container"), "_content_container deve existir")
+	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+
+func test_portfolio_panel_shows_empty_when_no_assets() -> void:
+	var original_assets = GameState.player.get("assets", []).duplicate(true)
+
+	# Remove ativos para teste
+	GameState.player["assets"] = []
+
+	var panel := PortfolioPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_true(panel.get("_empty_label").visible, "Label vazio deve estar visível sem ativos")
+
+	# Restaura
+	GameState.player["assets"] = original_assets
+
+func test_portfolio_panel_shows_assets_with_land_and_building() -> void:
+	var original_assets = GameState.player.get("assets", []).duplicate(true)
+	var original_player := GameState.player.duplicate(true)
+
+	# Cria assets de teste
+	GameState.player["assets"] = [
+		{
+			"id": "Lot_00_00",
+			"type": "land",
+			"neighborhood_id": "centro_imperial",
+			"location_class": "A",
+			"regional_vocation": "comercial",
+			"upt_capacity": 4,
+			"upt_occupied": 0,
+			"market_value": 100000.0,
+			"monthly_revenue": 0.0,
+			"monthly_cost": 0.0,
+			"monthly_income": 0.0,
+		},
+		{
+			"id": "Lot_00_00_comercial",
+			"type": "building",
+			"building_type": "comercial_pequeno",
+			"category": "commercial",
+			"landplot_id": "Lot_00_00",
+			"neighborhood_id": "centro_imperial",
+			"location_class": "A",
+			"regional_vocation": "comercial",
+			"upt_capacity": 4,
+			"upt_occupied": 1,
+			"market_value": 300000.0,
+			"base_monthly_revenue": 5000.0,
+			"demand_revenue_factor": 1.0,
+			"maturity_revenue_factor": 1.0,
+			"monthly_revenue": 5000.0,
+			"monthly_cost": 500.0,
+			"monthly_income": 4500.0,
+			"business_maturity": 100.0,
+			"base_failure_risk": 0.02,
+		},
+	]
+
+	var panel := PortfolioPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_false(panel.get("_empty_label").visible, "Label vazio deve estar escondido quando há ativos")
+
+	var summary_text: String = panel.get("_summary_label").text
+	assert_true(summary_text.contains("Ativos"), "Resumo deve conter contagem de ativos")
+	assert_true(summary_text.contains("R$"), "Resumo deve conter valores em R$")
+
+	# Deve ter seções de terreno e construção
+	var content = panel.get("_content_container")
+	var header_count := 0
+	for child in content.get_children():
+		if child is Panel and child.get_children().size() > 0:
+			var first_inner = child.get_child(0) if child.get_child_count() > 0 else null
+			if first_inner is HBoxContainer:
+				# É um cabeçalho de seção
+				for label in first_inner.get_children():
+					if label is Label and (label.text.contains("Terrenos") or label.text.contains("Construcoes")):
+						header_count += 1
+
+	assert_true(header_count >= 2, "Deve ter cabeçalhos para Terrenos e Construções (pelo menos %d)" % header_count)
+
+	# Restaura
+	GameState.player["assets"] = original_assets
+
+func test_portfolio_panel_event_subscriptions() -> void:
+	var panel := PortfolioPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	EventBus.emit("lot_purchased", {"lot_id": "Lot_00_00", "participant_id": "player"})
+	EventBus.emit("building_constructed", {"lot_id": "Lot_00_00", "building_id": "casa"})
+	EventBus.emit("month_processed", {"monthly_result": 1000.0})
+	EventBus.emit("auction_finalized", {"lot_id": "Lot_00_00", "winner_id": "player"})
+	await get_tree().process_frame
+
+	assert_true(true, "4 event subscriptions ativas sem erro")
+
+# ====================================================================
+# NOTIFICATION MANAGER
+# ====================================================================
+
+func test_notification_manager_script_loads() -> void:
+	assert_not_null(NotificationManager, "NotificationManager.gd deve ser carregável")
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	assert_null(nm.get_node_or_null("NotificationToastLayer"), "NotificationManager não deve criar camada visual própria")
+	assert_not_null(nm.get("_notification_history"), "_notification_history deve existir")
+
+func test_notification_manager_notify_routes_to_ui_event() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	EventBus.clear_event_history()
+	nm.notify("Teste", "Mensagem de teste", "info", 1.0)
+	await get_tree().process_frame
+
+	var history: Array[Dictionary] = nm.get_notification_history()
+	assert_eq(history.size(), 1, "Deve registrar 1 notificação roteada")
+	assert_eq(str(history[0].get("message", "")), "Teste — Mensagem de teste")
+	assert_eq(str(history[0].get("type", "")), "info")
+	assert_true(_event_history_has("notification_pushed"), "Deve emitir notification_pushed para o UIManager/ToastLayer")
+
+func test_notification_manager_notify_different_types() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	nm.notify("Info", "", "info")
+	nm.notify_success("Success", "")
+	nm.notify_warning("Warning", "")
+	nm.notify_important("Alert", "")
+	await get_tree().process_frame
+
+	var history: Array[Dictionary] = nm.get_notification_history()
+	assert_eq(history.size(), 4, "Deve registrar 4 notificações roteadas")
+	assert_eq(str(history[0].get("type", "")), "info")
+	assert_eq(str(history[1].get("type", "")), "success")
+	assert_eq(str(history[2].get("type", "")), "warning")
+	assert_eq(str(history[3].get("type", "")), "error")
+
+	nm.clear_all()
+	await get_tree().process_frame
+	assert_eq(nm.get_notification_history().size(), 0, "Deve ter 0 notificações após clear_all")
+
+func test_notification_manager_history_limit() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+	nm.max_history_entries = 5
+
+	for i in range(7):
+		nm.notify("Toast %d" % i, "", "info")
+	await get_tree().process_frame
+
+	assert_eq(nm.get_notification_history().size(), 5, "Deve manter histórico limitado")
+	assert_eq(str(nm.get_notification_history()[0].get("message", "")), "Toast 2", "Histórico deve descartar entradas antigas")
+
+	nm.clear_all()
+
+func test_notification_manager_clear_all() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	nm.notify("Teste", "", "info")
+	nm.notify("Teste 2", "", "warning")
+	await get_tree().process_frame
+
+	assert_eq(nm.get_notification_history().size(), 2, "Deve ter 2 notificações antes do clear")
+
+	nm.clear_all()
+	await get_tree().process_frame
+
+	assert_eq(nm.get_notification_history().size(), 0, "Deve ter 0 notificações após clear_all")
+
+func test_notification_manager_event_connections() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	# Emite cada evento que o NotificationManager escuta
+	# Nenhum deve crashar
+
+	EventBus.emit("gazeta_news_published", {"title": "Notícia", "importance": 2})
+	EventBus.emit("lot_purchased", {"participant_id": "player", "lot_id": "Lot_00_00"})
+	EventBus.emit("building_constructed", {"participant_id": "player", "lot_id": "Lot_00_00", "building_id": "casa"})
+	EventBus.emit("public_land_auction_started", {"auction": {"lot_id": "Lot_00_00"}})
+	EventBus.emit("auction_finalized", {"auction": {"lot_id": "Lot_00_00", "winner_id": "player"}})
+	EventBus.emit("bills_paid", {"total_paid": 500.0})
+	EventBus.emit("month_processed", {"monthly_result": 1000.0})
+	await get_tree().process_frame
+
+	# Se chegou aqui sem erro, as conexões funcionam
+	assert_true(true, "7 event connections ativas sem erro")
+	assert_true(nm.get_notification_history().size() > 0, "Eventos devem virar notificações roteadas")
+
+func test_notification_manager_does_not_toast_day_started() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	var before_count := nm.get_notification_history().size()
+	EventBus.emit("day_started", {"day": 2, "month": 1, "year": 1})
+	await get_tree().process_frame
+
+	assert_eq(nm.get_notification_history().size(), before_count, "day_started não deve gerar toast de Novo dia")
+
+	nm.clear_all()
+
+func test_notification_manager_event_with_invalid_data() -> void:
+	# Testa que handlers do NotificationManager rejeitam dados inválidos
+	# sem crashar. Chamamos os métodos diretamente para não afetar
+	# outros assinantes do EventBus (ex: Gazeta).
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	# Não chama _ready() para evitar conectar EventBus
+	# Manualmente testa a validação dos handlers
+
+	# O método _validate retorna false para não-Dictionary
+	assert_false(nm._validate("string"), "String deve ser rejeitada")
+	assert_false(nm._validate(42), "Int deve ser rejeitado")
+	assert_false(nm._validate(null), "null deve ser rejeitado")
+	assert_true(nm._validate({}), "Dictionary vazio deve ser aceito")
+	assert_true(nm._validate({"key": "value"}), "Dictionary com dados deve ser aceito")
+
+# ====================================================================
+# REGIONALINFOPANEL
+# ====================================================================
+
+func test_regional_info_panel_shows_region_unlock_projects() -> void:
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_projects := GameState.get_region_unlock_projects_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.region_unlock_projects = {}
+	GameState.regional_population = {}
+	GameState.player = Participant.create_player(10000000.0, 0.0, 10000000.0)
+	GameState.ensure_map_lots_initialized()
+	assert_true(bool(GameState.purchase_lot("Lot_00_00").get("ok")))
+	assert_true(bool(GameState.construct_on_lot("Lot_00_00", "casa_simples").get("ok")))
+	_mark_initial_region_mature_for_expansion()
+
+	var panel := RegionalInfoPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var projects_container: VBoxContainer = panel.get("_projects_container") as VBoxContainer
+	assert_not_null(projects_container, "Painel regional deve ter seção de projetos")
+	assert_true(projects_container.get_child_count() > 1, "Seção deve renderizar projetos ou estado vazio")
+	assert_not_null(projects_container.find_child("StartRegionUnlockButton", true, false), "Projeto disponível deve exibir botão de início")
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.region_unlock_projects = original_projects
+	GameState.regional_population = original_regional_population
+
+func test_regional_info_panel_start_project_button_calls_backend() -> void:
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_projects := GameState.get_region_unlock_projects_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.region_unlock_projects = {}
+	GameState.regional_population = {}
+	GameState.player = Participant.create_player(10000000.0, 0.0, 10000000.0)
+	GameState.ensure_map_lots_initialized()
+	assert_true(bool(GameState.purchase_lot("Lot_00_00").get("ok")))
+	assert_true(bool(GameState.construct_on_lot("Lot_00_00", "casa_simples").get("ok")))
+	_mark_initial_region_mature_for_expansion()
+	EventBus.clear_event_history()
+
+	var panel := RegionalInfoPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var projects_container: VBoxContainer = panel.get("_projects_container") as VBoxContainer
+	var start_button := projects_container.find_child("StartRegionUnlockButton", true, false) as Button
+	assert_not_null(start_button, "Projeto disponível deve ter botão")
+	if start_button != null:
+		start_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	assert_true(GameState.get_region_unlock_projects_snapshot().size() >= 1, "Clique deve iniciar projeto territorial")
+	assert_true(_event_history_has("region_unlock_project_started"), "Clique deve emitir evento de projeto iniciado")
+
+	EventBus.clear_event_history()
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.region_unlock_projects = original_projects
+	GameState.regional_population = original_regional_population
+
+func test_regional_info_panel_focus_region_button_emits_navigation_event() -> void:
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+	GameState.recalculate_regional_population_demand("test_focus_region_button")
+	EventBus.clear_event_history()
+
+	var panel := RegionalInfoPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var focus_button := panel.find_child("FocusRegionButton", true, false) as Button
+	assert_not_null(focus_button, "Linha regional deve expor botão Ver para navegar até o bairro")
+	if focus_button != null:
+		focus_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	assert_true(_event_history_has("region_navigation_requested"), "Botão Ver deve pedir navegação para o mapa")
+
+	EventBus.clear_event_history()
+	GameState.regional_population = original_regional_population
+
+# ====================================================================
+# TESTES DE INTEGRAÇÃO ENTRE PAINÉIS
+# ====================================================================
+
+func test_all_panels_have_correct_panel_type_and_title() -> void:
+	# Verifica metadados e API mínima dos painéis do RightDock.
+	var bills := BillsPanel.new()
+	add_child_autofree(bills)
+	assert_eq(bills.panel_type, "CONTAS")
+	assert_eq(bills.panel_title, "Pendentes")
+	assert_true(bills.has_method("show_panel"), "BillsPanel deve ter show_panel()")
+	assert_true(bills.has_method("close_panel"), "BillsPanel deve ter close_panel()")
+
+	var financial := FinancialStatementPanel.new()
+	add_child_autofree(financial)
+	assert_eq(financial.panel_type, "EXTRATO")
+	assert_eq(financial.panel_title, "Financeiro")
+	assert_true(financial.has_method("show_panel"))
+	assert_true(financial.has_method("close_panel"))
+
+	var portfolio := PortfolioPanel.new()
+	add_child_autofree(portfolio)
+	assert_eq(portfolio.panel_type, "CARTEIRA")
+	assert_eq(portfolio.panel_title, "Ativos")
+	assert_true(portfolio.has_method("show_panel"))
+	assert_true(portfolio.has_method("close_panel"))
+
+func test_panel_show_and_close_cycle() -> void:
+	# Verifica que show_panel() torna visível e close_panel() esconde
+	var bills := BillsPanel.new()
+	add_child(bills)
+	bills.visible = false
+
+	bills.show_panel()
+	assert_true(bills.visible, "show_panel() deve tornar visível")
+
+	bills.close_panel()
+	assert_false(bills.visible, "close_panel() deve esconder")
+
+	var financial := FinancialStatementPanel.new()
+	add_child(financial)
+	financial.visible = false
+
+	financial.show_panel()
+	assert_true(financial.visible, "show_panel() deve tornar visível")
+
+	financial.close_panel()
+	assert_false(financial.visible, "close_panel() deve esconder")
+
+	var portfolio := PortfolioPanel.new()
+	add_child(portfolio)
+	portfolio.visible = false
+
+	portfolio.show_panel()
+	assert_true(portfolio.visible, "show_panel() deve tornar visível")
+
+	portfolio.close_panel()
+	assert_false(portfolio.visible, "close_panel() deve esconder")
+
+	bills.free()
+	financial.free()
+	portfolio.free()
+	await get_tree().process_frame

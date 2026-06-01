@@ -20,11 +20,13 @@ Controlar infrações, reincidência, prisão, restrições de ação, gestão a
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Parcial funcional.
+- Estado legal e restrições operacionais já afetam o participante em código.
+- `Participant.set_legal_state()` define efeitos por estado; `Participant.can_start_operation()` impede ações conforme restrições.
+- Governança e banco já alimentam parte das penalidades: atraso recorrente, multa, restrição de crédito e escalada legal.
 
 ## Pendências macro
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Criar fluxo completo de infração, aviso, processo, prisão e recurso.
+- Criar gestão assistida e risco de falência durante prisão/restrição.
+- Implementar leilão forçado, execução e UI dedicada de histórico legal.

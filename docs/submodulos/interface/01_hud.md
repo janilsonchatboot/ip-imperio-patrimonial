@@ -9,8 +9,14 @@ Informações principais de tempo, caixa, renda e patrimônio.
 
 ## Estado atual
 
-- Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- Parcial funcional.
+- O HUD ativo do 22A é composto por `TopBar` e `BottomStatusBar`, coordenados pelo `UIManager`.
+- O `DashboardPanel` abre como primeira tela do dock esquerdo para dar leitura operacional ampla sem depender de `MainHUD`.
+- `TopBar` exibe indicadores compactos com ícones: caixa, patrimônio, renda, ativos, data completa e o comando `Avançar Dia`.
+- `BottomStatusBar` exibe estado legal, alertas, NPCs e resumo do dia com rótulos visuais legíveis.
+- `TopBar` e `BottomStatusBar` são barras estreitas; não criam overlay de tela inteira.
+- A aparência de película lateral foi corrigida nos docks recolhidos, ocultando o fundo dos docks quando fechados.
+- `MainHUD.tscn` e `main_hud.gd` foram removidos do projeto ativo; menções restantes são apenas históricas.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +29,9 @@ Informações principais de tempo, caixa, renda e patrimônio.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Continuar refinando contraste e densidade das barras sem ocupar o mapa como película.
+- Manter o Dashboard como índice operacional do backend até os painéis dedicados existirem.
+- Integrar filtros de visão de cidade/região quando o Navigator do IP for criado.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

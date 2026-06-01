@@ -1,6 +1,6 @@
 id,name,upt_value,max_building_upt,map_share_percent,description
-lot_micro,Lote Micro,1,1,0.0167,"Lote mínimo; suporta kitnet, casa simples, loja pequena ou sala comercial"
-lot_small,Lote Pequeno,2,2,0.0333,"Lote pequeno; suporta casa média ou apartamento médio"
-lot_medium,Lote Médio,4,4,0.0667,"Lote médio; suporta apartamento premium ou mercado de bairro"
-lot_large,Lote Grande,8,8,0.1333,"Lote grande; suporta pousada simples e ativos médios"
-lot_strategic,Lote Estratégico,12,12,0.2000,"Lote estratégico; suporta hotel pequeno e ativos raros"
+lot_micro,Lote Micro,1,1,0.0091,"Lote mínimo; suporta kitnet, casa simples, loja pequena ou sala comercial"
+lot_small,Lote Pequeno,2,2,0.0182,"Lote pequeno; suporta casa média ou apartamento médio"
+lot_medium,Lote Médio,4,4,0.0364,"Lote médio; suporta apartamento premium ou mercado de bairro"
+lot_large,Lote Grande,8,8,0.0727,"Lote grande; suporta pousada simples e ativos médios"
+lot_strategic,Lote Estratégico,12,12,0.1091,"Lote estratégico; suporta hotel pequeno e ativos raros"

@@ -1,0 +1,12 @@
+id,description,value
+late_bill_fine_rate,Multa por atraso no pagamento de contas (% do valor da conta),0.15
+late_bill_days_grace,Periodo de carência em dias antes de aplicar multa,30
+fine_escalation_threshold_1,Numero de multas antes de primeira escalada legal,3
+fine_escalation_threshold_2,Numero de multas antes de segunda escalada legal,6
+reputation_penalty_late_bill,Penalidade de reputacao institucional por atraso,-5.0
+reputation_penalty_per_fine,Penalidade adicional de reputacao por multa aplicada,-3.0
+reputation_bonus_clean_record,Bonus de reputacao por mes sem multas,+2.0
+legal_state_escalation_regular_to_notice,Numero de infracoes para mudar de regular para notificado,3
+legal_state_escalation_notice_to_restricted,Numero de infracoes para mudar de notificado para restrito,5
+missing_professional_fine_base,Multa base por falta de profissional obrigatorio,5000.0
+missing_professional_fine_per_missing,Multa adicional por profissional obrigatorio faltante,2000.0

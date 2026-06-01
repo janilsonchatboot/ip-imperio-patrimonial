@@ -1,64 +1,198 @@
 extends Node3D
 
 const MapGenerator := preload("res://scripts/map/map_generator.gd")
-const MainHUDScene := preload("res://scenes/ui/MainHUD.tscn")
-const LotInfoPanelScene := preload("res://scenes/ui/LotInfoPanel.tscn")
+
+# ─── Novo layout UI (22A.1.5) ─────────────────────────────
+const TopBarScene: PackedScene = preload("res://scenes/ui/layout/top_bar.tscn")
+const LeftDockScene: PackedScene = preload("res://scenes/ui/layout/left_dock.tscn")
+const RightDockScene: PackedScene = preload("res://scenes/ui/layout/right_dock.tscn")
+const BottomStatusBarScene: PackedScene = preload("res://scenes/ui/layout/bottom_status_bar.tscn")
+const MapModeSelectorScene: PackedScene = preload("res://scenes/ui/layout/map_mode_selector.tscn")
+const ToastLayerScene: PackedScene = preload("res://scenes/ui/layout/toast_layer.tscn")
+const ModalLayerScene: PackedScene = preload("res://scenes/ui/layout/modal_layer.tscn")
 
 var map: Node3D
 var camera: Camera3D
-var main_hud: Control
-var lot_info_panel: Control
+var map_mode_selector: Control = null
+var selected_lot: Node = null
+
+var camera_focus: Vector3 = Vector3.ZERO
+var camera_distance: float = 56.0
+var camera_yaw: float = deg_to_rad(45.0)
+var camera_pitch: float = deg_to_rad(-36.0)
+var camera_min_distance: float = 4.5
+var camera_max_distance: float = 92.0
+var camera_pan_speed: float = 0.045
+var camera_keyboard_pan_speed: float = 11.0
+var camera_rotate_speed: float = 0.008
+var camera_zoom_step: float = 3.0
+var camera_focus_bounds: float = 48.0
+var _is_panning_map: bool = false
+var _is_rotating_map: bool = false
 
 func _ready() -> void:
 	print("IP — Império Patrimonial iniciado.")
 	print("Data inicial: " + GameState.get_game_date_text())
 	print("Caixa inicial do jogador: %s" % GameState.get_cash_text())
 
+	EventBus.subscribe("region_navigation_requested", _on_region_navigation_requested)
+	_setup_new_ui()
 	_setup_world()
+	if UIManager != null:
+		UIManager.open_left_panel("dashboard")
+
+func _exit_tree() -> void:
+	EventBus.unsubscribe("region_navigation_requested", _on_region_navigation_requested)
 
 func _setup_world() -> void:
-	_setup_ui()
+	_setup_environment()
 
 	map = MapGenerator.new()
 	map.name = "Map"
 	map.lot_selected.connect(_on_lot_selected)
 	add_child(map)
+	if map_mode_selector != null and map_mode_selector.has_method("set_map"):
+		map_mode_selector.call("set_map", map)
 
 	var light := DirectionalLight3D.new()
 	light.name = "Sun_Light"
-	light.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
-	light.light_energy = 2.5
+	light.rotation_degrees = Vector3(-48.0, 35.0, 0.0)
+	light.light_energy = 3.2
 	add_child(light)
 
 	camera = Camera3D.new()
 	camera.name = "Main_Camera"
-	camera.position = Vector3(22.0, 24.0, 22.0)
 	camera.current = true
+	camera.near = 0.05
 	add_child(camera)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
+	_update_camera_transform()
 
-func _setup_ui() -> void:
-	var ui_layer := get_node_or_null("UI") as CanvasLayer
+func _setup_environment() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.18, 0.18, 0.17)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.62, 0.60, 0.55)
+	environment.ambient_light_energy = 0.72
 
-	if ui_layer == null:
-		ui_layer = CanvasLayer.new()
-		ui_layer.name = "UI"
-		add_child(ui_layer)
+	var world_environment := WorldEnvironment.new()
+	world_environment.name = "WorldEnvironment"
+	world_environment.environment = environment
+	add_child(world_environment)
 
-	main_hud = MainHUDScene.instantiate()
-	ui_layer.add_child(main_hud)
+# ─── Novo Layout UI (22A.1.5) ──────────────────────────────
 
-	lot_info_panel = LotInfoPanelScene.instantiate()
-	ui_layer.add_child(lot_info_panel)
+func _setup_new_ui() -> void:
+	var new_ui := CanvasLayer.new()
+	new_ui.name = "NewUI"
+	new_ui.layer = 5
+	add_child(new_ui)
+
+	# TopBar
+	var top_bar: Control = TopBarScene.instantiate()
+	new_ui.add_child(top_bar)
+
+	# LeftDock
+	var left_dock: Control = LeftDockScene.instantiate()
+	new_ui.add_child(left_dock)
+
+	# RightDock
+	var right_dock: Control = RightDockScene.instantiate()
+	new_ui.add_child(right_dock)
+
+	# BottomStatusBar
+	var bottom_bar: Control = BottomStatusBarScene.instantiate()
+	new_ui.add_child(bottom_bar)
+
+	# MapModeSelector
+	map_mode_selector = MapModeSelectorScene.instantiate()
+	new_ui.add_child(map_mode_selector)
+
+	# ToastLayer
+	var toast_layer: CanvasLayer = ToastLayerScene.instantiate()
+	add_child(toast_layer)
+
+	# ModalLayer
+	var modal_layer: CanvasLayer = ModalLayerScene.instantiate()
+	add_child(modal_layer)
+
+	# Conecta via UIManager
+	if UIManager.has_method("set_layout_references"):
+		UIManager.set_layout_references(
+			top_bar,
+			left_dock,
+			right_dock,
+			bottom_bar,
+			toast_layer,
+			modal_layer
+		)
+		print("UIManager: layout references set.")
 
 func _on_lot_selected(lot: Node) -> void:
-	if lot_info_panel != null and lot_info_panel.has_method("show_lot"):
-		lot_info_panel.show_lot(lot)
+	selected_lot = lot
+	if UIManager != null and UIManager.has_method("open_lot_panel"):
+		UIManager.open_lot_panel(lot)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			_try_select_lot(event.position)
+		_handle_mouse_button_navigation(event)
+	elif event is InputEventMouseMotion:
+		_handle_mouse_motion_navigation(event)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		_handle_key_navigation(event)
+
+func _process(delta: float) -> void:
+	if camera == null:
+		return
+	var movement := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		movement.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		movement.y += 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		movement.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		movement.x += 1.0
+	if movement.length() > 0.0:
+		_move_camera_local(movement.normalized() * camera_keyboard_pan_speed * delta)
+
+	if Input.is_key_pressed(KEY_Q):
+		rotate_map_navigation(-camera_rotate_speed * 80.0 * delta)
+	if Input.is_key_pressed(KEY_E):
+		rotate_map_navigation(camera_rotate_speed * 80.0 * delta)
+
+func _handle_mouse_button_navigation(event: InputEventMouseButton) -> void:
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_try_select_lot(event.position)
+		MOUSE_BUTTON_MIDDLE:
+			_is_panning_map = event.pressed
+		MOUSE_BUTTON_RIGHT:
+			_is_rotating_map = event.pressed
+		MOUSE_BUTTON_WHEEL_UP:
+			if event.pressed:
+				zoom_map_navigation(-camera_zoom_step)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			if event.pressed:
+				zoom_map_navigation(camera_zoom_step)
+
+func _handle_mouse_motion_navigation(event: InputEventMouseMotion) -> void:
+	if _is_panning_map:
+		pan_map_navigation(event.relative)
+	elif _is_rotating_map:
+		rotate_map_navigation(-event.relative.x * camera_rotate_speed)
+
+func _handle_key_navigation(event: InputEventKey) -> void:
+	match event.keycode:
+		KEY_HOME:
+			focus_map_on_world_origin()
+		KEY_F:
+			focus_map_on_selected_lot()
+		KEY_EQUAL, KEY_PLUS:
+			zoom_map_navigation(-camera_zoom_step)
+		KEY_MINUS:
+			zoom_map_navigation(camera_zoom_step)
 
 func _try_select_lot(mouse_position: Vector2) -> void:
 	if camera == null:
@@ -80,3 +214,80 @@ func _try_select_lot(mouse_position: Vector2) -> void:
 	if collider != null and collider.has_method("get_summary"):
 		if map != null and map.has_method("select_lot"):
 			map.select_lot(collider)
+
+func pan_map_navigation(screen_delta: Vector2) -> void:
+	var scaled_delta: Vector2 = Vector2(screen_delta.x, screen_delta.y) * camera_pan_speed * max(camera_distance / 30.0, 0.35)
+	_move_camera_local(scaled_delta)
+
+func rotate_map_navigation(yaw_delta: float) -> void:
+	camera_yaw += yaw_delta
+	_update_camera_transform()
+
+func zoom_map_navigation(distance_delta: float) -> void:
+	camera_distance = clampf(camera_distance + distance_delta, camera_min_distance, camera_max_distance)
+	_update_camera_transform()
+
+func focus_map_on_selected_lot() -> void:
+	if selected_lot == null or not is_instance_valid(selected_lot):
+		return
+	camera_focus = selected_lot.global_position
+	camera_focus.y = 0.0
+	_clamp_camera_focus()
+	_update_camera_transform()
+
+func focus_map_on_world_origin() -> void:
+	camera_focus = Vector3.ZERO
+	_update_camera_transform()
+
+func focus_map_on_region(region_id: String) -> bool:
+	if map == null or region_id.is_empty():
+		return false
+	if not map.has_method("has_region") or not bool(map.call("has_region", region_id)):
+		return false
+	if map.has_method("set_focused_region"):
+		map.call("set_focused_region", region_id)
+	if map.has_method("set_visual_mode"):
+		map.call("set_visual_mode", "region")
+	camera_focus = map.call("get_region_center", region_id)
+	_clamp_camera_focus()
+	_update_camera_transform()
+	return true
+
+func get_map_navigation_state() -> Dictionary:
+	return {
+		"focus": camera_focus,
+		"distance": camera_distance,
+		"yaw": camera_yaw,
+		"pitch": camera_pitch
+	}
+
+func _move_camera_local(delta: Vector2) -> void:
+	var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw)).normalized()
+	var forward := Vector3(sin(camera_yaw), 0.0, cos(camera_yaw)).normalized()
+	camera_focus += right * delta.x + forward * delta.y
+	_clamp_camera_focus()
+	_update_camera_transform()
+
+func _clamp_camera_focus() -> void:
+	camera_focus.x = clampf(camera_focus.x, -camera_focus_bounds, camera_focus_bounds)
+	camera_focus.z = clampf(camera_focus.z, -camera_focus_bounds, camera_focus_bounds)
+	camera_focus.y = 0.0
+
+func _update_camera_transform() -> void:
+	if camera == null:
+		return
+	if map != null and map.has_method("set_camera_distance"):
+		map.call("set_camera_distance", camera_distance)
+	var horizontal_distance := cos(abs(camera_pitch)) * camera_distance
+	var height := sin(abs(camera_pitch)) * camera_distance
+	var offset := Vector3(
+		sin(camera_yaw) * horizontal_distance,
+		height,
+		cos(camera_yaw) * horizontal_distance
+	)
+	camera.position = camera_focus + offset
+	camera.look_at(camera_focus, Vector3.UP)
+
+func _on_region_navigation_requested(data: Dictionary) -> void:
+	var region_id := str(data.get("region_id", ""))
+	focus_map_on_region(region_id)

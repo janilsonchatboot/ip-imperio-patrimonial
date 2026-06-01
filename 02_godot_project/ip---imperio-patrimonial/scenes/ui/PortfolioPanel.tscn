@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/ui/portfolio_panel.gd" id="1_portfolio_script"]
+[node name="PortfolioPanel" type="PanelContainer"]
+script = ExtResource("1_portfolio_script")

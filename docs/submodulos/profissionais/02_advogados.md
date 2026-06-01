@@ -9,8 +9,9 @@ Processos, acordos, prisão e concessões.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **Catálogo presente no CSV** (`professional_types.csv`) com 2 níveis de advogado (N1, N2).
+- Ainda sem ativação: não é possível contratar advogados via `GameState`.
+- Participantes possuem campo `professionals` funcional, mas advogados não estão no fluxo de contratação.
 
 ## Integrações esperadas
 

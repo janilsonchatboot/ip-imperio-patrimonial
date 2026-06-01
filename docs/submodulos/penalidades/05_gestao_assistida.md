@@ -9,8 +9,9 @@ Operação por profissionais durante restrição.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Planejado.
+- O código atual já possui profissionais, estado legal e restrições, mas ainda não possui gestão assistida.
+- A ponte natural será usar profissionais contratados para manter parte das operações quando o jogador estiver sob restrição severa.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Operação por profissionais durante restrição.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Definir quais profissionais podem operar ativos durante restrição/prisão.
+- Criar limites, custos, risco de erro e governança sobre a gestão assistida.
+- Integrar gestão assistida com falência, processos e UI.
 
 ## Critério de conclusão
 

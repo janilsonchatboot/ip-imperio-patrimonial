@@ -1,0 +1,59 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/layout/top_bar.gd" id="1_t"]
+
+[node name="TopBar" type="ColorRect"]
+anchors_preset = 5
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_top = 0.0
+anchor_bottom = 0.0
+offset_bottom = 32.0
+color = Color(0.086, 0.086, 0.102, 0.96)
+mouse_filter = 2
+script = ExtResource("1_t")
+
+[node name="CashValue" type="Label" parent="."]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 6.0
+offset_right = 170.0
+offset_bottom = 26.0
+
+[node name="NetWorthValue" type="Label" parent="."]
+layout_mode = 0
+offset_left = 184.0
+offset_top = 6.0
+offset_right = 348.0
+offset_bottom = 26.0
+
+[node name="IncomeValue" type="Label" parent="."]
+layout_mode = 0
+offset_left = 364.0
+offset_top = 6.0
+offset_right = 500.0
+offset_bottom = 26.0
+
+[node name="ReputationValue" type="Label" parent="."]
+layout_mode = 0
+offset_left = 516.0
+offset_top = 6.0
+offset_right = 640.0
+offset_bottom = 26.0
+
+[node name="DateValue" type="Label" parent="."]
+layout_mode = 0
+offset_left = 656.0
+offset_top = 6.0
+offset_right = 940.0
+offset_bottom = 26.0
+
+[node name="AdvanceDayButton" type="Button" parent="."]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -148.0
+offset_top = 4.0
+offset_right = -16.0
+offset_bottom = 28.0
+text = "Avançar Dia"

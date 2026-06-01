@@ -9,8 +9,10 @@ Efeitos em reputação, crédito, concessões e títulos.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Parcial funcional.
+- Consequências legais iniciais já afetam reputação institucional, crédito, concessões, leilões e investimentos por meio de estado legal e restrições.
+- `GovernanceProcessor` pode escalar `regular -> notificado -> restrito -> bloqueado`; `Participant.set_legal_state()` aplica os bloqueios correspondentes.
+- Prisão, gestão assistida e consequências judiciais profundas ainda não existem.
 
 ## Integrações esperadas
 
@@ -22,9 +24,9 @@ Efeitos em reputação, crédito, concessões e títulos.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Criar prisão, gestão assistida, intervenção e falência durante restrição.
+- Criar recuperação legal, acordos e cumprimento de sentença.
+- Integrar consequências legais com Gazeta, leilão forçado e reputação social.
 
 ## Critério de conclusão
 

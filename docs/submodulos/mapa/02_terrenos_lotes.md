@@ -14,9 +14,12 @@ Arquivos relacionados:
 
 - `scripts/map/map_generator.gd`
 - `scripts/map/lot.gd`
+- `scripts/map/map_state.gd`
 - `scenes/map/LandPlot.tscn`
 
-O protótipo possui grade 8x8 com lotes clicáveis.
+O protótipo possui grade visual 50x40 com lotes clicáveis. A densidade atual cria 2.000 células/lotes visuais para se aproximar da régua de densidade v0.3, que estima 1.990 lotes jogáveis no mapa completo.
+
+`MapState` concentra a regra territorial dos lotes: criação de configuração, bairro, classe, vocação, tipo de lote, capacidade UPT, preço, bloqueio/desbloqueio e manifestação de interesse. `GameState` mantém apenas a fachada pública e a coordenação com eventos, save/load e demais módulos.
 
 Cada lote atual possui:
 
@@ -28,7 +31,7 @@ Cada lote atual possui:
 - `upt_occupied`;
 - `building_type`.
 
-Hoje o status inicial é `available`, o preço é calculado de forma simples por posição na grade e o tipo padrão é `lot_small`.
+Hoje cada lote é gerado por `MapState` com bairro, classe, vocação, zona, demanda, fator turístico, tipo de lote, UPT, preço regional e estado visual. O mapa inicia pelo bairro mais barato, `Nova Esperança`, com 3 lotes disponíveis e o restante bloqueado para progressão territorial.
 
 ## Campos planejados para LandPlot
 

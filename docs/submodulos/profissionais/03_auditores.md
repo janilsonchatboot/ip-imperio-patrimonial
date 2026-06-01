@@ -9,8 +9,9 @@ Risco, conformidade e governança.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **Catálogo presente no CSV** (`professional_types.csv`) com 2 níveis de auditor (N1, N2).
+- Ainda sem ativação: não é possível contratar auditores via `GameState`.
+- Participantes possuem campo `professionals` funcional, mas auditores não estão no fluxo de contratação.
 
 ## Integrações esperadas
 

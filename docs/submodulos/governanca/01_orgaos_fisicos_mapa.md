@@ -9,8 +9,9 @@ Prefeitura, tribunal, agência reguladora e instituições.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Planejado.
+- O módulo de governança já tem regras mensais em código, mas os órgãos físicos ainda não existem no mapa.
+- Esses órgãos devem futuramente tornar fiscalização, acordos, processos e concessões visíveis no território.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Prefeitura, tribunal, agência reguladora e instituições.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar prédios/áreas institucionais no mapa.
+- Conectar órgãos a casos de governança, acordos, processos e concessões.
+- Integrar esses pontos com UI, Gazeta e notificações.
 
 ## Critério de conclusão
 

@@ -10,7 +10,11 @@ Mecânica central de oferta e encerramento.
 ## Estado atual
 
 - Parcial.
-- Lances já existem para leilão público de terreno em `GameState.place_auction_bid()`.
+- Lances já existem para leilão público de terreno; `GameState.place_auction_bid()` valida participante/caixa/limite e delega a aplicação de estado para `AuctionProcessor.place_bid()`.
+- `AuctionProcessor.get_required_bid()` calcula o mínimo entre lance inicial e lance atual + incremento.
+- `AuctionProcessor.process_auction_deadlines()` reduz prazos e informa quais leilões expiraram.
+- `AuctionProcessor.finalize_without_bids()` fecha leilão sem lance e devolve o lote para `available`.
+- `AuctionProcessor.finalize_with_winner()` marca vencedor/preço final e transfere o estado do lote para `owned`.
 - O vencedor é registrado por maior lance em `highest_bidder_id`.
 - A liquidação ocorre em `GameState.finalize_auction()`, manualmente pelo painel ou automaticamente quando o prazo vence.
 - O painel do lote permite lance mínimo e finalização manual como ferramenta de MVP.
@@ -19,6 +23,7 @@ Mecânica central de oferta e encerramento.
 - NPCs também já podem iniciar leilão público imperial no ciclo MVP quando escolhem um lote viável.
 - Leilões públicos simples têm prazo por classe do lote e são reduzidos no avanço diário do Núcleo.
 - Leilão comum não exige reputação limpa; concessões e leilões institucionais devem exigir.
+- Teste direto do `AuctionProcessor` valida criação, lance mínimo, contagem de leilão liderado e fechamento com vencedor.
 - Ainda não há painel dedicado de leilões, incremento mínimo configurável por tipo nem lógica avançada de rivalidade/parceria nos lances.
 
 ## Regras oficiais

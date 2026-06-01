@@ -23,14 +23,16 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 - Parcial.
 - `GameState.auctions` guarda leilões persistidos no snapshot.
-- `GameState.start_public_land_auction(lot_id, requested_by)` cria leilão público imperial para lote disponível e muda o lote para `in_auction`.
-- `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa, lance mínimo e limite operacional de leilão.
+- `scripts/core/auction_processor.gd` concentra a regra de domínio do leilão público imperial: snapshots, consulta de leilão ativo por lote, contagem de leilões liderados, criação de leilão, cálculo de lance mínimo, aplicação de lance, prazos e fechamento com ou sem vencedor.
+- `GameState.start_public_land_auction(lot_id, requested_by)` atua como fachada: valida participante/limite operacional, delega criação ao `AuctionProcessor`, aplica lote atualizado e emite evento.
+- `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa e limite operacional; o cálculo/aplicação do lance fica no `AuctionProcessor`.
 - `GameState.process_npc_auction_bids(auction_id, max_rounds)` processa lances simples de NPCs conforme caixa, limite operacional, personalidade, classe e vocação do lote.
-- `GameState.finalize_auction(auction_id)` transfere o terreno ao vencedor, desconta caixa, registra ativo e extrato financeiro.
+- `GameState.finalize_auction(auction_id)` liquida a parte financeira, registra ativo/extrato e delega ao `AuctionProcessor` o fechamento do leilão e a mutação de estado do lote.
 - O painel do lote já permite abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar leilão manualmente.
 - Leilões públicos simples possuem prazo por classe do lote e encerramento automático pelo avanço diário do Núcleo.
 - NPCs já conseguem abrir leilão público, dar lance, vencer, receber o lote e seguir para construção no ciclo MVP.
 - Leilão comum não exige reputação limpa; o bloqueio por reputação fica reservado a concessões, serviços essenciais e leilões institucionais.
+- Testes GUT cobrem o ciclo via `GameState` e uma transição direta de estado no `AuctionProcessor` em `test_balance_data.gd`.
 
 ## Regras consolidadas
 

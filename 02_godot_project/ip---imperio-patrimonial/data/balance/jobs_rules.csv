@@ -1,0 +1,9 @@
+id,description,value
+jobs_per_commercial_upt,Empregos gerados por UPT comercial,2.5
+jobs_per_tourism_upt,Empregos gerados por UPT turistica,1.8
+jobs_consumed_per_resident,Empregos consumidos por residente (fraction),0.35
+flow_capacity_ratio,Razao maxima de trabalhadores vindos de fora por emprego local,1.5
+jobs_flow_demand_boost_weight,Peso do fluxo liquido de trabalhadores na demanda comercial,0.04
+jobs_high_occupation_threshold,Threshold para ocupacao de empregos considerada alta,0.92
+jobs_low_occupation_threshold,Threshold para ocupacao de empregos considerada baixa,0.45
+jobs_empty_region_penalty,Penalidade na demanda se bairro tem sobra de empregos mas pouca populacao,0.15

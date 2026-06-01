@@ -9,8 +9,10 @@ Avisos oficiais e prazos.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Parcial funcional.
+- `GameState` emite eventos de governança para multa aplicada e mudança de estado legal.
+- O painel genérico de Governança exibe o estado atual, restrições e contas pendentes.
+- Ainda não existe fluxo completo de aviso oficial com prazo, resposta do jogador e histórico institucional.
 
 ## Integrações esperadas
 
@@ -22,9 +24,9 @@ Avisos oficiais e prazos.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar notificações oficiais com prazo e consequência.
+- Integrar eventos de governança ao sistema visual de notificações conforme severidade.
+- Criar histórico consultável de avisos, multas, acordos e respostas.
 
 ## Critério de conclusão
 

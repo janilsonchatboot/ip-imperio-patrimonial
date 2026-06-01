@@ -1,0 +1,42 @@
+[
+  {
+    "id": "decay_degraded_weight",
+    "description": "Peso de propriedades degradadas no score de degradacao",
+    "value": 0.55
+  },
+  {
+    "id": "decay_low_occupancy_weight",
+    "description": "Peso de baixa ocupacao no score de degradacao",
+    "value": 0.45
+  },
+  {
+    "id": "decay_demand_reduction_factor",
+    "description": "Reducao maxima na demanda por degradacao",
+    "value": 0.4
+  },
+  {
+    "id": "decay_tourism_reduction_factor",
+    "description": "Reducao maxima no turismo por degradacao",
+    "value": 0.3
+  },
+  {
+    "id": "decay_growth_reduction_weight",
+    "description": "Peso do decay score na reducao do crescimento",
+    "value": 0.3
+  },
+  {
+    "id": "decay_recovery_bonus",
+    "description": "Bonus de recuperacao por propriedade em recuperacao",
+    "value": 0.25
+  },
+  {
+    "id": "decay_critical_threshold",
+    "description": "Score de degradacao considerado critico para noticias",
+    "value": 0.3
+  },
+  {
+    "id": "decay_significant_change",
+    "description": "Variacao minima no score para notificar",
+    "value": 0.1
+  }
+]

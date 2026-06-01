@@ -1,37 +1,5 @@
-# Personalidade NPC 10 — Problemático/Legalmente Arriscado
+# Personalidade 10 — Problemático / Legalmente Arriscado
 
-## Foco
+Prioriza ações oportunistas e pode acumular risco legal quando penalidades estiverem ativas.
 
-Atalhos arriscados, baixa conformidade e maior chance de penalidades.
-
-## Comportamento esperado
-
-- Aceita risco regulatório maior.
-- Atrasa obrigações.
-- Ignora regras.
-- Busca ganhos rápidos.
-- Pode sofrer multas, processos, prisão, falência ou perda de concessões.
-
-## Forças
-
-- Pode crescer rápido no curto prazo.
-- Pode aceitar oportunidades recusadas por outros.
-
-## Fraquezas
-
-- Alto risco de multas, processos, prisão e falência.
-- Reputação instável.
-
-## Integrações
-
-- Governança.
-- Penalidades.
-- Reputação.
-- Gazeta.
-
-## Balanceamento pendente
-
-- Risco jurídico.
-- Chance de atrasar obrigações.
-- Tolerância a multas.
-- Chance de falência ou prisão.
+Fonte estruturada: `data/npcs/personalities.json`.

@@ -9,8 +9,9 @@ Regularização, parcelamento e termos.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes já possuem reputação e estado legal básico para futura integração.
+- Planejado.
+- O código atual já possui multas, reputação e estado legal, mas ainda não possui acordos, parcelamentos ou termos de regularização.
+- A base para acordos deve usar contas pendentes, multas, reputação institucional e estado legal.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Regularização, parcelamento e termos.
 
 ## Pendências
 
-- Criar órgãos no mapa e casos de governança.
-- Criar fiscalização, multas, processos e acordos.
-- Integrar concessões, reputação, penalidades e notificações.
+- Criar parcelamento, acordo, prazo, descumprimento e efeito reputacional.
+- Integrar acordos com contas, multas, banco, UI e notificações.
+- Criar histórico institucional de regularizações.
 
 ## Critério de conclusão
 

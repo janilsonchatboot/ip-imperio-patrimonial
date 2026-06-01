@@ -10,7 +10,8 @@ Registro de assets e permissões de uso.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- Créditos e licenças ainda não foram implementados na UI 22A.
+- A futura tela deve ser registrada no `PanelRegistry` ou em modal controlado por `UIManager`.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Registro de assets e permissões de uso.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Criar tela de créditos, licenças, fontes de assets, bibliotecas e referências autorizadas.
+- Manter separação entre referência/inspiração e conteúdo copiado.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

@@ -10,17 +10,17 @@ offset_left = -520.0
 offset_top = 20.0
 offset_right = -20.0
 offset_bottom = 500.0
-custom_minimum_size = Vector2(480, 0)
+custom_minimum_size = Vector2(310, 0)
 script = ExtResource("1_panel_script")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
-theme_override_constants/separation = 8
+theme_override_constants/separation = 7
 
 [node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 text = "Informações do Terreno"
@@ -28,6 +28,9 @@ text = "Informações do Terreno"
 [node name="CashLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 text = "Caixa: -"
+
+[node name="SectionIdentityLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+text = "Identificação"
 
 [node name="LotNameLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -39,6 +42,9 @@ unique_name_in_owner = true
 text = "Preço: -"
 autowrap_mode = 3
 
+[node name="SectionSituationLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+text = "Situação"
+
 [node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 text = "Status: -"
@@ -49,10 +55,16 @@ unique_name_in_owner = true
 text = "Construção: -"
 autowrap_mode = 3
 
+[node name="SectionVocationLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+text = "Vocação"
+
 [node name="IncomeLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 text = "Renda da construção: -"
 autowrap_mode = 3
+
+[node name="SectionActionsLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+text = "Ações"
 
 [node name="BuildTypeContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 theme_override_constants/separation = 8
@@ -74,6 +86,11 @@ unique_name_in_owner = true
 text = "Leilão: -"
 autowrap_mode = 3
 
+[node name="ActionHintLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+text = "Ação sugerida: -"
+autowrap_mode = 3
+
 [node name="AuctionButtonContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 theme_override_constants/separation = 8
 
@@ -91,6 +108,10 @@ text = "Dar Lance"
 unique_name_in_owner = true
 size_flags_horizontal = 1
 text = "Finalizar"
+
+[node name="FastTrackButton" type="Button" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+text = "Acelerar Obra"
 
 [node name="BuildButton" type="Button" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true

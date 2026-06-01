@@ -9,9 +9,11 @@ Relação com Império, concessões e órgãos.
 
 ## Estado atual
 
-- Parcial como estrutura de dados.
-- Participantes possuem reputação institucional, social, empresarial e regional.
-- Relações detalhadas com NPCs estão documentadas no módulo 14, mas ainda sem motor completo de eventos.
+- Parcial funcional.
+- `Participant.adjust_reputation("institutional", valor)` altera a reputação institucional e aplica efeitos práticos.
+- Reputação institucional abaixo de -40 bloqueia concessões; recuperação institucional pode remover esse bloqueio quando o estado legal permite.
+- Governança mensal reduz reputação institucional por contas atrasadas e concede bônus por mês limpo.
+- Requisitos de concessão e alguns desbloqueios territoriais já consultam reputação institucional.
 
 ## Integrações esperadas
 
@@ -23,9 +25,9 @@ Relação com Império, concessões e órgãos.
 
 ## Pendências
 
-- Criar ganhos/perdas por evento.
-- Integrar reputação a crédito, leilões, concessões, títulos e fiscalização.
-- Criar UI de reputação e histórico.
+- Criar histórico detalhado de causas e recuperação.
+- Integrar títulos, filantropia, órgãos físicos e relação com o Império.
+- Criar UI dedicada de reputação institucional.
 
 ## Critério de conclusão
 

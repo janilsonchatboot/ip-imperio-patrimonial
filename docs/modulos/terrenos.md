@@ -32,22 +32,32 @@ Regras detalhadas: `docs/regras/regras_terrenos.md`.
 ## Implementação atual
 
 - Parcial.
-- `GameState.purchase_lot(lot_id, participant_id)` centraliza compra de lote, desconto de caixa, transferência de propriedade, registro de ativo de terreno e extrato financeiro.
-- `GameState.construct_on_lot(lot_id, building_id, participant_id)` centraliza construção, valida dono/capacidade UPT/caixa, atualiza estado do lote, registra ativo de construção e extrato financeiro.
-- `GameState.start_construction_on_lot(lot_id, building_id, participant_id)` inicia obra em andamento com prazo em dias, reserva UPT e desconta caixa.
+- `scripts/core/terrain_processor.gd` concentra a regra de domínio para compra de lote, criação de ativo de terreno, construção instantânea de compatibilidade e início de obra em andamento.
+- `GameState.purchase_lot(lot_id, participant_id)` atua como fachada: busca lote/participante, delega ao `TerrainProcessor`, aplica `map_lots`, atualiza participante e emite evento.
+- `GameState.construct_on_lot(lot_id, building_id, participant_id)` atua como fachada para construção instantânea, mantendo recálculo de população/demanda e receita após aplicar o resultado do `TerrainProcessor`.
+- `GameState.start_construction_on_lot(lot_id, building_id, participant_id)` atua como fachada para iniciar obra com prazo, reserva UPT e desconta caixa via `TerrainProcessor`.
+- Construções maiores podem anexar múltiplos lotes próprios, vazios, próximos e no mesmo bairro quando o catálogo permitir `allow_lot_annexation = true`. A regra ativa é `upt_cost_da_construcao <= soma_upt_dos_lotes_anexados`; construções sem anexação exigem `min_lot_type` compatível no lote selecionado.
+- O prazo normal da obra vem do catálogo (`construction_days`); a aceleração por equipe maior já está ativa por `fast_track_cost_multiplier`, `fast_track_day_factor` e `max_construction_crews`.
+- A régua de prazo usa construção simples a partir de 60 dias de jogo e escala conforme porte, UPT e complexidade; acelerar obra é uma decisão financeira separada, não um atalho gratuito do calendário.
+- `GameState.fast_track_construction_on_lot(lot_id, participant_id)` é a fachada fina para acelerar obra; jogador e NPCs usam a mesma regra de custo, caixa e limite de equipes.
 - `GameState.advance_day()` processa progresso de obras e conclui construção ao zerar o prazo.
+- `scripts/core/construction_processor.gd` segue responsável por progresso diário, finalização de obra, dias de construção, cotação de aceleração e criação pública de `BuildingAsset`.
 - A UI de lote chama essas regras centrais em vez de montar ativos manualmente.
-- Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
+- Os dados de custo, valor, renda, custo mensal, UPT, lote mínimo, vocação, classe recomendada, capacidades, consumo, profissional, regime operacional e tipo estratégico vêm de data/balance/property_types.csv e do espelho Godot.
+- A precificação atual separa valor de mercado de base de caixa: residenciais usam aluguel-caixa de 1% do custo de construção/aquisição, com utilidades + IPTU limitados a 55%; comércios, hotéis, pousadas e negócios até nível 3 usam `cost_model = business_utilities_tax_fixed`, onde utilidades + IPTU fecham em 70% da base líquida de 1% e não são tratados como aluguel residencial.
 - `Participant.assets` já funciona como carteira inicial de ativos físicos por participante.
 - `map_lots` persiste status, proprietário, construção, UPT e dados regionais do lote.
+- Testes GUT cobrem os fluxos via `GameState` e uma transição direta de compra/início de obra no `TerrainProcessor`.
 
 ## Pendências principais
 
 - Adicionar venda, reforma, expansão, manutenção e negociação privada.
-- Calcular aluguel, valorização e depreciação pelo portfólio.
+- Evoluir valorização e depreciação pelo portfólio.
 - Evoluir obra em andamento com etapas, custos adicionais, atraso e risco.
+- Refinar aceleração de obra com escolha explícita de equipe, níveis de empreiteira e efeitos de atraso/qualidade.
+- Criar UI para escolha manual de lotes anexados em obras maiores; hoje a seleção é automática por proximidade.
 - Separar melhor `LandPlot`, `BuildingAsset` e `ConstructionRule` quando o volume de regras crescer.
-- Expandir regras para NPCs comprarem/construírem no mapa usando as mesmas funções.
+- Expandir regras para NPCs comprarem, construírem e acelerarem obras no mapa usando as mesmas funções.
 - Integrar manutenção, utilidades, degradação, interdição, notificações, governança e Gazeta.
 
 ## Critério para considerar completo

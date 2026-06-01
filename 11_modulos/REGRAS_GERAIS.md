@@ -1,29 +1,69 @@
+---
+tipo: ponte_regras
+status: vigente
+projeto: IP — Império Patrimonial
+documento_normativo: false
+aponta_para: REGRAS_GERAIS_IP
+
+---
+
 # Regras Gerais — IP: Império Patrimonial
 
-Este arquivo é a ponte curta para a camada consolidada de regras do projeto.
+Este arquivo é uma ponte curta para a camada consolidada de regras do projeto.
 
-Documento principal:
+Ele não substitui o documento principal de regras.
 
-- `01_documentacao/REGRAS_GERAIS_IP.md`
+## Documento principal
 
-Regras temáticas:
+- [[01_documentacao/REGRAS_GERAIS_IP|REGRAS_GERAIS_IP]]
 
-- `docs/regras/_index.md`
-- `docs/regras/regras_leiloes.md`
-- `docs/regras/regras_npcs.md`
-- `docs/regras/regras_turismo.md`
-- `docs/regras/regras_governanca.md`
-- `docs/regras/regras_profissionais.md`
-- `docs/regras/regras_precificacao.md`
-- `docs/regras/regras_utilidades.md`
+## Regras temáticas
+
+- [[docs/regras/_index|Índice de Regras]]
+- [[docs/regras/regras_leiloes|Regras de Leilões]]
+- [[docs/regras/regras_npcs|Regras de NPCs]]
+- [[docs/regras/regras_turismo|Regras de Turismo]]
+- [[docs/regras/regras_governanca|Regras de Governança]]
+- [[docs/regras/regras_profissionais|Regras de Profissionais]]
+- [[docs/regras/regras_precificacao|Regras de Precificação]]
+- [[docs/regras/regras_utilidades|Regras de Utilidades]]
+- [[docs/regras/regras_terrenos|Regras de Terrenos]]
+- [[docs/regras/regras_populacao_demanda|Regras de População]]
+
+## Documentos relacionados
+
+- [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]]
+- [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]]
+- [[11_modulos/MODULOS_OFICIAIS_IP|MODULOS_OFICIAIS_IP]]
+- [[11_modulos/ARVORE_DE_MODULOS|ARVORE_DE_MODULOS]]
+- [[PAINEL_IP|PAINEL_IP]]
+- [[11_modulos/ORDEM_DE_IMPLEMENTACAO|ORDEM_DE_IMPLEMENTACAO]]
+- [[docs/status_modulos_implementacao|Status dos Módulos]]
 
 ## Prioridade
 
-Em caso de conflito, seguir:
+A ordem de prioridade completa está em [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]].
 
-1. `01_documentacao/DOCUMENTACAO_MESTRE_IP.md`
-2. `11_modulos/MODULOS_OFICIAIS_IP.md`
-3. `01_documentacao/PLANEJAMENTO_IP.md`
-4. código atual validado
+Resumo:
 
-`01_documentacao/REGRAS_GERAIS_IP.md` é uma consolidação operacional e não substitui o Documento Mestre.
+1. [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]]
+2. [[PAINEL_IP|PAINEL_IP]]
+3. [[11_modulos/ORDEM_DE_IMPLEMENTACAO|ORDEM_DE_IMPLEMENTACAO]]
+4. [[docs/status_modulos_implementacao|Status dos Módulos]]
+5. [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]]
+6. [[11_modulos/MODULOS_OFICIAIS_IP|MODULOS_OFICIAIS_IP]]
+7. [[11_modulos/ARVORE_DE_MODULOS|ARVORE_DE_MODULOS]]
+8. [[01_documentacao/REGRAS_GERAIS_IP|REGRAS_GERAIS_IP]]
+9. `docs/modulos/*` e `docs/regras/*`
+10. `data/*`
+11. código atual validado
+
+O documento [[01_documentacao/historico/PLANEJAMENTO_IP_HISTORICO|PLANEJAMENTO_IP_HISTORICO]] é **histórico** e não deve ser usado como fonte obrigatória.
+
+[[01_documentacao/REGRAS_GERAIS_IP|REGRAS_GERAIS_IP]] é uma consolidação operacional e não substitui o [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]].
+
+## Guias vivos
+
+- [[PAINEL_IP|PAINEL_IP]] — painel oficial de navegação/localização.
+- [[11_modulos/ORDEM_DE_IMPLEMENTACAO|ORDEM_DE_IMPLEMENTACAO]] — guia oficial de sequência prática.
+- [[docs/status_modulos_implementacao|Status dos Módulos]] — estado detalhado real por módulo.

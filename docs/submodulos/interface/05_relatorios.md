@@ -10,7 +10,8 @@ Extratos e análise de portfólio.
 ## Estado atual
 
 - Parcial.
-- Existem MainHUD, LotInfoPanel e mapa clicável.
+- A UI 22A já possui base para painéis de carteira, extrato e contexto, mas relatórios formais ainda não existem.
+- Relatórios devem abrir por `UIManager`/`PanelRegistry` e respeitar os docks/painéis do 22A.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -23,7 +24,8 @@ Extratos e análise de portfólio.
 
 ## Pendências
 
-- Criar telas de finanças, portfólio, NPCs, leilões e notificações.
+- Criar relatórios de carteira, fluxo financeiro, obrigações, leilões, imóveis, negócios, NPCs e regiões.
+- Integrar relatórios a filtros por período, participante, região, tipo de ativo e risco.
 - Criar gráficos e relatórios.
 - Criar manual progressivo e sistema de créditos/licenças de assets.
 

@@ -6,42 +6,102 @@ Representar visualmente regiões, lotes, estados e elementos territoriais.
 
 O mapa visual deve comunicar estado territorial sem depender apenas de texto: região, classe, vocação, bloqueio, dono, leilão, construção, infraestrutura e desenvolvimento.
 
+As referências visuais de "Parte 1" e "Parte 2" devem ser tratadas como visão de cidade expandida. No gameplay, o mapa deve indicar expansão **bairro por bairro**, mostrando bairros bloqueados, em prévia, parcialmente liberados e maduros sem sugerir que uma macroparte inteira foi liberada de uma vez.
+
 ## Implementação atual
 
-Parcial.
+Parcial funcional avançado.
 
-O protótipo possui mapa 3D simples em grade 8x8.
+O protótipo possui mapa 3D em grade 50x40 com camadas visuais de leitura territorial.
 
 Arquivos relacionados:
 
 - `scenes/map/Map.tscn`
 - `scenes/map/LandPlot.tscn`
 - `scripts/map/map_generator.gd`
+- `scripts/map/lot.gd`
+- `scripts/map/map_state.gd`
+- `data/balance/road_infrastructure.csv`
+- `scenes/ui/layout/map_mode_selector.tscn`
+- `scripts/ui/layout/map_mode_selector.gd`
+- `docs/submodulos/mapa/plano_implementacao_mapa_visual.md`
+- `docs/submodulos/mapa/12_sistema_navegacao_mapa.md`
+- `docs/submodulos/mapa/13_organizacao_bairros_quadras.md`
 
 O mapa atual:
 
-- cria 64 lotes;
+- cria 2.000 células/lotes visuais, aproximando a régua de densidade v0.3 de 1.990 lotes jogáveis;
+- distribui os bairros em blocos retangulares/bandas proporcionais ao campo `playable_lots` de `region_upt_distribution.csv`, evitando tanto o espalhamento modular anterior quanto faixas lineares compridas que fariam um bairro atravessar o mapa inteiro;
 - permite seleção de lote;
-- diferencia visualmente lote disponível, selecionado e comprado;
+- mantém construções dentro do footprint do lote, com colisão selecionável e destaque azul no prédio quando o lote está selecionado;
+- permite navegação operacional de câmera com pan, zoom, rotação, foco em lote e retorno ao centro;
+- permite foco em bairro pelo botão `Ver` do painel Região, ativando o modo visual `region`;
+- diferencia visualmente lote disponível, selecionado, comprado, bloqueado, em leilão e em obra;
 - exibe construção simples em bloco 3D;
-- ainda não desenha bairros, costa, rios, pontes, zonas ou áreas institucionais.
+- inicia no modo visual `ownership`, priorizando propriedade/status no preenchimento do lote;
+- mantém API inicial para modos `region`, `vocation`, `class`, `upt`, `activity` e `expansion`;
+- possui seletor de modo no HUD: Propriedade, Bairro, Vocação, Classe, UPT, Obras e Expansão;
+- no modo `region`, pinta cada bairro com cor própria e mantém faixa de classe e marcador de status;
+- cria a camada procedural `RegionOverlays`, com moldura e rótulo 3D por bairro, visível nos modos `region` e `expansion`;
+- atualiza `RegionOverlays` sob demanda: em modo padrão o mapa marca a camada como pendente, mas só reconstrói molduras/rótulos quando o jogador entra nos modos `region` ou `expansion`, reduzindo custo visual na grade 50x40;
+- os rótulos de bairro são contextuais: aparecem para o bairro selecionado/atual, projeto ativo/origem e até 3 alvos imediatos de expansão, evitando listar todos os bairros ao mesmo tempo;
+- no modo `expansion`, bairros podem aparecer como `blocked`, `preview`, `partial`, `mature`, `project_source`, `project_available`, `project_active` ou `unlocked`;
+- exibe faixa de classe (`ClassBand`) somente no modo de classe;
+- exibe barra de ocupação UPT (`UptMarker`) somente no modo UPT;
+- usa cor do jogador/NPC no preenchimento do lote no modo de propriedade;
+- desenha guias territoriais iniciais para costa, rio, porto e aeroporto;
+- desenha a camada procedural `RoadLayer` com ruas locais entre blocos, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
+- mantém ruas como infraestrutura visual não clicável nesta fase, sem substituir a seleção dos lotes;
+- desenha a camada procedural `QuadraLayer`, agrupando visualmente lotes em quadras sem criar domínio econômico novo;
+- usa LOD por distância de câmera: visão distante mostra cidade/quadras e oculta lote individual; visão média mostra quadras, lotes e ruas locais; visão próxima prioriza lote, construção e marcadores do modo ativo;
+- mantém bairros totalmente bloqueados como cobertura visual simples (`RegionCovers`) e deixa lotes bloqueados fora da renderização detalhada até liberação territorial, preservando o estado de dados sem tratar cada lote bloqueado como elemento ativo na cena;
+- atualiza compra, obra, conclusão, leilão e mudança visual por `lot_id` quando o evento traz o lote afetado, evitando varrer os 2.000 lotes e recriar `RoadLayer`/`QuadraLayer` em cada evento pequeno;
+- mantém reconstrução completa do mapa visual apenas para carregamento e eventos territoriais amplos, como projeto/desbloqueio regional e atualização de infraestrutura;
+- carrega dados viários por bairro: `road_access`, `street_quality`, `main_access`, `local_road_type`, `main_road_type`, `unlock_road_type` e `logistics_access`;
+- atualiza a leitura visual quando ocorre compra, construção, leilão ou mudança de estado visual;
+- ainda não desenha contornos orgânicos de bairros, ferrovias, zonas completas ou áreas institucionais com identidade final.
+- não exibe legenda fixa no runtime enquanto as cores e marcadores ainda não tiverem leitura inequívoca no mapa.
 
 ## Integrações
 
 - Estados visuais dos ativos.
 - Terrenos.
 - Bairros.
+- Infraestrutura regional.
 - UI de seleção.
+- Leilões.
+- Construções.
+- Participantes/NPCs.
+- EventBus.
 
 ## Pendências
 
-- Representar bairros visualmente.
-- Diferenciar classes, vocações e estados dos lotes.
-- Criar suporte visual para áreas bloqueadas e leilões.
-- Representar elementos inspirados em Natal/RN com identidade fictícia: costa, rios, pontes, aeroporto, porto, ferrovias e zonas.
+- Exibir dica/tooltip discreta dos controles de navegação do mapa sem poluir a tela.
+- Evoluir molduras retangulares de bairro para áreas/contornos mais orgânicos.
+- Evoluir a malha viária de bandas simples para ruas com hierarquia visual melhor, esquinas e integração com desbloqueio de obra.
+- Evoluir `QuadraLayer` de blocos retangulares simples para contornos/miolos de quadra mais orgânicos por bairro.
+- Evoluir `RegionCovers` para streaming/chunk real por bairro: criar detalhes apenas para bairros liberados ou quando o jogador focar/alterar algo no bairro.
+- Evoluir a representação de estado de liberação do bairro para ficar mais legível ao jogador, agora que os estados `blocked`, `preview`, `partial`, `mature`, `project_source`, `project_available`, `project_active` e `unlocked` já existem no mapa.
+- Evoluir o seletor de modo visual para filtros/legendas sincronizadas quando as cores e marcadores estiverem visualmente consistentes.
+- Refinar suporte visual para áreas bloqueadas e leilões.
+- Representar elementos inspirados em Natal/RN com identidade fictícia: pontes, ferrovias, zonas e áreas especiais.
 - Exibir dono/participante e personalidade do NPC proprietário quando aplicável.
-- Criar legenda ou camada visual para UPT, classe, vocação e bloqueio.
 - Persistir e restaurar o estado visual a partir dos dados do mapa.
+- Melhorar materiais, iluminação local, labels opcionais e leitura em zoom.
+
+## Navegação atual
+
+Detalhe operacional: [[docs/submodulos/mapa/12_sistema_navegacao_mapa|3.12 — Sistema de Navegação do Mapa]].
+
+- Clique esquerdo seleciona lote.
+- Botão do meio + arrastar move o mapa.
+- Botão direito + arrastar gira a câmera.
+- Roda do mouse aproxima/afasta.
+- `W/A/S/D` ou setas movem a câmera.
+- `Q/E` giram a câmera.
+- `F` foca o lote selecionado.
+- `Home` retorna ao centro.
+- Botão `Ver` no painel Região foca o bairro e liga o modo Bairro/Região.
 
 ## Critério de conclusão
 

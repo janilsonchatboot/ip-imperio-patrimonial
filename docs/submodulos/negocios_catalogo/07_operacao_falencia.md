@@ -11,7 +11,9 @@ Custos, obrigações, risco de prejuízo e encerramento.
 
 - Parcial.
 - property_types.csv funciona como catálogo inicial de construções.
-- Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
+- Negócios com maturação configurada já ajustam receita por maturidade e demanda regional.
+- Comércios, hotéis, pousadas e negócios até nível 3 já têm custo operacional agregado: utilidades + IPTU equivalem a 70% da base líquida de 1%, sem aluguel residencial.
+- Ainda não há falência operacional, exigência ativa de profissionais ou operação complexa por estoque/turno.
 
 ## Integrações esperadas
 
@@ -24,7 +26,7 @@ Custos, obrigações, risco de prejuízo e encerramento.
 ## Pendências
 
 - Expandir catálogo em categorias oficiais.
-- Criar maturação e operação mensal por negócio.
+- Expandir operação mensal por negócio para custos variáveis, profissionais, estoque simplificado e regime operacional.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

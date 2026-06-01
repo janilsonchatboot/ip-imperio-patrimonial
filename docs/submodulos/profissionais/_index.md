@@ -21,11 +21,33 @@ Controlar contadores, advogados, auditores, gerentes, diretoria, consultores, cu
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **MVP implementado.** Catálogo de 16 profissionais carregado de `professional_types.csv`.
+- `ProfessionalProcessor` (RefCounted estático) implementado.
+- Contratação/demissão via `GameState` com eventos `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
+- 4 profissionais MVP funcionais (contador N1, gerente N1, consultor leilões, gestor patrimonial) + 12 adicionais no catálogo.
+- Bônus operacional (+leilões) e de investimento (+ações) integrados aos limites operacionais.
+- Governança multa ausência de contador/gerente obrigatório.
+- NPCs contratam automaticamente conforme nível e personalidade.
+- 24 testes GUT validam todo o fluxo.
+
+Detalhamento por submódulo:
+
+| # | Submódulo | Status |
+|---:|---|---|
+| 1 | Contadores | **MVP** — contratação, custo, governança, NPCs |
+| 2 | Advogados | Catálogo no CSV, sem ativação |
+| 3 | Auditores | Catálogo no CSV, sem ativação |
+| 4 | Gerentes e gestores | **MVP** — gerente N1/N2, gestor patrimonial, gestor investimentos |
+| 5 | Diretoria executiva | Catálogo no CSV, sem ativação |
+| 6 | Consultores | **MVP** — consultor de leilões com bônus operacional |
+| 7 | Cursos e habilidades | Não implementado |
+| 8 | Dicas e oportunidades | Não implementado |
 
 ## Pendências macro
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
-- Integrar limites, eficiência, governança, leilões e dicas.
+- UI de contratação/demissão no painel do jogador.
+- Notificações toast para eventos de profissional.
+- Custo mensal debitado automaticamente no ciclo econômico.
+- Ativação de advogados, auditores e diretoria executiva.
+- Cursos e habilidades para evolução do jogador.
+- Dicas e alertas gerados por profissionais contratados.

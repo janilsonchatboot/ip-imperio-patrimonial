@@ -9,8 +9,9 @@ Risco de quebra por falta de gestão.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Estado legal e restrições já existem como campos de participante, mas sem motor de penalidades.
+- Planejado.
+- O código atual possui estados legais e bloqueios operacionais, mas ainda não há regra de falência causada por restrição/prisão.
+- Falência durante restrição deve depender de caixa, dívidas, profissionais, inadimplência e tempo sob bloqueio.
 
 ## Integrações esperadas
 
@@ -22,9 +23,9 @@ Risco de quebra por falta de gestão.
 
 ## Pendências
 
-- Criar fluxo de infração, aviso, multa, processo e prisão.
-- Bloquear ações conforme restrições.
-- Criar gestão assistida e risco de falência durante prisão.
+- Criar risco progressivo de falência durante bloqueio/prisão.
+- Integrar risco com profissionais, contas, banco, ativos e leilão forçado.
+- Criar alerta e painel de recuperação antes do colapso.
 
 ## Critério de conclusão
 

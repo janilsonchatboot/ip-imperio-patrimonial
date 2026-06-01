@@ -9,23 +9,26 @@ Oportunidades, avaliação e inteligência de mercado.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **MVP implementado.** Catálogo com **Consultor de Leilões** (R$ 4.000/mês, bônus operacional +1) disponível a partir do nível Bronze (2).
+- Contratação e demissão funcionais via `GameState`. Eventos emitidos no `EventBus`.
+- NPCs com personalidade `agressivo_leiloes`, `empresarial`, `especulador` ou `gestor_organizado` contratam consultor automaticamente.
+- Bônus operacional (+1 leilão de compra) integrado aos limites operacionais do participante.
 
 ## Integrações esperadas
 
-- Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
-- Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
-- Mapa, regiões e UPT quando houver impacto territorial.
-- NPCs quando a regra puder afetar competição, rivalidade, parceria ou falência.
-- Notificações e Gazeta quando o evento precisar ficar visível ao jogador.
+- ✅ Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
+- ✅ Participantes para caixa, limites e estado legal.
+- ✅ NPCs contratam automaticamente (Módulo 14).
+- ✅ Bônus operacional integrado a `Participant.get_operational_limits()`.
+- Pendente: Notificações e Gazeta.
+- Pendente: Dicas de mercado geradas por consultor.
+- Pendente: UI de contratação/demissão.
 
 ## Pendências
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
-- Integrar limites, eficiência, governança, leilões e dicas.
+- Dicas de leilão/mercado geradas pelo consultor.
+- UI e notificações.
 
 ## Critério de conclusão
 
-Este submódulo estará pronto quando tiver dados persistidos, regra executável, efeito econômico ou visual claro, integração mínima com UI/notificações quando aplicável e documentação atualizada com o comportamento real implementado.
+Parcial. Catálogo, contratação, bônus e NPCs implementados. Falta UI, notificações e dicas.

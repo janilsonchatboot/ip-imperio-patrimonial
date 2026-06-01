@@ -21,14 +21,20 @@ Emitir alertas operacionais, obrigações, oportunidades, riscos, notificações
 
 ## Implementação atual
 
-- Não implementado como sistema de UI.
-- EventBus já existe e pode servir de base para roteamento de eventos.
+- Parcial funcional.
+- `NotificationManager` é autoload e roteia eventos do `EventBus` para o `ToastLayer` oficial da UI 22A.
+- A camada visual não é criada pelo `NotificationManager`; ela é responsabilidade de `UIManager` + `ToastLayer`.
+- Eventos importantes geram toast: Gazeta, compra de lote, construção concluída, leilão aberto/finalizado, contas pagas, fechamento mensal e eventos de crédito.
+- `day_started` continua existindo no núcleo, mas não gera toast de "Novo dia" para não poluir a aceleração diária.
+- Notificações longas quebram linha no toast e não devem cortar texto.
+- Há histórico em memória limitado por `max_history_entries`.
 
 ## Pendências principais
 
 - Criar entidade Notification persistida.
 - Criar caixa de entrada/alertas na UI.
 - Integrar vencimentos, oportunidades, riscos, governança e Gazeta.
+- Adicionar preferências de ruído/notificação por tipo de evento.
 
 ## Critério para considerar completo
 

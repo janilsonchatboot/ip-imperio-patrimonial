@@ -59,10 +59,10 @@ func test_maintenance_percentage():
     assert_true(abs(result - expected) < 0.01, "Cálculo de manutenção incorreto")
 
 func test_rental_income_formula():
-    """Teste de cálculo de aluguel (0.5% do valor mensal)"""
-    var property_value = 100000.0
-    var rental_rate = 0.005
-    var expected_monthly = 500.0
+    """Teste de cálculo de aluguel (1% do custo/aquisição mensal como caixa)"""
+    var rent_base_value = 100000.0
+    var rental_rate = 0.01
+    var expected_monthly = 1000.0
     
-    var result = property_value * rental_rate
+    var result = rent_base_value * rental_rate
     assert_true(abs(result - expected_monthly) < 0.01, "Cálculo de aluguel incorreto")

@@ -20,7 +20,7 @@ No fechamento mensal, cada NPC processa sua renda mensal e registra entrada no e
 
 O primeiro NPC do ciclo MVP é `npc_001`, Antônio Valença, com personalidade `imobiliario_patrimonialista`, caixa inicial de R$ 250.000 e comportamento simples conectado ao Módulo 14.
 
-`GameState.process_npc_simple_actions()` permite que NPCs executem ações econômicas iniciais no fechamento mensal:
+`NpcDecisionProcessor.plan_simple_monthly_actions()` planeja ações econômicas iniciais dos NPCs no fechamento mensal sem alterar estado. `NpcActionExecutor.execute_simple_monthly_action_plans()` aplica os planos via fachada pública do `GameState`, e `GameState.process_npc_simple_actions()` coordena o fluxo e emite o evento final:
 
 - se possuir lote privado vazio, escolhe uma construção compatível e inicia obra;
 - se não possuir lote pronto para obra, avalia lotes públicos disponíveis por score;

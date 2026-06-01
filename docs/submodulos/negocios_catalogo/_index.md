@@ -21,11 +21,13 @@ Organizar ativos residenciais, comerciais, turísticos e estratégicos por custo
 ## Implementação atual
 
 - Parcial.
-- property_types.csv funciona como catálogo inicial de construções.
-- Ainda não há maturação, operação complexa, falência operacional ou exigência de profissionais.
+- `property_types.csv` funciona como catálogo inicial de construções e negócios.
+- O catálogo já possui porte, nível, UPT, custo, valor, renda, custo mensal, maturidade, risco, lote mínimo, permissão de anexação de lotes, vocação ideal, classe recomendada, capacidades, empregos, consumo de utilidades, profissional exigido, regime operacional, modo de falha e marcação para ativo estratégico futuro.
+- Maturação mensal parcial já existe para negócios com `maturity_months > 0`.
+- Ainda não há operação complexa, falência operacional ou bloqueio ativo por profissional exigido.
 
 ## Pendências macro
 
-- Expandir catálogo em categorias oficiais.
-- Criar maturação e operação mensal por negócio.
+- Expandir catálogo em categorias oficiais usando o schema consolidado.
+- Fazer operação mensal consumir os campos de capacidade, empregos, utilidades, profissional, regime e falha operacional.
 - Integrar falência operacional com leilões, reputação e Gazeta.

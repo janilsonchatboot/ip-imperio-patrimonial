@@ -9,8 +9,9 @@ Gestão avançada de conglomerados.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Participantes possuem campo professionals, mas sem contratação, custo ou bônus real.
+- **Catálogo presente no CSV** (`professional_types.csv`) com 2 cargos de diretoria executiva.
+- Ainda sem ativação: não é possível contratar diretoria via `GameState`.
+- Participantes possuem campo `professionals` funcional, mas diretoria não está no fluxo de contratação.
 
 ## Integrações esperadas
 
