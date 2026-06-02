@@ -47,6 +47,14 @@ O Núcleo do Jogo coordena:
 
 O Núcleo coordena o funcionamento geral do jogo, mas não deve concentrar regras específicas dos demais módulos.
 
+## Implementação técnica atual
+
+- `GameState.gd` segue como fachada/autoload: mantém estado global, expõe APIs públicas, coordena processadores e emite eventos.
+- `Calendar`, `MonthlyCycleProcessor`, `AnnualCycleProcessor`, `EconomyProcessor`, `AssetRevenueProcessor` e demais processadores concentram regras periódicas.
+- `DataTableLoader` centraliza leitura de CSVs e conversão básica de valores, evitando parsing genérico dentro do `GameState`.
+- `PropertyCatalogProcessor` deriva custo, valor, renda, IPTU, custo mensal, UPT e campos visuais do catálogo `property_types.csv`.
+- Regras de domínio recentes foram movidas para processadores: decisões de lance de NPC em `NpcDecisionProcessor`, contratação/demissão em `ProfessionalProcessor` e cálculo derivado de imóveis em `PropertyCatalogProcessor`.
+
 ---
 
 # Regra arquitetural principal
@@ -131,7 +139,7 @@ O Núcleo deve chamar processadores, expor APIs ou emitir eventos para que cada 
 |---:|---|---|---|---|
 | 1 | Calendário e tempo do jogo | [[docs/submodulos/nucleo/01_calendario_tempo|1.1 — Calendário e tempo do jogo]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]] controla dia, mês e ano |
 | 2 | Ciclos mensais | [[docs/submodulos/nucleo/02_ciclos_mensais|1.2 — Ciclos mensais]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|GameState.advance_day()]] detecta virada de mês e delega o fechamento financeiro para [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]] |
-| 3 | Ciclos anuais | [[docs/submodulos/nucleo/03_ciclos_anuais|1.3 — Ciclos anuais]] | Parcial | `Calendar.advance_day()` detecta virada de ano e `GameState` emite `year_started` |
+| 3 | Ciclos anuais | [[docs/submodulos/nucleo/03_ciclos_anuais|1.3 — Ciclos anuais]] | Parcial funcional | `Calendar.advance_day()` detecta virada de ano, [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_cycle_processor.gd|AnnualCycleProcessor]] consolida resumo anual e `GameState` emite `year_started` |
 | 4 | Eventos globais | [[docs/submodulos/nucleo/04_eventos_globais|1.4 — Eventos globais]] | Parcial funcional | Eventos como `game_started`, `day_started`, `month_processed`, `year_started` e `game_loaded` |
 | 5 | Processador de renda, custos, impostos e obrigações | [[docs/submodulos/nucleo/05_processador_economico|1.5 — Processador econômico]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]] processa fluxo mensal e obrigações |
 | 6 | Barramento de eventos entre módulos | [[docs/submodulos/nucleo/06_barramento_eventos|1.6 — Barramento de eventos]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]] distribui eventos entre sistemas |
@@ -151,6 +159,7 @@ O Núcleo já possui base ativa para:
 - avanço de dia;
 - virada mensal;
 - virada anual;
+- `AnnualCycleProcessor` para resumo estrutural anual do jogador, NPCs, mapa, contas e ranking patrimonial;
 - processamento mensal;
 - `MonthlyCycleProcessor` para fechamento financeiro mensal do jogador e NPCs;
 - `GameState.advance_day()` refatorado como orquestrador curto, delegando calendário, construções, leilões, expansão territorial, ciclo mensal, governança e emissão de eventos para etapas privadas/processadores especializados;
@@ -172,7 +181,7 @@ O Núcleo já possui base ativa para:
 
 Ainda estão pendentes ou parciais:
 
-- ciclo anual completo;
+- ciclo anual avançado com auditorias, concessões, sazonalidade, reputação anual e UI dedicada;
 - ciclo sazonal;
 - calendário turístico;
 - lista oficial final de eventos;
@@ -198,6 +207,7 @@ Ainda estão pendentes ou parciais:
 ## Processadores de domínio
 
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_cycle_processor.gd|annual_cycle_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/bank_processor.gd|bank_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|auction_processor.gd]]
@@ -230,6 +240,9 @@ Processadores de domínio
 
 MonthlyCycleProcessor
 → processa fechamento mensal financeiro do jogador e NPCs
+
+AnnualCycleProcessor
+→ consolida resumo anual e ranking patrimonial básico
 
 Participant
 → aplica caixa, patrimônio, dívidas, reputação e transações
@@ -331,23 +344,20 @@ A virada anual ocorre quando o mês avança de 12 para 1.
 Estado atual:
 
 - ano é incrementado;
-- evento `year_started` é emitido;
-- fechamento anual completo ainda é pendente.
+- `AnnualCycleProcessor` gera resumo anual;
+- evento `year_started` é emitido com payload estruturado;
+- fechamento anual avançado ainda é pendente.
 
-Fluxo futuro esperado:
+Fluxo atual:
 
 ```text
 Calendar.advance_day()
 → detecta mudança de ano
 → GameState.advance_day()
-→ EventBus.emit("year_started")
-→ processadores anuais consolidam relatórios
-→ rankings são atualizados
-→ concessões são verificadas
-→ reputação anual é consolidada
-→ Gazeta publica edição especial
-→ UI exibe relatório anual
-→ autosave registra estado anual
+→ AnnualCycleProcessor.process_annual_cycle()
+→ EventBus.emit("year_started", annual_result)
+→ UI/Gazeta/Notificações podem reagir ao resumo anual
+→ autosave mensal registra estado pós-fechamento
 ```
 
 Relacionado:
@@ -576,9 +586,9 @@ Este documento consolida:
   - manutenção;
   - obrigações específicas por módulo.
 - Criar UI para visualizar e pagar `pending_bills` individualmente.
-- Criar ciclo anual completo para:
-  - balanço anual;
-  - rankings;
+- Expandir ciclo anual para:
+  - balanço anual detalhado;
+  - rankings avançados;
   - auditorias;
   - títulos;
   - valorização e depreciação;

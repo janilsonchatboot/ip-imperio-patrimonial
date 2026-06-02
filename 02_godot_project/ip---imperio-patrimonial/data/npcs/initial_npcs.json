@@ -1,0 +1,74 @@
+[
+  {
+    "id": "npc_001",
+    "name": "Antônio Valença",
+    "starting_cash": 250000.0,
+    "personality_id": "imobiliario_patrimonialista"
+  },
+  {
+    "id": "npc_002",
+    "name": "Beatriz Monteiro",
+    "starting_cash": 350000.0,
+    "personality_id": "empresarial"
+  },
+  {
+    "id": "npc_003",
+    "name": "Carlos Dantas",
+    "starting_cash": 300000.0,
+    "personality_id": "investidor"
+  },
+  {
+    "id": "npc_004",
+    "name": "Dra. Helena Fontes",
+    "starting_cash": 280000.0,
+    "personality_id": "institucional"
+  },
+  {
+    "id": "npc_005",
+    "name": "Marina Albuquerque",
+    "starting_cash": 240000.0,
+    "personality_id": "filantropo"
+  },
+  {
+    "id": "npc_006",
+    "name": "Roberto Leiloeiro",
+    "starting_cash": 260000.0,
+    "personality_id": "agressivo_leiloes"
+  },
+  {
+    "id": "npc_007",
+    "name": "Sérgio Prudente",
+    "starting_cash": 220000.0,
+    "personality_id": "conservador"
+  },
+  {
+    "id": "npc_008",
+    "name": "Vitor Saldanha",
+    "starting_cash": 230000.0,
+    "personality_id": "especulador"
+  },
+  {
+    "id": "npc_009",
+    "name": "Lúcia Andrade",
+    "starting_cash": 320000.0,
+    "personality_id": "gestor_organizado"
+  },
+  {
+    "id": "npc_010",
+    "name": "Mauro Risco",
+    "starting_cash": 180000.0,
+    "personality_id": "problematico_legal"
+  },
+  {
+    "id": "npc_011",
+    "name": "Clara do Mar",
+    "starting_cash": 300000.0,
+    "personality_id": "turistico_hoteleiro"
+  },
+  {
+    "id": "npc_012",
+    "name": "Eduardo Infra",
+    "starting_cash": 450000.0,
+    "personality_id": "concessionario_infraestrutura"
+  }
+]

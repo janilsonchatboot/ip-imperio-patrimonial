@@ -8,8 +8,9 @@ Profissionais compensam falta de habilidade do jogador. Quanto melhor o profissi
 
 ## Contabilidade
 
-- Contador não é obrigatório para negócios pequenos nível 1.
-- A partir de negócios nível 2, contador passa a ser obrigatório.
+- Contador não é obrigatório para imóveis residenciais simples e negócios pequenos nível 1.
+- A exigência de contador é definida no catálogo do ativo (`property_types.csv`, campo `requires_accountant`), não apenas pelo nível do jogador.
+- Regra-base: negócios/empreendimentos operacionais nível 2+ podem exigir contador; imóveis residenciais simples não devem puxar multa de contador por padrão.
 - Sem contador, obrigações fiscais ficam manuais.
 
 Níveis de contador:

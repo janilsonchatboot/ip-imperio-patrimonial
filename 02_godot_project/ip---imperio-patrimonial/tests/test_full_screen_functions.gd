@@ -290,7 +290,8 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(map.get_node_or_null("Airport_Marker"), "Mapa deve ter marcador visual de aeroporto")
 	var road_layer: Node = map.get_node_or_null("RoadLayer")
 	assert_not_null(road_layer, "Mapa deve ter camada visual de malha viária")
-	assert_not_null(road_layer.get_node_or_null("Rua_Local_X_04"), "Mapa deve ter ruas locais entre blocos")
+	var local_road: Node = _find_child_with_prefix(road_layer, "Rua_Local_")
+	assert_not_null(local_road, "Mapa deve ter ruas locais entre blocos nos bairros detalhados")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul"), "Mapa deve ter avenida principal norte-sul")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste"), "Mapa deve ter avenida principal leste-oeste")
 	assert_not_null(road_layer.get_node_or_null("Ponte_Rio_Lagoa"), "Mapa deve ter ponte/acesso visual entre bairros")
@@ -308,7 +309,7 @@ func test_map_visual_layers_expose_territorial_state():
 	var first_lot: Node = map.get_node_or_null("Lot_00_00")
 	assert_not_null(first_lot, "Mapa deve criar Lot_00_00")
 	assert_true(first_lot.visible, "Lote inicial liberado deve ser renderizado em detalhe")
-	assert_null(map.get_node_or_null("Lot_00_03"), "Lote bloqueado inativo não deve criar nó detalhado na inicialização")
+	assert_null(map.get_node_or_null("Lot_00_08"), "Lote bloqueado inativo não deve criar nó detalhado na inicialização")
 	assert_true(_count_lot_nodes(map) < GameState.DEFAULT_MAP_GRID_WIDTH * GameState.DEFAULT_MAP_GRID_DEPTH, "Mapa deve usar chunk/streaming e não criar todos os lotes como nós 3D")
 	assert_not_null(first_lot.get_node_or_null("ClassBand"), "Lote deve ter faixa de classe")
 	assert_not_null(first_lot.get_node_or_null("StatusMarker"), "Lote deve ter marcador de status")
@@ -323,14 +324,14 @@ func test_map_visual_layers_expose_territorial_state():
 	map.call("set_camera_distance", 56.0)
 	assert_eq(map.call("get_detail_level"), "far", "Zoom distante deve ativar LOD de cidade/quadras")
 	assert_true(block_layer.visible, "LOD distante deve mostrar quadras")
-	assert_false(road_layer.get_node("Rua_Local_X_04").visible, "LOD distante deve esconder ruas locais finas")
+	assert_false(local_road.visible, "LOD distante deve esconder ruas locais finas")
 	assert_false(lod_lot.get_node("Visual").visible, "LOD distante deve esconder malha de lote individual")
 	assert_false(lod_lot.get_node("StatusMarker").visible, "LOD distante deve esconder marcador de lote")
 
 	map.call("set_camera_distance", 30.0)
 	assert_eq(map.call("get_detail_level"), "medium", "Zoom médio deve ativar LOD de quadras/lotes")
 	assert_true(block_layer.visible, "LOD médio deve manter quadras")
-	assert_true(road_layer.get_node("Rua_Local_X_04").visible, "LOD médio deve mostrar ruas locais")
+	assert_true(local_road.visible, "LOD médio deve mostrar ruas locais")
 	assert_true(lod_lot.get_node("Visual").visible, "LOD médio deve mostrar lotes")
 
 	map.call("set_camera_distance", 8.0)
@@ -381,7 +382,7 @@ func test_map_visual_layers_expose_territorial_state():
 	var collision_box := collision_shape.shape as BoxShape3D
 	assert_true(collision_box.size.y > 0.25, "Colisão do lote construído deve subir até o prédio para permitir seleção")
 
-	assert_null(map.get_node_or_null("Lot_00_03"), "Lote bloqueado deve permanecer congelado na cobertura, sem nó detalhado")
+	assert_null(map.get_node_or_null("Lot_00_08"), "Lote bloqueado deve permanecer congelado na cobertura, sem nó detalhado")
 
 	map.call("set_visual_mode", "class")
 	assert_true(first_lot.get_node("ClassBand").visible, "Modo classe deve mostrar faixa de classe")
@@ -418,6 +419,7 @@ func test_map_visual_layers_expose_territorial_state():
 	map.call("set_focused_region", target_region)
 	var target_lot := _find_lot_by_region(map, target_region)
 	assert_not_null(target_lot, "Mapa deve criar chunk detalhado do bairro alvo quando ele recebe foco")
+	assert_true(target_lot.visible, "Lote bloqueado do bairro focado deve aparecer em detalhe com cor de bloqueado, sem cobertura sobre o bairro")
 
 	map.call("set_visual_mode", "expansion")
 	assert_eq(map.call("get_visual_mode"), "expansion", "Mapa deve aceitar modo Expansão")
@@ -488,6 +490,14 @@ func _count_lot_nodes(map: Node) -> int:
 
 func _colors_close(a: Color, b: Color, tolerance: float = 0.03) -> bool:
 	return absf(a.r - b.r) <= tolerance and absf(a.g - b.g) <= tolerance and absf(a.b - b.b) <= tolerance
+
+func _find_child_with_prefix(parent: Node, prefix: String) -> Node:
+	if parent == null:
+		return null
+	for child in parent.get_children():
+		if str(child.name).begins_with(prefix):
+			return child
+	return null
 
 
 func test_panel_manager_legacy_removed():

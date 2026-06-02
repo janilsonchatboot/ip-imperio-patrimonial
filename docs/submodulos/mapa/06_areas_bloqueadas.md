@@ -8,7 +8,7 @@ Controlar regiões ou lotes ainda indisponíveis para aquisição.
 
 Parcial.
 
-O mapa começa com poucos lotes disponíveis e os demais bloqueados. A regra inicial libera `3` lotes públicos no começo do jogo.
+O mapa começa pelo bairro mais barato (`Nova Esperança`) e libera a primeira fatia operacional de `25%` da UPT desse bairro. Os demais bairros começam bloqueados ou cobertos como prévia territorial.
 
 ## Referência de planejamento
 
@@ -83,9 +83,9 @@ Estados mínimos para lote:
 - `GameState.unlock_next_area_batch_for_region(neighborhood_id, area_percent)` como fachada pública
 - `GameState.manifest_interest_in_lot(lot_id, participant_id)` como fachada pública
 
-`unlock_next_lots_for_region()` libera os próximos lotes bloqueados mais baratos da região.
+`unlock_next_lots_for_region()` libera uma quantidade pontual de lotes bloqueados, mantendo compatibilidade com fluxos específicos.
 
-`unlock_next_area_batch_for_region()` é a regra padrão de expansão territorial: calcula 25% da UPT total do bairro e libera lotes bloqueados em ordem de prioridade até atingir esse loteamento mínimo. A prioridade é classe mais baixa e preço menor.
+`unlock_next_area_batch_for_region()` é a regra padrão de expansão territorial: calcula 25% da UPT total do bairro e libera lotes bloqueados em ordem de prioridade até atingir esse loteamento mínimo. A prioridade começa por setores compactos de 4x4, para a interface parecer uma quadra/recorte físico do bairro, e dentro do setor usa classe mais baixa, preço menor e `lot_id` estável.
 
 `manifest_interest_in_lot()` verifica reputação institucional mínima por classe do lote e libera o lote solicitado quando a exigência é cumprida:
 

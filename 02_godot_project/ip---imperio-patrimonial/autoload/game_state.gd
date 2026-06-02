@@ -1,10 +1,12 @@
 extends Node
 
 const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
+const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
 const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
 const BankProcessor := preload("res://scripts/core/bank_processor.gd")
 const Calendar := preload("res://scripts/core/calendar.gd")
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
+const DataTableLoader := preload("res://scripts/core/data_table_loader.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 const ProfessionalProcessor := preload("res://scripts/professionals/professional_processor.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
@@ -12,10 +14,12 @@ const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd
 const MapState := preload("res://scripts/map/map_state.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
+const NpcCatalog := preload("res://scripts/npcs/npc_catalog.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 const PopulationSystem := preload("res://scripts/population/population_system.gd")
 const PopulationNewsConnector := preload("res://scripts/population/population_news_connector.gd")
+const PropertyCatalogProcessor := preload("res://scripts/core/property_catalog_processor.gd")
 const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
 
@@ -129,48 +133,32 @@ func _initialize_participants() -> void:
 		player = Participant.create_player(_player_cash_fallback, _player_monthly_income_fallback, _player_net_worth_fallback)
 		player = Participant.refresh_financials(player)
 	if npcs.is_empty():
-		npcs = _create_initial_npcs()
+		npcs = NpcCatalog.load_initial_npcs()
 	_ensure_participant_visual_identities()
 
-func _create_initial_npcs() -> Array[Dictionary]:
-	return [
-		Participant.create_npc("npc_001", "Antônio Valença", 250000.0, "imobiliario_patrimonialista"),
-		Participant.create_npc("npc_002", "Beatriz Monteiro", 350000.0, "empresarial"),
-		Participant.create_npc("npc_003", "Carlos Dantas", 300000.0, "investidor"),
-		Participant.create_npc("npc_004", "Dra. Helena Fontes", 280000.0, "institucional"),
-		Participant.create_npc("npc_005", "Marina Albuquerque", 240000.0, "filantropo"),
-		Participant.create_npc("npc_006", "Roberto Leiloeiro", 260000.0, "agressivo_leiloes"),
-		Participant.create_npc("npc_007", "Sérgio Prudente", 220000.0, "conservador"),
-		Participant.create_npc("npc_008", "Vitor Saldanha", 230000.0, "especulador"),
-		Participant.create_npc("npc_009", "Lúcia Andrade", 320000.0, "gestor_organizado"),
-		Participant.create_npc("npc_010", "Mauro Risco", 180000.0, "problematico_legal"),
-		Participant.create_npc("npc_011", "Clara do Mar", 300000.0, "turistico_hoteleiro"),
-		Participant.create_npc("npc_012", "Eduardo Infra", 450000.0, "concessionario_infraestrutura")
-	]
-
 func load_balance_data() -> void:
-	rent_rules = _load_csv_dictionary(RENT_RULES_CSV, "id")
-	upt_lot_types = _load_csv_dictionary(UPT_CSV, "id")
-	neighborhood_rows = _load_csv_rows(NEIGHBORHOODS_CSV)
-	region_upt_distribution = _load_csv_dictionary(REGION_UPT_DISTRIBUTION_CSV, "neighborhood_id")
-	road_infrastructure = _load_csv_dictionary(ROAD_INFRASTRUCTURE_CSV, "neighborhood_id")
+	rent_rules = DataTableLoader.load_csv_dictionary(RENT_RULES_CSV, "id")
+	upt_lot_types = DataTableLoader.load_csv_dictionary(UPT_CSV, "id")
+	neighborhood_rows = DataTableLoader.load_csv_rows(NEIGHBORHOODS_CSV)
+	region_upt_distribution = DataTableLoader.load_csv_dictionary(REGION_UPT_DISTRIBUTION_CSV, "neighborhood_id")
+	road_infrastructure = DataTableLoader.load_csv_dictionary(ROAD_INFRASTRUCTURE_CSV, "neighborhood_id")
 	_apply_region_upt_distribution_to_neighborhoods()
 	_apply_road_infrastructure_to_neighborhoods()
-	neighborhoods = _rows_to_dictionary(neighborhood_rows, "id")
-	population_rules = _load_csv_dictionary(POPULATION_RULES_CSV, "id")
-	demand_rules = _load_csv_dictionary(DEMAND_RULES_CSV, "id")
-	occupancy_rules = _load_csv_dictionary(OCCUPANCY_RULES_CSV, "id")
-	urban_growth_rules = _load_csv_dictionary(URBAN_GROWTH_RULES_CSV, "id")
-	jobs_rules = _load_csv_dictionary(JOBS_RULES_CSV, "id")
-	decay_rules = _load_csv_dictionary(DECAY_RULES_CSV, "id")
-	tax_rules = _load_csv_dictionary(TAX_RULES_CSV, "id")
+	neighborhoods = DataTableLoader.rows_to_dictionary(neighborhood_rows, "id")
+	population_rules = DataTableLoader.load_csv_dictionary(POPULATION_RULES_CSV, "id")
+	demand_rules = DataTableLoader.load_csv_dictionary(DEMAND_RULES_CSV, "id")
+	occupancy_rules = DataTableLoader.load_csv_dictionary(OCCUPANCY_RULES_CSV, "id")
+	urban_growth_rules = DataTableLoader.load_csv_dictionary(URBAN_GROWTH_RULES_CSV, "id")
+	jobs_rules = DataTableLoader.load_csv_dictionary(JOBS_RULES_CSV, "id")
+	decay_rules = DataTableLoader.load_csv_dictionary(DECAY_RULES_CSV, "id")
+	tax_rules = DataTableLoader.load_csv_dictionary(TAX_RULES_CSV, "id")
 	credit_rules = BankProcessor._get_rules()
-	governance_rules = _load_csv_dictionary(GOVERNANCE_RULES_CSV, "id")
+	governance_rules = DataTableLoader.load_csv_dictionary(GOVERNANCE_RULES_CSV, "id")
 	professional_types = ProfessionalProcessor.load_professional_types()
-	region_adjacency_rows = _load_csv_rows(REGION_ADJACENCY_CSV)
-	region_unlock_rules = _load_csv_dictionary(REGION_UNLOCK_RULES_CSV, "id")
-	building_types = _load_property_types(PROPERTY_TYPES_CSV)
-	stock_types = _load_csv_dictionary(STOCKS_CSV, "ticker")
+	region_adjacency_rows = DataTableLoader.load_csv_rows(REGION_ADJACENCY_CSV)
+	region_unlock_rules = DataTableLoader.load_csv_dictionary(REGION_UNLOCK_RULES_CSV, "id")
+	building_types = PropertyCatalogProcessor.load_property_types(PROPERTY_TYPES_CSV, tax_rules)
+	stock_types = DataTableLoader.load_csv_dictionary(STOCKS_CSV, "ticker")
 
 	if building_types.is_empty():
 		push_error("Nenhum imóvel carregado de %s" % PROPERTY_TYPES_CSV)
@@ -194,35 +182,6 @@ func load_balance_data() -> void:
 		push_error("Nenhuma regra de malha viária carregada de %s" % ROAD_INFRASTRUCTURE_CSV)
 
 	ensure_map_lots_initialized()
-
-func _load_csv_rows(path: String) -> Array[Dictionary]:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		push_error("Falha ao abrir CSV: %s" % path)
-		return []
-
-	var headers := PackedStringArray(file.get_csv_line())
-	var rows: Array[Dictionary] = []
-
-	while not file.eof_reached():
-		var values := PackedStringArray(file.get_csv_line())
-		if values.size() == 0 or (values.size() == 1 and values[0].strip_edges().is_empty()):
-			continue
-
-		var row: Dictionary = {}
-		for index in range(headers.size()):
-			var key := headers[index]
-			var value := ""
-			if index < values.size():
-				value = values[index]
-			row[key] = _convert_csv_value(value)
-		rows.append(row)
-
-	return rows
-
-func _load_csv_dictionary(path: String, key_field: String) -> Dictionary:
-	var rows := _load_csv_rows(path)
-	return _rows_to_dictionary(rows, key_field)
 
 func _apply_region_upt_distribution_to_neighborhoods() -> void:
 	if region_upt_distribution.is_empty():
@@ -259,75 +218,6 @@ func _apply_road_infrastructure_to_neighborhoods() -> void:
 		row["logistics_access"] = int(road_data.get("logistics_access", 0))
 		neighborhood_rows[index] = row
 
-func _rows_to_dictionary(rows: Array[Dictionary], key_field: String) -> Dictionary:
-	var result: Dictionary = {}
-
-	for row in rows:
-		var key := str(row.get(key_field, ""))
-		if key.is_empty():
-			continue
-		result[key] = row
-
-	return result
-
-func _load_property_types(path: String) -> Dictionary:
-	var rows := _load_csv_rows(path)
-	var result: Dictionary = {}
-
-	for row in rows:
-		var building_id := str(row.get("id", ""))
-		if building_id.is_empty():
-			continue
-
-		var market_value := float(row.get("base_class_b_value", 0.0))
-		var construction_cost := float(row.get("construction_cost", 0.0))
-		var rent_rate := float(row.get("rent_rate", 0.01))
-		var base_cash_rent := calculate_monthly_rent(construction_cost, rent_rate)
-		if bool(row.get("tourism_sensitive", false)):
-			base_cash_rent = calculate_tourism_monthly_revenue(construction_cost, rent_rate, 0.65)
-
-		var property_costs := _calculate_property_monthly_costs(
-			base_cash_rent,
-			market_value * float(row.get("monthly_cost_rate", 0.0)),
-			market_value * _get_tax_rule_value("property_tax_rate", 0.0001),
-			row
-		)
-		var monthly_cost: float = property_costs["monthly_cost"]
-		var monthly_property_tax: float = property_costs["monthly_property_tax"]
-		var monthly_revenue := base_cash_rent + monthly_cost + monthly_property_tax
-		row["cost"] = construction_cost
-		row["market_value"] = market_value
-		row["base_monthly_cash_rent"] = base_cash_rent
-		row["pass_through_cap_rate"] = property_costs["pass_through_cap_rate"]
-		row["cost_model"] = property_costs["cost_model"]
-		row["monthly_property_tax"] = monthly_property_tax
-		row["monthly_revenue"] = monthly_revenue
-		row["monthly_cost"] = monthly_cost
-		row["monthly_income"] = base_cash_rent
-		row["upt_cost"] = int(row.get("upt_cost", 1))
-		row["height"] = float(row.get("visual_height", 1.4))
-		row["color_offset"] = float(row.get("color_offset", 0.0))
-		result[building_id] = row
-
-	return result
-
-func _convert_csv_value(value: String):
-	var normalized := value.strip_edges()
-	var lowered := normalized.to_lower()
-
-	if lowered == "true":
-		return true
-	if lowered == "false":
-		return false
-	if normalized.is_empty():
-		return ""
-	if normalized.is_valid_int():
-		return int(normalized)
-	if normalized.is_valid_float():
-		return float(normalized)
-
-	return value
-
 func get_game_date_text() -> String:
 	return Calendar.format_date(current_day, current_month, current_year)
 
@@ -346,11 +236,13 @@ func advance_day() -> Dictionary:
 	if month_changed:
 		monthly_cycle_result = _process_monthly_game_cycle()
 
+	var annual_cycle_result := {}
 	if year_changed:
-		EventBus.emit(EventCatalog.YEAR_STARTED, {
-			"date": get_game_date_text(),
-			"year": current_year
-		})
+		annual_cycle_result = _process_annual_game_cycle(
+			completed_constructions,
+			finalized_auctions,
+			completed_region_unlocks
+		)
 
 	_emit_day_finished(month_changed, year_changed)
 
@@ -363,7 +255,8 @@ func advance_day() -> Dictionary:
 		"completed_constructions": completed_constructions,
 		"finalized_auctions": finalized_auctions,
 		"completed_region_unlocks": completed_region_unlocks,
-		"npc_actions": monthly_cycle_result.get("npc_actions", [])
+		"npc_actions": monthly_cycle_result.get("npc_actions", []),
+		"annual_result": annual_cycle_result
 	}
 
 func _emit_day_started() -> void:
@@ -488,6 +381,26 @@ func _process_monthly_game_cycle() -> Dictionary:
 		"npc_actions": npc_actions
 	}
 	_emit_month_processed(result)
+	return result
+
+func _process_annual_game_cycle(
+	completed_constructions: Array,
+	finalized_auctions: Array,
+	completed_region_unlocks: Array
+) -> Dictionary:
+	var result := AnnualCycleProcessor.process_annual_cycle(
+		player,
+		npcs,
+		get_map_upt_summary(),
+		get_player_pending_bills_total(),
+		current_year - 1,
+		current_year,
+		get_game_date_text(),
+		completed_constructions,
+		finalized_auctions,
+		completed_region_unlocks
+	)
+	EventBus.emit(EventCatalog.YEAR_STARTED, result)
 	return result
 
 func _process_player_monthly_finances() -> Dictionary:
@@ -637,7 +550,7 @@ func load_game(path: String = "user://savegame.json") -> bool:
 			if typeof(npc) == TYPE_DICTIONARY:
 				npcs.append(Participant.refresh_financials(npc))
 	if npcs.is_empty():
-		npcs = _create_initial_npcs()
+		npcs = NpcCatalog.load_initial_npcs()
 	_ensure_participant_visual_identities()
 
 	var map_data = data.get("map", {})
@@ -1096,44 +1009,31 @@ func process_npc_auction_bids(auction_id: String, max_rounds: int = 3) -> Dictio
 	var npc_bids: Array = []
 	for _round_index in range(max(0, max_rounds)):
 		auction = get_auction_state(auction_id)
-		var best_npc: Dictionary = {}
-		var best_bid := 0.0
-		var required_bid: float = AuctionProcessor.get_required_bid(auction)
-
+		var active_purchase_counts: Dictionary = {}
 		for npc in npcs:
 			if typeof(npc) != TYPE_DICTIONARY:
 				continue
 			var npc_id := str(npc.get("id", ""))
-			if npc_id.is_empty() or npc_id == str(auction.get("highest_bidder_id", "")):
-				continue
+			if not npc_id.is_empty():
+				active_purchase_counts[npc_id] = get_active_purchase_auction_count(npc_id)
 
-			var operation_check := Participant.can_start_operation(
-				npc,
-				Participant.OPERATION_PURCHASE_AUCTION,
-				get_active_purchase_auction_count(npc_id)
-			)
-			if not bool(operation_check.get("allowed", false)):
-				continue
-
-			var bid_limit := _get_npc_auction_bid_limit(npc, lot)
-			if bid_limit < required_bid or not Participant.can_afford(npc, required_bid):
-				continue
-
-			var proposed_bid: float = min(bid_limit, required_bid)
-			if proposed_bid > best_bid:
-				best_bid = proposed_bid
-				best_npc = npc
-
-		if best_npc.is_empty():
+		var bid_plan := NpcDecisionProcessor.select_auction_bid_candidate(
+			npcs,
+			auction,
+			lot,
+			active_purchase_counts
+		)
+		if bid_plan.is_empty():
 			break
 
-		var bid_result := place_auction_bid(auction_id, str(best_npc.get("id", "")), best_bid)
+		var best_bid := float(bid_plan.get("amount", 0.0))
+		var bid_result := place_auction_bid(auction_id, str(bid_plan.get("participant_id", "")), best_bid)
 		if not bool(bid_result.get("ok", false)):
 			break
 
 		npc_bids.append({
-			"participant_id": str(best_npc.get("id", "")),
-			"name": str(best_npc.get("name", "")),
+			"participant_id": str(bid_plan.get("participant_id", "")),
+			"name": str(bid_plan.get("name", "")),
 			"amount": best_bid
 		})
 
@@ -1227,69 +1127,10 @@ func _create_transaction(
 	}
 
 func calculate_monthly_rent(rent_base_value: float, rent_rate: float = 0.01) -> float:
-	return rent_base_value * rent_rate
+	return PropertyCatalogProcessor.calculate_monthly_rent(rent_base_value, rent_rate)
 
 func calculate_tourism_monthly_revenue(rent_base_value: float, rent_rate: float, occupancy_factor: float) -> float:
-	return calculate_monthly_rent(rent_base_value, rent_rate) * occupancy_factor
-
-func _calculate_property_monthly_costs(base_cash_rent: float, monthly_cost: float, monthly_property_tax: float, building_data: Dictionary) -> Dictionary:
-	var cap_rate := _get_pass_through_cap_rate(building_data)
-	if _uses_business_fixed_cost(building_data):
-		var fixed_total: float = max(base_cash_rent * cap_rate, 0.0)
-		var total_costs: float = monthly_cost + monthly_property_tax
-		if total_costs <= 0.0:
-			return {
-				"monthly_cost": fixed_total,
-				"monthly_property_tax": 0.0,
-				"pass_through_cap_rate": cap_rate,
-				"cost_model": "business_utilities_tax_fixed"
-			}
-
-		var scale: float = fixed_total / total_costs
-		return {
-			"monthly_cost": monthly_cost * scale,
-			"monthly_property_tax": monthly_property_tax * scale,
-			"pass_through_cap_rate": cap_rate,
-			"cost_model": "business_utilities_tax_fixed"
-		}
-
-	var capped_costs := _cap_rent_pass_through_costs(base_cash_rent, monthly_cost, monthly_property_tax, cap_rate)
-	capped_costs["pass_through_cap_rate"] = cap_rate
-	capped_costs["cost_model"] = "residential_pass_through"
-	return capped_costs
-
-func _cap_rent_pass_through_costs(base_cash_rent: float, monthly_cost: float, monthly_property_tax: float, cap_rate: float = 0.55) -> Dictionary:
-	var max_pass_through: float = max(base_cash_rent * cap_rate, 0.0)
-	var total_pass_through: float = monthly_cost + monthly_property_tax
-	if total_pass_through <= max_pass_through or total_pass_through <= 0.0:
-		return {
-			"monthly_cost": monthly_cost,
-			"monthly_property_tax": monthly_property_tax
-		}
-
-	var scale: float = max_pass_through / total_pass_through
-	return {
-		"monthly_cost": monthly_cost * scale,
-		"monthly_property_tax": monthly_property_tax * scale
-	}
-
-func _get_pass_through_cap_rate(building_data: Dictionary) -> float:
-	var category := str(building_data.get("category", ""))
-	var asset_level := int(building_data.get("asset_level", 1))
-	if asset_level <= 3 and category in ["commercial", "tourism", "hotel", "business"]:
-		return 0.70
-	return 0.55
-
-func _uses_business_fixed_cost(building_data: Dictionary) -> bool:
-	var category := str(building_data.get("category", ""))
-	var asset_level := int(building_data.get("asset_level", 1))
-	return asset_level <= 3 and category in ["commercial", "tourism", "hotel", "business"]
-
-func _get_tax_rule_value(rule_id: String, fallback: float) -> float:
-	var rule: Dictionary = tax_rules.get(rule_id, {})
-	if rule.is_empty():
-		return fallback
-	return float(rule.get("value", fallback))
+	return PropertyCatalogProcessor.calculate_tourism_monthly_revenue(rent_base_value, rent_rate, occupancy_factor)
 
 func calculate_monthly_dividend(invested_value: float, annual_dividend_yield: float) -> float:
 	return invested_value * annual_dividend_yield / 12.0
@@ -1392,27 +1233,17 @@ func hire_professional(type_id: String, participant_id: String = "player") -> Di
 	if participant.is_empty():
 		return {"ok": false, "reason": "Participante inexistente.", "participant_id": participant_id}
 
-	# Valida contratação
-	var validation := ProfessionalProcessor.can_hire_professional(participant, ptype, professional_types)
-	if not validation.get("allowed", false):
-		return {"ok": false, "reason": validation.get("reason", "Contratacao nao permitida.")}
-
-	# Verifica se pode pagar (tem pelo menos 1 mês de custo em caixa)
 	var monthly_cost := float(ptype.get("monthly_cost", 0.0))
-	var cash := float(participant.get("cash", 0.0))
-	if cash < monthly_cost:
-		return {"ok": false, "reason": "Caixa insuficiente para pagar o profissional (R$ %.2f/mes)." % monthly_cost}
-
-	# Cria o profissional contratado
-	var hired := ProfessionalProcessor.create_hired_professional(ptype)
-	var updated := Participant.add_professional(participant, hired)
-
-	# Registra transação
-	updated = Participant.record_transaction(
-		updated,
+	var hire_result := ProfessionalProcessor.hire_professional_for_participant(
+		participant,
+		ptype,
+		professional_types,
 		_create_transaction("professional_hire", -monthly_cost, "Contratacao: %s" % ptype.get("name", type_id), "expense", "professional", "")
 	)
+	if not bool(hire_result.get("ok", false)):
+		return hire_result
 
+	var updated: Dictionary = hire_result.get("participant", participant)
 	_set_participant_by_id(participant_id, updated)
 
 	EventBus.emit(EventCatalog.PROFESSIONAL_HIRED, {
@@ -1426,7 +1257,7 @@ func hire_professional(type_id: String, participant_id: String = "player") -> Di
 		"ok": true,
 		"participant_id": participant_id,
 		"professional_type": type_id,
-		"professional": hired,
+		"professional": hire_result.get("professional", {}),
 		"monthly_cost": monthly_cost
 	}
 
@@ -1437,43 +1268,25 @@ func fire_professional(type_id: String, participant_id: String = "player") -> Di
 	if participant.is_empty():
 		return {"ok": false, "reason": "Participante inexistente.", "participant_id": participant_id}
 
-	var professionals: Array = participant.get("professionals", []).duplicate(true)
-	var removed := false
-	var removed_cost := 0.0
-	var removed_name := ""
+	var fire_result := ProfessionalProcessor.fire_professional_from_participant(participant, type_id)
+	if not bool(fire_result.get("ok", false)):
+		return fire_result
 
-	for i in range(professionals.size() - 1, -1, -1):
-		var prof = professionals[i]
-		if typeof(prof) != TYPE_DICTIONARY:
-			continue
-		if str(prof.get("type_id", "")) == type_id:
-			removed_cost = float(prof.get("monthly_cost", 0.0))
-			removed_name = str(prof.get("name", type_id))
-			professionals.remove_at(i)
-			removed = true
-			break
-
-	if not removed:
-		return {"ok": false, "reason": "Profissional nao encontrado entre os contratados.", "type_id": type_id}
-
-	var updated := participant.duplicate(true)
-	updated["professionals"] = professionals
-	updated = Participant.refresh_financials(updated)
-
+	var updated: Dictionary = fire_result.get("participant", participant)
 	_set_participant_by_id(participant_id, updated)
 
 	EventBus.emit(EventCatalog.PROFESSIONAL_FIRED, {
 		"participant_id": participant_id,
 		"professional_type": type_id,
-		"professional_name": removed_name,
-		"monthly_cost": removed_cost
+		"professional_name": fire_result.get("professional_name", type_id),
+		"monthly_cost": float(fire_result.get("monthly_cost", 0.0))
 	})
 
 	return {
 		"ok": true,
 		"participant_id": participant_id,
 		"professional_type": type_id,
-		"professional_name": removed_name
+		"professional_name": fire_result.get("professional_name", type_id)
 	}
 
 ## Retorna lista de profissionais disponíveis para contratação dado o nível do participante.
@@ -1942,9 +1755,6 @@ func _set_participant_by_id(participant_id: String, participant: Dictionary) -> 
 		if str(npcs[index].get("id", "")) == participant_id:
 			npcs[index] = Participant.refresh_financials(participant)
 			return
-
-func _get_npc_auction_bid_limit(npc: Dictionary, lot: Dictionary) -> float:
-	return NpcDecisionProcessor.get_auction_bid_limit(npc, lot)
 
 func _get_npc_by_id(npc_id: String) -> Dictionary:
 	for npc in npcs:

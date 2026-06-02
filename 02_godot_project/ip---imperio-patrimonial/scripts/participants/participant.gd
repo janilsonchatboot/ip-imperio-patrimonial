@@ -479,8 +479,10 @@ static func pay_pending_bills(participant: Dictionary) -> Dictionary:
 	var cash := float(updated.get("cash", 0.0))
 	var paid_bills: Array = []
 	var unpaid_bills: Array = []
+	var payment_order: Array[int] = _get_pending_bill_payment_order(bills)
 
-	for bill in bills:
+	for bill_index: int in payment_order:
+		var bill: Dictionary = (bills[bill_index] as Dictionary).duplicate(true)
 		if bool(bill.get("paid", false)):
 			continue
 		var amount := float(bill.get("amount", 0.0))
@@ -494,6 +496,7 @@ static func pay_pending_bills(participant: Dictionary) -> Dictionary:
 		total_paid += amount
 		bill["paid"] = true
 		bill["paid_date"] = _get_current_date_str()
+		bills[bill_index] = bill
 		paid_bills.append(bill)
 
 	# Mantem contas pagas e nao pagas no historico
@@ -524,9 +527,34 @@ static func pay_pending_bills(participant: Dictionary) -> Dictionary:
 		"remaining_cash": cash
 	}
 
+static func _get_pending_bill_payment_order(bills: Array) -> Array[int]:
+	var indexes: Array[int] = []
+	for index: int in range(bills.size()):
+		var bill: Dictionary = bills[index]
+		if not bool(bill.get("paid", false)):
+			indexes.append(index)
+	indexes.sort_custom(func(a: int, b: int) -> bool:
+		var bill_a: Dictionary = bills[a]
+		var bill_b: Dictionary = bills[b]
+		var year_a := int(bill_a.get("year", 0))
+		var year_b := int(bill_b.get("year", 0))
+		if year_a != year_b:
+			return year_a < year_b
+		var month_a := int(bill_a.get("month", 0))
+		var month_b := int(bill_b.get("month", 0))
+		if month_a != month_b:
+			return month_a < month_b
+		var amount_a := float(bill_a.get("amount", 0.0))
+		var amount_b := float(bill_b.get("amount", 0.0))
+		if not is_equal_approx(amount_a, amount_b):
+			return amount_a < amount_b
+		return a < b
+	)
+	return indexes
+
 static func pay_pending_bill(participant: Dictionary, bill_index: int) -> Dictionary:
-	var updated := participant.duplicate(true)
-	var bills: Array = updated.get("pending_bills", [])
+	var updated := participant.duplicate(false)
+	var bills: Array = (updated.get("pending_bills", []) as Array).duplicate(false)
 	var cash := float(updated.get("cash", 0.0))
 	var paid_bills: Array = []
 	var unpaid_bills: Array = []
@@ -591,7 +619,7 @@ static func pay_pending_bill(participant: Dictionary, bill_index: int) -> Dictio
 	updated["cash"] = cash
 	updated["net_worth"] = calculate_net_worth(updated)
 
-	var ledger: Array = updated.get("financial_ledger", [])
+	var ledger: Array = (updated.get("financial_ledger", []) as Array).duplicate(false)
 	ledger.append({
 		"date": _get_current_date_str(),
 		"category": "bill_payment",

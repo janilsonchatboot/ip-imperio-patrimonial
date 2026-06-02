@@ -23,6 +23,8 @@ Organizar ativos residenciais, comerciais, turísticos e estratégicos por custo
 
 - Parcial.
 - property_types.csv funciona como catálogo inicial de construções.
+- `PropertyCatalogProcessor` carrega `property_types.csv` e calcula os campos derivados do catálogo: custo final, valor de mercado, aluguel-caixa, receita mensal, custo mensal, IPTU, UPT, altura visual e modelo de custo.
+- `GameState.get_building_data()` continua sendo a fachada pública usada por UI, mapa e regras de construção.
 - Negócios comerciais comuns já recebem fator de receita por demanda regional via `GameState.recalculate_asset_revenues_from_regional_demand()`.
 - `property_types.csv` possui porte (`business_size`), nível, exigência de contador, maturidade inicial, prazo de maturação, risco base, lote mínimo, permissão de anexação de lotes, vocação ideal, classe recomendada, capacidades, empregos, consumo de utilidades, profissional exigido, regime operacional, modo de falha e marcação para ativo estratégico/papel futuro.
 - Negócios com `maturity_months > 0` crescem mensalmente em maturidade e aplicam `maturity_revenue_factor` sobre a receita.

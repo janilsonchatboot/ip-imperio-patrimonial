@@ -140,6 +140,8 @@ func _get_participant_name(participant_id: String) -> String:
 func _on_gazeta_news_published(data = null) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
+	if not bool(data.get("toast_visible", true)):
+		return
 	var title: String = str(data.get("title", ""))
 	var importance: int = int(data.get("importance", 2))
 	var notif_type = "info"

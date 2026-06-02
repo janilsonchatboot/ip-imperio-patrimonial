@@ -23,9 +23,10 @@ Controlar órgãos físicos no mapa, fiscalização, notificações instituciona
 
 - Parcial funcional.
 - `scripts/core/governance_processor.gd` processa governança mensal para jogador e NPCs a partir de `GameState.advance_day()`.
-- O fluxo atual aplica multa por contas pendentes de meses anteriores, penalidade de reputação institucional, bônus por mês limpo, escalada de estado legal e multa por profissional obrigatório ausente.
-- As regras vêm de `governance_rules.csv`, incluindo taxa de multa por atraso, penalidade/bônus reputacional, limites de reincidência e multa por ausência de contador/gerente.
-- `GameState` aplica os resultados, desconta caixa, ajusta reputação/estado legal e emite eventos `governance_fine_applied` e `governance_legal_state_changed`.
+- O fluxo atual lança multa por contas pendentes vencidas após carência, penalidade de reputação institucional, bônus por mês limpo, escalada de estado legal e multa por profissional obrigatório ausente.
+- As regras vêm de `governance_rules.csv`, incluindo teto de 2% para multa por atraso, penalidade/bônus reputacional, limites de reincidência e teto de 10% do imóvel afetado para multa por ausência de contador/gerente.
+- Profissional obrigatório depende do ativo construído (`requires_accountant`/`requires_manager`), não apenas do nível do jogador.
+- `GameState` aplica os resultados como `pending_bills`, sem desconto automático direto no caixa, ajusta reputação/estado legal e emite eventos `governance_fine_applied` e `governance_legal_state_changed`.
 - A interface já possui painel genérico de Governança no `RightDock`, via `BackendModulePanel`, exibindo estado legal, restrições, reputação e contas pendentes.
 
 ## Pendências principais

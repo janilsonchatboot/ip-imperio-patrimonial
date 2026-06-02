@@ -78,7 +78,7 @@ Objetivo: evoluir a competição sem inflar o `GameState`.
 
 Tarefas:
 
-1. Extrair cobertura de lances de NPC para processador/helper de NPC.
+1. ✅ Extrair cobertura de lances de NPC para processador/helper de NPC.
 2. Avançar leilão privado.
 3. Preparar leilão forçado para penalidades futuras.
 4. Registrar eventos relevantes na Gazeta e notificações.
@@ -93,6 +93,7 @@ Tarefas:
 2. Exibir custo mensal e bônus por profissional.
 3. Integrar custo automático ao ciclo mensal quando aplicável.
 4. Adicionar notificações úteis sem excesso de ruído.
+5. ✅ Manter contratação/demissão no `ProfessionalProcessor`, com `GameState` apenas aplicando resultado e emitindo eventos.
 
 ### 5. Módulos 15/16/19 — Governança, penalidades e reputação
 

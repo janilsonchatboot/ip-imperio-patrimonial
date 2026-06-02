@@ -26,7 +26,7 @@ Controlar contadores, advogados, auditores, gerentes, diretoria, consultores, cu
 - Contratação/demissão via `GameState` com eventos `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
 - 4 profissionais MVP funcionais (contador N1, gerente N1, consultor leilões, gestor patrimonial) + 12 adicionais no catálogo.
 - Bônus operacional (+leilões) e de investimento (+ações) integrados aos limites operacionais.
-- Governança multa ausência de contador/gerente obrigatório.
+- Governança multa ausência de contador/gerente obrigatório apenas quando algum ativo construído declara essa exigência no catálogo; imóveis residenciais simples nível 1 não geram multa de profissional.
 - NPCs contratam automaticamente conforme nível e personalidade.
 - 24 testes GUT validam todo o fluxo.
 

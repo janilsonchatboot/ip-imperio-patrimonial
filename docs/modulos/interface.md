@@ -35,22 +35,24 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 - O comando `Avancar Dia` chama `GameState.advance_day()` e atualiza a UI pelos eventos pós-processamento `day_ended`/`day_advanced`.
 - `PanelRegistry` registra os painéis principais e define dock, título, tipo e cena.
 - `LeftDock` mantém o `DashboardPanel` fixo como Resumo inicial, sem duplicar os links de navegação.
-- `RightDock` concentra a navegação e a área de conteúdo: Lote, Contas, Extrato, Carteira, Região, Gazeta, NPCs e Leilões.
+- `RightDock` concentra a navegação e a área de conteúdo: Lote, Contas, Extrato, Carteira, Empreendimentos, Região, Gazeta, NPCs e Leilões.
 - `RightDock` também possui painéis operacionais de Banco, Equipe e Governança para refletir módulos já existentes no backend.
 - `LeftDock` e `RightDock` funcionam como gavetas laterais recolhíveis: ao recolher, preservam o painel ativo e deixam apenas a aba/seta lateral visível.
 - Quando recolhidos, os docks não desenham mais o fundo lateral escuro; isso evita a aparência de película sobre o mapa e deixa apenas o botão de gaveta na borda.
 - Se o `RightDock` estiver recolhido e um lote ou painel de conteúdo for aberto, ele expande automaticamente sem perder o painel anterior.
 - O `DashboardPanel` organiza os cards em grade responsiva e desativa scroll horizontal.
 - Os docks foram redimensionados para comportar os painéis reais e manter apenas um painel de conteúdo ativo, evitando abas que parecem não abrir, conteúdo clippado ou painéis sobrepostos.
-- Os painéis `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `RegionalInfoPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` foram ajustados para o `RightDock`: usam containers responsivos, scroll vertical sem scroll horizontal, mensagens vazias legíveis e cards compactos.
+- Os painéis `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel`, `RegionalInfoPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` foram ajustados para o `RightDock`: usam containers responsivos, scroll vertical sem scroll horizontal, mensagens vazias legíveis e cards compactos.
+- `PortfolioPanel` abre pela aba `Carteira` e fica dedicado a papéis, ações, dividendos e catálogo de investimentos financeiros.
+- `VentureReturnsPanel` abre pela aba `Empreendimentos` e lista bruto mensal, custo mensal total (utilidades + IPTU) e líquido por empreendimento construído, deixando o Dashboard apenas com a soma geral.
 - O `RegionalInfoPanel` usa lógica de planilha: cabeçalho fixo fora da rolagem e linhas roláveis por bairro com valores alinhados por coluna.
-- `AuctionsPanel.tscn`, `NPCPanel.tscn` e `PortfolioPanel.tscn` tiveram o script do nó raiz registrado explicitamente, evitando instanciação de `PanelContainer` vazio pelo `PanelRegistry`.
+- `AuctionsPanel.tscn`, `NPCPanel.tscn`, `PortfolioPanel.tscn` e `VentureReturnsPanel.tscn` tiveram o script do nó raiz registrado explicitamente, evitando instanciação de `PanelContainer` vazio pelo `PanelRegistry`.
 - O fluxo de seleção de lote passa por `UIManager.open_lot_panel()`, instancia `LotInfoPanel` via `PanelRegistry` e exibe o painel no `RightDock`.
 - `LotInfoPanel` usa hierarquia visual por blocos: Identificação, Situação, Vocação e Ações, com ação sugerida para orientar compra, leilão, construção ou acompanhamento.
 - A abertura normal de painéis via `open_left_panel()` e `open_right_panel()` usa a API `show_panel()` dos docks.
 - `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo.
 - Há cobertura GUT específica para `UIManager`, `PanelRegistry`, cenas registradas com script no nó raiz, `LeftDock`, `RightDock`, ausência de legenda fixa incoerente, seletor de modo do mapa, gavetas sem película lateral, Dashboard fixo à esquerda, conteúdo à direita, painéis estratégicos e runtime da cena principal.
-- Suíte focada de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd` validada com **50/50 testes** e **324 asserts**.
+- Suíte focada de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd` validada com **61/61 testes** e **419 asserts**.
 - `docs/referencias/comparativo_monopoly_tycoon_ip.md` define o manual de Monopoly Tycoon como régua de clareza para visões, painéis, comparação de jogadores, navegador e mensagens, sem substituir as regras próprias do IP.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
@@ -61,7 +63,7 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 - Criar visões organizadas de cidade, região, lote/ativo, carteira e concorrência dentro do 22A.
 - Criar legenda/filtros de mapa apenas quando as cores e marcadores tiverem correspondência visual clara no mapa.
 - Evoluir os painéis dedicados de bancos/crédito, profissionais e governança com ações completas; hoje eles já expõem leitura operacional.
-- Criar painéis dedicados para investimentos e concessões; por enquanto essas informações aparecem no Dashboard.
+- Evoluir a aba `Carteira` para compra/venda de papéis e gráficos de dividendos; evoluir a aba `Empreendimentos` para relatórios por imóvel/negócio; concessões ainda precisam de painel dedicado.
 - Criar painel de comparação entre jogador e 12 NPCs.
 - Evoluir o seletor visual do mapa para filtros/legendas sincronizadas por dono, vocação, demanda, UPT, leilão, obra, bloqueio e degradação.
 - Criar gráficos e relatórios.

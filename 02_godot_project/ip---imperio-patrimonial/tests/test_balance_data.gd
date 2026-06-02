@@ -122,7 +122,7 @@ func test_neighborhoods_loaded_and_lot_config_uses_regional_data():
 
 	var locked_lot := GameState.create_lot_config(0, 3)
 	assert_true(locked_lot.get("neighborhood_id") == GameState.get_initial_map_neighborhood_id())
-	assert_true(locked_lot.get("status") == "blocked")
+	assert_true(locked_lot.get("status") == "available")
 
 	GameState.map_lots = original_map_lots
 
@@ -162,6 +162,7 @@ func test_initial_neighborhood_uses_contiguous_grid_block():
 	var initial_region_summary := GameState.get_region_upt_summary(initial_region_id)
 	assert_true(int(initial_region_summary.get("lot_count")) >= 75)
 	assert_true(int(initial_region_summary.get("lot_count")) <= 90)
+	var initial_target_upt: int = max(1, int(ceil(float(initial_region_summary.get("upt_total", 0)) * 0.25)))
 
 	for z in range(3):
 		var lot := GameState.get_lot_state("Lot_00_%02d" % z)
@@ -170,7 +171,7 @@ func test_initial_neighborhood_uses_contiguous_grid_block():
 
 	var next_lot := GameState.get_lot_state("Lot_00_03")
 	assert_eq(str(next_lot.get("neighborhood_id")), initial_region_id)
-	assert_eq(str(next_lot.get("status")), "blocked")
+	assert_eq(str(next_lot.get("status")), "available")
 
 	var same_block_row_lot := GameState.get_lot_state("Lot_08_00")
 	assert_eq(str(same_block_row_lot.get("neighborhood_id")), initial_region_id,
@@ -193,15 +194,16 @@ func test_monthly_active_map_lots_excludes_blocked_inactive_lots():
 	assert_true(active_lots.has("Lot_00_00"))
 	assert_true(active_lots.has("Lot_00_01"))
 	assert_true(active_lots.has("Lot_00_02"))
-	assert_false(active_lots.has("Lot_00_03"))
+	assert_true(active_lots.has("Lot_00_03"))
+	assert_false(active_lots.has("Lot_00_08"))
 
-	var owned_lot := GameState.get_lot_state("Lot_00_03")
+	var owned_lot := GameState.get_lot_state("Lot_00_08")
 	owned_lot["status"] = "owned"
 	owned_lot["owner_id"] = "player"
 	GameState.update_lot_state(owned_lot)
 
 	var active_after_owner: Dictionary = GameState.get_monthly_active_map_lots()
-	assert_true(active_after_owner.has("Lot_00_03"))
+	assert_true(active_after_owner.has("Lot_00_08"))
 
 	GameState.map_lots = original_map_lots
 
@@ -230,8 +232,10 @@ func test_map_upt_summary_and_region_unlock_rules():
 	var initial_region_id := GameState.get_initial_map_neighborhood_id()
 	var initial_region_summary := GameState.get_region_upt_summary(initial_region_id)
 	assert_eq(str(initial_region_summary.get("neighborhood_id")), "nova_esperanca")
-	assert_true(int(initial_region_summary.get("available_lots")) >= 3)
+	assert_true(int(initial_region_summary.get("available_lots")) > 3)
 	assert_true(int(initial_region_summary.get("available_lots")) <= int(initial_region_summary.get("lot_count")))
+	var initial_target_upt: int = max(1, int(ceil(float(initial_region_summary.get("upt_total", 0)) * 0.25)))
+	assert_true(_get_available_upt_for_region(GameState.get_map_lots_snapshot(), initial_region_id) >= initial_target_upt)
 
 	var locked_lot := GameState.create_lot_config(0, 3)
 	var neighborhood_id := str(locked_lot.get("neighborhood_id"))
@@ -261,7 +265,7 @@ func test_region_unlock_releases_twenty_five_percent_area_by_cheapest_lots():
 
 	var unlocked: Array[String] = GameState.unlock_next_area_batch_for_region(target_neighborhood_id)
 
-	assert_eq(unlocked, expected_ids, "Desbloqueio de bairro deve começar pelos lotes mais baratos/ruins")
+	assert_eq(unlocked, expected_ids, "Desbloqueio de bairro deve começar pelo setor inicial compacto e depois priorizar lotes baratos/ruins")
 	assert_true(_get_total_upt_for_lot_ids(unlocked) >= target_upt)
 	for lot_id in unlocked:
 		assert_eq(GameState.get_lot_state(str(lot_id)).get("status"), "available")
@@ -608,13 +612,26 @@ func _find_region_with_multiple_blocked_lots() -> String:
 
 func _get_blocked_lots_for_region(map_lots: Dictionary, neighborhood_id: String) -> Array[Dictionary]:
 	var lots: Array[Dictionary] = []
+	var bounds: Dictionary = _get_region_grid_bounds_for_test(map_lots, neighborhood_id)
 	for lot in map_lots.values():
 		if typeof(lot) != TYPE_DICTIONARY:
 			continue
 		var lot_data: Dictionary = lot
 		if str(lot_data.get("neighborhood_id", "")) == neighborhood_id and str(lot_data.get("status", "")) == "blocked":
-			lots.append(lot_data.duplicate(true))
+			var lot_copy: Dictionary = lot_data.duplicate(true)
+			lot_copy["_release_sector_rank"] = _get_release_sector_rank_for_test(lot_copy, bounds)
+			lots.append(lot_copy)
 	lots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sector_a: int = int(a.get("_release_sector_rank", 0))
+		var sector_b: int = int(b.get("_release_sector_rank", 0))
+		if sector_a != sector_b:
+			return sector_a < sector_b
+
+		var class_a: int = _get_release_class_rank_for_test(str(a.get("location_class", "C")))
+		var class_b: int = _get_release_class_rank_for_test(str(b.get("location_class", "C")))
+		if class_a != class_b:
+			return class_a < class_b
+
 		var price_a := float(a.get("price", 0.0))
 		var price_b := float(b.get("price", 0.0))
 		if not is_equal_approx(price_a, price_b):
@@ -622,6 +639,48 @@ func _get_blocked_lots_for_region(map_lots: Dictionary, neighborhood_id: String)
 		return str(a.get("lot_id", "")) < str(b.get("lot_id", ""))
 	)
 	return lots
+
+func _get_region_grid_bounds_for_test(map_lots: Dictionary, neighborhood_id: String) -> Dictionary:
+	var bounds := {"ok": false, "min_x": 0, "min_z": 0}
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		var lot_data: Dictionary = lot
+		if str(lot_data.get("neighborhood_id", "")) != neighborhood_id:
+			continue
+		var grid_x: int = int(lot_data.get("grid_x", 0))
+		var grid_z: int = int(lot_data.get("grid_z", 0))
+		if not bool(bounds.get("ok", false)):
+			bounds["ok"] = true
+			bounds["min_x"] = grid_x
+			bounds["min_z"] = grid_z
+			continue
+		bounds["min_x"] = mini(int(bounds["min_x"]), grid_x)
+		bounds["min_z"] = mini(int(bounds["min_z"]), grid_z)
+	return bounds
+
+func _get_release_sector_rank_for_test(lot: Dictionary, bounds: Dictionary) -> int:
+	if not bool(bounds.get("ok", false)):
+		return 0
+	var local_x: int = maxi(0, int(lot.get("grid_x", 0)) - int(bounds.get("min_x", 0)))
+	var local_z: int = maxi(0, int(lot.get("grid_z", 0)) - int(bounds.get("min_z", 0)))
+	var sector_x: int = int(floor(float(local_x) / 4.0))
+	var sector_z: int = int(floor(float(local_z) / 4.0))
+	return sector_x + sector_z * 100
+
+func _get_release_class_rank_for_test(location_class: String) -> int:
+	match location_class:
+		"D":
+			return 0
+		"C":
+			return 1
+		"B":
+			return 2
+		"A":
+			return 3
+		"S":
+			return 4
+	return 2
 
 func _get_total_upt_for_region(map_lots: Dictionary, neighborhood_id: String) -> int:
 	var total := 0
@@ -631,6 +690,19 @@ func _get_total_upt_for_region(map_lots: Dictionary, neighborhood_id: String) ->
 		var lot_data: Dictionary = lot
 		if str(lot_data.get("neighborhood_id", "")) == neighborhood_id:
 			total += int(lot_data.get("upt_capacity", 0))
+	return total
+
+func _get_available_upt_for_region(map_lots: Dictionary, neighborhood_id: String) -> int:
+	var total := 0
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		var lot_data: Dictionary = lot
+		if str(lot_data.get("neighborhood_id", "")) != neighborhood_id:
+			continue
+		if str(lot_data.get("status", "")) != "available":
+			continue
+		total += int(lot_data.get("upt_capacity", 0))
 	return total
 
 func _get_expected_unlock_ids_for_upt_target(blocked_lots: Array[Dictionary], target_upt: int) -> Array[String]:

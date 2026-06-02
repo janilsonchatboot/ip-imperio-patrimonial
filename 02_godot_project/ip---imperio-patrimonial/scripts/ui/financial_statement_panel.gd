@@ -545,5 +545,7 @@ func _update_filter_visual() -> void:
 
 # ─── Callbacks ─────────────────────────────────────────────
 
-func _on_financial_event(_data = null) -> void:
+func _on_financial_event(data = null) -> void:
+	if typeof(data) == TYPE_DICTIONARY and str((data as Dictionary).get("payment_mode", "")) == "single":
+		return
 	_refresh()

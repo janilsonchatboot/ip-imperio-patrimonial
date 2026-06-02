@@ -137,22 +137,24 @@ func _refresh() -> void:
 		build_type_option.disabled = true
 		return
 
-	var lot_id: String = str(selected_lot.get("lot_id"))
-	var price: float = float(selected_lot.get("price"))
-	var upt_capacity: int = int(selected_lot.get("upt_capacity"))
-	var upt_occupied: int = int(selected_lot.get("upt_occupied"))
-	var combined_upt_capacity: int = int(selected_lot.get("combined_upt_capacity"))
-	var building_upt_occupied: int = int(selected_lot.get("building_upt_occupied"))
-	var status: String = str(selected_lot.get("status"))
-	var owner_id: String = str(selected_lot.get("owner_id"))
-	var neighborhood_name: String = str(selected_lot.get("neighborhood_name"))
-	var location_class: String = str(selected_lot.get("location_class"))
-	var regional_vocation: String = str(selected_lot.get("regional_vocation"))
-	var zone: String = str(selected_lot.get("zone"))
-	var lot_type_id: String = str(selected_lot.get("lot_type_id"))
+	var lot_id: String = _get_lot_string("lot_id")
+	var price: float = _get_lot_float("price")
+	var upt_capacity: int = _get_lot_int("upt_capacity")
+	var upt_occupied: int = _get_lot_int("upt_occupied")
+	var combined_upt_capacity: int = _get_lot_int("combined_upt_capacity")
+	var building_upt_occupied: int = _get_lot_int("building_upt_occupied")
+	var status: String = _get_lot_string("status")
+	var owner_id: String = _get_lot_string("owner_id")
+	var neighborhood_name: String = _get_lot_string("neighborhood_name")
+	var location_class: String = _get_lot_string("location_class")
+	var regional_vocation: String = _get_lot_string("regional_vocation")
+	var zone: String = _get_lot_string("zone")
+	var lot_type_id: String = _get_lot_string("lot_type_id")
 	var building_text: String = "Nenhuma"
-	var visual_state_text: String = _translate_visual_state(str(selected_lot.get("visual_state")))
+	var visual_state_text: String = _translate_visual_state(_get_lot_string("visual_state"))
 	var active_construction: bool = status == "under_construction"
+	var construction_days_total: int = _get_lot_int("construction_days_total")
+	var construction_days_remaining: int = _get_lot_int("construction_days_remaining")
 
 	if selected_lot.has_method("get_building_text"):
 		building_text = selected_lot.get_building_text()
@@ -165,6 +167,13 @@ func _refresh() -> void:
 	price_label.text = "Preço: R$ %.2f\nClasse: %s\nUPT: %d/%d" % [price, location_class, display_upt_occupied, display_upt_capacity]
 	status_label.text = "Status: %s\nVisual: %s\nDono: %s\nTipo: %s" % [_translate_status(status), visual_state_text, _translate_owner(owner_id), lot_type_id]
 	building_label.text = "Construção: %s" % building_text
+	if active_construction:
+		var construction_progress: int = _get_construction_progress_percent(construction_days_total, construction_days_remaining)
+		building_label.text = "Construção: %s\nObra: %d%% | %d dias restantes" % [
+			building_text,
+			construction_progress,
+			maxi(0, construction_days_remaining)
+		]
 
 	var can_build_lot: bool = false
 
@@ -176,19 +185,21 @@ func _refresh() -> void:
 	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
 	var building_cost: float = building_data.get("cost", 0.0)
 	var building_upt_cost: int = int(building_data.get("upt_cost", 0))
-	var revenue: float = building_data.get("monthly_revenue", 0.0)
-	var monthly_cost: float = building_data.get("monthly_cost", 0.0)
-	var income: float = building_data.get("monthly_income", 0.0)
+	var revenue: float = _get_lot_float("monthly_revenue", building_data.get("monthly_revenue", 0.0))
+	var monthly_cost: float = _get_lot_float("monthly_cost", building_data.get("monthly_cost", 0.0))
+	var monthly_property_tax: float = _get_lot_float("monthly_property_tax", building_data.get("monthly_property_tax", 0.0))
+	var total_monthly_cost := monthly_cost + monthly_property_tax
+	var income: float = _get_lot_float("monthly_income", building_data.get("monthly_income", 0.0))
 	var building_name: String = building_data.get("name", "Desconhecido")
 	var lot_group_preview: Dictionary = {}
 	if can_build_lot:
 		lot_group_preview = GameState.get_building_lot_group_preview(lot_id, selected_building_type)
 
-	income_label.text = "Vocação: %s\nZona: %s\nReceita: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
+	income_label.text = "Vocação: %s\nZona: %s\nBruto: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
 		regional_vocation,
 		zone,
 		revenue,
-		monthly_cost,
+		total_monthly_cost,
 		income
 	]
 	if status == "blocked":
@@ -260,6 +271,36 @@ func _translate_status(status: String) -> String:
 			return "Obra em andamento"
 		_:
 			return status
+
+func _get_lot_string(key: String, fallback: String = "") -> String:
+	if selected_lot == null:
+		return fallback
+	var value: Variant = selected_lot.get(key)
+	if value == null:
+		return fallback
+	return str(value)
+
+func _get_lot_int(key: String, fallback: int = 0) -> int:
+	if selected_lot == null:
+		return fallback
+	var value: Variant = selected_lot.get(key)
+	if value == null:
+		return fallback
+	return int(value)
+
+func _get_lot_float(key: String, fallback: float = 0.0) -> float:
+	if selected_lot == null:
+		return fallback
+	var value: Variant = selected_lot.get(key)
+	if value == null:
+		return fallback
+	return float(value)
+
+func _get_construction_progress_percent(total_days: int, remaining_days: int) -> int:
+	if total_days <= 0:
+		return 0
+	var elapsed_days: int = clamp(total_days - remaining_days, 0, total_days)
+	return int(round(float(elapsed_days) / float(total_days) * 100.0))
 
 func _translate_visual_state(visual_state: String) -> String:
 	match visual_state:

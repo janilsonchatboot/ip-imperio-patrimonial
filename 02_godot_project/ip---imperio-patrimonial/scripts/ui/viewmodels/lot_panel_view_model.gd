@@ -88,9 +88,11 @@ static func build(
 	var building_name: String = BasePanelViewModel.safe_string(building_data, "name", "Desconhecido")
 	var building_cost: float = BasePanelViewModel.safe_float(building_data, "cost", 0.0)
 	var building_upt_cost: int = BasePanelViewModel.safe_int(building_data, "upt_cost", 0)
-	var revenue: float = BasePanelViewModel.safe_float(building_data, "monthly_revenue", 0.0)
-	var monthly_cost: float = BasePanelViewModel.safe_float(building_data, "monthly_cost", 0.0)
-	var income: float = BasePanelViewModel.safe_float(building_data, "monthly_income", 0.0)
+	var revenue: float = BasePanelViewModel.safe_float(lot_data, "monthly_revenue", BasePanelViewModel.safe_float(building_data, "monthly_revenue", 0.0))
+	var monthly_cost: float = BasePanelViewModel.safe_float(lot_data, "monthly_cost", BasePanelViewModel.safe_float(building_data, "monthly_cost", 0.0))
+	var monthly_property_tax: float = BasePanelViewModel.safe_float(lot_data, "monthly_property_tax", BasePanelViewModel.safe_float(building_data, "monthly_property_tax", 0.0))
+	var total_monthly_cost: float = monthly_cost + monthly_property_tax
+	var income: float = BasePanelViewModel.safe_float(lot_data, "monthly_income", BasePanelViewModel.safe_float(building_data, "monthly_income", 0.0))
 
 	# ─── Montagem dos labels ─────────────────────────────
 	var title: String = "%s [%s]" % [lot_id, neighborhood]
@@ -126,9 +128,9 @@ static func build(
 	elif building_text == "Nenhua" or building_text == "Nenhuma":
 		income_label = "Vocação: %s | Zona: %s" % [vocation, zone]
 	else:
-		income_label = "Receita: %s | Custo: %s | Líquido: %s/mês" % [
+		income_label = "Bruto: %s | Custo: %s | Líquido: %s/mês" % [
 			BasePanelViewModel.format_money(revenue),
-			BasePanelViewModel.format_money(monthly_cost),
+			BasePanelViewModel.format_money(total_monthly_cost),
 			BasePanelViewModel.format_money(income)
 		]
 

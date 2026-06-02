@@ -49,7 +49,8 @@ func publish_news(
 	source_module: String,
 	participants: Array = [],
 	importance: int = IMPORTANCE_MEDIUM,
-	visible: bool = true
+	visible: bool = true,
+	toast_visible: bool = true
 ) -> Dictionary:
 	var news_item := {
 		"id": _create_news_id(),
@@ -60,7 +61,8 @@ func publish_news(
 		"participants": participants.duplicate(true),
 		"importance": importance,
 		"source_module": source_module,
-		"visible": visible
+		"visible": visible,
+		"toast_visible": toast_visible
 	}
 
 	news_items.append(news_item.duplicate(true))
@@ -158,7 +160,9 @@ func _on_building_constructed(data: Dictionary) -> void:
 		],
 		"terrenos",
 		_get_participants_from_values([participant_id]),
-		IMPORTANCE_MEDIUM
+		IMPORTANCE_MEDIUM,
+		true,
+		false
 	)
 
 func _create_news_id() -> String:

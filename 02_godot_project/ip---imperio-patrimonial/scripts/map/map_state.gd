@@ -6,7 +6,7 @@ const VisualState := preload("res://scripts/core/visual_state.gd")
 const DEFAULT_MAP_GRID_WIDTH := 50
 const DEFAULT_MAP_GRID_DEPTH := 40
 const REGION_RELEASE_AREA_PERCENT := 0.25
-const INITIAL_NEIGHBORHOOD_MIN_LOTS := 3
+const INITIAL_NEIGHBORHOOD_RELEASE_PERCENT := REGION_RELEASE_AREA_PERCENT
 
 static func create_lot_config(
 	map_lots: Dictionary,
@@ -410,16 +410,24 @@ static func _is_monthly_active_lot(lot: Dictionary) -> bool:
 
 static func _get_blocked_lots_by_release_priority(map_lots: Dictionary, neighborhood_id: String) -> Array[Dictionary]:
 	var blocked_lots: Array[Dictionary] = []
+	var bounds: Dictionary = _get_region_grid_bounds(map_lots, neighborhood_id)
 	for lot in map_lots.values():
 		if typeof(lot) != TYPE_DICTIONARY:
 			continue
 		if str(lot.get("neighborhood_id", "")) == neighborhood_id and str(lot.get("status", "")) == "blocked":
-			blocked_lots.append(lot.duplicate(true))
+			var lot_copy: Dictionary = lot.duplicate(true)
+			lot_copy["_release_sector_rank"] = _get_release_sector_rank(lot_copy, bounds)
+			blocked_lots.append(lot_copy)
 
 	blocked_lots.sort_custom(_compare_lot_release_priority)
 	return blocked_lots
 
 static func _compare_lot_release_priority(a: Dictionary, b: Dictionary) -> bool:
+	var sector_rank_a := int(a.get("_release_sector_rank", 0))
+	var sector_rank_b := int(b.get("_release_sector_rank", 0))
+	if sector_rank_a != sector_rank_b:
+		return sector_rank_a < sector_rank_b
+
 	var class_rank_a := _get_release_class_rank(str(a.get("location_class", "C")))
 	var class_rank_b := _get_release_class_rank(str(b.get("location_class", "C")))
 	if class_rank_a != class_rank_b:
@@ -452,7 +460,7 @@ static func _ensure_initial_neighborhood_release(map_lots: Dictionary, neighborh
 	var initial_neighborhood_id := get_initial_neighborhood_id(neighborhood_rows)
 	if initial_neighborhood_id.is_empty():
 		return
-	unlock_next_lots_for_region(map_lots, initial_neighborhood_id, INITIAL_NEIGHBORHOOD_MIN_LOTS)
+	unlock_next_area_batch_for_region(map_lots, initial_neighborhood_id, INITIAL_NEIGHBORHOOD_RELEASE_PERCENT)
 
 static func _has_released_or_owned_lot(map_lots: Dictionary) -> bool:
 	for lot in map_lots.values():
@@ -481,6 +489,47 @@ static func _get_neighborhood_base_cost(neighborhood: Dictionary) -> float:
 	var demand := float(neighborhood.get("market_demand", 1.0))
 	var class_factor := get_location_class_factor(str(neighborhood.get("location_class", "C")))
 	return price_m2 * demand * class_factor
+
+static func _get_region_grid_bounds(map_lots: Dictionary, neighborhood_id: String) -> Dictionary:
+	var bounds := {
+		"ok": false,
+		"min_x": 0,
+		"max_x": 0,
+		"min_z": 0,
+		"max_z": 0
+	}
+	for lot in map_lots.values():
+		if typeof(lot) != TYPE_DICTIONARY:
+			continue
+		if str(lot.get("neighborhood_id", "")) != neighborhood_id:
+			continue
+		var grid_x := int(lot.get("grid_x", 0))
+		var grid_z := int(lot.get("grid_z", 0))
+		if not bool(bounds.get("ok", false)):
+			bounds["ok"] = true
+			bounds["min_x"] = grid_x
+			bounds["max_x"] = grid_x
+			bounds["min_z"] = grid_z
+			bounds["max_z"] = grid_z
+			continue
+		bounds["min_x"] = mini(int(bounds["min_x"]), grid_x)
+		bounds["max_x"] = maxi(int(bounds["max_x"]), grid_x)
+		bounds["min_z"] = mini(int(bounds["min_z"]), grid_z)
+		bounds["max_z"] = maxi(int(bounds["max_z"]), grid_z)
+	return bounds
+
+static func _get_release_sector_rank(lot: Dictionary, bounds: Dictionary) -> int:
+	if not bool(bounds.get("ok", false)):
+		return 0
+	var min_x := int(bounds.get("min_x", 0))
+	var min_z := int(bounds.get("min_z", 0))
+	var grid_x := int(lot.get("grid_x", 0))
+	var grid_z := int(lot.get("grid_z", 0))
+	var local_x := maxi(0, grid_x - min_x)
+	var local_z := maxi(0, grid_z - min_z)
+	var sector_x := int(floor(float(local_x) / 4.0))
+	var sector_z := int(floor(float(local_z) / 4.0))
+	return sector_x + sector_z * 100
 
 static func _build_neighborhood_cell_distribution(ordered: Array[Dictionary], total_cells: int) -> Array[int]:
 	var distribution: Array[int] = []
@@ -635,6 +684,7 @@ static func _unlock_lot(map_lots: Dictionary, lot: Dictionary) -> String:
 	var lot_id := str(lot.get("lot_id", ""))
 	if lot_id.is_empty():
 		return ""
+	lot.erase("_release_sector_rank")
 	lot["status"] = "available"
 	lot["visual_state"] = VisualState.get_default("available", str(lot.get("building_type", "")), str(lot.get("planned_building_type", "")))
 	map_lots[lot_id] = lot.duplicate(true)

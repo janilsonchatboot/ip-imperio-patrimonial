@@ -5,7 +5,7 @@ prioridade_documental: 1
 projeto: IP — Império Patrimonial
 documento_normativo: true
 usar_como_fonte_principal_para_ia: true
-ultima_atualizacao: 2026-06-01
+ultima_atualizacao: 2026-06-02
 ---
 
 # Contexto para IA — IP: Império Patrimonial
@@ -176,7 +176,8 @@ Já existe um protótipo funcional com:
 - `NotificationManager` como autoload com notificações toast;
 - `BillsPanel` — painel de contas pendentes com pagamento;
 - `FinancialStatementPanel` — extrato financeiro com filtros;
-- `PortfolioPanel` — painel de carteira de ativos;
+- `PortfolioPanel` — painel de Carteira para papéis, ações e dividendos;
+- `VentureReturnsPanel` — painel de Empreendimentos para imóveis e negócios construídos;
 - jogador como entidade real em `GameState.player`;
 - coleção inicial de 12 NPCs em `GameState.npcs`;
 - save/load de participantes;
@@ -294,9 +295,11 @@ A UI foi consolidada no fluxo 22A. A cena principal mantém apenas a camada nova
 - Ao abrir lote ou conteúdo via `UIManager.open_right_panel()`, o `RightDock` expande automaticamente se estiver recolhido.
 - `DashboardPanel`: cards em grade responsiva e scroll horizontal desativado; diferencia dado neutro, alerta e ação sugerida para reduzir interpretação manual do jogador.
 - `LotInfoPanel`: organizado em blocos de Identificação, Situação, Vocação e Ações, com ação sugerida para compra, leilão, construção ou acompanhamento.
-- Painéis ajustados ao `RightDock`: Contas, Extrato, Carteira, Região, Gazeta, NPCs e Leilões.
+- Painéis ajustados ao `RightDock`: Contas, Extrato, Carteira, Empreendimentos, Região, Gazeta, NPCs e Leilões.
+- `PortfolioPanel`/aba `Carteira`: mostra papéis/ações possuídos, dividendos mensais e catálogo disponível do Módulo 12.
+- `VentureReturnsPanel`/aba `Empreendimentos`: mostra bruto, custo total mensal (utilidades + IPTU) e líquido por empreendimento construído.
 - `RegionalInfoPanel`: cabeçalho fixo de colunas, rolagem apenas nas linhas de bairros.
-- `AuctionsPanel.tscn`, `NPCPanel.tscn` e `PortfolioPanel.tscn`: devem manter `script = ExtResource(...)` no nó raiz; o teste do `PanelRegistry` valida isso.
+- `AuctionsPanel.tscn`, `NPCPanel.tscn`, `PortfolioPanel.tscn` e `VentureReturnsPanel.tscn`: devem manter `script = ExtResource(...)` no nó raiz; o teste do `PanelRegistry` valida isso.
 
 ## Estilo visual inspirado no mockup
 
@@ -326,10 +329,10 @@ Executar após qualquer ajuste de `UIManager`, `PanelRegistry`, docks, Dashboard
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
 ```
 
-Último estado validado em 2026-05-31:
+Último estado validado em 2026-06-02:
 
-- 47/47 testes;
-- 296 asserts;
+- 61/61 testes;
+- 419 asserts;
 - todos passando.
 
 ## Fluxo de clique no lote
@@ -348,7 +351,7 @@ Map → lot_selected signal
 | Script | Tipo | Função |
 |---|---|---|
 | [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/ui_manager.gd|ui_manager.gd]] | `Node` autoload | Controlador central: abre/fecha painéis, gerencia contexto |
-| [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/panel_registry.gd|panel_registry.gd]] | `RefCounted` | Catálogo de 11 painéis registrados com id, título, dock e cena |
+| [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/panel_registry.gd|panel_registry.gd]] | `RefCounted` | Catálogo de 12 painéis registrados com id, título, dock e cena |
 | [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/panel_state.gd|panel_state.gd]] | `RefCounted` | Estado individual de painel |
 | [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/dock_manager.gd|dock_manager.gd]] | `RefCounted` | Gerencia painel ativo em cada dock |
 
@@ -360,6 +363,7 @@ Map → lot_selected signal
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/bills_panel.gd|bills_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/financial_statement_panel.gd|financial_statement_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/portfolio_panel.gd|portfolio_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/venture_returns_panel.gd|venture_returns_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/notification_manager.gd|notification_manager.gd]]
 
 ---
@@ -486,20 +490,20 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit
 
 ## Último estado validado
 
-- 163 testes GUT;
-- 863 asserts;
+- 202 testes GUT;
+- 1516 asserts;
 - 20 testes pytest;
 - inicialização headless sem erro.
 
 ## Última atualização registrada
 
-**Módulo 1.2 — MonthlyCycleProcessor extraído do GameState**
+**Validação 2026-06-02 — estrutura modular, mapa, UI 22A e ciclo econômico**
 
 - fechamento mensal financeiro do jogador e NPCs foi extraído para `scripts/core/monthly_cycle_processor.gd`;
 - `GameState.advance_day()` continua como orquestrador fino, coordenando população, receitas, bancos, governança, NPCs, autosave e eventos;
 - teste direto de `MonthlyCycleProcessor` adicionado em `test_core_systems.gd`;
 - testes de mapa/NPC isolados contra estado global já alterado;
-- suíte GUT completa validada: 163 testes, 863 asserts;
+- suíte GUT completa validada: 202 testes, 1516 asserts;
 - `MainHUD.tscn` e `main_hud.gd` foram removidos;
 - `main.gd` não instancia `MainHUD`;
 - `PanelManager`, `PanelTab`, `test_label.tscn` e `test_minimal.tscn` foram removidos;
@@ -513,12 +517,12 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit
 - `RightDock` concentra os links de navegação e abre Lote, Extrato, Contas e demais painéis;
 - `LotInfoPanel` nasce pelo `PanelRegistry`;
 - `LotInfoPanel` organiza lote em Identificação, Situação, Vocação e Ações, com ação sugerida;
-- `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `RegionalInfoPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` foram ajustados ao layout responsivo do `RightDock`;
-- cenas de Carteira, NPCs e Leilões tiveram script no nó raiz registrado para evitar `PanelContainer` vazio;
-- suíte focada de painéis/dashboard registrada: 47 testes, 296 asserts;
+- `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel`, `RegionalInfoPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` foram ajustados ao layout responsivo do `RightDock`;
+- cenas de Carteira, Empreendimentos, NPCs e Leilões tiveram script no nó raiz registrado para evitar `PanelContainer` vazio;
+- suíte focada de painéis/dashboard registrada: 61 testes, 419 asserts;
 - estilo mockup aplicado;
 - borda dourada;
 - texto parchment;
 - fluxo de lote roteado via `UIManager.open_lot_panel() → RightDock`.
 
-Documentação atualizada: **2026-05-31**.
+Documentação atualizada: **2026-06-02**.

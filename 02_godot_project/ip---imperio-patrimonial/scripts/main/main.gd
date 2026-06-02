@@ -20,15 +20,24 @@ var camera_focus: Vector3 = Vector3.ZERO
 var camera_distance: float = 56.0
 var camera_yaw: float = deg_to_rad(45.0)
 var camera_pitch: float = deg_to_rad(-36.0)
-var camera_min_distance: float = 4.5
+var camera_min_distance: float = 1.8
 var camera_max_distance: float = 92.0
 var camera_pan_speed: float = 0.045
 var camera_keyboard_pan_speed: float = 11.0
 var camera_rotate_speed: float = 0.008
 var camera_zoom_step: float = 3.0
 var camera_focus_bounds: float = 48.0
+var camera_navigation_mode: String = "strategic"
 var _is_panning_map: bool = false
 var _is_rotating_map: bool = false
+
+const STRATEGIC_CAMERA_PITCH := -36.0
+const NEIGHBORHOOD_CAMERA_PITCH := -25.0
+const STREET_CAMERA_PITCH := -14.0
+const NEIGHBORHOOD_INSPECTION_DISTANCE := 16.0
+const STREET_INSPECTION_DISTANCE := 5.5
+const STREET_MODE_DISTANCE := 7.0
+const NEIGHBORHOOD_MODE_DISTANCE := 20.0
 
 func _ready() -> void:
 	print("IP — Império Patrimonial iniciado.")
@@ -65,6 +74,7 @@ func _setup_world() -> void:
 	camera.current = true
 	camera.near = 0.05
 	add_child(camera)
+	_focus_initial_playable_region()
 	_update_camera_transform()
 
 func _setup_environment() -> void:
@@ -189,6 +199,8 @@ func _handle_key_navigation(event: InputEventKey) -> void:
 			focus_map_on_world_origin()
 		KEY_F:
 			focus_map_on_selected_lot()
+		KEY_I:
+			enter_selected_lot_inspection()
 		KEY_EQUAL, KEY_PLUS:
 			zoom_map_navigation(-camera_zoom_step)
 		KEY_MINUS:
@@ -216,7 +228,7 @@ func _try_select_lot(mouse_position: Vector2) -> void:
 			map.select_lot(collider)
 
 func pan_map_navigation(screen_delta: Vector2) -> void:
-	var scaled_delta: Vector2 = Vector2(screen_delta.x, screen_delta.y) * camera_pan_speed * max(camera_distance / 30.0, 0.35)
+	var scaled_delta: Vector2 = Vector2(screen_delta.x, screen_delta.y) * _get_pan_speed_scale()
 	_move_camera_local(scaled_delta)
 
 func rotate_map_navigation(yaw_delta: float) -> void:
@@ -225,6 +237,7 @@ func rotate_map_navigation(yaw_delta: float) -> void:
 
 func zoom_map_navigation(distance_delta: float) -> void:
 	camera_distance = clampf(camera_distance + distance_delta, camera_min_distance, camera_max_distance)
+	_update_camera_navigation_mode_from_distance()
 	_update_camera_transform()
 
 func focus_map_on_selected_lot() -> void:
@@ -232,12 +245,36 @@ func focus_map_on_selected_lot() -> void:
 		return
 	camera_focus = selected_lot.global_position
 	camera_focus.y = 0.0
+	camera_distance = STREET_INSPECTION_DISTANCE
+	camera_navigation_mode = "street_inspection"
 	_clamp_camera_focus()
 	_update_camera_transform()
 
+func enter_selected_lot_inspection() -> bool:
+	if selected_lot == null or not is_instance_valid(selected_lot):
+		return false
+	focus_map_on_selected_lot()
+	return true
+
 func focus_map_on_world_origin() -> void:
 	camera_focus = Vector3.ZERO
+	camera_distance = 28.0
+	camera_navigation_mode = "strategic"
 	_update_camera_transform()
+
+func _focus_initial_playable_region() -> void:
+	if map == null:
+		return
+	var initial_region_id: String = GameState.get_initial_map_neighborhood_id()
+	if initial_region_id.is_empty():
+		return
+	if map.has_method("set_focused_region"):
+		map.call("set_focused_region", initial_region_id)
+	if map.has_method("has_region") and bool(map.call("has_region", initial_region_id)):
+		camera_focus = map.call("get_region_center", initial_region_id)
+	camera_distance = clampf(22.0, camera_min_distance, camera_max_distance)
+	_update_camera_navigation_mode_from_distance()
+	_clamp_camera_focus()
 
 func focus_map_on_region(region_id: String) -> bool:
 	if map == null or region_id.is_empty():
@@ -249,6 +286,8 @@ func focus_map_on_region(region_id: String) -> bool:
 	if map.has_method("set_visual_mode"):
 		map.call("set_visual_mode", "region")
 	camera_focus = map.call("get_region_center", region_id)
+	camera_distance = NEIGHBORHOOD_INSPECTION_DISTANCE
+	camera_navigation_mode = "neighborhood_inspection"
 	_clamp_camera_focus()
 	_update_camera_transform()
 	return true
@@ -258,8 +297,18 @@ func get_map_navigation_state() -> Dictionary:
 		"focus": camera_focus,
 		"distance": camera_distance,
 		"yaw": camera_yaw,
-		"pitch": camera_pitch
+		"pitch": camera_pitch,
+		"mode": camera_navigation_mode
 	}
+
+func _get_pan_speed_scale() -> float:
+	var distance_factor: float = max(camera_distance / 30.0, 0.20)
+	match camera_navigation_mode:
+		"street_inspection":
+			return camera_pan_speed * max(distance_factor * 0.45, 0.08)
+		"neighborhood_inspection":
+			return camera_pan_speed * max(distance_factor * 0.75, 0.18)
+	return camera_pan_speed * max(distance_factor, 0.35)
 
 func _move_camera_local(delta: Vector2) -> void:
 	var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw)).normalized()
@@ -276,6 +325,7 @@ func _clamp_camera_focus() -> void:
 func _update_camera_transform() -> void:
 	if camera == null:
 		return
+	_apply_camera_navigation_mode()
 	if map != null and map.has_method("set_camera_distance"):
 		map.call("set_camera_distance", camera_distance)
 	var horizontal_distance := cos(abs(camera_pitch)) * camera_distance
@@ -287,6 +337,23 @@ func _update_camera_transform() -> void:
 	)
 	camera.position = camera_focus + offset
 	camera.look_at(camera_focus, Vector3.UP)
+
+func _update_camera_navigation_mode_from_distance() -> void:
+	if camera_distance <= STREET_MODE_DISTANCE:
+		camera_navigation_mode = "street_inspection"
+	elif camera_distance <= NEIGHBORHOOD_MODE_DISTANCE:
+		camera_navigation_mode = "neighborhood_inspection"
+	else:
+		camera_navigation_mode = "strategic"
+
+func _apply_camera_navigation_mode() -> void:
+	match camera_navigation_mode:
+		"street_inspection":
+			camera_pitch = deg_to_rad(STREET_CAMERA_PITCH)
+		"neighborhood_inspection":
+			camera_pitch = deg_to_rad(NEIGHBORHOOD_CAMERA_PITCH)
+		_:
+			camera_pitch = deg_to_rad(STRATEGIC_CAMERA_PITCH)
 
 func _on_region_navigation_requested(data: Dictionary) -> void:
 	var region_id := str(data.get("region_id", ""))

@@ -30,7 +30,8 @@ O mapa começa pelo bairro mais barato, não pelos primeiros índices do grid.
 Regra atual:
 
 - ordenar bairros por classe mais baixa, menor preço base, menor demanda e ID estável;
-- liberar um mínimo jogável de `3 lotes` no bairro inicial da grade visual 50x40;
+- liberar a primeira fatia de `25%` da UPT do bairro inicial da grade visual 50x40;
+- priorizar setores compactos de 4x4 antes de preço/classe, para a liberação aparecer como quadra jogável e não como lotes soltos;
 - manter o restante do bairro bloqueado;
 - liberar o próximo bairro também por projeto/fatia de `25%`.
 

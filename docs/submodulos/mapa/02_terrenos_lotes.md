@@ -31,7 +31,7 @@ Cada lote atual possui:
 - `upt_occupied`;
 - `building_type`.
 
-Hoje cada lote é gerado por `MapState` com bairro, classe, vocação, zona, demanda, fator turístico, tipo de lote, UPT, preço regional e estado visual. O mapa inicia pelo bairro mais barato, `Nova Esperança`, com 3 lotes disponíveis e o restante bloqueado para progressão territorial.
+Hoje cada lote é gerado por `MapState` com bairro, classe, vocação, zona, demanda, fator turístico, tipo de lote, UPT, preço regional e estado visual. O mapa inicia pelo bairro mais barato, `Nova Esperança`, liberando a primeira fatia de `25%` da UPT em setores compactos de quadra; o restante permanece bloqueado para progressão territorial.
 
 ## Campos planejados para LandPlot
 

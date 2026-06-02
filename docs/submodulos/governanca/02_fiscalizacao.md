@@ -12,6 +12,8 @@ Vistorias, auditorias e checagens.
 - Parcial funcional.
 - A fiscalização ainda não possui vistoria física no mapa, mas o `GovernanceProcessor` já executa checagens mensais automáticas.
 - As checagens atuais cobrem contas atrasadas de meses anteriores, ausência de profissionais obrigatórios e reincidência para escalada de estado legal.
+- `AnnualAuditProcessor` executa auditoria anual estrutural, sem mutar estado, consolidando risco por participante, contas pendentes, estado legal, reputação institucional, restrições e achados anuais.
+- O payload da auditoria anual é agregado ao evento `year_started` por `AnnualCycleProcessor` para futura UI, Gazeta e notificações institucionais.
 
 ## Integrações esperadas
 
@@ -23,7 +25,8 @@ Vistorias, auditorias e checagens.
 
 ## Pendências
 
-- Criar vistorias e auditorias por órgão físico no mapa.
+- Criar vistorias por órgão físico no mapa.
+- Expandir auditoria anual para multas, defesa, acordos e processo.
 - Criar casos de fiscalização com prazo, defesa, acordo e processo.
 - Integrar fiscalização com Gazeta, notificações institucionais e concessões reguladas.
 

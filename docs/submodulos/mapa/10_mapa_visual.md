@@ -35,9 +35,11 @@ O mapa atual:
 - permite seleção de lote;
 - mantém construções dentro do footprint do lote, com colisão selecionável e destaque azul no prédio quando o lote está selecionado;
 - permite navegação operacional de câmera com pan, zoom, rotação, foco em lote e retorno ao centro;
+- inicia focando o bairro inicial jogável, em vez de abrir sempre no centro global do mapa;
 - permite foco em bairro pelo botão `Ver` do painel Região, ativando o modo visual `region`;
 - diferencia visualmente lote disponível, selecionado, comprado, bloqueado, em leilão e em obra;
-- exibe construção simples em bloco 3D;
+- exibe construções em blocos procedurais diferenciados por categoria do catálogo;
+- comunica obra em andamento por altura, base/material, andaime discreto e progresso textual no painel do lote;
 - inicia no modo visual `ownership`, priorizando propriedade/status no preenchimento do lote;
 - mantém API inicial para modos `region`, `vocation`, `class`, `upt`, `activity` e `expansion`;
 - possui seletor de modo no HUD: Propriedade, Bairro, Vocação, Classe, UPT, Obras e Expansão;
@@ -50,12 +52,14 @@ O mapa atual:
 - exibe barra de ocupação UPT (`UptMarker`) somente no modo UPT;
 - usa cor do jogador/NPC no preenchimento do lote no modo de propriedade;
 - desenha guias territoriais iniciais para costa, rio, porto e aeroporto;
-- desenha a camada procedural `RoadLayer` com ruas locais entre blocos, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
+- desenha a camada procedural `RoadLayer` com ruas locais nos bairros detalhados/liberados/focados, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
 - mantém ruas como infraestrutura visual não clicável nesta fase, sem substituir a seleção dos lotes;
 - desenha a camada procedural `QuadraLayer`, agrupando visualmente lotes em quadras sem criar domínio econômico novo;
 - usa LOD por distância de câmera: visão distante mostra cidade/quadras e oculta lote individual; visão média mostra quadras, lotes e ruas locais; visão próxima prioriza lote, construção e marcadores do modo ativo;
-- mantém bairros totalmente bloqueados como cobertura visual simples (`RegionCovers`) e deixa lotes bloqueados fora da renderização detalhada até liberação territorial, preservando o estado de dados sem tratar cada lote bloqueado como elemento ativo na cena;
+- mantém bairros totalmente bloqueados fora do foco como cobertura visual simples (`RegionCovers`) e deixa seus lotes bloqueados fora da renderização detalhada até liberação territorial;
+- quando o jogador foca um bairro, todos os lotes daquele bairro aparecem em detalhe; lotes ainda bloqueados ficam visíveis com cor de bloqueio, em vez de serem cobertos por uma película sobre o bairro;
 - atualiza compra, obra, conclusão, leilão e mudança visual por `lot_id` quando o evento traz o lote afetado, evitando varrer os 2.000 lotes e recriar `RoadLayer`/`QuadraLayer` em cada evento pequeno;
+- seleciona o lote principal quando o clique cai em área anexada e destaca os lotes vinculados à mesma construção;
 - mantém reconstrução completa do mapa visual apenas para carregamento e eventos territoriais amplos, como projeto/desbloqueio regional e atualização de infraestrutura;
 - carrega dados viários por bairro: `road_access`, `street_quality`, `main_access`, `local_road_type`, `main_road_type`, `unlock_road_type` e `logistics_access`;
 - atualiza a leitura visual quando ocorre compra, construção, leilão ou mudança de estado visual;
@@ -80,7 +84,7 @@ O mapa atual:
 - Evoluir molduras retangulares de bairro para áreas/contornos mais orgânicos.
 - Evoluir a malha viária de bandas simples para ruas com hierarquia visual melhor, esquinas e integração com desbloqueio de obra.
 - Evoluir `QuadraLayer` de blocos retangulares simples para contornos/miolos de quadra mais orgânicos por bairro.
-- Evoluir `RegionCovers` para streaming/chunk real por bairro: criar detalhes apenas para bairros liberados ou quando o jogador focar/alterar algo no bairro.
+- Evoluir `RegionCovers` e streaming/chunk por bairro: manter bairros fora do foco congelados e criar detalhes apenas para bairros liberados, focados ou alterados por evento pontual.
 - Evoluir a representação de estado de liberação do bairro para ficar mais legível ao jogador, agora que os estados `blocked`, `preview`, `partial`, `mature`, `project_source`, `project_available`, `project_active` e `unlocked` já existem no mapa.
 - Evoluir o seletor de modo visual para filtros/legendas sincronizadas quando as cores e marcadores estiverem visualmente consistentes.
 - Refinar suporte visual para áreas bloqueadas e leilões.

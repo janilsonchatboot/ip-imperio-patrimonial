@@ -24,6 +24,9 @@ var _dock_manager = null
 ## Cache de cenas instanciadas (evita recarregar).
 var _scene_cache: Dictionary = {}
 
+## Cache de instâncias do RightDock (evita recriar painéis pesados ao trocar abas).
+var _right_panel_instance_cache: Dictionary = {}
+
 var _top_bar: Control = null
 var _left_dock: Control = null
 var _right_dock: Control = null
@@ -57,6 +60,7 @@ func set_layout_references(
 	toast_layer: CanvasLayer,
 	modal_layer: CanvasLayer
 ) -> void:
+	_clear_right_panel_instance_cache()
 	_top_bar = top_bar
 	_left_dock = left_dock
 	_right_dock = right_dock
@@ -86,6 +90,7 @@ func close_panel(panel_id: String) -> void:
 	if state != null and state.panel_id == panel_id:
 		state.set_visible(false)
 		state.free_node()
+		_right_panel_instance_cache.erase(panel_id)
 		_dock_manager.clear_dock(dock_id)
 		panel_closed.emit(panel_id, dock_id)
 
@@ -250,7 +255,7 @@ func _open_panel(panel_id: String, dock_id: String, context: Dictionary) -> void
 		push_warning("UIManager: painel '%s' não possui cena." % panel_id)
 		return
 
-	var panel_node: Control = _instance_panel_scene(scene_path)
+	var panel_node: Control = _get_or_create_panel_instance(panel_id, dock_id, scene_path)
 	if panel_node == null:
 		return
 
@@ -265,6 +270,27 @@ func _open_panel(panel_id: String, dock_id: String, context: Dictionary) -> void
 	_apply_context_to_panel(state)
 
 	panel_opened.emit(panel_id, dock_id)
+
+func _get_or_create_panel_instance(panel_id: String, dock_id: String, scene_path: String) -> Control:
+	if dock_id == "right" and _right_panel_instance_cache.has(panel_id):
+		var cached: Variant = _right_panel_instance_cache[panel_id]
+		if is_instance_valid(cached) and cached is Control:
+			return cached
+		_right_panel_instance_cache.erase(panel_id)
+
+	var panel_node: Control = _instance_panel_scene(scene_path)
+	if panel_node != null and dock_id == "right":
+		_right_panel_instance_cache[panel_id] = panel_node
+	return panel_node
+
+func _clear_right_panel_instance_cache() -> void:
+	for panel_node: Variant in _right_panel_instance_cache.values():
+		if is_instance_valid(panel_node) and panel_node is Node:
+			var node: Node = panel_node
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.free()
+	_right_panel_instance_cache.clear()
 
 func _instance_panel_scene(scene_path: String) -> Control:
 	if not _scene_cache.has(scene_path):

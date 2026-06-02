@@ -45,6 +45,13 @@ const PANELS: Dictionary = {
 		"dock": "right",
 		"scene": "res://scenes/ui/PortfolioPanel.tscn"
 	},
+	"venture_returns": {
+		"title": "Empreend.",
+		"icon": "🏗",
+		"type": "system",
+		"dock": "right",
+		"scene": "res://scenes/ui/VentureReturnsPanel.tscn"
+	},
 	# ─── Right Dock ───────────────────────────────────
 	"region_info": {
 		"title": "Região",

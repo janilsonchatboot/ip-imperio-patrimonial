@@ -27,8 +27,10 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 - `DashboardPanel` abre como primeira tela do `LeftDock` e mostra o Resumo inicial.
 - `RightDock` concentra os links de navegação e abre o conteúdo correspondente.
 - Os docks são gavetas recolhíveis; quando fechadas, ocultam o fundo lateral para não criar película sobre o mapa.
-- Painéis de Contas, Extrato, Carteira, Região, Gazeta, NPCs e Leilões foram ajustados para o padrão responsivo do `RightDock`.
-- A suíte focada de painéis/dashboard (`test_ui_panels.gd` + `test_ui_manager_22a.gd`) está registrada com 47 testes e 296 asserts.
+- Painéis de Contas, Extrato, Carteira, Empreendimentos, Região, Gazeta, NPCs e Leilões foram ajustados para o padrão responsivo do `RightDock`.
+- A aba `Carteira` lista papéis/ações possuídos, dividendos mensais e catálogo de papéis disponível.
+- A aba `Empreendimentos` lista bruto, custo total mensal e líquido por empreendimento construído.
+- A suíte focada de painéis/dashboard (`test_ui_panels.gd` + `test_ui_manager_22a.gd`) está registrada com 61 testes e 419 asserts.
 - `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo.
 - `LotInfoPanel` é aberto via `UIManager.open_lot_panel()` e exibido no `RightDock`, substituindo o conteúdo anterior.
 - A referência `docs/referencias/comparativo_monopoly_tycoon_ip.md` orienta visões, painéis, navegador, comparação de jogadores e ajuda progressiva.
@@ -37,7 +39,7 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 ## Pendências macro
 
 - Evoluir ações dentro das telas já existentes de finanças, portfólio, NPCs, leilões e notificações.
-- Completar ações nos painéis dedicados para bancos/crédito, profissionais e governança; criar telas específicas para investimentos e concessões.
+- Completar ações nos painéis dedicados para bancos/crédito, profissionais e governança; evoluir Carteira para compra/venda de papéis, Empreendimentos para relatórios físicos e criar tela específica para concessões.
 - Criar visão de cidade/região/lote/carteira/concorrência com filtros claros.
 - Criar painel de comparação entre jogador e os 12 NPCs.
 - Criar gráficos e relatórios.

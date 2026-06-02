@@ -5,9 +5,9 @@ projeto: IP — Império Patrimonial
 frameworks:
 - GUT
 - Pytest
-ultima_validacao: 2026-06-01
-gut_testes: 182
-gut_asserts: 1309
+ultima_validacao: 2026-06-02
+gut_testes: 202
+gut_asserts: 1516
 pytest_testes: 20
 
 ---
@@ -39,6 +39,7 @@ Este documento registra como executar os testes automatizados do projeto **IP �
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/bills_panel.gd|bills_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/financial_statement_panel.gd|financial_statement_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/portfolio_panel.gd|portfolio_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/venture_returns_panel.gd|venture_returns_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/notification_manager.gd|notification_manager.gd]]
 
 ---
@@ -71,10 +72,10 @@ Os arquivos de teste devem estender `GutTest`.
 
 # Estado validado
 
-Estado validado em **2026-06-01**:
+Estado validado em **2026-06-02**:
 
-- **182 testes GUT**
-- **1309 asserts**
+- **202 testes GUT**
+- **1516 asserts**
 - todos passando
 - **20 testes Python**
 - Godot headless inicializa sem erro
@@ -85,6 +86,7 @@ A cobertura atual inclui:
 
 - núcleo;
 - `MonthlyCycleProcessor` como domínio do fechamento mensal do jogador e NPCs;
+- `AnnualCycleProcessor` como domínio do resumo anual estrutural, ranking básico de NPCs, auditoria anual, sazonalidade turística anual e payload de `year_started`;
 - save/load;
 - eventos;
 - participantes;
@@ -97,18 +99,23 @@ A cobertura atual inclui:
 - mapa, lotes, UPT e desbloqueios do Módulo 3, incluindo UPT v0.3 com 11.000 UPT, 1.990 lotes planejados, início pelo bairro mais barato, liberação de 25% da UPT do bairro por rodada, validação dos CSVs de distribuição/adjacência/projetos e `RegionUnlockProcessor`;
 - mapa visual 50x40 com modo padrão por propriedade/status, API de modos visuais, seletor no HUD, modo Expansão para leitura de estágios territoriais por bairro e `RoadLayer` com ruas locais/avenidas/acessos especiais;
 - construção visual limitada ao tamanho do lote, colisão elevada e destaque azul no prédio selecionado;
-- navegação do mapa com pan, zoom próximo para inspeção de construção, rotação, foco em lote, retorno ao centro e foco em bairro pelo painel regional;
+- navegação do mapa com pan, zoom próximo para inspeção de construção, rotação, foco em lote, retorno ao centro, foco em bairro pelo painel regional e modos `strategic`, `neighborhood_inspection` e `street_inspection`;
 - população/demanda;
 - negócios;
 - receita;
 - ciclo semestral de NPC patrimonialista;
+- ciclo anual de 365 dias cobrindo calendário, obras, aceleração, leilões, contas individuais/todas, NPCs, expansão territorial e save/load;
 - UI de painéis;
 - UIManager, PanelRegistry, docks e Dashboard 22A;
 - `BillsPanel`;
+- `BillsPanel` com pagamento unitário incremental, cache de resumo, preservação de widgets em listas longas e pagamento total priorizando contas mais antigas e menores quando o caixa é limitado;
 - `FinancialStatementPanel`;
 - `PortfolioPanel`;
+- `PortfolioPanel`/aba `Carteira`, focada em papéis, ações e dividendos;
+- `VentureReturnsPanel`/aba `Empreendimentos`, com bruto, custo total mensal (utilidades + IPTU) e líquido por empreendimento construído;
+- `LotInfoPanel` e `LotPanelViewModel` exibindo dados financeiros do ativo atual quando o lote já possui construção, sem contaminar a leitura pelo item selecionado no dropdown de nova obra;
 - `NotificationManager`;
-- governança;
+- governança, incluindo multas como `pending_bills`, carência de atraso, teto de 2% para multa por atraso, teto de 10% do imóvel para falta de profissional e ausência de desconto automático direto no caixa;
 - banco/crédito, incluindo `BankProcessor.build_collection_events()` para manter eventos de cobrança fora do `GameState`;
 - profissionais.
 
@@ -120,17 +127,18 @@ A cobertura atual inclui:
 |---|---:|
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance.gd|test_balance.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_advanced.gd|test_balance_advanced.gd]] | 6/6 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 33/33 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_annual_cycle.gd|test_annual_cycle.gd]] | 1/1 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 37/37 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 23/23 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 14/14 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 22/22 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 13/13 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 11/11 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 24/24 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 40/40 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 47/47 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 14/14 |
-| **Total** | **182/182** |
+| **Total** | **202/202** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -140,25 +148,32 @@ Use esta suíte durante ajustes de interface, docks, painéis do `RightDock`, Da
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
 ```
 
-Estado validado em **2026-06-01**:
+Estado validado em **2026-06-02**:
 
-- **54/54 testes**
-- **354 asserts**
+- **61/61 testes**
+- **419 asserts**
 - todos passando
 
 Essa suíte cobre:
 
-- inicialização de `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel` e `NotificationManager`;
+- inicialização de `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel` e `NotificationManager`;
+- pagamento individual de conta em `BillsPanel` sem quitar todas as pendências;
+- pagamento individual de conta em `BillsPanel` preservando widgets pendentes para evitar rebuild completo da lista;
+- pagamento individual de conta em `BillsPanel` com muitas contas pendentes preservando widgets não afetados e atualizando o resumo por cache;
 - `NotificationManager` não gera toast de `day_started`/Novo dia durante aceleração;
+- `NotificationManager` ignora notícias da Gazeta marcadas como `toast_visible=false`, evitando toast duplicado de construção;
 - abertura de painéis pelo `UIManager`;
 - `PanelRegistry` com cenas existentes e script no nó raiz;
 - Dashboard fixo no `LeftDock`;
 - Dashboard com status e ação sugerida nos cards estratégicos;
 - conteúdo estratégico no `RightDock`;
 - `LotInfoPanel` com blocos de leitura e ação sugerida;
+- `LotInfoPanel` mostrando bruto, custo total e líquido do ativo já construído;
+- aba `Carteira` no `RightDock`, listando papéis/ações possuídos, dividendos mensais e catálogo disponível;
+- aba `Empreendimentos` no `RightDock`, listando bruto, utilidades + IPTU e líquido mensal por empreendimento;
 - ausência de legenda fixa do mapa quando ela não corresponde claramente ao visual real;
 - seletor de modo visual do mapa ligado ao mapa real;
-- navegação do mapa com foco em lote e foco em bairro pelo painel Região;
+- navegação do mapa com foco em lote, inspeção próxima e foco em bairro pelo painel Região;
 - gavetas recolhíveis sem destruir nodes;
 - docks recolhidos sem fundo lateral/película;
 - runtime da cena principal sem `PanelManager` legado.
@@ -168,11 +183,11 @@ Essa suíte cobre:
 
 # Nota técnica
 
-`test_core_systems.gd` teve 4 testes corrigidos indiretamente via ajuste em:
+`test_core_systems.gd` cobre a regra de multas de governança via ajuste em:
 
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/governance_processor.gd|governance_processor.gd]]
 
-A função `_check_late_bills()` agora só multa contas de meses **anteriores**, evitando multas indevidas em contas recém-geradas.
+A função `_check_late_bills()` agora respeita a carência configurada antes de multar contas antigas, com teto de 2% do valor da dívida. Multas de governança entram como `pending_bills` de tipo `governance_fine`, sem desconto automático direto no caixa, e a conta de origem é marcada para evitar multa repetida sobre a mesma pendência. Multas por falta de profissional dependem de ativo construído que declare a exigência e respeitam teto de 10% do valor do imóvel afetado.
 
 ---
 

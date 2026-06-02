@@ -9,9 +9,17 @@ Alta e baixa temporada por mês e evento.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
+- Parcial funcional.
 - Bairros já possuem fator turístico e vocações costeiras/turísticas.
 - O módulo de mapa já separa capacidade turística como submódulo territorial.
+- `TourismSeasonProcessor` define a curva anual inicial de ocupação turística por mês:
+  - alta temporada em janeiro e dezembro;
+  - transição forte em fevereiro e novembro;
+  - férias de meio de ano em junho e julho;
+  - retomada em outubro;
+  - baixa temporada nos demais meses.
+- `AnnualCycleProcessor` inclui `seasonality` no payload de `year_started`, com meses, ocupação média, meses de alta e meses de baixa.
+- A sazonalidade ainda não altera receita mensal de hotéis/pousadas; por enquanto é base de relatório anual e integração futura.
 
 ## Integrações esperadas
 
@@ -23,7 +31,7 @@ Alta e baixa temporada por mês e evento.
 
 ## Pendências
 
-- Criar calendário turístico e sazonalidade anual.
+- Fazer sazonalidade anual afetar receita turística e ocupação mensal.
 - Calcular ocupação hoteleira e demanda reprimida.
 - Integrar eventos, transportes, localização e renda de hotéis.
 

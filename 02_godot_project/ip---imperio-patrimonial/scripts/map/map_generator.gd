@@ -38,6 +38,7 @@ var _block_layer_root: Node3D = null
 var _region_cover_root: Node3D = null
 var _region_overlays_dirty: bool = true
 var _lot_nodes_by_id: Dictionary = {}
+var _linked_selection_ids: Array[String] = []
 
 func _ready() -> void:
 	_create_materials()
@@ -313,35 +314,53 @@ func _apply_region_detail_visibility() -> void:
 func _should_show_detailed_lot(lot_node: Node, lot_state: Dictionary) -> bool:
 	if lot_node == selected_lot:
 		return true
+	if str(lot_state.get("neighborhood_id", "")) == focused_region_id:
+		return true
 	return str(lot_state.get("status", "")) != "blocked"
 
 func _add_local_street_grid(parent: Node3D) -> void:
 	var step := lot_size + lot_gap
 	var offset_x := (grid_width - 1) * step / 2.0
 	var offset_z := (grid_depth - 1) * step / 2.0
-	var span_x := grid_width * step
-	var span_z := grid_depth * step
 	var road_width := maxf(0.08, lot_gap * 1.15)
+	var region_bounds := _collect_region_bounds()
 
-	for x in range(4, grid_width, 4):
-		var pos_x := (float(x) - 0.5) * step - offset_x
-		_add_road_segment(
-			parent,
-			"Rua_Local_X_%02d" % x,
-			Vector3(road_width, 0.035, span_z),
-			Vector3(pos_x, 0.16, 0.0),
-			road_local_material
-		)
+	for region_id: String in region_bounds.keys():
+		var bounds: Dictionary = region_bounds[region_id]
+		if not _region_has_detailed_lots(bounds):
+			continue
+		var min_grid_x := int(bounds.get("min_grid_x", 0))
+		var max_grid_x := int(bounds.get("max_grid_x", 0))
+		var min_grid_z := int(bounds.get("min_grid_z", 0))
+		var max_grid_z := int(bounds.get("max_grid_z", 0))
+		var min_x := float(min_grid_x) * step - offset_x - lot_size * 0.5
+		var max_x := float(max_grid_x) * step - offset_x + lot_size * 0.5
+		var min_z := float(min_grid_z) * step - offset_z - lot_size * 0.5
+		var max_z := float(max_grid_z) * step - offset_z + lot_size * 0.5
+		var span_x := max_x - min_x
+		var span_z := max_z - min_z
+		var center_x := (min_x + max_x) * 0.5
+		var center_z := (min_z + max_z) * 0.5
 
-	for z in range(4, grid_depth, 4):
-		var pos_z := (float(z) - 0.5) * step - offset_z
-		_add_road_segment(
-			parent,
-			"Rua_Local_Z_%02d" % z,
-			Vector3(span_x, 0.035, road_width),
-			Vector3(0.0, 0.16, pos_z),
-			road_local_material
-		)
+		for x in range(min_grid_x + 4, max_grid_x + 1, 4):
+			var pos_x := (float(x) - 0.5) * step - offset_x
+			_add_road_segment(
+				parent,
+				"Rua_Local_%s_X_%02d" % [region_id, x],
+				Vector3(road_width, 0.035, span_z),
+				Vector3(pos_x, 0.16, center_z),
+				road_local_material
+			)
+
+		for z in range(min_grid_z + 4, max_grid_z + 1, 4):
+			var pos_z := (float(z) - 0.5) * step - offset_z
+			_add_road_segment(
+				parent,
+				"Rua_Local_%s_Z_%02d" % [region_id, z],
+				Vector3(span_x, 0.035, road_width),
+				Vector3(center_x, 0.16, pos_z),
+				road_local_material
+			)
 
 func _add_main_avenues(parent: Node3D) -> void:
 	var step := lot_size + lot_gap
@@ -505,10 +524,12 @@ func _apply_detail_level_to_blocks() -> void:
 	_block_layer_root.visible = current_detail_level == "far" or current_detail_level == "medium"
 
 func select_lot(lot: StaticBody3D) -> void:
+	lot = _resolve_primary_lot_node(lot)
 	if selected_lot != null and selected_lot.has_method("set_selected"):
 		selected_lot.set_selected(false)
 		if selected_lot.has_method("get_lot_state"):
 			selected_lot.visible = _should_show_detailed_lot(selected_lot, selected_lot.call("get_lot_state"))
+	_clear_linked_selection()
 
 	selected_lot = lot
 
@@ -517,11 +538,56 @@ func select_lot(lot: StaticBody3D) -> void:
 		selected_lot.set_selected(true)
 		if selected_lot.has_method("set_detail_level"):
 			selected_lot.set_detail_level(current_detail_level)
+		_apply_linked_selection(selected_lot)
 
 	if selected_lot != null and selected_lot.has_method("get_summary"):
 		print("Lote selecionado: " + selected_lot.get_summary())
 
 	lot_selected.emit(selected_lot)
+
+func _resolve_primary_lot_node(lot: StaticBody3D) -> StaticBody3D:
+	if lot == null or not lot.has_method("get_lot_state"):
+		return lot
+	var lot_state: Dictionary = lot.call("get_lot_state")
+	var reserved_by_lot_id := str(lot_state.get("reserved_by_lot_id", ""))
+	if reserved_by_lot_id.is_empty():
+		return lot
+	var primary_lot: StaticBody3D = _lot_nodes_by_id.get(reserved_by_lot_id) as StaticBody3D
+	if primary_lot != null and is_instance_valid(primary_lot):
+		return primary_lot
+	return lot
+
+func _clear_linked_selection() -> void:
+	for lot_id in _linked_selection_ids:
+		var lot_node: StaticBody3D = _lot_nodes_by_id.get(lot_id) as StaticBody3D
+		if lot_node == null or not is_instance_valid(lot_node):
+			continue
+		if lot_node == selected_lot:
+			continue
+		if lot_node.has_method("set_selected"):
+			lot_node.set_selected(false)
+			if lot_node.has_method("get_lot_state"):
+				lot_node.visible = _should_show_detailed_lot(lot_node, lot_node.call("get_lot_state"))
+	_linked_selection_ids.clear()
+
+func _apply_linked_selection(primary_lot: StaticBody3D) -> void:
+	if primary_lot == null or not primary_lot.has_method("get_lot_state"):
+		return
+	var lot_state: Dictionary = primary_lot.call("get_lot_state")
+	var linked_lot_ids: Array = lot_state.get("linked_lot_ids", [])
+	for linked_lot_id_value in linked_lot_ids:
+		var linked_lot_id := str(linked_lot_id_value)
+		if linked_lot_id.is_empty() or linked_lot_id == str(lot_state.get("lot_id", "")):
+			continue
+		var linked_node: StaticBody3D = _lot_nodes_by_id.get(linked_lot_id) as StaticBody3D
+		if linked_node == null or not is_instance_valid(linked_node):
+			continue
+		_linked_selection_ids.append(linked_lot_id)
+		linked_node.visible = true
+		if linked_node.has_method("set_selected"):
+			linked_node.set_selected(true)
+		if linked_node.has_method("set_detail_level"):
+			linked_node.set_detail_level(current_detail_level)
 
 func set_visual_mode(mode: String) -> void:
 	if current_visual_mode == mode:
@@ -750,6 +816,10 @@ func _collect_region_bounds() -> Dictionary:
 			"max_x": position_value.x,
 			"min_z": position_value.z,
 			"max_z": position_value.z,
+			"min_grid_x": int(lot_state.get("grid_x", 0)),
+			"max_grid_x": int(lot_state.get("grid_x", 0)),
+			"min_grid_z": int(lot_state.get("grid_z", 0)),
+			"max_grid_z": int(lot_state.get("grid_z", 0)),
 			"available": 0,
 			"blocked": 0,
 			"owned": 0,
@@ -760,6 +830,10 @@ func _collect_region_bounds() -> Dictionary:
 		bounds["max_x"] = maxf(float(bounds["max_x"]), position_value.x)
 		bounds["min_z"] = minf(float(bounds["min_z"]), position_value.z)
 		bounds["max_z"] = maxf(float(bounds["max_z"]), position_value.z)
+		bounds["min_grid_x"] = mini(int(bounds["min_grid_x"]), int(lot_state.get("grid_x", 0)))
+		bounds["max_grid_x"] = maxi(int(bounds["max_grid_x"]), int(lot_state.get("grid_x", 0)))
+		bounds["min_grid_z"] = mini(int(bounds["min_grid_z"]), int(lot_state.get("grid_z", 0)))
+		bounds["max_grid_z"] = maxi(int(bounds["max_grid_z"]), int(lot_state.get("grid_z", 0)))
 		bounds["total"] = int(bounds["total"]) + 1
 
 		match str(lot_state.get("status", "")):

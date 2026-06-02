@@ -14,6 +14,7 @@ extends RefCounted
 #   can_hire_professional() — valida contratação
 #   get_professionals_for_level() — lista disponíveis por nível
 
+const Participant := preload("res://scripts/participants/participant.gd")
 const PARTICIPANTS_CSV := "res://data/balance/professional_types.csv"
 
 # ═══════════════════════════════════════════════════════════
@@ -162,6 +163,79 @@ static func create_hired_professional(professional_type: Dictionary) -> Dictiona
 		"investment_bonus": int(professional_type.get("investment_bonus", 0)),
 		"hired_date": "",
 		"active": true
+	}
+
+## Aplica contratação de profissional em um participante.
+## Retorna participante atualizado e metadados para GameState persistir/emitir evento.
+static func hire_professional_for_participant(
+	participant: Dictionary,
+	professional_type: Dictionary,
+	professional_types: Dictionary,
+	transaction: Dictionary
+) -> Dictionary:
+	if professional_type.is_empty():
+		return {"ok": false, "reason": "Tipo de profissional inexistente."}
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente."}
+
+	var validation := can_hire_professional(participant, professional_type, professional_types)
+	if not bool(validation.get("allowed", false)):
+		return {"ok": false, "reason": str(validation.get("reason", "Contratacao nao permitida."))}
+
+	var monthly_cost := float(professional_type.get("monthly_cost", 0.0))
+	var cash := float(participant.get("cash", 0.0))
+	if cash < monthly_cost:
+		return {"ok": false, "reason": "Caixa insuficiente para pagar o profissional (R$ %.2f/mes)." % monthly_cost}
+
+	var hired := create_hired_professional(professional_type)
+	var updated := Participant.add_professional(participant, hired)
+	if not transaction.is_empty():
+		updated = Participant.record_transaction(updated, transaction)
+
+	return {
+		"ok": true,
+		"participant": updated,
+		"professional_type": str(professional_type.get("id", "")),
+		"professional_name": str(professional_type.get("name", "")),
+		"professional": hired,
+		"monthly_cost": monthly_cost
+	}
+
+## Remove um profissional contratado de um participante.
+## Retorna participante atualizado e metadados para GameState persistir/emitir evento.
+static func fire_professional_from_participant(participant: Dictionary, type_id: String) -> Dictionary:
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente."}
+
+	var professionals: Array = participant.get("professionals", []).duplicate(true)
+	var removed := false
+	var removed_cost := 0.0
+	var removed_name := ""
+
+	for i in range(professionals.size() - 1, -1, -1):
+		var prof = professionals[i]
+		if typeof(prof) != TYPE_DICTIONARY:
+			continue
+		if str(prof.get("type_id", "")) == type_id:
+			removed_cost = float(prof.get("monthly_cost", 0.0))
+			removed_name = str(prof.get("name", type_id))
+			professionals.remove_at(i)
+			removed = true
+			break
+
+	if not removed:
+		return {"ok": false, "reason": "Profissional nao encontrado entre os contratados.", "type_id": type_id}
+
+	var updated := participant.duplicate(true)
+	updated["professionals"] = professionals
+	updated = Participant.refresh_financials(updated)
+
+	return {
+		"ok": true,
+		"participant": updated,
+		"professional_type": type_id,
+		"professional_name": removed_name,
+		"monthly_cost": removed_cost
 	}
 
 ## Verifica se um participante possui contador contratado.

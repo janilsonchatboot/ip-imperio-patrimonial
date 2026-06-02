@@ -135,7 +135,7 @@ func _collect_dashboard_data() -> Dictionary:
 	var available_professionals: Array = GameState.get_available_professionals() if GameState != null and GameState.has_method("get_available_professionals") else []
 	var npcs: Array = GameState.get_npc_participants_snapshot() if GameState != null else []
 	var auctions: Dictionary = GameState.get_auctions_snapshot() if GameState != null else {}
-	var regions: Dictionary = GameState.get_regional_population_snapshot() if GameState != null else {}
+	var region_upt_summaries: Dictionary = GameState.get_all_region_upt_summaries() if GameState != null and GameState.has_method("get_all_region_upt_summaries") else {}
 	var map_upt: Dictionary = GameState.get_map_upt_summary() if GameState != null and GameState.has_method("get_map_upt_summary") else {}
 	var event_history: Array = EventBus.get_event_history() if EventBus != null and EventBus.has_method("get_event_history") else []
 	var news: Array = Gazeta.get_news_snapshot() if has_node("/root/Gazeta") else []
@@ -192,7 +192,8 @@ func _collect_dashboard_data() -> Dictionary:
 		"sale_auction_limit": int(limits.get("active_sale_auctions", 0)),
 		"stock_limit": int(limits.get("stock_quantity", 0)),
 		"concession_limit": int(limits.get("concessions", 0)),
-		"region_count": regions.size(),
+		"region_count": _count_released_regions(region_upt_summaries),
+		"region_total_count": region_upt_summaries.size(),
 		"map_upt_occupied": int(map_upt.get("occupied_upt", map_upt.get("upt_occupied", 0))),
 		"map_upt_capacity": int(map_upt.get("total_upt", map_upt.get("upt_capacity", 0))),
 		"active_npc_count": active_npcs,
@@ -206,6 +207,16 @@ func _collect_dashboard_data() -> Dictionary:
 		"stock_type_count": GameState.get_all_stock_tickers().size() if GameState != null else 0,
 		"neighborhood_count": GameState.get_all_neighborhood_ids().size() if GameState != null else 0,
 	}
+
+func _count_released_regions(region_upt_summaries: Dictionary) -> int:
+	var count := 0
+	for summary_value in region_upt_summaries.values():
+		if typeof(summary_value) != TYPE_DICTIONARY:
+			continue
+		var summary: Dictionary = summary_value
+		if int(summary.get("available_lots", 0)) + int(summary.get("owned_lots", 0)) > 0:
+			count += 1
+	return count
 
 func _add_section_finance(data: Dictionary) -> void:
 	var box := _add_section("Financeiro e credito")
@@ -239,10 +250,10 @@ func _add_section_operations(data: Dictionary) -> void:
 
 func _add_section_city(data: Dictionary) -> void:
 	var box := _add_section("Cidade, mapa e demanda")
-	_add_metric(box, "Regioes monitoradas", "%d" % int(data.get("region_count", 0)), _UIStyle.PARCHMENT)
+	_add_metric(box, "Regioes monitoradas", "%02d/%02d" % [int(data.get("region_count", 0)), int(data.get("region_total_count", data.get("neighborhood_count", 0)))], _UIStyle.PARCHMENT)
 	_add_metric(box, "UPT ocupada", "%d / %d" % [int(data.get("map_upt_occupied", 0)), int(data.get("map_upt_capacity", 0))], _UIStyle.PARCHMENT)
 	_add_metric(box, "Catalogo de ativos", "%d tipos" % int(data.get("building_type_count", 0)), _UIStyle.PARCHMENT)
-	_add_metric(box, "Bairros carregados", "%d" % int(data.get("neighborhood_count", 0)), _UIStyle.PARCHMENT)
+	_add_metric(box, "Bairros liberados", "%02d/%02d" % [int(data.get("region_count", 0)), int(data.get("region_total_count", data.get("neighborhood_count", 0)))], _UIStyle.PARCHMENT)
 	_add_metric(box, "Investimentos listados", "%d papeis" % int(data.get("stock_type_count", 0)), _UIStyle.PARCHMENT)
 
 func _add_section_competition(data: Dictionary) -> void:
@@ -385,8 +396,15 @@ func _unsubscribe_events() -> void:
 	for event_name: String in events:
 		EventBus.unsubscribe(event_name, _on_refresh_event)
 
-func _on_refresh_event(_data: Variant) -> void:
+func _on_refresh_event(data: Variant) -> void:
+	if _is_single_bill_payment(data):
+		return
 	refresh()
+
+func _is_single_bill_payment(data: Variant) -> bool:
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	return str((data as Dictionary).get("payment_mode", "")) == "single"
 
 func _average_reputation(reputation: Dictionary) -> float:
 	if reputation.is_empty():

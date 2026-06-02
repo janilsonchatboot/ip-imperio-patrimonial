@@ -32,7 +32,7 @@ documento_normativo: true
 |---:|---|---|---|---|
 | 1.1 | Calendário e tempo do jogo | [[docs/submodulos/nucleo/01_calendario_tempo|01_calendario_tempo]] | Parcial funcional | `Calendar.advance_day()` e `GameState.advance_day()` |
 | 1.2 | Ciclos mensais | [[docs/submodulos/nucleo/02_ciclos_mensais|02_ciclos_mensais]] | Parcial funcional | `MonthlyCycleProcessor` fecha renda/contas do jogador e NPCs; `GameState` coordena bancos, governança, NPCs e autosave |
-| 1.3 | Ciclos anuais | [[docs/submodulos/nucleo/03_ciclos_anuais|03_ciclos_anuais]] | Parcial | Virada anual detectada e evento `year_started` emitido |
+| 1.3 | Ciclos anuais | [[docs/submodulos/nucleo/03_ciclos_anuais|03_ciclos_anuais]] | Parcial funcional | `AnnualCycleProcessor` consolida resumo anual, ranking de NPCs e payload `year_started` |
 | 1.4 | Eventos globais | [[docs/submodulos/nucleo/04_eventos_globais|04_eventos_globais]] | Parcial funcional | `EventCatalog` e `EventBus` centralizam eventos |
 | 1.5 | Processador econômico | [[docs/submodulos/nucleo/05_processador_economico|05_processador_economico]] | Parcial funcional | `EconomyProcessor` processa fluxo mensal e obrigações |
 | 1.6 | Barramento de eventos | [[docs/submodulos/nucleo/06_barramento_eventos|06_barramento_eventos]] | Parcial funcional | `EventBus.subscribe()`, `unsubscribe()` e `emit()` |

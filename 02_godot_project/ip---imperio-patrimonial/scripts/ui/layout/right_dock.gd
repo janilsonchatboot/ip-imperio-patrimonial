@@ -28,6 +28,7 @@ const SUPPORTED_PANELS: Array[String] = [
 	"bills",
 	"financial_stmt",
 	"portfolio",
+	"venture_returns",
 	"region_info",
 	"gazeta",
 	"npc_panel",
@@ -135,13 +136,13 @@ func show_panel(panel_id: String, panel_node: Control) -> void:
 		return
 	expand_drawer()
 	
-	_clear_panel_container()
+	_detach_panel_container()
 	
 	# Adiciona novo nó
-	_panel_container.add_child(panel_node)
+	if panel_node.get_parent() != _panel_container:
+		_panel_container.add_child(panel_node)
 	_fit_panel_to_content(panel_node)
 	call_deferred("_fit_active_panel_to_content")
-	_panel_nodes.clear()
 	_panel_nodes[panel_id] = panel_node
 	panel_node.visible = true
 	
@@ -185,12 +186,12 @@ func _set_active_tab(panel_id: String) -> void:
 		if btn != null:
 			btn.button_pressed = (pid == panel_id)
 
-func _clear_panel_container() -> void:
+func _detach_panel_container() -> void:
 	if _panel_container == null:
 		return
 	for child: Node in _panel_container.get_children():
-		_panel_container.remove_child(child)
-		child.queue_free()
+		if child is CanvasItem:
+			(child as CanvasItem).visible = false
 
 ## Callback quando uma aba é pressionada.
 func _on_tab_pressed(panel_id: String) -> void:

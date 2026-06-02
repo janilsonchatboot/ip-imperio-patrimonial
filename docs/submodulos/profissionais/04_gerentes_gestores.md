@@ -15,7 +15,7 @@ Operação, custos e expansão.
 - **Gestor Patrimonial** (R$ 6.000/mês, bônus operacional +2) disponível a partir do nível Prata (3).
 - **Gestor de Investimentos** (R$ 8.000/mês, bônus de investimento +1) disponível a partir do nível Prata (3).
 - Custo mensal integrado ao `monthly_costs` do participante.
-- Profissional obrigatório para governança: `GovernanceProcessor` multa quem não tem gerente.
+- Profissional obrigatório para governança apenas quando algum ativo construído declara `requires_manager=true` no catálogo.
 - NPCs contratam gerente automaticamente ao atingir nível Prata.
 - NPCs contratam gestor patrimonial quando possuem 3+ ativos.
 - `ProfessionalProcessor.has_manager()` disponível para consulta.
@@ -25,7 +25,7 @@ Operação, custos e expansão.
 - ✅ Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
 - ✅ Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
 - ✅ NPCs contratam automaticamente (Módulo 14).
-- ✅ Governança multa ausência de gerente (Módulo 15).
+- ✅ Governança multa ausência de gerente quando há ativo que exige gerente (Módulo 15).
 - ✅ Bônus operacional de gestor (+2 leilões) integrado a `Participant.get_operational_limits()`.
 - ✅ Bônus de investimento (+1 ações) integrado.
 - Pendente: Notificações e Gazeta.

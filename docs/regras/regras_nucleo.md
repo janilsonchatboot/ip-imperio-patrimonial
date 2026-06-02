@@ -127,11 +127,13 @@ Eventos já usados ou reservados para o MVP:
 - `GameState.advance_day()` é a autoridade atual do avanço temporal (orquestrador).
 - `EconomyProcessor` tem `process_monthly_cycle()` como método principal: aceita `income_sources` e `expense_sources` separados, retorna detalhamento por origem (RefCounted estático).
 - `EconomyProcessor.generate_monthly_bills()` gera contas de custo de vida, utilidades, IPTU e IR como `pending_bills` (não deduzidas do caixa).
+- `GovernanceProcessor` lança multas de governança como `pending_bills` de tipo `governance_fine`, sem desconto automático direto no caixa.
+- Multas por contas atrasadas respeitam a carência configurada e são lançadas uma vez por conta de origem.
 - `EconomyProcessor.calculate_living_cost()` usa base de R$ 1.621,00, aumento de 30% nos níveis 2 e 3, e aumento de 50% nos níveis 4 e 5.
 - IPTU usa apenas ativos imobiliários tributáveis via `Participant.calculate_taxable_property_value()`; sem imóvel tributável não há `property_tax`.
 - `process_monthly_cash_flow()` mantido como wrapper compatível retroativo.
-- `Participant.gd` possui `add_pending_bill()`, `pay_pending_bills()`, `get_pending_bills_total()` para gerenciar contas pendentes.
-- `GameState` expõe `get_player_pending_bills()`, `get_player_pending_bills_total()`, `pay_player_pending_bills()`.
+- `Participant.gd` possui `add_pending_bill()`, `pay_pending_bills()`, `pay_pending_bill()`, `get_pending_bills_total()` para gerenciar contas pendentes.
+- `GameState` expõe `get_player_pending_bills()`, `get_player_pending_bills_total()`, `pay_player_pending_bills()` e `pay_player_pending_bill()`.
 - NPCs pagam contas automaticamente (IA); jogador paga manualmente.
 - Evento `"bills_paid"` emitido quando jogador paga contas.
 - Eventos `day_started` e `day_ended` emitidos no início e fim de `advance_day()`.

@@ -73,6 +73,12 @@ Regra visual:
 
 Nesse modo, faixas de classe, barra UPT e marcador de dono não aparecem. O objetivo é reduzir ruído.
 
+Refinamento atual:
+
+- prédios concluídos usam volumes procedurais simples por categoria do catálogo: residencial, comercial, turismo, logística e institucional;
+- a paleta do prédio usa a categoria de `property_types.csv` antes de aplicar estado visual/dono;
+- obras comunicam progresso por altura e detalhes discretos.
+
 ### 2. Modos de visualização separados
 
 Status: **implementado inicial, com expansão territorial em refinamento**.
@@ -135,10 +141,20 @@ Controles ativos:
 - `W/A/S/D` ou setas: move/pan no mapa;
 - `Q/E`: gira a câmera;
 - `F`: foca o lote selecionado;
+- `I`: entra em inspeção próxima do lote selecionado;
 - `Home`: volta o foco para o centro do mapa.
 - botão `Ver` no painel regional: foca o bairro selecionado e ativa o modo `region`.
+- início do jogo: a câmera foca automaticamente o bairro inicial jogável (`Nova Esperança`) em vez do centro global do mapa.
 
 O objetivo é sair da contemplação fixa e permitir que o mapa seja usado como instrumento de decisão.
+
+Modos de navegação ativos:
+
+- `strategic`: visão padrão de cidade e leitura territorial;
+- `neighborhood_inspection`: foco em bairro, usado pelo botão `Ver` e por fluxos de análise regional;
+- `street_inspection`: inspeção próxima de lote/construção, ativada por zoom forte, `F` ou `I`.
+
+Regra de produto: o modo de inspeção próxima atual permite aproximar da construção e ler o lote, mas ainda não é navegação dentro das ruas. A navegação estilo rua, com câmera presa à malha viária, colisão simplificada e leitura de frente de quadra, fica como evolução posterior do Submódulo 3.12.
 
 Arquivos ativos:
 
@@ -157,7 +173,7 @@ O mapa agora possui a camada procedural `RoadLayer`.
 
 Escopo ativo:
 
-- ruas locais entre blocos de lotes;
+- ruas locais entre blocos de lotes, desenhadas apenas nos bairros detalhados/liberados/focados;
 - avenidas principais separando eixos maiores;
 - rotas especiais entre bairros: via portuária, estrada costeira, ponte/acesso e corredor logístico;
 - ruas como `MeshInstance3D` sem colisão, portanto não competem com clique/seleção de lote;
@@ -217,6 +233,7 @@ Regra operacional:
 - bairros bloqueados usam bounds calculados pelo estado do mapa, não pelos nós renderizados;
 - ao focar um bairro, `MapGenerator.set_focused_region(region_id)` cria o chunk detalhado daquele bairro;
 - se um evento pontual liberar/comprar/construir em um lote ainda sem nó, o mapa cria o nó daquele lote sob demanda.
+- a câmera inicial foca o bairro inicial e força criação do chunk detalhado do primeiro bairro jogável.
 
 Essa etapa reduz ruído visual e custo de renderização sem mover regra para `GameState`.
 
@@ -237,7 +254,7 @@ Regra operacional:
 
 Motivo:
 
-- no início do jogo, se apenas 3 lotes estão livres, a lógica mensal não deve varrer os 2.000 lotes visuais como se todos fossem jogáveis;
+- no início do jogo, mesmo com apenas a primeira fatia de 25% do bairro inicial liberada, a lógica mensal não deve varrer os 2.000 lotes visuais como se todos fossem jogáveis;
 - bairros bloqueados devem ficar encobertos/congelados até liberação territorial ou mudança pontual;
 - isso reduz engasgo de virada de mês sem alterar compra, leilão, construção ou desbloqueio.
 
@@ -270,7 +287,7 @@ Próximo refinamento: mover a paleta para uma tabela documentada por bairro e tr
 
 Status: **parcial**.
 
-`map_generator.gd` mantém `current_visual_mode` e repassa o modo para todos os lotes.
+`map_generator.gd` mantém `current_visual_mode` e repassa o modo para todos os lotes. Seleção de lote anexado resolve o lote principal da obra e destaca o conjunto de lotes vinculados, evitando que uma construção multi-lote pareça fragmentada.
 
 Com a grade 50x40, as molduras e rótulos de bairro (`RegionOverlays`) são reconstruídos sob demanda. Alterações de lote em modo `ownership` apenas marcam a camada como pendente; a reconstrução acontece ao entrar em `region` ou `expansion`, mantendo o modo de jogo principal mais leve.
 
@@ -314,9 +331,16 @@ Cobertura atual:
 - bairro totalmente bloqueado cria `RegionCovers`;
 - lote bloqueado não é renderizado em detalhe até liberação territorial;
 - bairro inicial ocupa bloco retangular/banda compacta, não faixa linear comprida;
+- bairro inicial libera 25% da UPT em setores compactos de 4x4, evitando três lotes isolados e preservando leitura de quadra;
 - rótulos de bairro ficam limitados ao contexto atual e próximos alvos imediatos;
 - lote comprado pelo jogador usa cor do jogador no preenchimento;
 - compra/construção de lote atualiza o lote afetado sem recriar `RoadLayer` ou `QuadraLayer`;
+- obra em andamento comunica progresso por faixas visuais: base/material no início, volume baixo, volume médio, quase prédio e prédio sólido na conclusão;
+- painel do lote mostra progresso textual da obra com percentual e dias restantes;
+- construções concluídas têm volumes procedurais por categoria de ativo;
+- seleção de construção multi-lote destaca os lotes vinculados ao lote principal;
+- ruas locais ficam limitadas a bairros detalhados/liberados/focados, reduzindo ruído em bairros bloqueados;
+- câmera inicial foca o bairro inicial jogável;
 - lote bloqueado fica escuro;
 - modo `class` mostra faixa de classe;
 - modo `upt` mostra barra UPT;

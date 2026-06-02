@@ -23,16 +23,16 @@ Controlar contadores, advogados, auditores, gerentes, diretoria, consultores, cu
 ## Implementação atual
 
 - **MVP implementado.** Catálogo de 16 profissionais carregado de `data/balance/professional_types.csv`.
-- `ProfessionalProcessor` (RefCounted estático): carregamento, validação, cálculo de bônus, consulta por nível.
-- Contratação/demissão via `GameState.hire_professional()` / `fire_professional()` com eventos `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
+- `ProfessionalProcessor` (RefCounted estático): carregamento, validação, cálculo de bônus, consulta por nível e aplicação de contratação/demissão no participante.
+- Contratação/demissão continuam expostas via `GameState.hire_professional()` / `fire_professional()`, mas o `GameState` apenas chama o processador, aplica o participante atualizado e emite `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
 - 4 profissionais MVP imediatamente funcionais:
-  - **Contador N1** (R$ 3.000/mês) — nível Aprendiz, obrigatório para governança.
-  - **Gerente N1** (R$ 5.000/mês) — nível Bronze, obrigatório para governança.
+  - **Contador N1** (R$ 3.000/mês) — nível Aprendiz, cobre ativos que exigem contador.
+  - **Gerente N1** (R$ 5.000/mês) — nível Bronze, cobre ativos que exigem gerente.
   - **Consultor de Leilões** (R$ 4.000/mês, bônus operacional +1) — nível Bronze.
   - **Gestor Patrimonial** (R$ 6.000/mês, bônus operacional +2) — nível Prata.
 - **12 profissionais adicionais** no catálogo (contadores N2/N3, gerente N2, advogados, auditores, diretor executivo, etc.) — prontos para UI.
 - **Bônus operacional** (limite de leilões) e **bônus de investimento** (limite de ações) integrados a `Participant.get_operational_limits()`.
-- **Governança** multa participantes sem contador ou gerente obrigatório.
+- **Governança** multa participantes sem contador ou gerente obrigatório apenas quando algum ativo construído declara essa exigência.
 - **NPCs** contratam profissionais automaticamente:
   - Contador ao atingir nível Bronze.
   - Gerente ao atingir nível Prata.
@@ -46,7 +46,7 @@ Controlar contadores, advogados, auditores, gerentes, diretoria, consultores, cu
 - UI de contratação/demissão no painel do jogador.
 - Notificações toast para eventos de profissional.
 - Custo mensal dos profissionais debitado automaticamente no ciclo econômico.
-- Integração completa com Governança (multas por falta de profissional obrigatório — já implementada).
+- Integração completa com Governança (multas por falta de profissional obrigatório por ativo — já implementada).
 - Dicas e alertas gerados por profissionais.
 - Cursos e habilidades para evolução do jogador.
 

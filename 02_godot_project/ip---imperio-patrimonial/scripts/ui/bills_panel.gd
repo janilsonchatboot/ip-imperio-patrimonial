@@ -65,6 +65,10 @@ var _empty_label: Label
 
 # ─── Cache ─────────────────────────────────────────────────
 var _bill_widgets: Dictionary = {}  # bill_index -> widget Control
+var _suppress_next_bills_event: bool = false
+var _has_loaded_initial_data: bool = false
+var _cached_total_unpaid: float = 0.0
+var _cached_by_type: Dictionary = {}
 
 # ─── Inicialização ─────────────────────────────────────────
 
@@ -83,6 +87,7 @@ func _ready() -> void:
 
 	_build_ui()
 	_refresh()
+	_has_loaded_initial_data = true
 
 	# Atualiza quando contas são pagas ou novo mês começa
 	EventBus.subscribe("bills_paid", _on_bills_changed)
@@ -96,7 +101,8 @@ func _exit_tree() -> void:
 
 func show_panel() -> void:
 	visible = true
-	_refresh()
+	if _has_loaded_initial_data:
+		call_deferred("_refresh")
 
 func close_panel() -> void:
 	visible = false
@@ -206,40 +212,16 @@ func _build_ui() -> void:
 func _refresh() -> void:
 	_clear_bills()
 
-	var bills = GameState.get_player_pending_bills()
-	var totals = GameState.get_player_pending_bills_total()
-
-	# Atualiza resumo
-	var total_unpaid: float = float(totals.get("total_unpaid", 0.0))
-	var by_type: Dictionary = totals.get("by_type", {})
-	var summary_text = "Total em aberto: "
-	
-	if total_unpaid > 0.0:
-		summary_text += "R$ %.2f" % total_unpaid
-		var type_parts = PackedStringArray()
-		for bill_type in by_type.keys():
-			var type_icon: String = TYPE_ICONS.get(bill_type, "📋")
-			var type_label: String = TYPE_LABELS.get(bill_type, bill_type.capitalize())
-			var type_total: float = float(by_type[bill_type])
-			type_parts.append("%s R$ %.2f" % [type_label, type_total])
-		if not type_parts.is_empty():
-			summary_text += "\n" + " | ".join(type_parts)
-	else:
-		summary_text += "R$ 0,00"
-	
-	_summary_label.text = summary_text
-	_summary_label.visible = true
+	var bills: Array = GameState.get_player_pending_bills()
+	var total_unpaid: float = _reload_summary_and_footer()
 
 	# Lista de contas
 	if bills.is_empty() or total_unpaid <= 0.0:
 		_empty_label.visible = true
 		_pay_all_button.disabled = true
-		_pay_all_button.text = "✅  Nenhuma conta pendente"
 		return
 	
 	_empty_label.visible = false
-	_pay_all_button.disabled = false
-	_pay_all_button.text = "💳  Pagar Todas (R$ %.2f)" % total_unpaid
 
 	for index in range(bills.size()):
 		var bill: Dictionary = bills[index]
@@ -259,6 +241,51 @@ func _add_bill_item(index: int, bill: Dictionary) -> void:
 	var widget := _create_bill_widget(index, bill)
 	_bills_container.add_child(widget)
 	_bill_widgets[index] = widget
+
+func _reload_summary_and_footer() -> float:
+	var totals: Dictionary = GameState.get_player_pending_bills_total()
+	_cached_total_unpaid = float(totals.get("total_unpaid", 0.0))
+	_cached_by_type = (totals.get("by_type", {}) as Dictionary).duplicate(true)
+	_update_summary_and_footer_from_cache()
+	return _cached_total_unpaid
+
+func _update_summary_and_footer_from_cache() -> void:
+	var summary_text := "Total em aberto: "
+
+	if _cached_total_unpaid > 0.0:
+		summary_text += "R$ %.2f" % _cached_total_unpaid
+		var type_parts := PackedStringArray()
+		for bill_type in _cached_by_type.keys():
+			var type_label: String = TYPE_LABELS.get(bill_type, str(bill_type).capitalize())
+			var type_total: float = float(_cached_by_type[bill_type])
+			if type_total > 0.0:
+				type_parts.append("%s R$ %.2f" % [type_label, type_total])
+		if not type_parts.is_empty():
+			summary_text += "\n" + " | ".join(type_parts)
+		_pay_all_button.disabled = false
+		_pay_all_button.text = "💳  Pagar Todas (R$ %.2f)" % _cached_total_unpaid
+	else:
+		summary_text += "R$ 0,00"
+		_pay_all_button.disabled = true
+		_pay_all_button.text = "✅  Nenhuma conta pendente"
+
+	_summary_label.text = summary_text
+	_summary_label.visible = true
+
+func _apply_paid_bill_to_cached_summary(paid_bill: Dictionary) -> void:
+	var amount := float(paid_bill.get("amount", 0.0))
+	if amount <= 0.0:
+		_reload_summary_and_footer()
+		return
+	_cached_total_unpaid = maxf(0.0, _cached_total_unpaid - amount)
+	var bill_type := str(paid_bill.get("type", "unknown"))
+	if _cached_by_type.has(bill_type):
+		var remaining_type_total := maxf(0.0, float(_cached_by_type[bill_type]) - amount)
+		if remaining_type_total <= 0.0:
+			_cached_by_type.erase(bill_type)
+		else:
+			_cached_by_type[bill_type] = remaining_type_total
+	_update_summary_and_footer_from_cache()
 
 func _create_bill_widget(index: int, bill: Dictionary) -> Control:
 	var bill_type: String = str(bill.get("type", "unknown"))
@@ -373,16 +400,35 @@ func _create_bill_widget(index: int, bill: Dictionary) -> Control:
 # ─── Ações de Pagamento ────────────────────────────────────
 
 func _on_pay_single_pressed(index: int, amount: float) -> void:
+	_suppress_next_bills_event = true
 	var result: Dictionary = GameState.pay_player_pending_bill(index)
 	
 	if result.get("total_paid", 0.0) > 0.0:
 		print("Conta paga: R$ %.2f" % amount)
+		_remove_paid_bill_widget(index)
+		var paid_bills: Array = result.get("paid_bills", [])
+		if paid_bills.size() > 0 and typeof(paid_bills[0]) == TYPE_DICTIONARY:
+			_apply_paid_bill_to_cached_summary(paid_bills[0])
+		else:
+			_reload_summary_and_footer()
 	elif not bool(result.get("ok", false)):
 		print("Conta nao paga: %s" % str(result.get("reason", "operacao recusada")))
-	
-	_refresh()
+		_suppress_next_bills_event = false
+
+func _remove_paid_bill_widget(index: int) -> void:
+	if not _bill_widgets.has(index):
+		_refresh()
+		return
+	var widget: Control = _bill_widgets[index]
+	_bill_widgets.erase(index)
+	if is_instance_valid(widget):
+		_bills_container.remove_child(widget)
+		widget.queue_free()
+	if _bill_widgets.is_empty():
+		_empty_label.visible = true
 
 func _on_pay_all_pressed() -> void:
+	_suppress_next_bills_event = true
 	var result: Dictionary = GameState.pay_player_pending_bills()
 	
 	if result.get("total_paid", 0.0) > 0.0:
@@ -395,4 +441,7 @@ func _on_pay_all_pressed() -> void:
 # ─── Callbacks ─────────────────────────────────────────────
 
 func _on_bills_changed(_data: Dictionary = {}) -> void:
+	if _suppress_next_bills_event:
+		_suppress_next_bills_event = false
+		return
 	_refresh()

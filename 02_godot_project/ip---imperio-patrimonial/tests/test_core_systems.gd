@@ -1,8 +1,10 @@
 extends GutTest
 
 const Calendar := preload("res://scripts/core/calendar.gd")
+const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
+const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
@@ -160,6 +162,33 @@ func test_participant_pending_bills_insufficient_funds():
 	assert_eq(payment_result.get("unpaid_bills", []).size(), 1, "1 conta nao paga")
 	assert_eq(participant.get("cash", 0.0), 500.0, "Caixa permanece 500")
 
+func test_participant_pay_all_prioritizes_oldest_and_smallest_bills():
+	var participant := Participant.create_participant("test", "Teste", "player", 800.0)
+	var new_small := {"type": "utility", "amount": 100.0, "month": 3, "year": 2026, "paid": false, "recipient_id": "utility_co", "description": "Nova pequena"}
+	var old_big := {"type": "utility", "amount": 900.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "utility_co", "description": "Antiga grande"}
+	var old_small := {"type": "property_tax", "amount": 300.0, "month": 1, "year": 2026, "paid": false, "recipient_id": "city_hall", "description": "Antiga pequena"}
+	var middle_small := {"type": "living_cost", "amount": 500.0, "month": 2, "year": 2026, "paid": false, "recipient_id": "living", "description": "Intermediaria pequena"}
+
+	participant = Participant.add_pending_bill(participant, new_small)
+	participant = Participant.add_pending_bill(participant, old_big)
+	participant = Participant.add_pending_bill(participant, old_small)
+	participant = Participant.add_pending_bill(participant, middle_small)
+
+	var payment_result := Participant.pay_pending_bills(participant)
+	participant = payment_result.get("participant", participant)
+	var paid_bills: Array = payment_result.get("paid_bills", [])
+	var bills: Array = participant.get("pending_bills", [])
+
+	assert_almost_eq(float(payment_result.get("total_paid", 0.0)), 800.0, 0.01, "Paga o maximo possivel com caixa limitado")
+	assert_eq(paid_bills.size(), 2, "Paga duas contas priorizadas")
+	assert_eq(str(paid_bills[0].get("description", "")), "Antiga pequena", "Primeiro paga conta antiga de menor valor")
+	assert_eq(str(paid_bills[1].get("description", "")), "Intermediaria pequena", "Depois paga proxima conta antiga que cabe no caixa")
+	assert_false(bool(bills[0].get("paid", false)), "Conta nova pequena fica pendente quando caixa acaba")
+	assert_false(bool(bills[1].get("paid", false)), "Conta antiga grande fica pendente se nao cabe no caixa")
+	assert_true(bool(bills[2].get("paid", false)), "Conta antiga pequena fica paga")
+	assert_true(bool(bills[3].get("paid", false)), "Conta intermediaria pequena fica paga")
+	assert_almost_eq(float(participant.get("cash", 0.0)), 0.0, 0.01, "Caixa restante fica zerado")
+
 func test_participant_pays_single_pending_bill_only():
 	var participant := Participant.create_participant("test", "Teste", "player", 2000.0)
 
@@ -237,6 +266,143 @@ func test_monthly_cycle_processor_player_generates_pending_bills_and_income():
 	assert_almost_eq(float(updated_participant.get("cash", 0.0)), 1250.0, 0.01)
 	assert_eq(result.get("new_bills", []).size(), 1, "1 conta gerada (custo de vida)")
 	assert_almost_eq(float(result.get("pending_total", 0.0)), 1621.0, 0.01)
+
+func test_governance_fines_become_pending_bills_without_auto_cash_discount():
+	var participant := Participant.create_player(10000.0, 0.0, 10000.0)
+	participant = Participant.add_pending_bill(participant, {
+		"type": "utility",
+		"amount": 1000.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_name": "Concessionaria"
+	})
+	var rules := {
+		"late_bill_fine_rate": {"value": 0.15},
+		"late_bill_days_grace": {"value": 30},
+		"reputation_penalty_late_bill": {"value": -5.0},
+		"reputation_bonus_clean_record": {"value": 2.0},
+		"legal_state_escalation_regular_to_notice": {"value": 3},
+		"legal_state_escalation_notice_to_restricted": {"value": 5},
+		"missing_professional_fine_base": {"value": 5000.0},
+		"missing_professional_fine_per_missing": {"value": 2000.0}
+	}
+
+	var grace_result := GovernanceProcessor.process_monthly_governance(participant, [], rules, 2, 1)
+	var grace_participant: Dictionary = grace_result.get("player", {}).get("participant", {})
+	assert_almost_eq(float(grace_participant.get("cash", 0.0)), 10000.0, 0.01, "Carencia nao desconta caixa")
+	assert_eq((grace_result.get("player", {}).get("fines", []) as Array).size(), 0, "Carencia de 30 dias nao multa no primeiro mes")
+
+	var fine_result := GovernanceProcessor.process_monthly_governance(participant, [], rules, 3, 1)
+	var fined_participant: Dictionary = fine_result.get("player", {}).get("participant", {})
+	var pending_total: Dictionary = Participant.get_pending_bills_total(fined_participant)
+
+	assert_almost_eq(float(fined_participant.get("cash", 0.0)), 10000.0, 0.01, "Multa nao deve sair automaticamente do caixa")
+	assert_almost_eq(float(pending_total.get("by_type", {}).get("governance_fine", 0.0)), 20.0, 0.01, "Multa entra como conta pendente")
+	assert_almost_eq(float(pending_total.get("total_unpaid", 0.0)), 1020.0, 0.01, "Conta original + multa ficam pendentes")
+
+func test_governance_late_bill_fine_respects_two_percent_cap():
+	var participant := Participant.create_player(10000.0, 0.0, 10000.0)
+	participant = Participant.add_pending_bill(participant, {
+		"type": "utility",
+		"amount": 1000.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_name": "Concessionaria"
+	})
+	var rules := {
+		"late_bill_fine_rate": {"value": 0.15},
+		"late_bill_fine_max_rate": {"value": 0.02},
+		"late_bill_days_grace": {"value": 30},
+		"reputation_penalty_late_bill": {"value": -5.0},
+		"reputation_bonus_clean_record": {"value": 2.0},
+		"legal_state_escalation_regular_to_notice": {"value": 3},
+		"legal_state_escalation_notice_to_restricted": {"value": 5},
+		"missing_professional_fine_base": {"value": 5000.0},
+		"missing_professional_fine_per_missing": {"value": 2000.0}
+	}
+
+	var result := GovernanceProcessor.process_monthly_governance(participant, [], rules, 3, 1)
+	var updated: Dictionary = result.get("player", {}).get("participant", {})
+	var pending_total: Dictionary = Participant.get_pending_bills_total(updated)
+
+	assert_almost_eq(float(updated.get("cash", 0.0)), 10000.0, 0.01)
+	assert_almost_eq(float(pending_total.get("by_type", {}).get("governance_fine", 0.0)), 20.0, 0.01, "Multa por atraso fica limitada a 2% da divida")
+
+func test_governance_professional_fine_depends_on_assets_and_respects_asset_cap():
+	var participant := Participant.create_player(50000.0, 0.0, 100000.0)
+	participant = Participant.add_asset(participant, {
+		"id": "casa_n1",
+		"type": "building",
+		"asset_level": 1,
+		"requires_accountant": false,
+		"market_value": 85000.0
+	})
+	var rules := {
+		"late_bill_fine_rate": {"value": 0.02},
+		"late_bill_days_grace": {"value": 30},
+		"reputation_bonus_clean_record": {"value": 0.0},
+		"missing_professional_fine_base": {"value": 5000.0},
+		"missing_professional_fine_per_missing": {"value": 2000.0},
+		"missing_professional_fine_max_asset_rate": {"value": 0.10}
+	}
+
+	var level_one_result := GovernanceProcessor.process_monthly_governance(participant, [], rules, 2, 1)
+	var level_one_fines: Array = level_one_result.get("player", {}).get("fines", [])
+	assert_eq(level_one_fines.size(), 0, "Construcao nivel 1 sem exigencia nao deve multar profissional")
+
+	participant = Participant.add_asset(participant, {
+		"id": "negocio_n2",
+		"type": "building",
+		"asset_level": 2,
+		"requires_accountant": true,
+		"market_value": 50000.0
+	})
+	var fine_result := GovernanceProcessor.process_monthly_governance(participant, [], rules, 3, 1)
+	var updated: Dictionary = fine_result.get("player", {}).get("participant", {})
+	var pending_total: Dictionary = Participant.get_pending_bills_total(updated)
+
+	assert_almost_eq(float(updated.get("cash", 0.0)), 50000.0, 0.01, "Multa de profissional nao desconta caixa")
+	assert_almost_eq(float(pending_total.get("by_type", {}).get("governance_fine", 0.0)), 5000.0, 0.01, "Multa fica limitada a 10% do imovel afetado")
+
+func test_annual_cycle_processor_builds_structural_summary():
+	var player := Participant.create_player(10000.0, 500.0, 25000.0)
+	player = Participant.add_pending_bill(player, {"type": "living_cost", "amount": 1000.0, "paid": false})
+	var npcs: Array[Dictionary] = [
+		Participant.create_npc("npc_low", "NPC Baixo", 5000.0, "conservador"),
+		Participant.create_npc("npc_high", "NPC Alto", 50000.0, "empresarial")
+	]
+	var map_summary := {"lot_count": 10, "available_lots": 3, "owned_lots": 2}
+	var pending_total := Participant.get_pending_bills_total(player)
+
+	var result := AnnualCycleProcessor.process_annual_cycle(
+		player,
+		npcs,
+		map_summary,
+		pending_total,
+		1,
+		2,
+		"Ano 2, Mês 1, Dia 1"
+	)
+	var player_summary: Dictionary = result.get("player", {})
+	var npc_summary: Dictionary = result.get("npcs", {})
+	var audit_summary: Dictionary = result.get("audit", {})
+	var seasonality_summary: Dictionary = result.get("seasonality", {})
+	var leader: Dictionary = npc_summary.get("leader", {})
+
+	assert_eq(result.get("previous_year", 0), 1)
+	assert_eq(result.get("year", 0), 2)
+	assert_true(result.has("audit"))
+	assert_true(result.has("seasonality"))
+	assert_almost_eq(float(player_summary.get("cash", 0.0)), 10000.0, 0.01)
+	assert_almost_eq(float(player_summary.get("pending_bills_total", 0.0)), 1000.0, 0.01)
+	assert_eq(int(npc_summary.get("count", 0)), 2)
+	assert_eq(str(leader.get("id", "")), "npc_high")
+	assert_eq(str(audit_summary.get("player", {}).get("risk_level", "")), "medio")
+	assert_almost_eq(float(seasonality_summary.get("average_occupancy_factor", 0.0)), 0.5, 0.01)
+	assert_eq(int(seasonality_summary.get("high_season_months", 0)), 4)
+	assert_true((result.get("annual_events", []) as Array).size() >= 4)
 
 func test_game_state_pending_bills_after_month_cycle():
 	# Testa o fluxo completo: receita bruta entra, contas viram pending_bills
@@ -390,6 +556,13 @@ func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
 	assert_almost_eq(_last_month_event.get("monthly_result"), 300.0, 0.01)
 	assert_true(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1")
 	assert_true(_last_year_event.get("year") == 2)
+	assert_true(_last_year_event.has("previous_year"))
+	assert_true(_last_year_event.has("player"))
+	assert_true(_last_year_event.has("npcs"))
+	assert_true(_last_year_event.has("audit"))
+	assert_true(_last_year_event.has("seasonality"))
+	assert_true((_last_year_event.get("annual_events", []) as Array).size() >= 1)
+	assert_true((result.get("annual_result", {}) as Dictionary).has("player"))
 
 	assert_almost_eq(_last_month_event.get("pending_bills_total", 0.0), 1621.0, 0.01)
 

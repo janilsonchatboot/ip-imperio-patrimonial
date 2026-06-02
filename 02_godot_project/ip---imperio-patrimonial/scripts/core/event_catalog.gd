@@ -85,6 +85,13 @@ const YEAR_STARTED := "year_started"
 # Payload: {
 #   "year": int,
 #   "previous_year": int,
+#   "player": Dictionary,
+#   "npcs": Dictionary,
+#   "map": Dictionary,
+#   "pending_bills": Dictionary,
+#   "audit": Dictionary,
+#   "seasonality": Dictionary,
+#   "annual_events": Array[Dictionary],
 # }
 
 # ═══════════════════════════════════════════════════════════
@@ -256,6 +263,26 @@ const AUCTION_FINALIZED := "auction_finalized"
 #   "winner_id": String,
 #   "final_bid": float,
 #   "type": String,             # "public", "private", "forced"
+# }
+
+## Papel/ação comprado para a carteira.
+## Emitido por: sistema de carteira de papéis (Módulo 12, pendente transacional)
+const STOCK_PURCHASED := "stock_purchased"
+# Payload: {
+#   "participant_id": String,
+#   "ticker": String,
+#   "quantity": int,
+#   "amount": float,
+# }
+
+## Papel/ação vendido da carteira.
+## Emitido por: sistema de carteira de papéis (Módulo 12, pendente transacional)
+const STOCK_SOLD := "stock_sold"
+# Payload: {
+#   "participant_id": String,
+#   "ticker": String,
+#   "quantity": int,
+#   "amount": float,
 # }
 
 # ═══════════════════════════════════════════════════════════
@@ -528,6 +555,8 @@ static var ALL_EVENTS: Dictionary = {
 	NPC_AUCTION_BIDS_PROCESSED: "Módulo 12 — Leilões",
 	AUCTION_DEADLINES_PROCESSED: "Módulo 12 — Leilões",
 	AUCTION_FINALIZED: "Módulo 12 — Leilões",
+	STOCK_PURCHASED: "Módulo 12 — Papéis",
+	STOCK_SOLD: "Módulo 12 — Papéis",
 	REGIONAL_POPULATION_UPDATED: "Módulo 6 — População",
 	ASSET_REVENUES_RECALCULATED: "Módulo 6 — População",
 	REGION_UNLOCK_PROJECT_STARTED: "Módulo 3 — Mapa",

@@ -13,7 +13,7 @@ Impostos, multas, obrigações e eficiência fiscal.
 - Contratação e demissão funcionais via `GameState.hire_professional()` / `fire_professional()`.
 - Contador N1 disponível a partir do nível Aprendiz (1), N2 no Prata (3), N3 no Ouro (5).
 - Custo mensal de R$ 3.000 (N1), R$ 7.000 (N2), R$ 15.000 (N3) — integrado ao `monthly_costs` do participante.
-- Profissional obrigatório para governança: `GovernanceProcessor` multa quem não tem contador.
+- Profissional obrigatório para governança apenas quando algum ativo construído declara `requires_accountant=true` no catálogo; imóveis residenciais simples nível 1 não puxam multa.
 - NPCs contratam contador automaticamente ao atingir nível Bronze.
 - Eventos `PROFESSIONAL_HIRED` / `PROFESSIONAL_FIRED` emitidos no `EventBus`.
 - `ProfessionalProcessor.has_accountant()` disponível para consulta.
@@ -24,7 +24,7 @@ Impostos, multas, obrigações e eficiência fiscal.
 - ✅ Núcleo do jogo para ciclo mensal/anual, eventos e persistência.
 - ✅ Participantes para caixa, patrimônio, renda, reputação, limites e estado legal.
 - ✅ NPCs contratam automaticamente (Módulo 14).
-- ✅ Governança multa ausência de contador (Módulo 15).
+- ✅ Governança multa ausência de contador quando há ativo que exige contador (Módulo 15).
 - Pendente: Notificações e Gazeta.
 - Pendente: UI de contratação/demissão via `UIManager`/`PanelRegistry`.
 

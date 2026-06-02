@@ -1,12 +1,12 @@
 ---
 tipo: submodulo
-status: parcial
+status: parcial_funcional
 projeto: IP — Império Patrimonial
 modulo: 1
 submodulo: 1.3
 submodulo_nome: Ciclos Anuais
 documento_normativo: true
-implementacao: parcial
+implementacao: parcial_funcional
 ---
 
 # Submódulo 1.3 — Ciclos Anuais
@@ -58,7 +58,7 @@ O ciclo anual deve consolidar sistemas de longo prazo, como:
 
 # Implementação atual
 
-Status: **parcial**.
+Status: **parcial funcional**.
 
 A virada anual já é detectada por:
 
@@ -69,7 +69,13 @@ Quando o mês avança de **12 para 1**, o jogo:
 
 - incrementa o ano;
 - detecta a virada anual;
-- emite o evento `year_started`.
+- chama [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_cycle_processor.gd|AnnualCycleProcessor]];
+- gera resumo estrutural anual do jogador;
+- gera resumo/ranking anual de NPCs;
+- inclui resumo de mapa, contas pendentes e eventos anuais;
+- inclui auditoria anual estrutural via `AnnualAuditProcessor`;
+- inclui sazonalidade anual via `TourismSeasonProcessor`;
+- emite o evento `year_started` com payload estruturado.
 
 ---
 
@@ -104,13 +110,11 @@ Na virada de ano, o fluxo esperado é:
 Calendar.advance_day()
 → detecta mudança de ano
 → GameState.advance_day()
-→ emite year_started
-→ processadores anuais são chamados
-→ relatórios anuais são calculados
-→ eventos relevantes são publicados
-→ Gazeta publica reportagens especiais
-→ UI recebe dados de fechamento anual
-→ autosave registra estado pós-fechamento
+→ MonthlyCycleProcessor fecha o mês 12
+→ AnnualCycleProcessor calcula resumo estrutural anual
+→ EventBus.emit("year_started", annual_result)
+→ UI/Gazeta/Notificações podem reagir ao payload anual
+→ autosave mensal registra estado pós-fechamento
 ```
 
 ---
@@ -255,7 +259,7 @@ Relacionado:
 
 ## GameState
 
-`GameState.advance_day()` detecta a virada de ano e emite evento.
+`GameState.advance_day()` detecta a virada de ano, chama o processador anual e emite evento.
 
 Relacionado:
 
@@ -271,6 +275,23 @@ Relacionado:
 
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
 - [[docs/submodulos/nucleo/06_barramento_eventos|1.6 — Barramento de eventos]]
+
+## AnnualCycleProcessor
+
+`AnnualCycleProcessor` calcula um resumo anual puro, sem acessar autoloads e sem alterar estado.
+
+Ele consolida:
+
+- resumo financeiro do jogador;
+- ativos, dívidas, contas pendentes e transações do jogador;
+- resumo agregado de NPCs;
+- ranking patrimonial de NPCs;
+- resumo do mapa recebido do `GameState`;
+- contadores da virada anual, como obras, leilões e expansões concluídas no dia.
+
+Relacionado:
+
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_cycle_processor.gd|annual_cycle_processor.gd]]
 
 ---
 
@@ -299,33 +320,40 @@ Relacionado:
 
 ---
 
-# Payload esperado de `year_started`
+# Payload atual de `year_started`
 
-O evento `year_started` deve futuramente carregar dados úteis para módulos, UI, testes e Gazeta.
+O evento `year_started` agora carrega dados úteis para módulos, UI, testes e Gazeta.
 
-Payload recomendado:
+Payload ativo:
 
 ```gdscript
 {
-	"year": year,
+	"date": date_text,
 	"previous_year": previous_year,
-	"player_summary": player_summary,
-	"npc_summaries": npc_summaries,
-	"rankings": rankings,
+	"year": year,
+	"player": player_summary,
+	"npcs": npc_summary,
+	"map": map_summary,
+	"pending_bills": pending_bills_total,
+	"audit": audit_summary,
+	"seasonality": seasonality_summary,
+	"completed_constructions": completed_constructions_count,
+	"finalized_auctions": finalized_auctions_count,
+	"completed_region_unlocks": completed_region_unlocks_count,
 	"annual_events": annual_events,
-	"reputation_changes": reputation_changes,
-	"concessions_due": concessions_due,
-	"tourism_season_summary": tourism_season_summary
 }
 ```
 
-No estado atual, o payload pode ser simples enquanto os processadores anuais não forem implementados.
+Payloads futuros podem acrescentar reputação anual avançada, concessões vencendo e balanço contábil detalhado.
 
 ---
 
 # Implementação relacionada
 
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_cycle_processor.gd|annual_cycle_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_audit_processor.gd|annual_audit_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/tourism_season_processor.gd|tourism_season_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/persistence.gd|persistence.gd]]
@@ -334,21 +362,21 @@ No estado atual, o payload pode ser simples enquanto os processadores anuais nã
 
 # Pendências
 
-- Criar fechamento anual completo.
-- Criar relatório anual do jogador.
-- Criar relatório anual dos NPCs.
-- Criar rankings patrimoniais.
+- Expandir fechamento anual completo.
+- Criar relatório anual visual do jogador.
+- Criar relatório anual visual dos NPCs.
+- Expandir rankings patrimoniais.
 - Criar rankings de reputação.
 - Criar rankings de leilões.
-- Criar auditorias anuais.
+- Expandir auditorias anuais com multas, defesas, acordos e processos.
 - Integrar obrigações anuais.
-- Integrar ciclos turísticos e econômicos de longo prazo.
+- Fazer sazonalidade afetar receitas turísticas e demanda reprimida.
 - Integrar concessões de 2 e 5 anos.
 - Integrar valorização e depreciação anual.
 - Integrar títulos e filantropia.
 - Integrar Gazeta com edição especial anual.
 - Criar UI de relatório anual.
-- Criar testes de virada anual com efeitos reais.
+- Ampliar testes de virada anual com efeitos de concessão, auditoria, turismo e reputação.
 
 ---
 
@@ -388,13 +416,14 @@ Critérios mínimos:
 | Detecção de virada anual | Implementado |
 | Incremento do ano | Implementado |
 | Evento `year_started` | Implementado |
-| Fechamento anual financeiro | Pendente |
-| Relatório anual do jogador | Pendente |
-| Relatório anual dos NPCs | Pendente |
-| Rankings anuais | Pendente |
-| Auditorias anuais | Pendente |
+| `AnnualCycleProcessor` | Implementado |
+| Fechamento anual financeiro | Parcial funcional |
+| Relatório anual do jogador | Parcial funcional |
+| Relatório anual dos NPCs | Parcial funcional |
+| Rankings anuais | Parcial funcional |
+| Auditorias anuais | Parcial funcional |
 | Concessões plurianuais | Pendente |
-| Sazonalidade turística anual | Pendente |
+| Sazonalidade turística anual | Parcial funcional |
 | Títulos anuais | Pendente |
 | Gazeta especial anual | Pendente |
 | UI de relatório anual | Pendente |

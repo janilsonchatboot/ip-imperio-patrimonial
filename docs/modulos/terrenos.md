@@ -44,6 +44,7 @@ Regras detalhadas: `docs/regras/regras_terrenos.md`.
 - `scripts/core/construction_processor.gd` segue responsável por progresso diário, finalização de obra, dias de construção, cotação de aceleração e criação pública de `BuildingAsset`.
 - A UI de lote chama essas regras centrais em vez de montar ativos manualmente.
 - Os dados de custo, valor, renda, custo mensal, UPT, lote mínimo, vocação, classe recomendada, capacidades, consumo, profissional, regime operacional e tipo estratégico vêm de data/balance/property_types.csv e do espelho Godot.
+- `PropertyCatalogProcessor` calcula campos derivados do catálogo antes de o `GameState` expor esses dados por `get_building_data()`.
 - A precificação atual separa valor de mercado de base de caixa: residenciais usam aluguel-caixa de 1% do custo de construção/aquisição, com utilidades + IPTU limitados a 55%; comércios, hotéis, pousadas e negócios até nível 3 usam `cost_model = business_utilities_tax_fixed`, onde utilidades + IPTU fecham em 70% da base líquida de 1% e não são tratados como aluguel residencial.
 - `Participant.assets` já funciona como carteira inicial de ativos físicos por participante.
 - `map_lots` persiste status, proprietário, construção, UPT e dados regionais do lote.

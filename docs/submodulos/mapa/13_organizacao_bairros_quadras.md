@@ -42,6 +42,7 @@ Regra prática:
 
 - bairro é área compacta;
 - liberação de 25% deve aparecer como subconjunto reconhecível dentro do bairro;
+- a primeira fatia do bairro inicial usa setores compactos de 4x4 para parecer uma quadra/loteamento jogável, não três lotes isolados;
 - bairro bloqueado pode aparecer coberto por `RegionCovers`;
 - bairro liberado mostra lotes detalhados;
 - bairro anterior só precisa rebuild visual quando receber evento próprio ou quando o jogador focar/mudar modo nele.
@@ -134,7 +135,7 @@ Planejado.
 
 - Manter a regra de expansão bairro por bairro.
 - Dentro do bairro, liberar cerca de 25% da área/UPT por rodada.
-- Usar quadras como apoio visual para mostrar quais partes do bairro entraram no mercado.
+- Usar quadras/setores compactos como apoio visual para mostrar quais partes do bairro entraram no mercado.
 - Começar pelos lotes piores e mais baratos.
 
 ## Relação com o mapa visual

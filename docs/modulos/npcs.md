@@ -68,6 +68,12 @@ Eles devem funcionar como agentes econômicos com:
 - participação em ciclos econômicos.
 - cor visual própria para identificação de seus lotes e negócios no mapa.
 
+## Implementação atual
+
+- `NpcDecisionProcessor` concentra decisões de NPC: compra/construção, entrada em leilão, cobertura de lances, aceleração paga de obras, pagamento de contas e contratação estratégica.
+- A cobertura de lances em leilões públicos usa `select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional.
+- `GameState.process_npc_auction_bids()` permanece como fachada: consulta estado, chama o processador de decisão, executa o lance e emite evento.
+
 ---
 
 # Regras relacionadas
@@ -147,7 +153,9 @@ O projeto já possui uma base funcional de NPCs no MVP.
 
 Atualmente:
 
-- `GameState.npcs` cria 12 NPCs iniciais com `personality_id`;
+- `data/npcs/initial_npcs.json` registra os 12 NPCs iniciais com `personality_id` e caixa inicial;
+- `scripts/npcs/npc_catalog.gd` carrega o catálogo inicial e cria os participantes NPC;
+- `GameState.npcs` mantém a coleção em runtime, sem hardcode de elenco inicial;
 - o primeiro NPC de ciclo MVP é Antônio Valença (`npc_001`);
 - Antônio Valença usa perfil `imobiliario_patrimonialista` como molde funcional inicial;
 - `NpcDecisionProcessor.plan_simple_monthly_actions()` planeja decisões simples por ciclo sem alterar estado;
@@ -828,7 +836,7 @@ O Módulo 14 será considerado completo quando:
 | Área | Status |
 |---|---|
 | Estrutura de NPCs | Parcial funcional |
-| Criação de 12 NPCs iniciais | Implementado |
+| Criação de 12 NPCs iniciais por catálogo de dados | Implementado |
 | `personality_id` | Implementado |
 | Antônio Valença como NPC de ciclo MVP | Implementado |
 | `Participant.create_npc()` | Implementado |

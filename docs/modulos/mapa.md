@@ -451,14 +451,14 @@ Regra consolidada: a expansão territorial é **bairro por bairro**.
 
 O mapa completo pode representar a cidade inteira e futuras expansões, mas a disponibilidade econômica avança por bairros/regiões individuais. O jogo não deve liberar uma macroparte inteira do mapa de uma vez; cada bairro tem seu próprio estado de bloqueio, prévia, liberação parcial, liberação gradual e maturação.
 
-Regra operacional de liberação: cada rodada libera aproximadamente `25%` da área/UPT total do bairro, começando pelos lotes de menor classe/preço. Se um lote individual ultrapassar a meta de 25%, ele ainda pode ser liberado para garantir avanço mínimo.
+Regra operacional de liberação: cada rodada libera aproximadamente `25%` da área/UPT total do bairro, começando por setores compactos de quadra e, dentro deles, pelos lotes de menor classe/preço. Se um lote individual ultrapassar a meta de 25%, ele ainda pode ser liberado para garantir avanço mínimo.
 
 No estado atual:
 
-- o mapa começa com 3 lotes disponíveis;
+- o mapa começa pelo bairro mais barato (`Nova Esperança`) com a primeira fatia de `25%` da UPT liberada;
 - os demais começam bloqueados;
 - áreas bloqueadas podem liberar lotes gradualmente por bairro/região;
-- a liberação escolhe terrenos mais baratos primeiro;
+- a liberação prioriza quadras/setores compactos e depois terrenos mais baratos/ruins;
 - manifestação de interesse em lote bloqueado já verifica reputação institucional mínima conforme classe do lote.
 
 ## Regra futura
@@ -669,9 +669,9 @@ Relacionado:
   - fator turístico;
   - tipo de lote.
 - O preço do terreno passou a ser calculado por bairro, classe, demanda e UPT.
-- O mapa começa com 3 lotes disponíveis e os demais bloqueados.
+- O mapa começa pelo bairro mais barato (`Nova Esperança`) com a primeira fatia de `25%` da UPT liberada; os demais bairros/lotes permanecem bloqueados.
 - No protótipo 50x40, os bairros ocupam blocos contíguos na ordem de acesso, ponderados por `playable_lots` da densidade v0.3, em vez de ficarem espalhados pela grade ou comprimidos em poucos quadrados. Isso permite enxergar a progressão bairro por bairro já na interface.
-- O primeiro bloco continua sendo o bairro mais barato (`Nova Esperança`), com 3 lotes iniciais disponíveis.
+- O primeiro bloco continua sendo o bairro mais barato (`Nova Esperança`), mas a abertura inicial agora usa 25% da UPT em setores compactos de 4x4 para parecer loteamento/quadra.
 - O estado dos lotes passa a ser salvo em `map.lots`.
 - O painel de lote mostra:
   - bairro;
@@ -682,7 +682,7 @@ Relacionado:
   - tipo.
 - O mapa ganhou resumo UPT por mapa e por região.
 - O HUD ganhou o modo visual `Bairro`, que pinta cada bairro com uma cor própria e mantém marcadores de classe/status no lote.
-- Áreas bloqueadas podem liberar lotes gradualmente por bairro/região, abrindo 25% da UPT do bairro por vez e escolhendo os terrenos mais baratos/ruins primeiro.
+- Áreas bloqueadas podem liberar lotes gradualmente por bairro/região, abrindo 25% da UPT do bairro por vez e escolhendo primeiro setores compactos, depois os terrenos mais baratos/ruins.
 - Manifestação de interesse em lote bloqueado já verifica reputação institucional mínima conforme classe do lote.
 - Resumos UPT por mapa/região, preço territorial, seleção de bairro/tipo de lote, desbloqueio e manifestação de interesse ficam fora do `GameState` e dentro do domínio do mapa.
 - `map_generator.gd` cria guias territoriais iniciais: costa, rio, porto e aeroporto.

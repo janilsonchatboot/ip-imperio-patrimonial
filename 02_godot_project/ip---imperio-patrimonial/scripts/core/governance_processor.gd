@@ -102,22 +102,24 @@ static func _process_participant(
 	
 	# 1. Verifica contas em atraso (não pagas)
 	var bills_result := _check_late_bills(updated, rules, month, year)
+	updated["pending_bills"] = bills_result.get("updated_bills", updated.get("pending_bills", []))
 	result["fines"].append_array(bills_result.get("fines", []))
 	result["infractions_detected"] += bills_result.get("infractions", 0)
 	for fine in bills_result.get("fines", []):
 		result["total_fine_amount"] += float(fine.get("amount", 0.0))
 	
-	# Aplica multas ao participante
+	# Registra multas como contas pendentes. Governanca nao deve retirar caixa
+	# automaticamente; o jogador/NPC decide pagar, parcelar ou acumular risco.
 	for fine in bills_result.get("fines", []):
 		var amount := float(fine.get("amount", 0.0))
 		if amount > 0.0:
-			updated = Participant.spend_cash(updated, amount)
+			updated = Participant.add_pending_bill(updated, _create_fine_bill(fine))
 			updated = Participant.record_transaction(updated, {
 				"date": "%d/%d" % [month, year],
 				"category": "governance_fine",
-				"amount": -amount,
-				"description": str(fine.get("reason", "Multa de governança")),
-				"flow_type": "expense",
+				"amount": amount,
+				"description": "Multa lancada: %s" % str(fine.get("reason", "Multa de governança")),
+				"flow_type": "pending",
 				"source_module": "governance",
 				"asset_id": ""
 			})
@@ -162,13 +164,13 @@ static func _process_participant(
 	for fine in prof_result.get("fines", []):
 		var amount := float(fine.get("amount", 0.0))
 		if amount > 0.0:
-			updated = Participant.spend_cash(updated, amount)
+			updated = Participant.add_pending_bill(updated, _create_fine_bill(fine))
 			updated = Participant.record_transaction(updated, {
 				"date": "%d/%d" % [month, year],
 				"category": "governance_fine",
-				"amount": -amount,
-				"description": str(fine.get("reason", "Multa por profissional obrigatório")),
-				"flow_type": "expense",
+				"amount": amount,
+				"description": "Multa lancada: %s" % str(fine.get("reason", "Multa por profissional obrigatório")),
+				"flow_type": "pending",
 				"source_module": "governance",
 				"asset_id": ""
 			})
@@ -200,15 +202,18 @@ static func _check_late_bills(
 	var result: Dictionary = {
 		"fines": [],
 		"infractions": 0,
+		"updated_bills": participant.get("pending_bills", []).duplicate(true),
 	}
 	
-	var bills: Array = participant.get("pending_bills", [])
+	var bills: Array = participant.get("pending_bills", []).duplicate(true)
 	if bills.is_empty():
 		return result
 	
-	for bill in bills:
-		if typeof(bill) != TYPE_DICTIONARY:
+	for bill_index in range(bills.size()):
+		var bill_data: Variant = bills[bill_index]
+		if typeof(bill_data) != TYPE_DICTIONARY:
 			continue
+		var bill: Dictionary = bill_data
 		if bool(bill.get("paid", false)):
 			continue
 		
@@ -218,14 +223,23 @@ static func _check_late_bills(
 		if bill_year > year or (bill_year == year and bill_month >= month):
 			continue
 		
-		# Conta não paga de mês anterior = infração
+		var grace_days := _get_rule_int(rules, "late_bill_days_grace", 30)
+		var late_days := _calculate_late_days(bill_month, bill_year, month, year)
+		if late_days <= grace_days:
+			continue
+		if bool(bill.get("governance_fine_applied", false)):
+			continue
+
+		# Conta não paga vencida após carência = infração
 		result["infractions"] += 1
 		
 		var bill_amount := float(bill.get("amount", 0.0))
 		if bill_amount <= 0.0:
 			continue
 		
-		var fine_rate := _get_rule_value(rules, "late_bill_fine_rate", 0.15)
+		var fine_rate := _get_rule_value(rules, "late_bill_fine_rate", 0.02)
+		var max_fine_rate := _get_rule_value(rules, "late_bill_fine_max_rate", 0.02)
+		fine_rate = min(fine_rate, max_fine_rate)
 		var fine_amount := _round_to(bill_amount * fine_rate, 2)
 		
 		if fine_amount <= 0.0:
@@ -241,9 +255,18 @@ static func _check_late_bills(
 			INFRACTION_LATE_BILL,
 			str(participant.get("id", "")),
 			month,
-			year
+			year,
+			{
+				"source_bill_type": str(bill.get("type", "")),
+				"source_bill_month": bill_month,
+				"source_bill_year": bill_year,
+				"late_days": late_days
+			}
 		))
+		bill["governance_fine_applied"] = true
+		bills[bill_index] = bill
 	
+	result["updated_bills"] = bills
 	return result
 
 ## Verifica escalada de estado legal com base no número de infrações.
@@ -299,17 +322,19 @@ static func _check_missing_professionals(
 	
 	# Identifica ativos que exigem profissional obrigatório
 	var assets: Array = participant.get("assets", [])
-	var requires_accountant := false
-	var requires_manager := false
-	
+	var accountant_asset_value := 0.0
+	var manager_asset_value := 0.0
+
 	for asset in assets:
 		if typeof(asset) != TYPE_DICTIONARY:
 			continue
 		if bool(asset.get("requires_accountant", false)):
-			requires_accountant = true
+			accountant_asset_value += _get_asset_value(asset)
 		if bool(asset.get("requires_manager", false)):
-			requires_manager = true
-	
+			manager_asset_value += _get_asset_value(asset)
+
+	var requires_accountant := accountant_asset_value > 0.0
+	var requires_manager := manager_asset_value > 0.0
 	if not requires_accountant and not requires_manager:
 		return result
 	
@@ -321,39 +346,61 @@ static func _check_missing_professionals(
 	for prof in professionals:
 		if typeof(prof) != TYPE_DICTIONARY:
 			continue
-		if str(prof.get("type", "")) == "accountant":
+		var category := str(prof.get("category", prof.get("type", "")))
+		if category in ["contador", "accountant"]:
 			has_accountant = true
-		if str(prof.get("type", "")) == "manager":
+		if category in ["gerente", "manager"]:
 			has_manager = true
-	
+
 	var base_fine := _get_rule_value(rules, "missing_professional_fine_base", 5000.0)
 	var per_missing := _get_rule_value(rules, "missing_professional_fine_per_missing", 2000.0)
-	
+	var max_asset_rate := _get_rule_value(rules, "missing_professional_fine_max_asset_rate", 0.10)
+
 	if requires_accountant and not has_accountant:
-		var fine_amount := base_fine + per_missing
+		var fine_amount := _calculate_missing_professional_fine(base_fine, per_missing, accountant_asset_value, max_asset_rate)
 		result["fines"].append(_create_fine(
 			fine_amount,
 			"Profissional obrigatório ausente: Contador",
 			INFRACTION_MISSING_PROFESSIONAL,
 			str(participant.get("id", "")),
 			month,
-			year
+			year,
+			{"affected_asset_value": accountant_asset_value}
 		))
 		result["infractions"] += 1
-	
+
 	if requires_manager and not has_manager:
-		var fine_amount := base_fine + per_missing
+		var fine_amount := _calculate_missing_professional_fine(base_fine, per_missing, manager_asset_value, max_asset_rate)
 		result["fines"].append(_create_fine(
 			fine_amount,
 			"Profissional obrigatório ausente: Gerente",
 			INFRACTION_MISSING_PROFESSIONAL,
 			str(participant.get("id", "")),
 			month,
-			year
+			year,
+			{"affected_asset_value": manager_asset_value}
 		))
 		result["infractions"] += 1
-	
+
 	return result
+
+static func _get_asset_value(asset: Dictionary) -> float:
+	var value := float(asset.get("market_value", 0.0))
+	if value <= 0.0:
+		value = float(asset.get("construction_cost", asset.get("cost", 0.0)))
+	return max(0.0, value)
+
+static func _calculate_missing_professional_fine(
+	base_fine: float,
+	per_missing: float,
+	affected_asset_value: float,
+	max_asset_rate: float
+) -> float:
+	var raw_fine := base_fine + per_missing
+	var cap := affected_asset_value * max_asset_rate
+	if cap <= 0.0:
+		return _round_to(raw_fine, 2)
+	return _round_to(min(raw_fine, cap), 2)
 
 ## Cria um dicionário de multa padronizado.
 static func _create_fine(
@@ -362,9 +409,10 @@ static func _create_fine(
 	infraction_type: String,
 	participant_id: String,
 	month: int,
-	year: int
+	year: int,
+	extra: Dictionary = {}
 ) -> Dictionary:
-	return {
+	var fine := {
 		"amount": amount,
 		"reason": reason,
 		"infraction_type": infraction_type,
@@ -374,6 +422,28 @@ static func _create_fine(
 		"date": "%d/%d" % [month, year],
 		"paid": false,
 	}
+	for key in extra.keys():
+		fine[key] = extra[key]
+	return fine
+
+static func _create_fine_bill(fine: Dictionary) -> Dictionary:
+	return {
+		"type": "governance_fine",
+		"amount": float(fine.get("amount", 0.0)),
+		"month": int(fine.get("month", 1)),
+		"year": int(fine.get("year", 1)),
+		"paid": false,
+		"recipient_id": "imperio_governance",
+		"recipient_name": "Governanca do Imperio",
+		"description": str(fine.get("reason", "Multa de governanca")),
+		"source_module": "governance",
+		"infraction_type": str(fine.get("infraction_type", "")),
+		"late_days": int(fine.get("late_days", 0))
+	}
+
+static func _calculate_late_days(bill_month: int, bill_year: int, current_month: int, current_year: int) -> int:
+	var month_delta := (current_year - bill_year) * 12 + (current_month - bill_month)
+	return maxi(0, month_delta * 30)
 
 ## Carrega regras do CSV.
 static func _get_rules() -> Dictionary:

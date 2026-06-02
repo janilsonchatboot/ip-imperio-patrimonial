@@ -318,7 +318,9 @@ func _unsubscribe_events() -> void:
 	for event_name: String in events:
 		EventBus.unsubscribe(event_name, _on_refresh_event)
 
-func _on_refresh_event(_data: Variant) -> void:
+func _on_refresh_event(data: Variant) -> void:
+	if typeof(data) == TYPE_DICTIONARY and str((data as Dictionary).get("payment_mode", "")) == "single":
+		return
 	refresh()
 
 func _color_for_number(value: float) -> Color:

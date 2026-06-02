@@ -23,6 +23,7 @@
 extends RefCounted
 
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
+const Participant := preload("res://scripts/participants/participant.gd")
 
 # ─── Fatores de classe de localização ──────────────────────
 const LOCATION_CLASS_FACTORS := {
@@ -348,6 +349,60 @@ static func find_simple_auction_plan(
 				}
 
 	return best_plan
+
+## Escolhe o melhor NPC para cobrir um lance de leilão ativo.
+## GameState informa contagem operacional atual e executa o lance retornado.
+static func select_auction_bid_candidate(
+	npcs: Array,
+	auction: Dictionary,
+	lot: Dictionary,
+	active_purchase_auction_counts: Dictionary
+) -> Dictionary:
+	if auction.is_empty() or lot.is_empty():
+		return {}
+
+	var highest_bidder_id := str(auction.get("highest_bidder_id", ""))
+	var required_bid := float(auction.get("minimum_bid", 0.0))
+	var current_bid := float(auction.get("current_bid", 0.0))
+	var minimum_increment := float(auction.get("minimum_increment", 1.0))
+	required_bid = max(required_bid, current_bid + minimum_increment)
+
+	var best_npc: Dictionary = {}
+	var best_bid := 0.0
+
+	for npc in npcs:
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+		var npc_id := str(npc.get("id", ""))
+		if npc_id.is_empty() or npc_id == highest_bidder_id:
+			continue
+
+		var operation_check := Participant.can_start_operation(
+			npc,
+			Participant.OPERATION_PURCHASE_AUCTION,
+			int(active_purchase_auction_counts.get(npc_id, 0))
+		)
+		if not bool(operation_check.get("allowed", false)):
+			continue
+
+		var bid_limit := get_auction_bid_limit(npc, lot)
+		if bid_limit < required_bid or not Participant.can_afford(npc, required_bid):
+			continue
+
+		var proposed_bid: float = min(bid_limit, required_bid)
+		if proposed_bid > best_bid:
+			best_bid = proposed_bid
+			best_npc = npc
+
+	if best_npc.is_empty():
+		return {}
+
+	return {
+		"participant_id": str(best_npc.get("id", "")),
+		"name": str(best_npc.get("name", "")),
+		"amount": best_bid,
+		"bid_limit": get_auction_bid_limit(best_npc, lot)
+	}
 
 ## Retorna os IDs de construção preferidos para uma personalidade de NPC.
 ## Ordenados do mais preferido ao menos preferido.

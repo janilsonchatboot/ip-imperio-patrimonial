@@ -120,6 +120,7 @@ func test_right_dock_opens_all_strategic_backend_panels() -> void:
 		"bills",
 		"financial_stmt",
 		"portfolio",
+		"venture_returns",
 		"region_info",
 		"gazeta",
 		"npc_panel",
@@ -137,8 +138,12 @@ func test_right_dock_opens_all_strategic_backend_panels() -> void:
 		assert_eq(_right_dock.call("get_current_panel_id"), panel_id, "RightDock deve ativar aba %s" % panel_id)
 
 		var panel_container: Node = _right_dock.get_node("PanelContainer")
-		assert_eq(panel_container.get_child_count(), 1, "RightDock deve manter um painel visivel por vez")
-		assert_true(panel_container.get_child(0) is Control, "Painel %s deve instanciar Control" % panel_id)
+		var visible_panels := 0
+		for child: Node in panel_container.get_children():
+			if child is Control and (child as Control).visible:
+				visible_panels += 1
+		assert_eq(visible_panels, 1, "RightDock deve manter um painel visivel por vez")
+		assert_true(panel_container.get_child(panel_container.get_child_count() - 1) is Control, "Painel %s deve instanciar Control" % panel_id)
 
 func test_drawers_collapse_without_destroying_active_content() -> void:
 	UIManager.open_left_panel("dashboard")
@@ -249,6 +254,7 @@ func test_main_scene_map_navigation_changes_camera_state() -> void:
 	var initial_focus: Vector3 = initial_state.get("focus")
 	var initial_distance := float(initial_state.get("distance"))
 	var initial_yaw := float(initial_state.get("yaw"))
+	assert_eq(str(initial_state.get("mode", "")), "strategic", "Mapa deve iniciar em navegação estratégica")
 
 	main.call("pan_map_navigation", Vector2(80.0, -40.0))
 	var panned_state: Dictionary = main.call("get_map_navigation_state")
@@ -260,6 +266,8 @@ func test_main_scene_map_navigation_changes_camera_state() -> void:
 	main.call("zoom_map_navigation", -100.0)
 	var close_zoom_state: Dictionary = main.call("get_map_navigation_state")
 	assert_true(float(close_zoom_state.get("distance")) <= 5.0, "Zoom máximo deve permitir inspecionar lote/construção de perto")
+	assert_eq(str(close_zoom_state.get("mode", "")), "street_inspection", "Zoom máximo deve entrar no modo de inspeção próxima")
+	assert_true(abs(rad_to_deg(float(close_zoom_state.get("pitch"))) - -14.0) < 0.5, "Inspeção próxima deve baixar a câmera para leitura de rua")
 
 	main.call("rotate_map_navigation", 0.25)
 	var rotated_state: Dictionary = main.call("get_map_navigation_state")
@@ -275,6 +283,7 @@ func test_main_scene_map_navigation_changes_camera_state() -> void:
 	var focused_state: Dictionary = main.call("get_map_navigation_state")
 	var focused_position: Vector3 = focused_state.get("focus")
 	assert_true(focused_position.distance_to(lot.global_position) < 0.1, "Foco deve centralizar o lote selecionado")
+	assert_eq(str(focused_state.get("mode", "")), "street_inspection", "Foco em lote deve entrar em inspeção próxima")
 
 	var region_id := str(lot.call("get_lot_state").get("neighborhood_id", ""))
 	var region_focused := bool(main.call("focus_map_on_region", region_id))
@@ -284,6 +293,8 @@ func test_main_scene_map_navigation_changes_camera_state() -> void:
 	assert_true(region_focused, "Foco em bairro existente deve retornar true")
 	assert_eq(map.call("get_visual_mode"), "region", "Foco em bairro deve ativar modo visual Região")
 	assert_true(region_focus.distance_to(region_center) < 0.1, "Foco em bairro deve centralizar o bairro no mapa")
+	assert_eq(str(region_state.get("mode", "")), "neighborhood_inspection", "Foco em bairro deve entrar em inspeção de bairro")
+	assert_almost_eq(float(region_state.get("distance", 0.0)), 16.0, 0.01, "Inspeção de bairro deve usar distância própria")
 
 func test_dashboard_reflects_backend_modules_in_metrics() -> void:
 	var dashboard := DashboardPanel.new()
@@ -298,9 +309,13 @@ func test_dashboard_reflects_backend_modules_in_metrics() -> void:
 	assert_has(metric_labels, "Leiloes ativos", "Dashboard deve refletir leiloes")
 	assert_has(metric_labels, "NPCs ativos", "Dashboard deve refletir concorrentes")
 	assert_has(metric_labels, "Regioes monitoradas", "Dashboard deve refletir cidade/demanda")
+	assert_has(metric_labels, "Bairros liberados", "Dashboard deve mostrar progresso de bairros carregados no gameplay")
 	assert_has(metric_labels, "Gazeta", "Dashboard deve refletir jornal/eventos")
 	assert_has(metric_labels, "Status contas", "Dashboard deve diferenciar dado neutro de alerta")
 	assert_has(metric_labels, "Ação sugerida", "Dashboard deve orientar próximo passo do jogador")
+	var region_progress_label: Label = metric_labels["Bairros liberados"] as Label
+	assert_not_null(region_progress_label, "Métrica de bairros liberados deve ser um Label")
+	assert_true(region_progress_label.text.contains("/"), "Bairros liberados deve usar formato progresso, como 01/22")
 
 func test_top_bar_exposes_core_day_cycle_control() -> void:
 	_snapshot_game_clock()

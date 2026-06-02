@@ -37,6 +37,8 @@ var construction_days_remaining: int = 0
 
 var mesh_instance: MeshInstance3D
 var building_instance: MeshInstance3D
+var construction_detail_container: Node3D
+var building_detail_container: Node3D
 var collision_instance: CollisionShape3D
 var class_band_instance: MeshInstance3D
 var status_marker_instance: MeshInstance3D
@@ -279,6 +281,12 @@ func build_simple_house() -> void:
 func _create_building_visual(building_data: Dictionary = {}) -> void:
 	if building_instance != null:
 		building_instance.queue_free()
+	if building_detail_container != null:
+		building_detail_container.queue_free()
+		building_detail_container = null
+	if construction_detail_container != null:
+		construction_detail_container.queue_free()
+		construction_detail_container = null
 
 	var height: float = building_data.get("height", 1.4)
 	var visual_height: float = _get_building_visual_height(height)
@@ -298,6 +306,7 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 	building_instance.position = Vector3(offset_x, visual_height / 2.0, offset_z)
 
 	var building_mat: StandardMaterial3D = building_material.duplicate()
+	building_mat = _apply_building_category_material(building_mat, building_data)
 	building_mat = _apply_visual_state_to_building_material(building_mat)
 	building_mat = _apply_owner_color_to_building_material(building_mat)
 
@@ -316,6 +325,10 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 
 	building_instance.material_override = building_mat
 	add_child(building_instance)
+	if visual_state == "obra_em_andamento":
+		_create_construction_progress_details(visual_height, footprint_x, footprint_z, offset_x, offset_z)
+	else:
+		_create_completed_building_details(building_data, visual_height, footprint_x, footprint_z, offset_x, offset_z)
 	_apply_detail_visibility()
 	_update_selection_collision(visual_height, Vector3(footprint_x, visual_height, footprint_z), Vector3(offset_x, 0.0, offset_z))
 
@@ -668,6 +681,10 @@ func _apply_detail_visibility() -> void:
 		mesh_instance.visible = reserved_by_lot_id.is_empty() and (detail_level != "far" or is_selected_visual)
 	if building_instance != null:
 		building_instance.visible = detail_level != "far" or is_selected_visual
+	if construction_detail_container != null:
+		construction_detail_container.visible = detail_level != "far" or is_selected_visual
+	if building_detail_container != null:
+		building_detail_container.visible = detail_level == "near" or is_selected_visual
 
 func _get_vocation_color() -> Color:
 	var vocation := regional_vocation.to_lower()
@@ -824,21 +841,229 @@ func _apply_visual_state_to_building_material(material: StandardMaterial3D) -> S
 			material.albedo_color = MapVisualPalette.CONSTRUCTION
 	return material
 
+func _apply_building_category_material(material: StandardMaterial3D, building_data: Dictionary) -> StandardMaterial3D:
+	match str(building_data.get("category", "")):
+		"commercial":
+			material.albedo_color = MapVisualPalette.BUILDING_COMMERCIAL
+		"tourism":
+			material.albedo_color = MapVisualPalette.BEACH.lerp(MapVisualPalette.BUILDING_COMMON, 0.45)
+		"logistics":
+			material.albedo_color = MapVisualPalette.ROAD_LOGISTICS
+		"institutional":
+			material.albedo_color = MapVisualPalette.BUILDING_INSTITUTIONAL
+		_:
+			material.albedo_color = MapVisualPalette.BUILDING_COMMON
+	return material
+
 func _get_building_visual_height(full_height: float) -> float:
 	if visual_state != "obra_em_andamento":
 		return full_height
-	if construction_days_total <= 0:
-		return max(0.25, full_height * 0.25)
+	var progress: float = _get_construction_progress_ratio()
+	if progress < 0.25:
+		return max(0.24, full_height * 0.14)
+	if progress < 0.50:
+		return max(0.36, full_height * 0.30)
+	if progress < 0.75:
+		return max(0.56, full_height * 0.52)
+	return max(0.78, full_height * 0.78)
 
+func _create_construction_progress_details(
+	visual_height: float,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float
+) -> void:
+	var progress: float = _get_construction_progress_ratio()
+	construction_detail_container = Node3D.new()
+	construction_detail_container.name = "ConstructionProgress"
+	add_child(construction_detail_container)
+
+	var slab_height := 0.07
+	_add_construction_detail_box(
+		"ConstructionBase",
+		Vector3(footprint_x * 0.92, slab_height, footprint_z * 0.92),
+		Vector3(offset_x, slab_height * 0.5 + 0.015, offset_z),
+		MapVisualPalette.CONSTRUCTION.lerp(MapVisualPalette.EMPTY_LOT, 0.55)
+	)
+
+	if progress < 0.25:
+		_add_material_piles(footprint_x, footprint_z, offset_x, offset_z)
+	elif progress < 0.50:
+		_add_scaffold_ring(visual_height, footprint_x, footprint_z, offset_x, offset_z, 0.45)
+		_add_material_piles(footprint_x, footprint_z, offset_x, offset_z)
+	elif progress < 0.75:
+		_add_scaffold_ring(visual_height, footprint_x, footprint_z, offset_x, offset_z, 0.70)
+	else:
+		_add_scaffold_ring(visual_height, footprint_x, footprint_z, offset_x, offset_z, 0.92)
+		_add_construction_detail_box(
+			"TopWork",
+			Vector3(footprint_x * 0.28, 0.08, footprint_z * 0.28),
+			Vector3(offset_x, visual_height + 0.045, offset_z),
+			MapVisualPalette.SIDEWALK
+		)
+
+func _add_material_piles(footprint_x: float, footprint_z: float, offset_x: float, offset_z: float) -> void:
+	var pile_height := 0.10
+	var margin_x := footprint_x * 0.36
+	var margin_z := footprint_z * 0.36
+	_add_construction_detail_box(
+		"MaterialPileA",
+		Vector3(footprint_x * 0.13, pile_height, footprint_z * 0.12),
+		Vector3(offset_x - margin_x, pile_height * 0.5 + 0.08, offset_z - margin_z),
+		MapVisualPalette.EMPTY_LOT
+	)
+	_add_construction_detail_box(
+		"MaterialPileB",
+		Vector3(footprint_x * 0.11, pile_height * 0.75, footprint_z * 0.14),
+		Vector3(offset_x + margin_x, pile_height * 0.38 + 0.08, offset_z - margin_z * 0.55),
+		MapVisualPalette.SIDEWALK
+	)
+
+func _add_scaffold_ring(
+	visual_height: float,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float,
+	height_ratio: float
+) -> void:
+	var rail_height: float = clamp(visual_height * height_ratio, 0.22, visual_height + 0.05)
+	var rail_thickness := 0.045
+	var rail_color: Color = MapVisualPalette.CONSTRUCTION.lerp(MapVisualPalette.EMPTY_LOT, 0.45)
+	_add_construction_detail_box(
+		"ScaffoldFront",
+		Vector3(footprint_x * 0.98, rail_thickness, rail_thickness),
+		Vector3(offset_x, rail_height, offset_z - footprint_z * 0.48),
+		rail_color
+	)
+	_add_construction_detail_box(
+		"ScaffoldBack",
+		Vector3(footprint_x * 0.98, rail_thickness, rail_thickness),
+		Vector3(offset_x, rail_height, offset_z + footprint_z * 0.48),
+		rail_color
+	)
+	_add_construction_detail_box(
+		"ScaffoldLeft",
+		Vector3(rail_thickness, rail_thickness, footprint_z * 0.98),
+		Vector3(offset_x - footprint_x * 0.48, rail_height, offset_z),
+		rail_color
+	)
+	_add_construction_detail_box(
+		"ScaffoldRight",
+		Vector3(rail_thickness, rail_thickness, footprint_z * 0.98),
+		Vector3(offset_x + footprint_x * 0.48, rail_height, offset_z),
+		rail_color
+	)
+
+func _add_construction_detail_box(box_name: String, size: Vector3, position: Vector3, color: Color) -> void:
+	if construction_detail_container == null:
+		return
+	var detail_mesh := BoxMesh.new()
+	detail_mesh.size = size
+
+	var detail := MeshInstance3D.new()
+	detail.name = box_name
+	detail.mesh = detail_mesh
+	detail.position = position
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 0.05
+	detail.material_override = material
+	construction_detail_container.add_child(detail)
+
+func _create_completed_building_details(
+	building_data: Dictionary,
+	visual_height: float,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float
+) -> void:
+	var category: String = str(building_data.get("category", "residential"))
+	var size: String = str(building_data.get("business_size", "pequeno"))
+	building_detail_container = Node3D.new()
+	building_detail_container.name = "BuildingDetails"
+	add_child(building_detail_container)
+
+	match category:
+		"residential":
+			_add_completed_detail_box(
+				"Roof",
+				Vector3(footprint_x * 0.84, 0.12, footprint_z * 0.84),
+				Vector3(offset_x, visual_height + 0.06, offset_z),
+				MapVisualPalette.SELECTED.lerp(MapVisualPalette.EMPTY_LOT, 0.30)
+			)
+			if size != "pequeno":
+				_add_completed_detail_box(
+					"UpperVolume",
+					Vector3(footprint_x * 0.48, visual_height * 0.22, footprint_z * 0.48),
+					Vector3(offset_x, visual_height + visual_height * 0.11, offset_z),
+					MapVisualPalette.SIDEWALK
+				)
+		"commercial":
+			_add_completed_detail_box(
+				"Storefront",
+				Vector3(footprint_x * 0.70, 0.18, 0.08),
+				Vector3(offset_x, minf(visual_height * 0.28, 0.42), offset_z - footprint_z * 0.51),
+				MapVisualPalette.INFO
+			)
+			_add_completed_detail_box(
+				"Sign",
+				Vector3(footprint_x * 0.52, 0.12, 0.06),
+				Vector3(offset_x, visual_height * 0.72, offset_z - footprint_z * 0.52),
+				MapVisualPalette.SELECTED
+			)
+		"tourism":
+			_add_completed_detail_box(
+				"Terrace",
+				Vector3(footprint_x * 0.92, 0.10, footprint_z * 0.30),
+				Vector3(offset_x, minf(visual_height * 0.36, 0.75), offset_z + footprint_z * 0.36),
+				MapVisualPalette.BEACH
+			)
+		"logistics":
+			_add_completed_detail_box(
+				"LoadingDock",
+				Vector3(footprint_x * 0.90, 0.18, 0.16),
+				Vector3(offset_x, 0.18, offset_z - footprint_z * 0.54),
+				MapVisualPalette.ROAD_LOGISTICS
+			)
+		"institutional":
+			_add_completed_detail_box(
+				"Cornice",
+				Vector3(footprint_x * 0.92, 0.12, footprint_z * 0.92),
+				Vector3(offset_x, visual_height + 0.06, offset_z),
+				MapVisualPalette.BUILDING_INSTITUTIONAL
+			)
+
+func _add_completed_detail_box(box_name: String, size: Vector3, position: Vector3, color: Color) -> void:
+	if building_detail_container == null:
+		return
+	var detail_mesh := BoxMesh.new()
+	detail_mesh.size = size
+
+	var detail := MeshInstance3D.new()
+	detail.name = box_name
+	detail.mesh = detail_mesh
+	detail.position = position
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.68
+	detail.material_override = material
+	building_detail_container.add_child(detail)
+
+func _get_construction_progress_ratio() -> float:
+	if construction_days_total <= 0:
+		return 0.0
 	var elapsed_days: int = clamp(construction_days_total - construction_days_remaining, 0, construction_days_total)
-	var progress: float = float(elapsed_days) / float(construction_days_total)
-	return max(0.25, full_height * max(progress, 0.18))
+	return clampf(float(elapsed_days) / float(construction_days_total), 0.0, 1.0)
 
 func _get_construction_progress_percent() -> int:
-	if construction_days_total <= 0:
-		return 0
-	var elapsed_days: int = clamp(construction_days_total - construction_days_remaining, 0, construction_days_total)
-	return int(round(float(elapsed_days) / float(construction_days_total) * 100.0))
+	return int(round(_get_construction_progress_ratio() * 100.0))
 
 func _normalize_visual_state(candidate: String) -> String:
 	if not candidate.is_empty():

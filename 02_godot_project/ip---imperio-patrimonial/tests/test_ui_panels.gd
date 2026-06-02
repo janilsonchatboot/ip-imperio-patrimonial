@@ -1,6 +1,6 @@
 ## Testes de UI — Painéis do Módulo 22
 ##
-## BillsPanel, FinancialStatementPanel, PortfolioPanel, NotificationManager
+## BillsPanel, FinancialStatementPanel, PortfolioPanel, VentureReturnsPanel, NotificationManager
 ##
 ## Dependências: GameState (autoload), EventBus (autoload)
 
@@ -11,8 +11,10 @@ extends GutTest
 const BillsPanel := preload("res://scripts/ui/bills_panel.gd")
 const FinancialStatementPanel := preload("res://scripts/ui/financial_statement_panel.gd")
 const PortfolioPanel := preload("res://scripts/ui/portfolio_panel.gd")
+const VentureReturnsPanel := preload("res://scripts/ui/venture_returns_panel.gd")
 const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
+const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
 # ─── Variáveis auxiliares ─────────────────────────────────
@@ -20,6 +22,7 @@ const Participant := preload("res://scripts/participants/participant.gd")
 var _bills_panel_instance: PanelContainer = null
 var _financial_panel_instance: PanelContainer = null
 var _portfolio_panel_instance: PanelContainer = null
+var _venture_returns_panel_instance: PanelContainer = null
 var _regional_panel_instance: PanelContainer = null
 var _notification_instance: Node = null
 
@@ -28,6 +31,14 @@ func _event_history_has(event_name: String) -> bool:
 		if str(event.get("name", "")) == event_name:
 			return true
 	return false
+
+func _collect_label_text(root: Node) -> String:
+	var result := ""
+	if root is Label:
+		result += (root as Label).text + "\n"
+	for child: Node in root.get_children():
+		result += _collect_label_text(child)
+	return result
 
 func _mark_initial_region_mature_for_expansion() -> void:
 	var initial_region := GameState.get_initial_map_neighborhood_id()
@@ -193,15 +204,57 @@ func test_bills_panel_pay_single_keeps_other_bills_pending() -> void:
 	var panel := BillsPanel.new()
 	add_child_autofree(panel)
 	await get_tree().process_frame
+	var widgets_before: Dictionary = panel.get("_bill_widgets")
+	var second_widget_before: Control = widgets_before[1]
 
 	panel.call("_on_pay_single_pressed", 0, 900.0)
 	await get_tree().process_frame
 
 	var bills: Array = GameState.get_player_pending_bills()
+	var widgets_after: Dictionary = panel.get("_bill_widgets")
 	assert_almost_eq(GameState.player_cash, 2100.0, 0.01, "Caixa deduz apenas a conta selecionada")
 	assert_true(bool(bills[0].get("paid", false)), "Conta selecionada fica paga")
 	assert_false(bool(bills[1].get("paid", false)), "Outra conta continua pendente")
 	assert_almost_eq(GameState.get_player_pending_bills_total().get("total_unpaid", 0.0), 400.0, 0.01, "Total pendente restante fica so da segunda conta")
+	assert_false(widgets_after.has(0), "Widget da conta paga deve sair da lista sem rebuild completo")
+	assert_true(widgets_after.has(1), "Widget da conta pendente deve permanecer visivel")
+	assert_same(widgets_after[1], second_widget_before, "Pagamento unitario deve preservar widgets pendentes e evitar rebuild total")
+
+	GameState.player = original_player
+
+func test_bills_panel_pay_single_many_bills_keeps_incremental_summary() -> void:
+	var original_player := GameState.player.duplicate(true)
+
+	GameState.player = Participant.create_player(10000.0, 0.0, 10000.0)
+	for i in range(80):
+		var bill := {
+			"type": "utility" if i % 2 == 0 else "property_tax",
+			"amount": 10.0,
+			"month": 1 + int(i / 20),
+			"year": 1,
+			"paid": false,
+			"recipient_id": "bulk_%d" % i,
+			"recipient_name": "Conta %d" % i,
+			"description": "Conta acumulada %d" % i
+		}
+		GameState.player = Participant.add_pending_bill(GameState.player, bill)
+
+	var panel := BillsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var widgets_before: Dictionary = panel.get("_bill_widgets")
+	var preserved_widget: Control = widgets_before[40]
+
+	panel.call("_on_pay_single_pressed", 0, 10.0)
+	await get_tree().process_frame
+
+	var widgets_after: Dictionary = panel.get("_bill_widgets")
+	assert_eq(widgets_after.size(), 79, "Pagamento unitário em lista grande remove só um widget")
+	assert_false(widgets_after.has(0), "Widget pago deve sair da lista grande")
+	assert_same(widgets_after[40], preserved_widget, "Widgets distantes devem ser preservados sem rebuild")
+	assert_almost_eq(float(panel.get("_cached_total_unpaid")), 790.0, 0.01, "Resumo em cache deve subtrair só a conta paga")
+	assert_almost_eq(GameState.player_cash, 9990.0, 0.01, "Caixa deduz apenas uma conta na lista grande")
 
 	GameState.player = original_player
 
@@ -221,6 +274,42 @@ func test_bills_panel_event_subscriptions() -> void:
 
 	# Se chegou aqui sem erro, subscriptions funcionam
 	assert_true(true, "Event subscriptions ativas sem erro")
+
+func test_lot_view_model_uses_current_building_financials_over_selected_build_option() -> void:
+	var casa := GameState.get_building_data("casa_simples")
+	var loja := GameState.get_building_data("loja_pequena")
+	var lot_data := {
+		"lot_id": "Lot_00_02",
+		"price": 32198.0,
+		"status": "owned",
+		"owner_id": "player",
+		"neighborhood_name": "Nova Esperanca",
+		"location_class": "D",
+		"regional_vocation": "residencial_inicial",
+		"zone": "oeste",
+		"lot_type_id": "lot_micro",
+		"upt_capacity": 1,
+		"upt_occupied": 1,
+		"visual_state": "ativo_concluido",
+		"building_type": "casa_simples",
+		"monthly_revenue": casa.get("monthly_revenue"),
+		"monthly_cost": casa.get("monthly_cost"),
+		"monthly_property_tax": casa.get("monthly_property_tax"),
+		"monthly_income": casa.get("monthly_income")
+	}
+	var lot_node_data := {
+		"building_text": "Casa Simples",
+		"visual_state_text": "Ativo concluído",
+		"can_build": false
+	}
+
+	var view_model: Dictionary = LotPanelViewModel.build(lot_data, loja, lot_node_data, {"cash": 10000.0, "cash_text": "R$ 10.000,00"})
+	var income_text := str(view_model.get("income_label", ""))
+
+	assert_true(income_text.contains("Bruto: R$ 1.252,19"), "Lote construido deve exibir bruto da Casa Simples atual")
+	assert_true(income_text.contains("Custo: R$ 402,19"), "Custo deve somar utilidades + IPTU da Casa Simples")
+	assert_true(income_text.contains("Líquido: R$ 850,00/mês"), "Liquido deve ser o aluguel-caixa da Casa Simples")
+	assert_false(income_text.contains("R$ 1.530,00"), "Dropdown Loja Pequena não deve contaminar lote ja construido")
 
 # ====================================================================
 # FINANCIAL STATEMENT PANEL
@@ -385,21 +474,17 @@ func test_portfolio_panel_script_loads() -> void:
 	var panel := PortfolioPanel.new()
 	add_child_autofree(panel)
 	assert_eq(panel.panel_type, "CARTEIRA", "panel_type deve ser CARTEIRA")
-	assert_eq(panel.panel_title, "Ativos", "panel_title deve ser Ativos")
+	assert_eq(panel.panel_title, "Papéis", "panel_title deve ser Papéis")
 
 func test_portfolio_panel_constants() -> void:
 	assert_eq(PortfolioPanel.PANEL_WIDTH, 430, "Largura responsiva 430")
 	assert_eq(PortfolioPanel.PANEL_HEIGHT, 540, "Altura padrão 540")
-	assert_eq(PortfolioPanel.SUMMARY_HEIGHT, 80, "Altura do resumo 80")
+	assert_eq(PortfolioPanel.SUMMARY_HEIGHT, 92, "Altura do resumo 92")
 
-func test_portfolio_panel_asset_colors() -> void:
-	assert_has(PortfolioPanel.ASSET_COLORS, "land", "Deve ter cor para land")
-	assert_has(PortfolioPanel.ASSET_COLORS, "building", "Deve ter cor para building")
-
-func test_portfolio_panel_category_icons() -> void:
-	assert_has(PortfolioPanel.CATEGORY_ICONS, "residential", "Deve ter residential")
-	assert_has(PortfolioPanel.CATEGORY_ICONS, "commercial", "Deve ter commercial")
-	assert_has(PortfolioPanel.CATEGORY_ICONS, "tourism", "Deve ter tourism")
+func test_portfolio_panel_stock_asset_types() -> void:
+	assert_true(PortfolioPanel.STOCK_ASSET_TYPES.has("stock"), "Carteira deve aceitar asset type stock")
+	assert_true(PortfolioPanel.STOCK_ASSET_TYPES.has("share"), "Carteira deve aceitar asset type share")
+	assert_true(PortfolioPanel.STOCK_ASSET_TYPES.has("equity"), "Carteira deve aceitar asset type equity")
 
 func test_portfolio_panel_initializes_ui_nodes() -> void:
 	var panel := PortfolioPanel.new()
@@ -412,60 +497,29 @@ func test_portfolio_panel_initializes_ui_nodes() -> void:
 	assert_not_null(panel.get("_content_container"), "_content_container deve existir")
 	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
 
-func test_portfolio_panel_shows_empty_when_no_assets() -> void:
+func test_portfolio_panel_shows_empty_when_no_papers() -> void:
 	var original_assets = GameState.player.get("assets", []).duplicate(true)
-
-	# Remove ativos para teste
 	GameState.player["assets"] = []
 
 	var panel := PortfolioPanel.new()
 	add_child_autofree(panel)
 	await get_tree().process_frame
 
-	assert_true(panel.get("_empty_label").visible, "Label vazio deve estar visível sem ativos")
+	assert_true(panel.get("_empty_label").visible, "Label vazio deve estar visível sem papéis")
+	assert_true(str(panel.get("_summary_label").text).contains("Papéis na carteira: 0"), "Resumo deve indicar zero papéis")
+	assert_true(_collect_label_text(panel).contains("Papéis disponíveis"), "Carteira vazia deve mostrar catálogo disponível")
 
-	# Restaura
 	GameState.player["assets"] = original_assets
 
-func test_portfolio_panel_shows_assets_with_land_and_building() -> void:
+func test_portfolio_panel_lists_stock_holdings_and_dividends() -> void:
 	var original_assets = GameState.player.get("assets", []).duplicate(true)
-	var original_player := GameState.player.duplicate(true)
-
-	# Cria assets de teste
 	GameState.player["assets"] = [
 		{
-			"id": "Lot_00_00",
-			"type": "land",
-			"neighborhood_id": "centro_imperial",
-			"location_class": "A",
-			"regional_vocation": "comercial",
-			"upt_capacity": 4,
-			"upt_occupied": 0,
-			"market_value": 100000.0,
-			"monthly_revenue": 0.0,
-			"monthly_cost": 0.0,
-			"monthly_income": 0.0,
-		},
-		{
-			"id": "Lot_00_00_comercial",
-			"type": "building",
-			"building_type": "comercial_pequeno",
-			"category": "commercial",
-			"landplot_id": "Lot_00_00",
-			"neighborhood_id": "centro_imperial",
-			"location_class": "A",
-			"regional_vocation": "comercial",
-			"upt_capacity": 4,
-			"upt_occupied": 1,
-			"market_value": 300000.0,
-			"base_monthly_revenue": 5000.0,
-			"demand_revenue_factor": 1.0,
-			"maturity_revenue_factor": 1.0,
-			"monthly_revenue": 5000.0,
-			"monthly_cost": 500.0,
-			"monthly_income": 4500.0,
-			"business_maturity": 100.0,
-			"base_failure_risk": 0.02,
+			"id": "ENIP3",
+			"type": "stock",
+			"ticker": "ENIP3",
+			"quantity": 100,
+			"market_value": 3200.0,
 		},
 	]
 
@@ -473,27 +527,19 @@ func test_portfolio_panel_shows_assets_with_land_and_building() -> void:
 	add_child_autofree(panel)
 	await get_tree().process_frame
 
-	assert_false(panel.get("_empty_label").visible, "Label vazio deve estar escondido quando há ativos")
+	assert_false(panel.get("_empty_label").visible, "Label vazio deve estar escondido quando há papéis")
 
 	var summary_text: String = panel.get("_summary_label").text
-	assert_true(summary_text.contains("Ativos"), "Resumo deve conter contagem de ativos")
-	assert_true(summary_text.contains("R$"), "Resumo deve conter valores em R$")
+	assert_true(summary_text.contains("Papéis na carteira: 1"), "Resumo deve contar papéis")
+	assert_true(summary_text.contains("Valor em papéis: R$ 3.200,00"), "Resumo deve mostrar valor em papéis")
+	assert_true(summary_text.contains("Dividendos/mês: R$ 21,33"), "Resumo deve calcular dividendos mensais")
 
-	# Deve ter seções de terreno e construção
-	var content = panel.get("_content_container")
-	var header_count := 0
-	for child in content.get_children():
-		if child is Panel and child.get_children().size() > 0:
-			var first_inner = child.get_child(0) if child.get_child_count() > 0 else null
-			if first_inner is HBoxContainer:
-				# É um cabeçalho de seção
-				for label in first_inner.get_children():
-					if label is Label and (label.text.contains("Terrenos") or label.text.contains("Construcoes")):
-						header_count += 1
+	var content_text := _collect_label_text(panel)
+	assert_true(content_text.contains("ENIP3"), "Lista deve exibir ticker ENIP3")
+	assert_true(content_text.contains("Energia Imperial"), "Lista deve exibir nome da ação")
+	assert_true(content_text.contains("100 papéis"), "Lista deve exibir quantidade")
+	assert_true(content_text.contains("Dividendos/mês: R$ 21,33"), "Lista deve exibir dividendo mensal individual")
 
-	assert_true(header_count >= 2, "Deve ter cabeçalhos para Terrenos e Construções (pelo menos %d)" % header_count)
-
-	# Restaura
 	GameState.player["assets"] = original_assets
 
 func test_portfolio_panel_event_subscriptions() -> void:
@@ -501,13 +547,98 @@ func test_portfolio_panel_event_subscriptions() -> void:
 	add_child_autofree(panel)
 	await get_tree().process_frame
 
-	EventBus.emit("lot_purchased", {"lot_id": "Lot_00_00", "participant_id": "player"})
-	EventBus.emit("building_constructed", {"lot_id": "Lot_00_00", "building_id": "casa"})
 	EventBus.emit("month_processed", {"monthly_result": 1000.0})
-	EventBus.emit("auction_finalized", {"lot_id": "Lot_00_00", "winner_id": "player"})
+	EventBus.emit("stock_purchased", {"ticker": "ENIP3", "quantity": 10})
+	EventBus.emit("stock_sold", {"ticker": "ENIP3", "quantity": 5})
 	await get_tree().process_frame
 
-	assert_true(true, "4 event subscriptions ativas sem erro")
+	assert_true(true, "3 event subscriptions ativas sem erro")
+
+# ====================================================================
+# VENTURE RETURNS PANEL
+# ====================================================================
+
+func test_venture_returns_panel_script_loads() -> void:
+	assert_not_null(VentureReturnsPanel, "VentureReturnsPanel.gd deve ser carregável")
+	var panel := VentureReturnsPanel.new()
+	add_child_autofree(panel)
+	assert_eq(panel.panel_type, "EMPREENDIMENTOS", "panel_type deve ser EMPREENDIMENTOS")
+	assert_eq(panel.panel_title, "Imóveis e negócios", "panel_title deve ser Imóveis e negócios")
+
+func test_venture_returns_panel_initializes_ui_nodes() -> void:
+	var panel := VentureReturnsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
+	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
+	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
+	assert_not_null(panel.get("_content_container"), "_content_container deve existir")
+	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+
+func test_venture_returns_panel_shows_empty_when_no_buildings() -> void:
+	var original_assets = GameState.player.get("assets", []).duplicate(true)
+	GameState.player["assets"] = []
+
+	var panel := VentureReturnsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_true(panel.get("_empty_label").visible, "Label vazio deve estar visível sem empreendimentos")
+	assert_true(str(panel.get("_summary_label").text).contains("Empreendimentos: 0"), "Resumo deve indicar zero empreendimentos")
+
+	GameState.player["assets"] = original_assets
+
+func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
+	var original_assets = GameState.player.get("assets", []).duplicate(true)
+	var casa := GameState.get_building_data("casa_simples")
+	var loja := GameState.get_building_data("loja_pequena")
+	GameState.player["assets"] = [
+		{
+			"id": "Lot_00_00_casa",
+			"type": "building",
+			"building_type": "casa_simples",
+			"category": "residential",
+			"landplot_id": "Lot_00_00",
+			"neighborhood_id": "nova_esperanca",
+			"market_value": casa.get("cost", 85000.0),
+			"monthly_revenue": casa.get("monthly_revenue"),
+			"monthly_cost": casa.get("monthly_cost"),
+			"monthly_property_tax": casa.get("monthly_property_tax"),
+			"monthly_income": casa.get("monthly_income"),
+		},
+		{
+			"id": "Lot_00_01_loja",
+			"type": "building",
+			"building_type": "loja_pequena",
+			"category": "commercial",
+			"landplot_id": "Lot_00_01",
+			"neighborhood_id": "nova_esperanca",
+			"market_value": loja.get("cost", 90000.0),
+			"monthly_revenue": loja.get("monthly_revenue"),
+			"monthly_cost": loja.get("monthly_cost"),
+			"monthly_property_tax": loja.get("monthly_property_tax"),
+			"monthly_income": loja.get("monthly_income"),
+		},
+	]
+
+	var panel := VentureReturnsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var summary_text := str(panel.get("_summary_label").text)
+	assert_false(panel.get("_empty_label").visible, "Label vazio deve ficar escondido com empreendimentos")
+	assert_true(summary_text.contains("Empreendimentos: 2"), "Resumo deve contar dois empreendimentos")
+	assert_true(summary_text.contains("Bruto mensal: R$ 2.782,19"), "Resumo deve somar bruto mensal")
+	assert_true(summary_text.contains("Custos: R$ 1.032,19"), "Resumo deve somar utilidades + IPTU")
+	assert_true(summary_text.contains("Líquido mensal: R$ 1.750,00"), "Resumo deve somar líquido mensal")
+
+	var content_text := _collect_label_text(panel)
+	assert_true(content_text.contains("Casa Simples"), "Lista deve exibir Casa Simples")
+	assert_true(content_text.contains("Loja Pequena"), "Lista deve exibir Loja Pequena")
+	assert_true(content_text.contains("Líquido R$ 900,00"), "Lista deve exibir líquido individual da Loja Pequena")
+
+	GameState.player["assets"] = original_assets
 
 # ====================================================================
 # NOTIFICATION MANAGER
@@ -622,6 +753,34 @@ func test_notification_manager_does_not_toast_day_started() -> void:
 
 	assert_eq(nm.get_notification_history().size(), before_count, "day_started não deve gerar toast de Novo dia")
 
+	nm.clear_all()
+
+func test_notification_manager_skips_silent_gazeta_news() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+	nm.clear_all()
+
+	EventBus.emit("gazeta_news_published", {
+		"title": "Nova construção movimenta a cidade",
+		"importance": 2,
+		"source_module": "terrenos",
+		"toast_visible": false
+	})
+	await get_tree().process_frame
+
+	assert_eq(nm.get_notification_history().size(), 0, "Notícia silenciosa da Gazeta não deve gerar toast duplicado")
+
+	EventBus.emit("building_constructed", {
+		"participant_id": "player",
+		"lot_id": "Lot_00_01",
+		"building_id": "Casa Simples"
+	})
+	await get_tree().process_frame
+
+	var history := nm.get_notification_history()
+	assert_eq(history.size(), 1, "Evento direto de construção deve continuar gerando toast")
+	assert_true(str(history[0].get("message", "")).contains("Lot_00_01"), "Toast específico deve manter o lote")
 	nm.clear_all()
 
 func test_notification_manager_event_with_invalid_data() -> void:
@@ -752,9 +911,16 @@ func test_all_panels_have_correct_panel_type_and_title() -> void:
 	var portfolio := PortfolioPanel.new()
 	add_child_autofree(portfolio)
 	assert_eq(portfolio.panel_type, "CARTEIRA")
-	assert_eq(portfolio.panel_title, "Ativos")
+	assert_eq(portfolio.panel_title, "Papéis")
 	assert_true(portfolio.has_method("show_panel"))
 	assert_true(portfolio.has_method("close_panel"))
+
+	var venture_returns := VentureReturnsPanel.new()
+	add_child_autofree(venture_returns)
+	assert_eq(venture_returns.panel_type, "EMPREENDIMENTOS")
+	assert_eq(venture_returns.panel_title, "Imóveis e negócios")
+	assert_true(venture_returns.has_method("show_panel"))
+	assert_true(venture_returns.has_method("close_panel"))
 
 func test_panel_show_and_close_cycle() -> void:
 	# Verifica que show_panel() torna visível e close_panel() esconde
@@ -788,7 +954,18 @@ func test_panel_show_and_close_cycle() -> void:
 	portfolio.close_panel()
 	assert_false(portfolio.visible, "close_panel() deve esconder")
 
+	var venture_returns := VentureReturnsPanel.new()
+	add_child(venture_returns)
+	venture_returns.visible = false
+
+	venture_returns.show_panel()
+	assert_true(venture_returns.visible, "show_panel() deve tornar visível")
+
+	venture_returns.close_panel()
+	assert_false(venture_returns.visible, "close_panel() deve esconder")
+
 	bills.free()
 	financial.free()
 	portfolio.free()
+	venture_returns.free()
 	await get_tree().process_frame

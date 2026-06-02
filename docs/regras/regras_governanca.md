@@ -28,6 +28,12 @@ Reputação alta melhora oportunidades, acordos e tratamento, mas não anula cri
 
 ## Penalidades
 
+- Multas de governança devem ser lançadas como obrigação pendente (`pending_bills`) e não como desconto automático de caixa.
+- Conta atrasada só gera multa depois da carência configurada em `governance_rules.csv` (`late_bill_days_grace`), com teto de 2% do valor da dívida.
+- A multa por atraso é aplicada uma vez por conta de origem; a conta recebe marca de controle para evitar cobrança repetida da mesma penalidade.
+- Falta de profissional obrigatório também gera `pending_bills` de governança, preservando a decisão do jogador/NPC entre pagar tudo, pagar parte ou acumular risco.
+- Multa por falta de profissional obrigatório deve respeitar teto de 10% do valor do imóvel/ativo afetado.
+- A exigência de profissional vem do ativo construído, não do nível do jogador sozinho; imóvel residencial simples nível 1 não deve gerar multa de contador ou gerente.
 - Três notificações graves ignoradas podem gerar prisão de 3 anos no tempo do jogo.
 - Reincidência pode gerar prisão de 5 anos.
 - Prisão limita ações do jogador, mas não paralisa totalmente o jogo.

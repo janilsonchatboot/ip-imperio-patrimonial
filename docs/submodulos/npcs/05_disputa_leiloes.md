@@ -23,8 +23,9 @@ Controlar como NPCs entram em leilões, calculam teto de lance e reagem a oportu
 
 - NPCs já participam de leilão público simples.
 - O teto considera caixa, personalidade, classe e vocação do lote.
+- A escolha do NPC que cobre o lance fica em `NpcDecisionProcessor.select_auction_bid_candidate()`.
+- `GameState` apenas executa o lance escolhido, atualiza o estado e emite evento.
 
 ## Pendências
 
 - Implementar disputa privada, leilão forçado, concessões, rivalidade e consultores.
-
