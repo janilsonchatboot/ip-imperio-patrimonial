@@ -1,5 +1,6 @@
 extends GutTest
 
+const NpcCatalog := preload("res://scripts/npcs/npc_catalog.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
 func test_create_player_participant_snapshot():
@@ -26,6 +27,11 @@ func test_create_npc_with_personality_reference():
 	assert_true(str(npc.get("color_hex")) == "#E45756")
 
 func test_initial_npcs_have_unique_visual_colors():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.player = Participant.create_player(250000.0, 0.0, 250000.0)
+	GameState.npcs = NpcCatalog.load_active_npcs_for_player_level(GameState.get_player_level())
+
 	var color_by_id: Dictionary = {}
 
 	for npc in GameState.get_npc_participants_snapshot():
@@ -35,7 +41,34 @@ func test_initial_npcs_have_unique_visual_colors():
 		assert_false(color_by_id.has(color_hex), "Cor visual de NPC deve ser única: %s" % color_hex)
 		color_by_id[color_hex] = npc_id
 
-	assert_eq(color_by_id.size(), 12, "Os 12 NPCs iniciais devem ter 12 cores distintas")
+	assert_eq(GameState.get_total_npc_catalog_count(), 12, "Catálogo deve preservar os 12 NPCs planejados")
+	assert_eq(color_by_id.size(), 3, "Jogo deve começar com 3 NPCs ativos")
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+
+func test_npc_activation_progresses_with_player_level():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+
+	GameState.player = Participant.create_player(250000.0, 0.0, 250000.0)
+	GameState.npcs = NpcCatalog.load_active_npcs_for_player_level(GameState.get_player_level())
+	assert_eq(GameState.get_npc_participants_snapshot().size(), 3, "Aprendiz deve iniciar com 3 NPCs ativos")
+
+	GameState.player_monthly_income = 100000.0
+	assert_eq(GameState.get_player_level(), Participant.LEVEL_BRONZE)
+	assert_eq(GameState.get_npc_participants_snapshot().size(), 6, "Bronze deve liberar 6 NPCs ativos")
+
+	GameState.player_monthly_income = 500000.0
+	assert_eq(GameState.get_player_level(), Participant.LEVEL_SILVER)
+	assert_eq(GameState.get_npc_participants_snapshot().size(), 9, "Prata deve liberar 9 NPCs ativos")
+
+	GameState.player_monthly_income = 1000000.0
+	assert_eq(GameState.get_player_level(), Participant.LEVEL_GOLD)
+	assert_eq(GameState.get_npc_participants_snapshot().size(), 12, "Ouro deve liberar os 12 NPCs ativos")
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
 
 func test_participant_level_progression_by_monthly_income():
 	assert_true(Participant.calculate_level(99999.0) == Participant.LEVEL_APPRENTICE)
@@ -135,6 +168,7 @@ func test_game_state_exposes_player_participant_snapshot():
 	var original_cash := GameState.player_cash
 	var original_net_worth := GameState.player_net_worth
 	var original_income := GameState.player_monthly_income
+	var original_npcs := GameState.get_npc_participants_snapshot()
 
 	GameState.player_cash = 1234.0
 	GameState.player_net_worth = 5678.0
@@ -151,18 +185,27 @@ func test_game_state_exposes_player_participant_snapshot():
 	GameState.player_cash = original_cash
 	GameState.player_net_worth = original_net_worth
 	GameState.player_monthly_income = original_income
+	GameState.npcs = original_npcs
 
 func test_game_state_has_initial_npc_collection_and_financial_ledger():
 	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
 
-	assert_true(GameState.get_npc_participants_snapshot().size() == 12)
+	GameState.player = Participant.create_player(250000.0, 0.0, 250000.0)
+	GameState.npcs = NpcCatalog.load_active_npcs_for_player_level(GameState.get_player_level())
+
+	assert_true(GameState.get_npc_participants_snapshot().size() == 3)
 	assert_true(GameState.get_npc_participants_snapshot()[0].has("personality_id"))
 	var personality_ids := {}
 	for npc in GameState.get_npc_participants_snapshot():
 		personality_ids[npc.get("personality_id")] = true
-	assert_true(personality_ids.size() == 12)
+	assert_true(personality_ids.size() == 3)
 	assert_true(personality_ids.has("empresarial"))
-	assert_true(personality_ids.has("concessionario_infraestrutura"))
+	assert_true(GameState.get_total_npc_catalog_count() == 12)
+	var catalog_personalities := {}
+	for row in NpcCatalog.load_initial_npc_rows():
+		catalog_personalities[row.get("personality_id")] = true
+	assert_true(catalog_personalities.has("concessionario_infraestrutura"))
 
 	assert_true(GameState.spend_cash(100.0, "Teste de extrato", "test_expense"))
 	var ledger := GameState.get_player_financial_ledger()
@@ -173,3 +216,4 @@ func test_game_state_has_initial_npc_collection_and_financial_ledger():
 	assert_true(GameState.get_player_financial_summary().has("gross_monthly_revenue"))
 
 	GameState.player = original_player
+	GameState.npcs = original_npcs

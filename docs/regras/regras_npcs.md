@@ -55,7 +55,10 @@ O primeiro ciclo funcional usa Antônio Valença (`npc_001`), personalidade `imo
 - avalia lotes públicos disponíveis por pontuação;
 - considera classe, vocação, demanda regional e caixa disponível;
 - abre leilão público imperial quando encontra lote viável;
-- dá lance respeitando caixa, limite operacional e teto de lance;
+- dá lance depois da avaliação do processador de decisão, respeitando caixa, limite operacional e teto de lance;
+- disputa leilões abertos pelo jogador, pelo Império ou por outros NPCs sem vitória automática;
+- pode colocar imóvel próprio à venda quando há pressão de caixa;
+- pode avaliar leilão privado de imóvel de jogador ou NPC e dar lance se a oportunidade fizer sentido;
 - ao vencer, recebe o lote como ativo privado;
 - constrói ativo residencial simples quando possui lote vazio;
 - recebe renda mensal após a obra ficar concluída;
@@ -65,6 +68,6 @@ Esse fluxo já é coberto por teste GUT de seis meses, junto dos testes gerais d
 
 ## Integração ainda pendente
 
-NPCs já usam as mesmas funções centrais de leilão, construção e processamento econômico usadas pelo jogador no MVP.
+NPCs já usam as mesmas funções centrais de leilão, venda privada, construção e processamento econômico usadas pelo jogador no MVP. Abrir leilão não torna o NPC líder nem dono: o lance precisa passar por `NpcDecisionProcessor`, caixa, limite operacional e prazo.
 
-Ainda falta expandir para compra e venda privada, leilão forçado, crédito, investimento, governança, reputação dinâmica, falência, substituição, rivalidade real, parcerias e falas públicas na Gazeta.
+Ainda falta expandir para leilão forçado, crédito, investimento, governança, reputação dinâmica, falência, substituição, rivalidade real, parcerias e falas públicas na Gazeta.

@@ -37,12 +37,15 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 - `LeftDock` mantém o `DashboardPanel` fixo como Resumo inicial, sem duplicar os links de navegação.
 - `RightDock` concentra a navegação e a área de conteúdo: Lote, Contas, Extrato, Carteira, Empreendimentos, Região, Gazeta, NPCs e Leilões.
 - `RightDock` também possui painéis operacionais de Banco, Equipe e Governança para refletir módulos já existentes no backend.
+- O painel de Governança possui atalho `Detalhes do Império` para `GovernanceDetailDialog`, popup institucional também aberto ao clicar em órgãos do Governo Imperial no mapa.
+- Marcos estratégicos não governamentais do mapa abrem `StrategicLandmarkDetailDialog`, popup central que explica o que o bloco representa, seu bairro, tipo e função territorial.
 - `LeftDock` e `RightDock` funcionam como gavetas laterais recolhíveis: ao recolher, preservam o painel ativo e deixam apenas a aba/seta lateral visível.
 - Quando recolhidos, os docks não desenham mais o fundo lateral escuro; isso evita a aparência de película sobre o mapa e deixa apenas o botão de gaveta na borda.
 - Se o `RightDock` estiver recolhido e um lote ou painel de conteúdo for aberto, ele expande automaticamente sem perder o painel anterior.
 - O `DashboardPanel` organiza os cards em grade responsiva e desativa scroll horizontal.
 - Os docks foram redimensionados para comportar os painéis reais e manter apenas um painel de conteúdo ativo, evitando abas que parecem não abrir, conteúdo clippado ou painéis sobrepostos.
 - Os painéis `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel`, `RegionalInfoPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` foram ajustados para o `RightDock`: usam containers responsivos, scroll vertical sem scroll horizontal, mensagens vazias legíveis e cards compactos.
+- `AuctionDetailDialog` abre ficha central em modo paisagem a partir de `AuctionsPanel` e `LotInfoPanel`, mostrando dados de leilão, ativo, preço, custos e projeção de lucro bruto/líquido para lote/imóvel e concessão.
 - `PortfolioPanel` abre pela aba `Carteira` e fica dedicado a papéis, ações, dividendos e catálogo de investimentos financeiros.
 - `VentureReturnsPanel` abre pela aba `Empreendimentos` e lista bruto mensal, custo mensal total (utilidades + IPTU) e líquido por empreendimento construído, deixando o Dashboard apenas com a soma geral.
 - O `RegionalInfoPanel` usa lógica de planilha: cabeçalho fixo fora da rolagem e linhas roláveis por bairro com valores alinhados por coluna.
@@ -51,8 +54,8 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 - `LotInfoPanel` usa hierarquia visual por blocos: Identificação, Situação, Vocação e Ações, com ação sugerida para orientar compra, leilão, construção ou acompanhamento.
 - A abertura normal de painéis via `open_left_panel()` e `open_right_panel()` usa a API `show_panel()` dos docks.
 - `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo.
-- Há cobertura GUT específica para `UIManager`, `PanelRegistry`, cenas registradas com script no nó raiz, `LeftDock`, `RightDock`, ausência de legenda fixa incoerente, seletor de modo do mapa, gavetas sem película lateral, Dashboard fixo à esquerda, conteúdo à direita, painéis estratégicos e runtime da cena principal.
-- Suíte focada de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd` validada com **61/61 testes** e **419 asserts**.
+- Há cobertura GUT específica para `UIManager`, `PanelRegistry`, cenas registradas com script no nó raiz, `LeftDock`, `RightDock`, ausência de legenda fixa incoerente, seletor de modo do mapa, gavetas sem película lateral, Dashboard fixo à esquerda, conteúdo à direita, painéis estratégicos, popups centrais e runtime da cena principal.
+- Suíte focada de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd` validada com **68/68 testes** e **455 asserts**.
 - `docs/referencias/comparativo_monopoly_tycoon_ip.md` define o manual de Monopoly Tycoon como régua de clareza para visões, painéis, comparação de jogadores, navegador e mensagens, sem substituir as regras próprias do IP.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 

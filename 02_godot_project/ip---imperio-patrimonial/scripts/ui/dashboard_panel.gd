@@ -54,7 +54,6 @@ func refresh() -> void:
 	_add_section_operations(data)
 	_add_section_city(data)
 	_add_section_competition(data)
-	_add_section_backend_coverage(data)
 
 func set_context(_context: Dictionary) -> void:
 	refresh()
@@ -197,7 +196,7 @@ func _collect_dashboard_data() -> Dictionary:
 		"map_upt_occupied": int(map_upt.get("occupied_upt", map_upt.get("upt_occupied", 0))),
 		"map_upt_capacity": int(map_upt.get("total_upt", map_upt.get("upt_capacity", 0))),
 		"active_npc_count": active_npcs,
-		"npc_count": npcs.size(),
+		"npc_count": GameState.get_total_npc_catalog_count() if GameState != null else npcs.size(),
 		"top_npc": top_npc_name,
 		"top_npc_worth": top_npc_worth,
 		"news_count": news.size(),
@@ -266,14 +265,6 @@ func _add_section_competition(data: Dictionary) -> void:
 	_add_metric(box, "Gazeta", "%d noticias" % int(data.get("news_count", 0)), _UIStyle.PARCHMENT)
 	_add_metric(box, "Eventos registrados", "%d" % int(data.get("event_count", 0)), _UIStyle.PARCHMENT)
 	_add_action_line(box, "Ação sugerida", "Procurar oportunidades" if active_auctions == 0 else "Comparar lances ativos")
-
-func _add_section_backend_coverage(data: Dictionary) -> void:
-	var box := _add_section("Cobertura front do backend")
-	_add_status_line(box, "Bancos/credito", "Visivel no dashboard; falta painel dedicado", int(data.get("loan_count", 0)) > 0 or float(data.get("credit_score", 0.0)) >= 0.0)
-	_add_status_line(box, "Profissionais", "Visivel no dashboard; falta tela de contratar/demitir", int(data.get("available_professional_count", 0)) > 0)
-	_add_status_line(box, "Governanca", "Estado legal e reputacao visiveis; falta painel dedicado", true)
-	_add_status_line(box, "Investimentos", "Limite e catalogo visiveis; falta carteira de papeis", int(data.get("stock_type_count", 0)) > 0)
-	_add_status_line(box, "Utilidades/concessoes", "Limite visivel; operacao ainda parcial", int(data.get("concession_limit", 0)) >= 0)
 
 func _add_section(title: String) -> VBoxContainer:
 	var panel := PanelContainer.new()

@@ -37,6 +37,9 @@ Regras detalhadas: `docs/regras/regras_terrenos.md`.
 - `GameState.construct_on_lot(lot_id, building_id, participant_id)` atua como fachada para construção instantânea, mantendo recálculo de população/demanda e receita após aplicar o resultado do `TerrainProcessor`.
 - `GameState.start_construction_on_lot(lot_id, building_id, participant_id)` atua como fachada para iniciar obra com prazo, reserva UPT e desconta caixa via `TerrainProcessor`.
 - Construções maiores podem anexar múltiplos lotes próprios, vazios, próximos e no mesmo bairro quando o catálogo permitir `allow_lot_annexation = true`. A regra ativa é `upt_cost_da_construcao <= soma_upt_dos_lotes_anexados`; construções sem anexação exigem `min_lot_type` compatível no lote selecionado.
+- `GameState.demolish_building_on_lot(lot_id, participant_id)` atua como fachada para demolir empreendimento concluído: delega ao `TerrainProcessor`, remove o ativo físico do participante, libera UPT e limpa todos os lotes anexados ao empreendimento.
+- `GameState.reform_building_on_lot(lot_id, building_id, participant_id)` atua como fachada para reforma/evolução: exige empreendimento concluído, caixa, alvo de maior valor e UPT/lotes suficientes; quando o novo tipo exige mais UPT, usa a mesma regra de anexação automática de lotes próprios vazios.
+- A regra inicial de custo de reforma usa custo incremental com piso: diferença entre custo do novo ativo e custo do ativo atual, com mínimo de 35% do custo do alvo. A reforma abre obra com prazo reduzido em relação à construção nova, mas ainda consome tempo de jogo.
 - O prazo normal da obra vem do catálogo (`construction_days`); a aceleração por equipe maior já está ativa por `fast_track_cost_multiplier`, `fast_track_day_factor` e `max_construction_crews`.
 - A régua de prazo usa construção simples a partir de 60 dias de jogo e escala conforme porte, UPT e complexidade; acelerar obra é uma decisão financeira separada, não um atalho gratuito do calendário.
 - `GameState.fast_track_construction_on_lot(lot_id, participant_id)` é a fachada fina para acelerar obra; jogador e NPCs usam a mesma regra de custo, caixa e limite de equipes.
@@ -52,11 +55,11 @@ Regras detalhadas: `docs/regras/regras_terrenos.md`.
 
 ## Pendências principais
 
-- Adicionar venda, reforma, expansão, manutenção e negociação privada.
+- Adicionar venda, manutenção e negociação privada.
 - Evoluir valorização e depreciação pelo portfólio.
 - Evoluir obra em andamento com etapas, custos adicionais, atraso e risco.
 - Refinar aceleração de obra com escolha explícita de equipe, níveis de empreiteira e efeitos de atraso/qualidade.
-- Criar UI para escolha manual de lotes anexados em obras maiores; hoje a seleção é automática por proximidade.
+- Criar UI para escolha manual de lotes anexados em obras maiores e reformas; hoje a seleção é automática por proximidade.
 - Separar melhor `LandPlot`, `BuildingAsset` e `ConstructionRule` quando o volume de regras crescer.
 - Expandir regras para NPCs comprarem, construírem e acelerarem obras no mapa usando as mesmas funções.
 - Integrar manutenção, utilidades, degradação, interdição, notificações, governança e Gazeta.

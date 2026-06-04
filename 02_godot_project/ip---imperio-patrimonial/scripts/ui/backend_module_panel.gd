@@ -9,6 +9,7 @@ class_name BackendModulePanel
 
 const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
 const _BaseVM = preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
+const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
 
 @export_enum("bank", "professionals", "governance") var module_id: String = "bank"
 
@@ -18,6 +19,8 @@ var panel_title: String = "Modulo"
 var _title_label: Label = null
 var _summary_label: Label = null
 var _content: VBoxContainer = null
+var _details_button: Button = null
+var _governance_detail_dialog: Window = null
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(430, 560)
@@ -36,6 +39,8 @@ func refresh() -> void:
 		return
 	for child: Node in _content.get_children():
 		child.queue_free()
+	if _details_button != null:
+		_details_button.visible = false
 	match module_id:
 		"bank":
 			_render_bank()
@@ -93,6 +98,13 @@ func _build_ui() -> void:
 	dashboard_button.pressed.connect(_open_dashboard)
 	_UIStyle.style_button(dashboard_button, 11)
 	row.add_child(dashboard_button)
+
+	_details_button = Button.new()
+	_details_button.text = "Detalhes"
+	_details_button.visible = false
+	_details_button.pressed.connect(_open_module_details)
+	_UIStyle.style_button(_details_button, 11)
+	row.add_child(_details_button)
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 470)
@@ -194,6 +206,9 @@ func _render_governance() -> void:
 	panel_type = "GOVERNANCA"
 	panel_title = "Legal"
 	_title_label.text = "Governanca"
+	if _details_button != null:
+		_details_button.text = "Detalhes do Imperio"
+		_details_button.visible = true
 
 	var player: Dictionary = GameState.get_player_participant_snapshot()
 	var legal_state: String = str(player.get("legal_state", "regular"))
@@ -283,6 +298,18 @@ func _add_note(parent: VBoxContainer, text: String) -> void:
 func _open_dashboard() -> void:
 	if UIManager != null:
 		UIManager.open_left_panel("dashboard")
+
+func _open_module_details() -> void:
+	if module_id != "governance":
+		return
+	if _governance_detail_dialog == null or not is_instance_valid(_governance_detail_dialog):
+		_governance_detail_dialog = GovernanceDetailDialog.new()
+		add_child(_governance_detail_dialog)
+	_governance_detail_dialog.call("show_governance", {
+		"kind": "governance_local",
+		"organ_name": "Rede do Governo Imperial",
+		"region_name": "Painel Gov."
+	})
 
 func _subscribe_events() -> void:
 	var events: Array[String] = [

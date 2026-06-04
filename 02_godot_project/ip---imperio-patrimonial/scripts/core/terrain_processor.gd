@@ -16,6 +16,9 @@ const LOT_TYPE_RANKS := {
 	"lot_large": 4,
 	"lot_strategic": 5
 }
+const DEMOLITION_COST_RATE := 0.05
+const REFORM_MIN_COST_RATE := 0.35
+const REFORM_DAY_FACTOR := 0.65
 
 static func purchase_lot(
 	lot: Dictionary,
@@ -296,6 +299,174 @@ static func start_construction_on_lot_group(
 		"lot_group": group
 	}
 
+static func get_demolition_quote(lot: Dictionary) -> Dictionary:
+	var validation: Dictionary = _validate_existing_building_lot(lot, str(lot.get("owner_id", "")))
+	if not bool(validation.get("ok", false)):
+		return validation
+
+	var lot_id: String = str(lot.get("lot_id", ""))
+	var building_cost: float = float(lot.get("building_cost", 0.0))
+	if building_cost <= 0.0:
+		building_cost = float(lot.get("building_market_value", 0.0)) * 0.35
+	var demolition_cost: float = _round_to(maxf(0.0, building_cost * DEMOLITION_COST_RATE), 2)
+	return {
+		"ok": true,
+		"lot_id": lot_id,
+		"building_id": str(lot.get("building_type", "")),
+		"cost": demolition_cost
+	}
+
+static func demolish_building_group(
+	primary_lot: Dictionary,
+	map_lots: Dictionary,
+	participant: Dictionary,
+	participant_id: String,
+	transaction_date: String
+) -> Dictionary:
+	var validation: Dictionary = _validate_existing_building_lot(primary_lot, participant_id)
+	if not bool(validation.get("ok", false)):
+		return validation
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": str(primary_lot.get("lot_id", "")), "participant_id": participant_id}
+
+	var quote: Dictionary = get_demolition_quote(primary_lot)
+	if not bool(quote.get("ok", false)):
+		return quote
+
+	var cost: float = float(quote.get("cost", 0.0))
+	if cost > 0.0 and not Participant.can_afford(participant, cost):
+		return {
+			"ok": false,
+			"reason": "Saldo insuficiente para demolir.",
+			"lot_id": str(primary_lot.get("lot_id", "")),
+			"required_cash": cost,
+			"current_cash": float(participant.get("cash", 0.0))
+		}
+
+	var primary_id: String = str(primary_lot.get("lot_id", ""))
+	var building_id: String = str(primary_lot.get("building_type", ""))
+	var updated_participant: Dictionary = participant.duplicate(true)
+	if cost > 0.0:
+		updated_participant = Participant.spend_cash(updated_participant, cost)
+		if not bool(updated_participant.get("transaction_ok", false)):
+			return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": primary_id}
+
+	updated_participant = _remove_building_assets_for_lot(updated_participant, primary_id)
+	updated_participant = Participant.record_transaction(
+		updated_participant,
+		_create_transaction(transaction_date, "demolition", -cost, "Demolicao de %s em %s" % [building_id, primary_id], "expense", "construction", "%s_%s" % [primary_id, building_id])
+	)
+	updated_participant = _refresh_participant_financials(updated_participant)
+
+	var lot_ids: Array[String] = _get_linked_lot_ids(primary_lot, map_lots)
+	var updated_lots: Dictionary = {}
+	for lot_id in lot_ids:
+		if not map_lots.has(lot_id):
+			continue
+		var lot: Dictionary = (map_lots[lot_id] as Dictionary).duplicate(true)
+		lot = _clear_lot_building_state(lot)
+		updated_lots[lot_id] = lot
+
+	return {
+		"ok": true,
+		"lot_id": primary_id,
+		"building_id": building_id,
+		"participant_id": participant_id,
+		"cost": cost,
+		"lot": updated_lots.get(primary_id, primary_lot),
+		"updated_lots": updated_lots,
+		"participant": updated_participant
+	}
+
+static func get_reform_lot_group_preview(
+	primary_lot: Dictionary,
+	map_lots: Dictionary,
+	target_building_data: Dictionary,
+	target_building_id: String,
+	participant_id: String
+) -> Dictionary:
+	var validation: Dictionary = _validate_reform_target(primary_lot, target_building_data, target_building_id, participant_id)
+	if not bool(validation.get("ok", false)):
+		return validation
+
+	var simulated_primary_lot: Dictionary = primary_lot.duplicate(true)
+	simulated_primary_lot["building_type"] = ""
+	simulated_primary_lot["planned_building_type"] = ""
+	simulated_primary_lot["reserved_by_lot_id"] = ""
+	simulated_primary_lot["upt_capacity"] = int(primary_lot.get("upt_capacity", 0))
+	return get_building_lot_group(simulated_primary_lot, map_lots, target_building_data, participant_id, true)
+
+static func reform_building_group(
+	primary_lot: Dictionary,
+	map_lots: Dictionary,
+	target_building_data: Dictionary,
+	target_building_id: String,
+	participant: Dictionary,
+	participant_id: String,
+	transaction_date: String
+) -> Dictionary:
+	var validation: Dictionary = _validate_reform_target(primary_lot, target_building_data, target_building_id, participant_id)
+	if not bool(validation.get("ok", false)):
+		return validation
+	if participant.is_empty():
+		return {"ok": false, "reason": "Participante inexistente.", "lot_id": str(primary_lot.get("lot_id", "")), "participant_id": participant_id}
+
+	var group: Dictionary = get_reform_lot_group_preview(primary_lot, map_lots, target_building_data, target_building_id, participant_id)
+	if not bool(group.get("ok", false)):
+		return group
+
+	var primary_id: String = str(primary_lot.get("lot_id", ""))
+	var previous_building_id: String = str(primary_lot.get("building_type", ""))
+	var reform_cost: float = get_reform_cost(primary_lot, target_building_data)
+	if not Participant.can_afford(participant, reform_cost):
+		return {
+			"ok": false,
+			"reason": "Saldo insuficiente para reformar.",
+			"lot_id": primary_id,
+			"building_id": target_building_id,
+			"required_cash": reform_cost,
+			"current_cash": float(participant.get("cash", 0.0))
+		}
+
+	var updated_participant: Dictionary = Participant.spend_cash(participant, reform_cost)
+	if not bool(updated_participant.get("transaction_ok", false)):
+		return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": primary_id, "building_id": target_building_id}
+
+	updated_participant = _remove_building_assets_for_lot(updated_participant, primary_id)
+	updated_participant = Participant.record_transaction(
+		updated_participant,
+		_create_transaction(transaction_date, "building_reform_started", -reform_cost, "Reforma %s para %s em %s" % [previous_building_id, str(target_building_data.get("name", target_building_id)), primary_id], "expense", "construction", "%s_%s" % [primary_id, target_building_id])
+	)
+	updated_participant = _refresh_participant_financials(updated_participant)
+
+	var construction_days: int = _get_reform_construction_days(target_building_data)
+	var updated_lots: Dictionary = _reserve_lot_group_for_construction(map_lots, group.get("lot_ids", [primary_id]), target_building_data, target_building_id, construction_days)
+	if updated_lots.has(primary_id):
+		var primary_update: Dictionary = updated_lots[primary_id]
+		primary_update["previous_building_type"] = previous_building_id
+		primary_update["reform_cost"] = reform_cost
+		primary_update["building_cost"] = float(target_building_data.get("cost", reform_cost))
+		updated_lots[primary_id] = primary_update
+
+	return {
+		"ok": true,
+		"lot_id": primary_id,
+		"building_id": target_building_id,
+		"previous_building_id": previous_building_id,
+		"participant_id": participant_id,
+		"cost": reform_cost,
+		"construction_days": construction_days,
+		"lot": updated_lots.get(primary_id, primary_lot),
+		"updated_lots": updated_lots,
+		"participant": updated_participant,
+		"lot_group": group
+	}
+
+static func get_reform_cost(current_lot: Dictionary, target_building_data: Dictionary) -> float:
+	var current_cost: float = float(current_lot.get("building_cost", 0.0))
+	var target_cost: float = float(target_building_data.get("cost", 0.0))
+	return _round_to(maxf(target_cost - current_cost, target_cost * REFORM_MIN_COST_RATE), 2)
+
 static func get_construction_fast_track_quote(lot: Dictionary, building_data: Dictionary) -> Dictionary:
 	return ConstructionProcessor.get_fast_track_quote(lot, building_data)
 
@@ -479,10 +650,16 @@ static func _reserve_lot_group_for_construction(
 
 		if index == 0:
 			lot["status"] = "under_construction"
+			lot["building_type"] = ""
 			lot["planned_building_type"] = building_id
 			lot["construction_days_total"] = construction_days
 			lot["construction_days_remaining"] = construction_days
 			lot["building_cost"] = float(building_data.get("cost", 0.0))
+			lot["building_market_value"] = 0.0
+			lot["monthly_revenue"] = 0.0
+			lot["monthly_cost"] = 0.0
+			lot["monthly_property_tax"] = 0.0
+			lot["monthly_income"] = 0.0
 			lot["building_upt_occupied"] = int(building_data.get("upt_cost", 0))
 			lot["combined_upt_capacity"] = total_upt
 			lot["linked_lot_ids"] = lot_ids.duplicate(true)
@@ -526,6 +703,115 @@ static func _get_lot_type_label(lot_type: String) -> String:
 		_:
 			return "lote compativel"
 
+static func _validate_existing_building_lot(lot: Dictionary, participant_id: String) -> Dictionary:
+	var lot_id: String = str(lot.get("lot_id", ""))
+	if lot.is_empty():
+		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
+	if not str(lot.get("reserved_by_lot_id", "")).is_empty():
+		return {"ok": false, "reason": "Use o lote principal do empreendimento.", "lot_id": lot_id}
+	if str(lot.get("status", "")) != "owned":
+		return {"ok": false, "reason": "Lote precisa estar comprado e sem obra ativa.", "lot_id": lot_id}
+	if str(lot.get("owner_id", "")) != participant_id:
+		return {"ok": false, "reason": "Participante nao e dono do lote.", "lot_id": lot_id, "participant_id": participant_id}
+	if str(lot.get("building_type", "")).is_empty():
+		return {"ok": false, "reason": "Lote nao possui empreendimento concluido.", "lot_id": lot_id}
+	if not str(lot.get("planned_building_type", "")).is_empty():
+		return {"ok": false, "reason": "Lote ja possui obra em andamento.", "lot_id": lot_id}
+	return {"ok": true}
+
+static func _validate_reform_target(
+	primary_lot: Dictionary,
+	target_building_data: Dictionary,
+	target_building_id: String,
+	participant_id: String
+) -> Dictionary:
+	var validation: Dictionary = _validate_existing_building_lot(primary_lot, participant_id)
+	if not bool(validation.get("ok", false)):
+		return validation
+	if target_building_data.is_empty():
+		return {"ok": false, "reason": "Tipo de construcao desconhecido.", "lot_id": str(primary_lot.get("lot_id", "")), "building_id": target_building_id}
+	var current_building_id: String = str(primary_lot.get("building_type", ""))
+	if current_building_id == target_building_id:
+		return {"ok": false, "reason": "Escolha um empreendimento diferente para reformar.", "lot_id": str(primary_lot.get("lot_id", "")), "building_id": target_building_id}
+	if float(target_building_data.get("cost", 0.0)) <= float(primary_lot.get("building_cost", 0.0)):
+		return {"ok": false, "reason": "Reforma deve evoluir para empreendimento de maior valor.", "lot_id": str(primary_lot.get("lot_id", "")), "building_id": target_building_id}
+	return {"ok": true}
+
+static func _get_reform_construction_days(target_building_data: Dictionary) -> int:
+	return maxi(30, int(ceil(float(ConstructionProcessor.get_building_construction_days(target_building_data)) * REFORM_DAY_FACTOR)))
+
+static func _get_linked_lot_ids(primary_lot: Dictionary, map_lots: Dictionary) -> Array[String]:
+	var primary_id: String = str(primary_lot.get("lot_id", ""))
+	var lot_ids: Array[String] = [primary_id]
+	var linked_lot_ids: Array = primary_lot.get("linked_lot_ids", [])
+	for linked_lot_id_data in linked_lot_ids:
+		var linked_lot_id: String = str(linked_lot_id_data)
+		if not linked_lot_id.is_empty() and not lot_ids.has(linked_lot_id):
+			lot_ids.append(linked_lot_id)
+	for lot_data in map_lots.values():
+		if typeof(lot_data) != TYPE_DICTIONARY:
+			continue
+		var lot: Dictionary = lot_data
+		if str(lot.get("reserved_by_lot_id", "")) == primary_id:
+			var lot_id: String = str(lot.get("lot_id", ""))
+			if not lot_id.is_empty() and not lot_ids.has(lot_id):
+				lot_ids.append(lot_id)
+	return lot_ids
+
+static func _clear_lot_building_state(lot: Dictionary) -> Dictionary:
+	var updated_lot: Dictionary = lot.duplicate(true)
+	updated_lot["status"] = "owned"
+	updated_lot["visual_state"] = "terreno_vazio"
+	updated_lot["building_type"] = ""
+	updated_lot["planned_building_type"] = ""
+	updated_lot["previous_building_type"] = ""
+	updated_lot["reserved_by_lot_id"] = ""
+	updated_lot["reserved_for_building_type"] = ""
+	updated_lot["linked_lot_ids"] = []
+	updated_lot["construction_days_total"] = 0
+	updated_lot["construction_days_remaining"] = 0
+	updated_lot["construction_fast_tracks_used"] = 0
+	updated_lot["construction_acceleration_cost_total"] = 0.0
+	updated_lot["building_cost"] = 0.0
+	updated_lot["building_market_value"] = 0.0
+	updated_lot["monthly_revenue"] = 0.0
+	updated_lot["monthly_cost"] = 0.0
+	updated_lot["monthly_property_tax"] = 0.0
+	updated_lot["pass_through_cap_rate"] = 0.0
+	updated_lot["cost_model"] = ""
+	updated_lot["monthly_income"] = 0.0
+	updated_lot["building_upt_occupied"] = 0
+	updated_lot["combined_upt_capacity"] = 0
+	updated_lot["upt_occupied"] = 0
+	return updated_lot
+
+static func _remove_building_assets_for_lot(participant: Dictionary, lot_id: String) -> Dictionary:
+	var updated: Dictionary = participant.duplicate(true)
+	var filtered_assets: Array = []
+	for asset_data in updated.get("assets", []):
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data
+		var is_target_building: bool = (
+			str(asset.get("type", "")) == "building"
+			and (
+				str(asset.get("landplot_id", "")) == lot_id
+				or str(asset.get("id", "")).begins_with("%s_" % lot_id)
+			)
+		)
+		if not is_target_building:
+			filtered_assets.append(asset.duplicate(true))
+	updated["assets"] = filtered_assets
+	return updated
+
+static func _refresh_participant_financials(participant: Dictionary) -> Dictionary:
+	var updated: Dictionary = participant.duplicate(true)
+	updated["net_worth"] = Participant.calculate_net_worth(updated)
+	updated["gross_monthly_revenue"] = Participant.calculate_gross_monthly_revenue(updated)
+	updated["monthly_costs"] = Participant.calculate_monthly_costs(updated)
+	updated["monthly_income"] = Participant.calculate_monthly_income(updated)
+	return Participant.refresh_level(updated)
+
 static func _create_transaction(
 	transaction_date: String,
 	category: String,
@@ -544,3 +830,7 @@ static func _create_transaction(
 		"source_module": source_module,
 		"asset_id": asset_id
 	}
+
+static func _round_to(value: float, decimals: int) -> float:
+	var multiplier := pow(10.0, float(decimals))
+	return round(value * multiplier) / multiplier

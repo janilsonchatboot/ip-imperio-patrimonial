@@ -2,7 +2,7 @@
 
 Status: oficial
 Função: guia executivo de implementação
-Última atualização: 2026-06-01
+Última atualização: 2026-06-03
 
 Este é o guia oficial de sequência prática. Ele deve ser usado junto com `PAINEL_IP.md` e `docs/status_modulos_implementacao.md`.
 
@@ -22,6 +22,7 @@ O MVP já possui:
 - jogador e 12 NPCs como participantes reais;
 - mapa 50x40 com UPT v0.3, 22 bairros, lotes clicáveis e modos visuais;
 - malha viária básica no mapa com ruas locais, avenidas e acessos especiais;
+- bairro inicial em leitura visual parcial: setores de 25%, quadras por função, rótulo contextual e marcos urbanos clicáveis;
 - expansão territorial bairro por bairro, começando pelo bairro mais barato;
 - terrenos, compra, leilão público, construção, obra em andamento e renda mensal;
 - dashboard, docks, painéis contextuais e seletor de modo do mapa na UI 22A;
@@ -38,7 +39,7 @@ Objetivo: fazer a interface do mapa refletir melhor as regras já existentes de 
 
 Tarefas:
 
-1. Implementar estado visual de liberação por bairro:
+1. ✅ Implementar estado visual de liberação por bairro:
    - bloqueado;
    - em prévia;
    - projeto disponível;
@@ -46,19 +47,40 @@ Tarefas:
    - liberação parcial;
    - liberado;
    - maduro.
-2. Exibir esse estado no modo `Expansão` do mapa.
-3. Melhorar rótulos de bairro para não cortar nomes em duas linhas.
+2. ✅ Exibir esse estado no modo `Expansão` do mapa.
+3. ✅ Melhorar rótulos de bairro para não cortar nomes em duas linhas.
 4. Ligar o painel regional ao estado territorial real do bairro.
 5. Criar histórico simples de desbloqueios concluídos.
 6. Adicionar testes de regressão para os estados visuais territoriais.
-7. Evoluir a malha viária de bandas simples para ruas/quadras mais legíveis, mantendo ruas não clicáveis e ligadas a projetos de desbloqueio.
+7. ✅ Evoluir a malha viária de bandas simples para ruas/quadras mais legíveis, mantendo ruas não clicáveis e ligadas a projetos de desbloqueio.
+8. Usar as referências visuais oficiais da raiz:
+   - `333.png` como referência principal do mapa jogável;
+   - `111.png` como referência de macrovisão e expansão territorial.
+9. Converter essas referências em implementação progressiva: bairros reconhecíveis, ruas/avenidas, zonas por vocação, marcos estratégicos, labels seletivos e expansão bairro por bairro.
+10. ✅ Aplicar guia do bairro inicial:
+   - setores de liberado/próxima abertura/bloqueado;
+   - quadras por vocação/uso dominante;
+   - bloqueados dentro do bairro sem película;
+   - rótulo contextual do bairro;
+   - marcos urbanos não econômicos clicáveis.
+11. Aplicar guia ativo de refinamento visual do bairro inicial:
+   - ruas e calçadas com hierarquia visual;
+   - miolos de quadra menos repetitivos;
+   - marcos locais integrados à malha;
+   - rótulos mais discretos;
+   - bloqueados e próxima abertura mais claros.
+12. Próximo refinamento do Módulo 3:
+   - histórico de desbloqueios concluídos;
+   - expansão do padrão do bairro inicial para o próximo bairro liberado.
 
 Fonte de detalhe:
 
 - `docs/modulos/mapa.md`
 - `docs/submodulos/mapa/10_mapa_visual.md`
+- `docs/submodulos/mapa/13_organizacao_bairros_quadras.md`
 - `docs/submodulos/mapa/11_desbloqueio_bairros_projetos.md`
 - `docs/submodulos/mapa/plano_implementacao_mapa_visual.md`
+- `docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial.md`
 
 ### 2. Módulo 7/8 — Vocação, localização e catálogo
 
@@ -122,5 +144,6 @@ Arquivos movidos para histórico:
 
 - `01_documentacao/historico/checklists/MVP_HISTORICO.md`
 - `01_documentacao/historico/checklists/issues_todo_HISTORICO.md`
+- `01_documentacao/historico/guias/20260603_guia_orgaos_governo_mapa_HISTORICO.md`
 
 Eles podem ser consultados para rastrear decisões antigas, mas não devem ser usados como fila ativa.

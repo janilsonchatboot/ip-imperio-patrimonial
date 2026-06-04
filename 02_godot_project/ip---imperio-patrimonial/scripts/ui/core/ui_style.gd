@@ -24,6 +24,7 @@ const BORDER_ALPHA: float = 0.78
 const OUTLINE_SIZE: int = 1
 const PANEL_RADIUS: int = 2
 const PANEL_BORDER_WIDTH: int = 1
+const MIN_READABLE_FONT_SIZE: int = 11
 
 static func make_panel_style(alpha: float = PANEL_BG_ALPHA) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -45,15 +46,17 @@ static func make_inner_panel_style(alpha: float = INNER_BG_ALPHA) -> StyleBoxFla
 static func style_label(label: Label, color: Color = PARCHMENT, font_size: int = 13) -> void:
 	if label == null:
 		return
+	var readable_font_size := maxi(MIN_READABLE_FONT_SIZE, font_size)
 	label.self_modulate = Color.WHITE
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", OUTLINE)
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", readable_font_size)
 	label.add_theme_constant_override("outline_size", OUTLINE_SIZE)
 
 static func style_button(button: Button, font_size: int = 12) -> void:
 	if button == null:
 		return
+	var readable_font_size := maxi(MIN_READABLE_FONT_SIZE, font_size)
 	button.self_modulate = Color.WHITE
 	button.add_theme_color_override("font_color", PARCHMENT)
 	button.add_theme_color_override("font_hover_color", GOLD_LIGHT)
@@ -61,7 +64,7 @@ static func style_button(button: Button, font_size: int = 12) -> void:
 	button.add_theme_color_override("font_hover_pressed_color", GOLD_LIGHT)
 	button.add_theme_color_override("font_disabled_color", PARCHMENT_DIM)
 	button.add_theme_color_override("font_outline_color", OUTLINE)
-	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_font_size_override("font_size", readable_font_size)
 	button.add_theme_constant_override("outline_size", OUTLINE_SIZE)
 	button.add_theme_stylebox_override("normal", make_button_style(Color(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.82), Color(GOLD_DIM.r, GOLD_DIM.g, GOLD_DIM.b, 0.50)))
 	button.add_theme_stylebox_override("hover", make_button_style(Color(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.96), Color(GOLD_LIGHT.r, GOLD_LIGHT.g, GOLD_LIGHT.b, 0.82)))
@@ -78,13 +81,14 @@ static func style_tab_button(button: Button) -> void:
 static func style_option_button(option_button: OptionButton, font_size: int = 12) -> void:
 	if option_button == null:
 		return
+	var readable_font_size := maxi(MIN_READABLE_FONT_SIZE, font_size)
 	option_button.self_modulate = Color.WHITE
 	option_button.add_theme_color_override("font_color", PARCHMENT)
 	option_button.add_theme_color_override("font_hover_color", GOLD_LIGHT)
 	option_button.add_theme_color_override("font_pressed_color", GOLD_LIGHT)
 	option_button.add_theme_color_override("font_disabled_color", PARCHMENT_DIM)
 	option_button.add_theme_color_override("font_outline_color", OUTLINE)
-	option_button.add_theme_font_size_override("font_size", font_size)
+	option_button.add_theme_font_size_override("font_size", readable_font_size)
 	option_button.add_theme_constant_override("outline_size", OUTLINE_SIZE)
 
 static func make_button_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:

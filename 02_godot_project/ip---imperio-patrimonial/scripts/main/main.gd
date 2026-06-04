@@ -10,11 +10,15 @@ const BottomStatusBarScene: PackedScene = preload("res://scenes/ui/layout/bottom
 const MapModeSelectorScene: PackedScene = preload("res://scenes/ui/layout/map_mode_selector.tscn")
 const ToastLayerScene: PackedScene = preload("res://scenes/ui/layout/toast_layer.tscn")
 const ModalLayerScene: PackedScene = preload("res://scenes/ui/layout/modal_layer.tscn")
+const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
+const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
 
 var map: Node3D
 var camera: Camera3D
 var map_mode_selector: Control = null
 var selected_lot: Node = null
+var governance_detail_dialog: Window = null
+var strategic_landmark_detail_dialog: Window = null
 
 var camera_focus: Vector3 = Vector3.ZERO
 var camera_distance: float = 56.0
@@ -145,8 +149,12 @@ func _on_lot_selected(lot: Node) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
+		if _is_mouse_event_over_ui(event):
+			return
 		_handle_mouse_button_navigation(event)
 	elif event is InputEventMouseMotion:
+		if _is_mouse_event_over_ui(event):
+			return
 		_handle_mouse_motion_navigation(event)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		_handle_key_navigation(event)
@@ -193,6 +201,34 @@ func _handle_mouse_motion_navigation(event: InputEventMouseMotion) -> void:
 	elif _is_rotating_map:
 		rotate_map_navigation(-event.relative.x * camera_rotate_speed)
 
+func _is_mouse_event_over_ui(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		return is_screen_point_over_ui((event as InputEventMouseButton).position)
+	if event is InputEventMouseMotion:
+		return is_screen_point_over_ui((event as InputEventMouseMotion).position)
+	return false
+
+func is_screen_point_over_ui(screen_point: Vector2) -> bool:
+	var viewport: Viewport = get_viewport()
+	if viewport == null:
+		return false
+	var hovered_control: Control = viewport.gui_get_hovered_control()
+	if hovered_control == null:
+		return false
+	return _is_visible_ui_control_at_point(hovered_control, screen_point)
+
+func _is_visible_ui_control_at_point(control: Control, screen_point: Vector2) -> bool:
+	var current: Node = control
+	while current != null:
+		if current is Control:
+			var current_control := current as Control
+			if not current_control.visible:
+				return false
+			if current_control.get_global_rect().has_point(screen_point):
+				return true
+		current = current.get_parent()
+	return false
+
 func _handle_key_navigation(event: InputEventKey) -> void:
 	match event.keycode:
 		KEY_HOME:
@@ -223,9 +259,31 @@ func _try_select_lot(mouse_position: Vector2) -> void:
 
 	var collider = result.get("collider")
 
+	if collider != null and collider.has_meta("governance_landmark"):
+		_show_governance_landmark_details(collider.get_meta("governance_context", {}))
+		return
+
+	if collider != null and collider.has_meta("strategic_landmark"):
+		_show_strategic_landmark_details(collider.get_meta("landmark_context", {}))
+		return
+
 	if collider != null and collider.has_method("get_summary"):
 		if map != null and map.has_method("select_lot"):
 			map.select_lot(collider)
+
+func _show_governance_landmark_details(context: Dictionary) -> void:
+	if UIManager != null:
+		UIManager.open_right_panel("governance", context)
+	if governance_detail_dialog == null or not is_instance_valid(governance_detail_dialog):
+		governance_detail_dialog = GovernanceDetailDialog.new()
+		add_child(governance_detail_dialog)
+	governance_detail_dialog.call("show_governance", context)
+
+func _show_strategic_landmark_details(context: Dictionary) -> void:
+	if strategic_landmark_detail_dialog == null or not is_instance_valid(strategic_landmark_detail_dialog):
+		strategic_landmark_detail_dialog = StrategicLandmarkDetailDialog.new()
+		add_child(strategic_landmark_detail_dialog)
+	strategic_landmark_detail_dialog.call("show_landmark", context)
 
 func pan_map_navigation(screen_delta: Vector2) -> void:
 	var scaled_delta: Vector2 = Vector2(screen_delta.x, screen_delta.y) * _get_pan_speed_scale()

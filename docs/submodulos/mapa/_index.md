@@ -44,6 +44,7 @@ Outros módulos usam essa base:
 12. `12_sistema_navegacao_mapa.md` — Sistema de navegação do mapa
 13. `13_organizacao_bairros_quadras.md` — Organização de bairros e quadras
 14. `plano_implementacao_mapa_visual.md` — Plano operacional do mapa visual
+15. `guia_refinamento_visual_bairro_inicial.md` — Guia ativo de refinamento visual do bairro inicial
 
 ## Documento de apoio
 
@@ -52,6 +53,7 @@ Outros módulos usam essa base:
 - `12_sistema_navegacao_mapa.md` — navegação operacional de câmera, zoom, rotação, foco e seleção no mapa.
 - `13_organizacao_bairros_quadras.md` — organização visual/funcional entre bairro, quadra e lote.
 - `plano_implementacao_mapa_visual.md` — plano de 6 passos para consolidar modos visuais do mapa.
+- `guia_refinamento_visual_bairro_inicial.md` — guia ativo para o próximo refinamento do bairro inicial.
 
 ## Fontes de dados
 

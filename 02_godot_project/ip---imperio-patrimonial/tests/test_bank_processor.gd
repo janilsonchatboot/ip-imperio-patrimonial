@@ -3,6 +3,7 @@ extends GutTest
 # Testes para BankProcessor — Módulo 11: Bancos, Crédito e Financiamentos
 
 const BankProcessor := preload("res://scripts/core/bank_processor.gd")
+const BankFlowProcessor := preload("res://scripts/core/bank_flow_processor.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
@@ -263,6 +264,53 @@ func test_get_active_contracts():
 	var active := BankProcessor.get_active_contracts(participant_with_debts)
 	
 	assert_eq(active.size(), 1, "Only one contract should be active")
+
+func test_bank_flow_request_loan_updates_participant_transaction_and_event():
+	var result := BankFlowProcessor.request_player_loan(
+		_rich_participant,
+		50000.0,
+		12,
+		_rules,
+		[],
+		"Ano 1, Mês 1, Dia 1"
+	)
+
+	assert_true(result.get("ok", false), "Flow should approve and apply loan")
+
+	var participant: Dictionary = result.get("participant", {})
+	assert_eq(participant.get("debts", []).size(), 1, "Flow should add debt to participant")
+
+	var ledger: Array = participant.get("financial_ledger", [])
+	assert_eq(ledger.size(), 1, "Flow should record loan transaction")
+	assert_eq(str(ledger[0].get("date", "")), "Ano 1, Mês 1, Dia 1", "Transaction should keep game date")
+
+	var events: Array = result.get("events", [])
+	assert_eq(events.size(), 1, "Flow should return one event")
+	assert_eq(str(events[0].get("name", "")), EventCatalog.LOAN_GRANTED)
+
+func test_bank_flow_monthly_collection_updates_player_npcs_and_events():
+	var player_with_debt := _rich_participant.duplicate(true)
+	player_with_debt["debts"] = [_create_test_contract("loan", 12000.0, 0.02, 12, "rich")]
+
+	var npc_with_debt := _create_test_participant("npc_001", "NPC", 100000.0, 50000.0, 200000.0)
+	npc_with_debt["debts"] = [_create_test_contract("loan", 6000.0, 0.02, 12, "npc_001")]
+
+	var result := BankFlowProcessor.process_monthly_credit_collection(
+		player_with_debt,
+		[npc_with_debt],
+		_rules,
+		2,
+		2026
+	)
+
+	var updated_player: Dictionary = result.get("player", {})
+	var updated_npcs: Array = result.get("npcs", [])
+	var events: Array = result.get("events", [])
+
+	assert_lt(float(updated_player.get("cash", 0.0)), float(player_with_debt.get("cash", 0.0)))
+	assert_eq(updated_npcs.size(), 1)
+	assert_lt(float(updated_npcs[0].get("cash", 0.0)), float(npc_with_debt.get("cash", 0.0)))
+	assert_gt(events.size(), 0, "Flow should return bank events for GameState to emit")
 
 # ═══════════════════════════════════════════════════════════
 # Helpers

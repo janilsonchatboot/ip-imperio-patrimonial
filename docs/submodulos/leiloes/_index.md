@@ -174,27 +174,23 @@ NPCs seguem os mesmos limites do jogador.
 
 # Próximas etapas recomendadas
 
-1. Separar regras de leilão privado, forçado e concessões sobre a base do `AuctionProcessor`.
-2. Criar painel dedicado `AuctionsPanel`.
-3. Criar dados de balanceamento para prazos, incrementos e tipos de leilão.
-4. Criar testes GUT específicos para:
-- abertura de leilão;
-- lance válido;
-- lance inválido por caixa;
-- limite operacional;
-- encerramento automático;
-- vitória do jogador;
-- vitória do NPC;
-- leilão sem lances;
-- leilão privado aguardando decisão do vendedor.
+1. Criar dados de balanceamento para prazos, incrementos e tipos de leilão.
+2. Evoluir decisão automática do NPC vendedor no leilão privado.
+3. Criar compra direta pelo preço cheio pedido e contraproposta.
+4. Criar testes GUT específicos restantes para:
+- compra direta privada;
+- contraproposta futura;
+- decisão automática de NPC vendedor;
+- relação/rivalidade afetando cobertura de lance;
+- leilão forçado.
 
 ---
 
 # Status
 
 - Leilão público imperial: **parcial funcional**.
-- Leilão privado: **pendente**.
+- Leilão privado: **MVP funcional**.
 - Leilão forçado: **pendente**.
-- Leilão de concessões: **pendente**.
-- Mercado secundário: **pendente**.
-- Painel dedicado de leilões: **pendente**.
+- Leilão de concessões: **MVP funcional**.
+- Mercado secundário: **MVP funcional**.
+- Painel dedicado de leilões: **funcional**.

@@ -132,7 +132,7 @@ O sistema atual permite:
 - Quitação de contrato.
 - Integração com participantes.
 - Integração com NPCs no ciclo mensal.
-- Integração com `EventBus` via `GameState`, mantendo `BankProcessor` sem emissão direta.
+- Integração com `EventBus` via `GameState`, mantendo processadores de banco sem emissão direta.
 - Integração com `NotificationManager`.
 - Integração com profissional `especialista_credito`.
 - Exposição básica na UI por `BankPanel.tscn`, usando `BackendModulePanel` para mostrar score, risco, dívida total, contratos ativos, renda mensal e patrimônio.
@@ -141,7 +141,7 @@ O sistema atual permite:
 
 ## Refatoração de fronteira com GameState
 
-`GameState` continua sendo o orquestrador do Módulo 11: chama o processamento mensal, aplica participantes atualizados e emite eventos.
+`GameState` continua sendo a fachada do Módulo 11 para a UI e para o ciclo mensal, mas não concentra mais o fluxo operacional de crédito.
 
 `BankProcessor` concentra a regra bancária e agora também fornece `build_collection_events(participant_id, result)`, que converte o resultado de cobrança mensal em payloads oficiais para:
 
@@ -151,7 +151,9 @@ O sistema atual permite:
 - `loan_defaulted`;
 - `monthly_collection_processed`.
 
-Com isso, o `GameState` não precisa conhecer a estrutura interna de parcelas, multas e inadimplência para montar cada evento. Ele apenas percorre a lista retornada pelo processador e publica no `EventBus`.
+`BankFlowProcessor` aplica a regra bancária nos participantes, registra transações de empréstimos/financiamentos, processa cobrança mensal de jogador e NPCs e devolve eventos prontos.
+
+Com isso, o `GameState` não precisa conhecer a estrutura interna de parcelas, multas, inadimplência, contratos ou transações bancárias. Ele atualiza `player`/`npcs` com o retorno do fluxo e publica os eventos no `EventBus`.
 
 ## Ainda não completo
 

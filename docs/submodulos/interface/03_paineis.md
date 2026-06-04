@@ -24,13 +24,19 @@ Painéis de lote, participante, ativo, NPC e evento.
 - `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` usam layout responsivo compatível com a gaveta direita.
 - `PortfolioPanel` deve exibir papéis/ações, valor em carteira, dividendos mensais e catálogo disponível do Módulo 12.
 - `VentureReturnsPanel` deve exibir a composição mensal de cada empreendimento construído: bruto, utilidades + IPTU, líquido, categoria, bairro, lote, maturidade e demanda.
+- `AuctionsPanel` abre pela aba **Leilões** do `RightDock`, lê `GameState.get_auctions_snapshot()`, mostra somente leilões ativos, mantém filtros exclusivos por ButtonGroup, permite abrir concessão MVP e encaminha a disputa para o `AuctionDetailDialog`. Lance digitado e finalização manual não ficam no card lateral.
+- `AuctionDetailDialog` é o popup central em modo paisagem para leilões: abre pelos cards de `AuctionsPanel`, abre automaticamente ao iniciar concessão MVP e também abre pelo `LotInfoPanel` quando o lote selecionado está em leilão. A ficha separa dados do leilão, dados do ativo e previsão financeira de bruto/custo/líquido.
+- `BackendModulePanel` de Governança exibe o atalho **Detalhes do Império**, que abre `GovernanceDetailDialog` com leitura institucional de órgão, bairro, estado legal, reputação, contas pendentes e funções do Império.
+- `StrategicLandmarkDetailDialog` abre ao clicar em marcos estratégicos não governamentais no mapa e mostra identificação, bairro, papel e função territorial do bloco.
 - `RegionalInfoPanel` usa cabeçalho fixo de colunas e lista rolável por bairro, em formato de planilha compacta.
 - `PortfolioPanel.tscn`, `VentureReturnsPanel.tscn`, `NPCPanel.tscn` e `AuctionsPanel.tscn` precisam manter `script = ExtResource(...)` no nó raiz; o teste do `PanelRegistry` valida isso para impedir cenas vazias.
 - `FinancialStatementPanel` exibe o resumo financeiro em métricas compactas; `BillsPanel` e `GazetaPanel` exibem mensagens vazias sem quebra vertical; `NPCPanel` exibe dados financeiros em grade interna; `AuctionsPanel` e `PortfolioPanel` usam cards com margens reais.
 - `LotInfoPanel` já funciona como ponte contextual para lote/ativo e organiza a leitura em blocos: Identificação, Situação, Vocação e Ações.
-- `LotInfoPanel` exibe ação sugerida para orientar compra direta, abertura de leilão, lance/finalização, construção ou acompanhamento do lote.
+- `LotInfoPanel` exibe ação sugerida para orientar compra direta, abertura/consulta de leilão, construção ou acompanhamento do lote.
+- `LotInfoPanel` expõe ações de construção, aceleração, reforma e demolição usando fachadas do `GameState`; reforma usa o tipo selecionado no dropdown, mostra custo/lotes necessários e respeita UPT/anexação do Módulo 4.
+- Em empreendimento concluído, o botão de construção sai do fluxo principal e entram `Reformar` e `Demolir`; em lote vazio, permanece apenas a ação de construir.
 - `PanelManager` e `PanelTab` foram removidos; novos painéis devem usar `UIManager` e `PanelRegistry`.
-- Suíte focada de painéis/dashboard: `godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit` — validada com **61/61 testes** e **419 asserts**.
+- Suíte focada de painéis/dashboard: `godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd` e `-gtest=res://tests/test_ui_manager_22a.gd`; `test_ui_panels.gd` validado com **54/54 testes** e **233 asserts** após o popup institucional de governança e o popup de marcos estratégicos.
 - Assets, áudio, gráficos, relatórios e manual ainda não estão implementados.
 
 ## Integrações esperadas
@@ -44,7 +50,7 @@ Painéis de lote, participante, ativo, NPC e evento.
 ## Pendências
 
 - Criar painel de comparação entre jogador e 12 NPCs com cores oficiais.
-- Completar ações dos painéis de Banco, Equipe e Governança.
+- Completar ações profundas dos painéis de Banco, Equipe e Governança.
 - Evoluir `PortfolioPanel` para compra/venda de papéis e `VentureReturnsPanel` para comparação de empreendimentos; criar painel dedicado para concessões.
 - Criar filtros visuais de mapa inspirados no Navigator: dono, vocação, demanda, UPT, leilão, obra, bloqueio e degradação.
 - Evoluir painel de carteira para comparação por renda, risco, maturidade e localização, mantendo o padrão responsivo do `RightDock`.

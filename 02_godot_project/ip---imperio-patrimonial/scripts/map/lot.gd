@@ -335,8 +335,8 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 func _get_merged_footprint() -> Dictionary:
 	if linked_lot_ids.size() <= 1:
 		return {
-			"size_x": lot_size * 0.76,
-			"size_z": lot_size * 0.76,
+			"size_x": lot_size * 0.62,
+			"size_z": lot_size * 0.62,
 			"offset_x": 0.0,
 			"offset_z": 0.0
 		}
@@ -364,8 +364,8 @@ func _get_merged_footprint() -> Dictionary:
 	var center_x: float = (float(min_x) + float(max_x)) * 0.5
 	var center_z: float = (float(min_z) + float(max_z)) * 0.5
 	return {
-		"size_x": maxf(lot_size * 0.76, size_x * 0.88),
-		"size_z": maxf(lot_size * 0.76, size_z * 0.88),
+		"size_x": maxf(lot_size * 0.62, size_x * 0.72),
+		"size_z": maxf(lot_size * 0.62, size_z * 0.72),
 		"offset_x": (center_x - float(grid_x)) * step,
 		"offset_z": (center_z - float(grid_z)) * step
 	}
@@ -393,7 +393,7 @@ func _create_annex_visual(building_data: Dictionary = {}) -> void:
 	var annex_height: float = 0.34
 	if visual_state == "area_anexada_concluida":
 		annex_height = clamp(float(building_data.get("height", 1.4)) * 0.22, 0.42, 1.1)
-	var footprint: float = lot_size * 0.78
+	var footprint: float = lot_size * 0.56
 	var annex_mesh := BoxMesh.new()
 	annex_mesh.size = Vector3(footprint, annex_height, footprint)
 
@@ -589,7 +589,7 @@ func _get_activity_color() -> Color:
 
 func _get_ownership_color() -> Color:
 	if status == "blocked" or visual_state == "bloqueado":
-		return MapVisualPalette.BLOCKED
+		return MapVisualPalette.BLOCKED_IN_FOCUS
 	if status == "in_auction" or visual_state.begins_with("em_leilao"):
 		return MapVisualPalette.AUCTION
 	if visual_state == "area_anexada" or visual_state == "area_anexada_concluida":
@@ -991,6 +991,8 @@ func _create_completed_building_details(
 
 	match category:
 		"residential":
+			var facade_side := _get_primary_facade_side()
+			_add_residential_facade_details(facade_side, visual_height, footprint_x, footprint_z, offset_x, offset_z)
 			_add_completed_detail_box(
 				"Roof",
 				Vector3(footprint_x * 0.84, 0.12, footprint_z * 0.84),
@@ -998,6 +1000,7 @@ func _create_completed_building_details(
 				MapVisualPalette.SELECTED.lerp(MapVisualPalette.EMPTY_LOT, 0.30)
 			)
 			if size != "pequeno":
+				_add_completed_floor_bands(visual_height, footprint_x, footprint_z, offset_x, offset_z, "Residential", facade_side)
 				_add_completed_detail_box(
 					"UpperVolume",
 					Vector3(footprint_x * 0.48, visual_height * 0.22, footprint_z * 0.48),
@@ -1005,24 +1008,20 @@ func _create_completed_building_details(
 					MapVisualPalette.SIDEWALK
 				)
 		"commercial":
-			_add_completed_detail_box(
-				"Storefront",
-				Vector3(footprint_x * 0.70, 0.18, 0.08),
-				Vector3(offset_x, minf(visual_height * 0.28, 0.42), offset_z - footprint_z * 0.51),
-				MapVisualPalette.INFO
-			)
-			_add_completed_detail_box(
-				"Sign",
-				Vector3(footprint_x * 0.52, 0.12, 0.06),
-				Vector3(offset_x, visual_height * 0.72, offset_z - footprint_z * 0.52),
-				MapVisualPalette.SELECTED
-			)
+			_add_commercial_facade_details(_get_primary_facade_side(), visual_height, footprint_x, footprint_z, offset_x, offset_z)
 		"tourism":
+			_add_completed_floor_bands(visual_height, footprint_x, footprint_z, offset_x, offset_z, "Tourism", _get_primary_facade_side())
 			_add_completed_detail_box(
 				"Terrace",
 				Vector3(footprint_x * 0.92, 0.10, footprint_z * 0.30),
 				Vector3(offset_x, minf(visual_height * 0.36, 0.75), offset_z + footprint_z * 0.36),
 				MapVisualPalette.BEACH
+			)
+			_add_completed_detail_box(
+				"PoolDeck",
+				Vector3(footprint_x * 0.42, 0.055, footprint_z * 0.24),
+				Vector3(offset_x + footprint_x * 0.22, 0.14, offset_z + footprint_z * 0.04),
+				MapVisualPalette.WATER
 			)
 		"logistics":
 			_add_completed_detail_box(
@@ -1031,6 +1030,12 @@ func _create_completed_building_details(
 				Vector3(offset_x, 0.18, offset_z - footprint_z * 0.54),
 				MapVisualPalette.ROAD_LOGISTICS
 			)
+			_add_completed_detail_box(
+				"WarehouseGate",
+				Vector3(footprint_x * 0.42, minf(visual_height * 0.42, 0.70), 0.070),
+				Vector3(offset_x, minf(visual_height * 0.25, 0.44), offset_z - footprint_z * 0.52),
+				MapVisualPalette.ROAD_LOCAL
+			)
 		"institutional":
 			_add_completed_detail_box(
 				"Cornice",
@@ -1038,6 +1043,234 @@ func _create_completed_building_details(
 				Vector3(offset_x, visual_height + 0.06, offset_z),
 				MapVisualPalette.BUILDING_INSTITUTIONAL
 			)
+			_add_completed_detail_box(
+				"FrontSteps",
+				Vector3(footprint_x * 0.70, 0.08, footprint_z * 0.18),
+				Vector3(offset_x, 0.12, offset_z - footprint_z * 0.56),
+				MapVisualPalette.SIDEWALK
+			)
+			_add_completed_detail_box(
+				"InstitutionalSeal",
+				Vector3(footprint_x * 0.20, 0.10, footprint_z * 0.20),
+				Vector3(offset_x, visual_height + 0.17, offset_z),
+				MapVisualPalette.SELECTED
+			)
+
+func _add_completed_floor_bands(
+	visual_height: float,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float,
+	prefix: String,
+	facade_side: String = "north"
+) -> void:
+	var usable_height := maxf(visual_height - 0.35, 0.0)
+	var floors: int = clampi(int(floor(usable_height / 0.55)), 1, 5)
+	for floor_index in range(floors):
+		var floor_y := 0.45 + float(floor_index) * 0.52
+		if floor_y >= visual_height - 0.08:
+			break
+		_add_completed_facade_box(
+			"%sFloorBand%02d" % [prefix, floor_index + 1],
+			facade_side,
+			footprint_x,
+			footprint_z,
+			offset_x,
+			offset_z,
+			footprint_x * 0.70,
+			0.045,
+			0.030,
+			0.0,
+			floor_y,
+			MapVisualPalette.SIDEWALK.lerp(MapVisualPalette.INFO, 0.22)
+		)
+
+func _add_residential_facade_details(
+	facade_side: String,
+	visual_height: float,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float
+) -> void:
+	var door_height := minf(visual_height * 0.34, 0.42)
+	var door_width := clampf(footprint_x * 0.13, 0.075, 0.13)
+	var window_width := clampf(footprint_x * 0.12, 0.070, 0.12)
+	var window_height := minf(visual_height * 0.13, 0.16)
+	var window_y := clampf(visual_height * 0.48, 0.34, 0.62)
+	var window_color := MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.38)
+
+	_add_completed_facade_box(
+		"ResidentialDoor",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		door_width,
+		door_height,
+		0.030,
+		0.0,
+		door_height * 0.50,
+		MapVisualPalette.ROAD_LOCAL.lerp(Color.BLACK, 0.18)
+	)
+	_add_completed_facade_box(
+		"ResidentialDoorFrame",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		door_width * 1.28,
+		0.035,
+		0.018,
+		0.0,
+		door_height + 0.020,
+		MapVisualPalette.SIDEWALK.lerp(MapVisualPalette.SELECTED, 0.18)
+	)
+	_add_completed_facade_box(
+		"ResidentialWindowA",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		window_width,
+		window_height,
+		0.024,
+		-footprint_x * 0.22,
+		window_y,
+		window_color
+	)
+	_add_completed_facade_box(
+		"ResidentialWindowB",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		window_width,
+		window_height,
+		0.024,
+		footprint_x * 0.22,
+		window_y,
+		window_color
+	)
+
+func _add_commercial_facade_details(
+	facade_side: String,
+	visual_height: float,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float
+) -> void:
+	var storefront_y := minf(visual_height * 0.26, 0.38)
+	_add_completed_facade_box(
+		"Storefront",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		footprint_x * 0.62,
+		0.17,
+		0.032,
+		0.0,
+		storefront_y,
+		MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.16)
+	)
+	_add_completed_facade_box(
+		"Awning",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		footprint_x * 0.70,
+		0.07,
+		0.070,
+		0.0,
+		minf(visual_height * 0.45, 0.62),
+		MapVisualPalette.SELECTED.lerp(MapVisualPalette.BUILDING_COMMERCIAL, 0.25)
+	)
+	_add_completed_facade_box(
+		"DisplayLeft",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		footprint_x * 0.18,
+		0.14,
+		0.028,
+		-footprint_x * 0.22,
+		minf(visual_height * 0.22, 0.32),
+		MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.22)
+	)
+	_add_completed_facade_box(
+		"DisplayRight",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		footprint_x * 0.18,
+		0.14,
+		0.028,
+		footprint_x * 0.22,
+		minf(visual_height * 0.22, 0.32),
+		MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.22)
+	)
+	_add_completed_facade_box(
+		"Sign",
+		facade_side,
+		footprint_x,
+		footprint_z,
+		offset_x,
+		offset_z,
+		footprint_x * 0.48,
+		0.10,
+		0.026,
+		0.0,
+		visual_height * 0.72,
+		MapVisualPalette.SELECTED
+	)
+
+func _get_primary_facade_side() -> String:
+	if grid_z % 2 == 0:
+		return "north"
+	return "south"
+
+func _add_completed_facade_box(
+	box_name: String,
+	facade_side: String,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float,
+	width: float,
+	height: float,
+	depth: float,
+	lateral_offset: float,
+	y: float,
+	color: Color
+) -> void:
+	var size := Vector3(width, height, depth)
+	var position := Vector3(offset_x + lateral_offset, y, offset_z)
+	match facade_side:
+		"south":
+			position = Vector3(offset_x + lateral_offset, y, offset_z + footprint_z * 0.505 + depth * 0.45)
+		"east":
+			size = Vector3(depth, height, width)
+			position = Vector3(offset_x + footprint_x * 0.505 + depth * 0.45, y, offset_z + lateral_offset)
+		"west":
+			size = Vector3(depth, height, width)
+			position = Vector3(offset_x - footprint_x * 0.505 - depth * 0.45, y, offset_z + lateral_offset)
+		_:
+			position = Vector3(offset_x + lateral_offset, y, offset_z - footprint_z * 0.505 - depth * 0.45)
+	_add_completed_detail_box(box_name, size, position, color)
 
 func _add_completed_detail_box(box_name: String, size: Vector3, position: Vector3, color: Color) -> void:
 	if building_detail_container == null:

@@ -12,7 +12,9 @@ const GROUND_PREMIUM: Color = Color(0.22, 0.37, 0.23, 1.0) # #385F3B
 const EMPTY_LOT: Color = Color(0.44, 0.34, 0.22, 1.0) # #705738
 const BEACH: Color = Color(0.74, 0.66, 0.41, 1.0) # #BDA868
 const WATER: Color = Color(0.14, 0.35, 0.45, 1.0) # #245973
-const ASPHALT: Color = Color(0.08, 0.09, 0.11, 1.0) # #15171C
+const ASPHALT: Color = Color(0.16, 0.17, 0.18, 1.0) # #292B2E
+const ASPHALT_DARK: Color = Color(0.07, 0.08, 0.09, 1.0) # #121417
+const ROAD_MARKING: Color = Color(0.86, 0.82, 0.68, 1.0) # #DBD1AD
 const SIDEWALK: Color = Color(0.69, 0.68, 0.63, 1.0) # #B0ADA0
 
 const BUILDING_COMMON: Color = Color(0.36, 0.38, 0.43, 1.0) # #5C606E
@@ -22,6 +24,7 @@ const BUILDING_DEGRADED: Color = Color(0.35, 0.32, 0.28, 1.0) # #5A5148
 
 const AVAILABLE: Color = Color(0.38, 0.39, 0.38, 1.0) # #616360
 const BLOCKED: Color = Color(0.20, 0.20, 0.22, 1.0) # #333339
+const BLOCKED_IN_FOCUS: Color = Color(0.29, 0.30, 0.30, 1.0) # #4A4D4C
 const SELECTED: Color = Color(0.91, 0.79, 0.48, 1.0) # #E8C97A
 const PLAYER: Color = Color(0.18, 0.44, 0.93, 1.0) # #2F6FED
 const AUCTION: Color = Color(0.85, 0.56, 0.20, 1.0) # #D99032
@@ -41,6 +44,26 @@ const ROAD_INACTIVE: Color = Color(0.16, 0.16, 0.16, 1.0)
 const ROAD_PROJECT: Color = AUCTION
 const BLOCK_OUTLINE: Color = Color(0.12, 0.14, 0.13, 1.0)
 const REGION_COVER: Color = Color(0.12, 0.13, 0.12, 1.0)
+const SECTOR_RELEASED: Color = Color(0.25, 0.39, 0.28, 1.0)
+const SECTOR_LOCKED: Color = Color(0.23, 0.24, 0.23, 1.0)
+const SECTOR_NEXT: Color = Color(0.48, 0.39, 0.18, 1.0)
+const BLOCK_RESIDENTIAL: Color = Color(0.35, 0.48, 0.38, 1.0)
+const BLOCK_COMMERCIAL: Color = Color(0.34, 0.38, 0.48, 1.0)
+const BLOCK_TOURISM: Color = Color(0.50, 0.45, 0.30, 1.0)
+const BLOCK_INSTITUTIONAL: Color = Color(0.45, 0.36, 0.18, 1.0)
+const BLOCK_GREEN: Color = Color(0.29, 0.43, 0.31, 1.0)
+const BLOCK_MIXED: Color = Color(0.36, 0.40, 0.38, 1.0)
+
+const LANDMARK_PORT: Color = Color(0.20, 0.25, 0.32, 1.0)
+const LANDMARK_TRANSPORT: Color = Color(0.68, 0.66, 0.58, 1.0)
+const LANDMARK_CENTER: Color = Color(0.76, 0.59, 0.22, 1.0)
+const LANDMARK_TOURISM: Color = BEACH
+const LANDMARK_NATURE: Color = GROUND_PREMIUM
+const LANDMARK_INSTITUTIONAL: Color = BUILDING_INSTITUTIONAL
+const LANDMARK_GOVERNANCE: Color = Color(0.58, 0.45, 0.18, 1.0)
+const LANDMARK_WATER: Color = WATER
+const LANDMARK_COMMUNITY: Color = Color(0.43, 0.58, 0.38, 1.0)
+const LANDMARK_SERVICE: Color = Color(0.52, 0.48, 0.36, 1.0)
 
 static func class_color(location_class: String) -> Color:
 	match location_class:

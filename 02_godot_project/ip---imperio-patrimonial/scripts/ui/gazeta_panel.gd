@@ -222,7 +222,7 @@ func _create_news_item_widget(item: Dictionary) -> Control:
 	var type_badge := Label.new()
 	type_badge.text = "%s %s %s" % [type_icon, type_label_text, importance_marker]
 	type_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_badge.add_theme_font_size_override("font_size", 10)
+	type_badge.add_theme_font_size_override("font_size", 11)
 	type_badge.add_theme_color_override("font_color", IMPORTANCE_COLORS.get(importance, IMPORTANCE_COLORS[2]))
 	type_badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 	type_badge.clip_text = true
@@ -230,7 +230,7 @@ func _create_news_item_widget(item: Dictionary) -> Control:
 
 	var date_label := Label.new()
 	date_label.text = date
-	date_label.add_theme_font_size_override("font_size", 10)
+	date_label.add_theme_font_size_override("font_size", 11)
 	date_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
 	date_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	header.add_child(date_label)
@@ -262,7 +262,7 @@ func _create_news_item_widget(item: Dictionary) -> Control:
 		var source_label := Label.new()
 		source_label.text = "Fonte: %s" % _translate_source(source)
 		source_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		source_label.add_theme_font_size_override("font_size", 9)
+		source_label.add_theme_font_size_override("font_size", 11)
 		source_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 		source_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		source_label.clip_text = true

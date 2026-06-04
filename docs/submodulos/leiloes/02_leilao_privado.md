@@ -61,9 +61,17 @@ Estados previstos:
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Limites operacionais de leilão já existem no módulo de participantes.
-- Leilão público já usa entidade persistida em `GameState.auctions`; o leilão privado deve reutilizar a mesma base com tipo próprio.
+- MVP funcional implementado em `scripts/core/auction_processor.gd` com tipo `private_sale`.
+- A venda privada usa `GameState.auctions` com estado persistido, preço pedido, lance mínimo, prazo, melhor oferta, vendedor e comprador líder.
+- `GameState.start_private_sale_auction(lot_id, seller_id, asking_price)` funciona como fachada fina: valida dono, limite operacional de venda e delega a criação ao `AuctionProcessor`.
+- `GameState.place_auction_bid()` bloqueia o vendedor de dar lance no próprio ativo.
+- Quando o prazo termina, `GameState.finalize_auction()` não transfere o ativo; a venda entra em `awaiting_seller_decision` / `aguardando_decisao_vendedor`.
+- `GameState.accept_private_sale_auction()` liquida a venda, transfere caixa, lote/grupo de lotes e ativos de terreno/construção.
+- `GameState.reject_private_sale_auction()` cancela a proposta e devolve o ativo ao vendedor.
+- NPC com pressão de caixa pode iniciar venda privada pelo ciclo simples de ações: `NpcDecisionProcessor.find_private_sale_plan()` planeja e `NpcActionExecutor` executa via `GameState.start_private_sale_auction()`.
+- `LotInfoPanel` permite colocar ativo próprio à venda e aceitar/recusar proposta pendente; ativos vendidos por NPC aparecem para o jogador dar lance.
+- `AuctionDetailDialog` mostra ficha de venda privada com vendedor, preço pedido, lance atual, previsão bruta/líquida e ROI.
+- Testes cobrem jogador vendendo para NPC, NPC vendendo para jogador, bloqueio de lance do vendedor e transferência econômica/territorial.
 
 ## Integrações esperadas
 
@@ -75,10 +83,10 @@ Estados previstos:
 
 ## Pendências
 
-- Criar abertura de disputa a partir de oferta abaixo do preço pedido.
-- Criar lances, prazos, melhor proposta e decisão do vendedor.
-- Criar aceite/recusa do vendedor antes da liquidação privada.
-- Integrar NPCs cobrindo ofertas conforme personalidade, rivalidade e relação.
+- Criar compra direta pelo preço cheio pedido, sem disputa.
+- Criar contraproposta futura.
+- Evoluir decisão automática de NPC vendedor com personalidade, urgência, rivalidade e preço justo.
+- Evoluir NPCs cobrindo ofertas conforme rivalidade e relação, não só oportunidade financeira simples.
 - Integrar notificações e Gazeta para disputas relevantes.
 
 ## Critério de conclusão

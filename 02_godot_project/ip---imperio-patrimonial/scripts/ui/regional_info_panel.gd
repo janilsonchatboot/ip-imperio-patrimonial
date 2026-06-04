@@ -13,6 +13,8 @@
 
 extends PanelContainer
 
+const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
+
 const PANEL_WIDTH := 390
 const PANEL_HEIGHT := 560
 const TITLE_HEIGHT := 32
@@ -179,7 +181,7 @@ func _refresh_projects() -> void:
 		var empty := Label.new()
 		empty.text = "Nenhum projeto de expansão disponível agora."
 		empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		empty.add_theme_font_size_override("font_size", 10)
+		empty.add_theme_font_size_override("font_size", 11)
 		empty.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_projects_container.add_child(empty)
@@ -234,7 +236,7 @@ func _create_region_project_card(project: Dictionary, active: bool) -> PanelCont
 	var status := Label.new()
 	status.text = "em andamento" if active and str(project.get("status", "")) == "active" else _get_project_type_label(str(project.get("project_type", "")))
 	status.custom_minimum_size = Vector2(92, 0)
-	status.add_theme_font_size_override("font_size", 9)
+	status.add_theme_font_size_override("font_size", 11)
 	status.add_theme_color_override("font_color", Color(0.44, 0.68, 0.95) if active else Color(0.55, 0.76, 0.54))
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title_line.add_child(status)
@@ -247,7 +249,7 @@ func _create_region_project_card(project: Dictionary, active: bool) -> PanelCont
 		float(project.get("area_release_percent", 0.25)) * 100.0
 	]
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail.add_theme_font_size_override("font_size", 9)
+	detail.add_theme_font_size_override("font_size", 11)
 	detail.add_theme_color_override("font_color", Color(0.58, 0.60, 0.67))
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(detail)
@@ -258,7 +260,7 @@ func _create_region_project_card(project: Dictionary, active: bool) -> PanelCont
 		action.text = "Iniciar projeto"
 		action.custom_minimum_size = Vector2(0, 26)
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		action.add_theme_font_size_override("font_size", 10)
+		action.add_theme_font_size_override("font_size", 11)
 		action.pressed.connect(_on_start_region_unlock_project.bind(str(project.get("id", ""))))
 		body.add_child(action)
 
@@ -349,7 +351,7 @@ func _add_region_row(region: Dictionary) -> void:
 	focus_button.text = "Ver"
 	focus_button.custom_minimum_size = Vector2(44, 24)
 	focus_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	focus_button.add_theme_font_size_override("font_size", 9)
+	focus_button.add_theme_font_size_override("font_size", 11)
 	focus_button.pressed.connect(_on_focus_region_pressed.bind(str(region.get("neighborhood_id", ""))))
 	main_line.add_child(focus_button)
 
@@ -380,7 +382,7 @@ func _add_row_label(
 ) -> void:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", maxi(_UIStyle.MIN_READABLE_FONT_SIZE, font_size))
 	label.add_theme_color_override("font_color", color)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.clip_text = true
@@ -396,7 +398,7 @@ func _add_metric_header(parent: GridContainer, text: String) -> void:
 	label.text = text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.custom_minimum_size = Vector2(0, 34)
-	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_font_size_override("font_size", 11)
 	label.add_theme_color_override("font_color", Color(0.50, 0.52, 0.60))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.clip_text = true
@@ -409,7 +411,7 @@ func _add_metric_value(parent: GridContainer, value_text: String, value_color: C
 	cell.text = value_text
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.custom_minimum_size = Vector2(0, 22)
-	cell.add_theme_font_size_override("font_size", 10)
+	cell.add_theme_font_size_override("font_size", 11)
 	cell.add_theme_color_override("font_color", value_color)
 	cell.autowrap_mode = TextServer.AUTOWRAP_OFF
 	cell.clip_text = true

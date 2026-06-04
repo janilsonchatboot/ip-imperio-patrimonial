@@ -21,18 +21,32 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 ## Implementação atual
 
-- Parcial.
+- Parcial funcional para leilão público imperial e concessões MVP.
 - `GameState.auctions` guarda leilões persistidos no snapshot.
-- `scripts/core/auction_processor.gd` concentra a regra de domínio do leilão público imperial: snapshots, consulta de leilão ativo por lote, contagem de leilões liderados, criação de leilão, cálculo de lance mínimo, aplicação de lance, prazos e fechamento com ou sem vencedor.
+- `scripts/core/auction_processor.gd` concentra a regra de domínio do leilão público imperial, venda privada e concessões MVP: snapshots, consulta, contagem por tipo, criação de leilão, cálculo de lance mínimo, aplicação de lance, prazos e fechamento com ou sem vencedor.
 - `GameState.start_public_land_auction(lot_id, requested_by)` atua como fachada: valida participante/limite operacional, delega criação ao `AuctionProcessor`, aplica lote atualizado e emite evento.
+- `GameState.start_concession_auction(concession_id, requested_by)` atua como fachada institucional: exige participante elegível para concessão, reputação/estado legal aceitos pelo módulo de participantes, limite operacional livre e delega a criação ao `AuctionProcessor`.
+- `GameState.start_private_sale_auction(lot_id, seller_id, asking_price)` atua como fachada de mercado secundário: valida dono, limite operacional de venda, cria `private_sale` e coloca o ativo em leilão privado.
 - `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa e limite operacional; o cálculo/aplicação do lance fica no `AuctionProcessor`.
+- `GameState.place_auction_bid()` bloqueia o vendedor de dar lance no próprio ativo para evitar NPC/jogador inflando a própria venda.
 - `GameState.process_npc_auction_bids(auction_id, max_rounds)` processa lances simples de NPCs conforme caixa, limite operacional, personalidade, classe e vocação do lote.
-- `GameState.finalize_auction(auction_id)` liquida a parte financeira, registra ativo/extrato e delega ao `AuctionProcessor` o fechamento do leilão e a mutação de estado do lote.
-- O painel do lote já permite abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar leilão manualmente.
+- `GameState.finalize_auction(auction_id)` só fecha leilão com `days_remaining <= 0`; antes do prazo retorna bloqueio. Quando fecha leilão público/concessão, liquida a parte financeira, registra ativo/extrato e delega ao `AuctionProcessor` o fechamento do leilão e a mutação de estado.
+- Em `private_sale`, o fim do prazo não transfere automaticamente: o estado muda para `awaiting_seller_decision`, e a liquidação só ocorre em `accept_private_sale_auction()`.
+- `GameState.accept_private_sale_auction()` e `GameState.reject_private_sale_auction()` aplicam a decisão do vendedor; aceite transfere caixa, lote/grupo de lotes e assets de terreno/construção.
+- `NpcDecisionProcessor.find_private_sale_plan()` e `NpcActionExecutor` permitem que NPC com pressão de caixa coloque ativo próprio à venda no mercado secundário.
+- O painel do lote permite abrir leilão e consultar detalhes; lance, disputa e encerramento manual ficam no popup central. Ele não dispara cobertura automática de NPC ao abrir o leilão nem imediatamente após o lance do jogador.
+- O painel do lote também permite colocar ativo próprio à venda e abrir a ficha de proposta quando o ativo privado está em disputa.
+- `AuctionsPanel` está registrado no `PanelRegistry`/`RightDock` como aba **Leilões** e lista apenas leilões ativos via `GameState.get_auctions_snapshot()`, com filtros de todos, meus lances e sem lances, ação para abrir concessão MVP e botão de detalhes para o popup central.
+- `AuctionDetailDialog` abre um popup central em modo paisagem para lote/imóvel em leilão, venda privada e concessão institucional. A ficha mostra dados do leilão, ativo, preço/lance mínimo, lance atual, próximo lance, prazo, líder/vendedor, custos previstos, bruto mensal, líquido mensal e ROI estimado.
+- Ao abrir uma concessão MVP pelo `AuctionsPanel`, a ficha de detalhes é exibida imediatamente para comparar lance, prazo contratual, receita, custo operacional e lucro estimado do contrato.
+- O `LotInfoPanel` também oferece **Detalhes do Leilão** quando o lote selecionado está em leilão ativo, usando a mesma ficha reutilizável.
 - Leilões públicos simples possuem prazo por classe do lote e encerramento automático pelo avanço diário do Núcleo.
+- Leilão público imperial usa lance inicial menor que compra direta: no protótipo atual, 70% do valor avaliado do lote. Compra direta continua como atalho MVP de painel, não como regra final do mercado público.
+- Concessões MVP já possuem catálogo inicial estático no `AuctionProcessor` para energia urbana, água/saneamento e coleta urbana, com lance mínimo, valor de referência, prazo e receita/custo mensal. Ao vencer, a concessão entra como ativo do participante.
 - NPCs já conseguem abrir leilão público, dar lance, vencer, receber o lote e seguir para construção no ciclo MVP.
+- NPCs já podem entrar como compradores em venda privada do jogador, e também podem aparecer como vendedores quando o ciclo de ações detecta pressão de caixa.
 - Leilão comum não exige reputação limpa; o bloqueio por reputação fica reservado a concessões, serviços essenciais e leilões institucionais.
-- Testes GUT cobrem o ciclo via `GameState` e uma transição direta de estado no `AuctionProcessor` em `test_balance_data.gd`.
+- Testes GUT cobrem o ciclo via `GameState`, uma transição direta de estado no `AuctionProcessor` em `test_balance_data.gd`, a listagem ativa/filtros do `AuctionsPanel` e a montagem da ficha financeira de lote/concessão em `test_ui_panels.gd`.
 
 ## Regras consolidadas
 
@@ -50,12 +64,13 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 ## Pendências principais
 
-- Criar painel dedicado de leilões e melhorar a visualização de prazos, lance atual e participantes.
+- Melhorar a visualização de prazos, lance atual, participantes e histórico encerrado sem misturar com a aba de ativos.
 - Tornar incrementos mínimos configuráveis por tipo de leilão.
 - Evoluir lances de NPCs com rivalidade, parceria, estratégia por região e risco.
-- Criar leilão privado a partir de oferta abaixo do preço pedido, com encerramento aguardando decisão do vendedor.
+- Criar compra direta pelo preço cheio pedido e contraproposta no leilão privado.
+- Evoluir decisão automática do NPC vendedor para aceitar/recusar com base em caixa, estratégia, rivalidade e preço justo.
 - Criar leilão forçado/execução com lance inicial próximo de 50% do valor real.
-- Criar concessões temporárias com reputação limpa, prazo e renovação.
+- Evoluir concessões temporárias: renovação, perda/cassação, retorno ao leilão, obrigações regulatórias e catálogo por dados.
 - Integrar reputação/títulos como avisos, preferência e acesso institucional, sem vitória automática.
 - Integrar governança, notificações, Gazeta e impactos em papéis/mercado.
 

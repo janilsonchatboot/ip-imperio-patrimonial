@@ -8,6 +8,13 @@ O mapa visual deve comunicar estado territorial sem depender apenas de texto: re
 
 As referências visuais de "Parte 1" e "Parte 2" devem ser tratadas como visão de cidade expandida. No gameplay, o mapa deve indicar expansão **bairro por bairro**, mostrando bairros bloqueados, em prévia, parcialmente liberados e maduros sem sugerir que uma macroparte inteira foi liberada de uma vez.
 
+Referências oficiais atuais:
+
+- `333.png`, na raiz do projeto, é a referência principal para o mapa jogável: cidade costeira, bairros identificáveis, vias estruturantes, zonas coloridas por vocação, costa, rio, porto, centro urbano, turismo e áreas verdes.
+- `111.png`, na raiz do projeto, é a referência para macrovisão de expansão: cidade em partes, ativos estratégicos, infraestrutura de larga escala, legenda e continuidade territorial.
+
+Essas imagens guiam composição e legibilidade. Elas não substituem os dados de `neighborhoods.csv`, `region_upt_distribution.csv`, `road_infrastructure.csv` e regras de desbloqueio.
+
 ## Implementação atual
 
 Parcial funcional avançado.
@@ -38,7 +45,7 @@ O mapa atual:
 - inicia focando o bairro inicial jogável, em vez de abrir sempre no centro global do mapa;
 - permite foco em bairro pelo botão `Ver` do painel Região, ativando o modo visual `region`;
 - diferencia visualmente lote disponível, selecionado, comprado, bloqueado, em leilão e em obra;
-- exibe construções em blocos procedurais diferenciados por categoria do catálogo;
+- exibe construções em blocos procedurais diferenciados por categoria do catálogo, com detalhes iniciais por tipo: porta/janelas/telhado em residenciais, vitrine/toldo/placa em comerciais, terraço/deck em turismo, doca em logística e cornija/escadaria/selo em institucional;
 - comunica obra em andamento por altura, base/material, andaime discreto e progresso textual no painel do lote;
 - inicia no modo visual `ownership`, priorizando propriedade/status no preenchimento do lote;
 - mantém API inicial para modos `region`, `vocation`, `class`, `upt`, `activity` e `expansion`;
@@ -52,18 +59,25 @@ O mapa atual:
 - exibe barra de ocupação UPT (`UptMarker`) somente no modo UPT;
 - usa cor do jogador/NPC no preenchimento do lote no modo de propriedade;
 - desenha guias territoriais iniciais para costa, rio, porto e aeroporto;
+- desenha a camada procedural `StrategicLandmarks`, com marcos visuais simples para porto, centro urbano, lagoa, instituição/farol, parque, dunas/turismo, ponte/transporte e órgãos do Governo Imperial distribuídos por bairro;
+- os marcos estratégicos não governamentais têm colisão/metadados de clique e abrem `StrategicLandmarkDetailDialog`, explicando nome, bairro, tipo, papel territorial, efeito atual e fase futura;
+- os órgãos do Governo Imperial (`governance_*`) continuam com colisão/metadados próprios e abrem o popup institucional `GovernanceDetailDialog`;
 - desenha a camada procedural `RoadLayer` com ruas locais nos bairros detalhados/liberados/focados, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
 - mantém ruas como infraestrutura visual não clicável nesta fase, sem substituir a seleção dos lotes;
-- desenha a camada procedural `QuadraLayer`, agrupando visualmente lotes em quadras sem criar domínio econômico novo;
+- desenha a camada procedural `NeighborhoodSectorLayer`, dividindo o bairro focado em setores visuais de liberado, próxima abertura e bloqueado;
+- desenha a camada procedural `NeighborhoodContextLayer`, com rótulo discreto do bairro atual/focado e percentual liberado;
+- desenha a camada procedural `QuadraLayer`, agrupando visualmente lotes em quadras sem criar domínio econômico novo, com material por vocação/uso dominante, calçadas, esquinas e miolo visual mais legíveis;
+- mantém `QuadraLayer` visível nos modos `region`/Bairro e `expansion` mesmo em zoom próximo, para que a aba de bairro explique quadras, setores e desbloqueio em vez de parecer uma tela vazia;
 - usa LOD por distância de câmera: visão distante mostra cidade/quadras e oculta lote individual; visão média mostra quadras, lotes e ruas locais; visão próxima prioriza lote, construção e marcadores do modo ativo;
 - mantém bairros totalmente bloqueados fora do foco como cobertura visual simples (`RegionCovers`) e deixa seus lotes bloqueados fora da renderização detalhada até liberação territorial;
 - quando o jogador foca um bairro, todos os lotes daquele bairro aparecem em detalhe; lotes ainda bloqueados ficam visíveis com cor de bloqueio, em vez de serem cobertos por uma película sobre o bairro;
+- o bairro inicial possui marcos não econômicos próprios (`Praça de Nova Esperança` e `Ponto de Serviços de Nova Esperança`), clicáveis e documentados via `StrategicLandmarkDetailDialog`;
 - atualiza compra, obra, conclusão, leilão e mudança visual por `lot_id` quando o evento traz o lote afetado, evitando varrer os 2.000 lotes e recriar `RoadLayer`/`QuadraLayer` em cada evento pequeno;
 - seleciona o lote principal quando o clique cai em área anexada e destaca os lotes vinculados à mesma construção;
 - mantém reconstrução completa do mapa visual apenas para carregamento e eventos territoriais amplos, como projeto/desbloqueio regional e atualização de infraestrutura;
 - carrega dados viários por bairro: `road_access`, `street_quality`, `main_access`, `local_road_type`, `main_road_type`, `unlock_road_type` e `logistics_access`;
 - atualiza a leitura visual quando ocorre compra, construção, leilão ou mudança de estado visual;
-- ainda não desenha contornos orgânicos de bairros, ferrovias, zonas completas ou áreas institucionais com identidade final.
+- ainda não desenha contornos orgânicos de bairros, ferrovias, zonas completas ou identidade final dos órgãos do Governo Imperial.
 - não exibe legenda fixa no runtime enquanto as cores e marcadores ainda não tiverem leitura inequívoca no mapa.
 
 ## Integrações
@@ -82,10 +96,13 @@ O mapa atual:
 
 - Exibir dica/tooltip discreta dos controles de navegação do mapa sem poluir a tela.
 - Evoluir molduras retangulares de bairro para áreas/contornos mais orgânicos.
-- Evoluir a malha viária de bandas simples para ruas com hierarquia visual melhor, esquinas e integração com desbloqueio de obra.
-- Evoluir `QuadraLayer` de blocos retangulares simples para contornos/miolos de quadra mais orgânicos por bairro.
+- Evoluir a malha viária de bandas simples para ruas com hierarquia visual melhor e integração com desbloqueio de obra.
+- Evoluir `QuadraLayer` de calçadas/esquinas/miolos iniciais para contornos de quadra mais orgânicos por bairro.
+- Evoluir `StrategicLandmarks` de volumes procedurais simples para ícones/modelos coerentes com o 22B.
+- Aproximar a composição do mapa jogável da referência `333.png`: bairros reconhecíveis, zonas por vocação, marcos urbanos e vias principais.
+- Usar `111.png` como referência de expansão macro, sem transformar a liberação jogável em macroparte liberada de uma vez.
 - Evoluir `RegionCovers` e streaming/chunk por bairro: manter bairros fora do foco congelados e criar detalhes apenas para bairros liberados, focados ou alterados por evento pontual.
-- Evoluir a representação de estado de liberação do bairro para ficar mais legível ao jogador, agora que os estados `blocked`, `preview`, `partial`, `mature`, `project_source`, `project_available`, `project_active` e `unlocked` já existem no mapa.
+- Evoluir a representação de estado de liberação do bairro para ficar mais estética e sincronizada com filtros, agora que `NeighborhoodSectorLayer` já indica liberado/próxima abertura/bloqueado no bairro focado.
 - Evoluir o seletor de modo visual para filtros/legendas sincronizadas quando as cores e marcadores estiverem visualmente consistentes.
 - Refinar suporte visual para áreas bloqueadas e leilões.
 - Representar elementos inspirados em Natal/RN com identidade fictícia: pontes, ferrovias, zonas e áreas especiais.

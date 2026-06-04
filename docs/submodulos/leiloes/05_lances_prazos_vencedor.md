@@ -9,22 +9,28 @@ Mecânica central de oferta e encerramento.
 
 ## Estado atual
 
-- Parcial.
-- Lances já existem para leilão público de terreno; `GameState.place_auction_bid()` valida participante/caixa/limite e delega a aplicação de estado para `AuctionProcessor.place_bid()`.
+- Parcial funcional para leilão público imperial e concessões MVP.
+- Lances já existem para leilão público de terreno e concessão institucional; `GameState.place_auction_bid()` valida participante/caixa/limite e delega a aplicação de estado para `AuctionProcessor.place_bid()`.
 - `AuctionProcessor.get_required_bid()` calcula o mínimo entre lance inicial e lance atual + incremento.
 - `AuctionProcessor.process_auction_deadlines()` reduz prazos e informa quais leilões expiraram.
 - `AuctionProcessor.finalize_without_bids()` fecha leilão sem lance e devolve o lote para `available`.
 - `AuctionProcessor.finalize_with_winner()` marca vencedor/preço final e transfere o estado do lote para `owned`.
+- `AuctionProcessor.finalize_concession_without_bids()` e `AuctionProcessor.finalize_concession_with_winner()` fecham concessões sem alterar lote físico.
 - O vencedor é registrado por maior lance em `highest_bidder_id`.
-- A liquidação ocorre em `GameState.finalize_auction()`, manualmente pelo painel ou automaticamente quando o prazo vence.
-- O painel do lote permite lance mínimo e finalização manual como ferramenta de MVP.
+- A liquidação ocorre em `GameState.finalize_auction()`, manualmente pelo popup central apenas quando `days_remaining <= 0` ou automaticamente quando o prazo vence no avanço diário.
+- O painel do lote permite abrir ou consultar leilão; lance, acompanhamento da disputa e finalização ficam no popup central.
 - Lances validam caixa, lance mínimo e limite operacional do participante.
-- NPCs já podem cobrir lances de forma simples em `GameState.process_npc_auction_bids()`.
-- NPCs também já podem iniciar leilão público imperial no ciclo MVP quando escolhem um lote viável.
+- NPCs já podem cobrir lances de forma simples em `GameState.process_npc_auction_bids()` para leilão público, venda privada e concessão quando forem elegíveis.
+- NPCs também já podem iniciar leilão público imperial no ciclo MVP quando escolhem um lote viável, mas abrir o leilão não gera liderança automática.
+- Antes de um leilão ativo vencer no avanço diário, `GameState` chama a disputa NPC e só executa lances aprovados por `NpcDecisionProcessor`.
+- NPC vendedor não pode dar lance no próprio ativo. NPC comprador avalia caixa, limite, preço, personalidade, nível e qualidade de análise.
 - Leilões públicos simples têm prazo por classe do lote e são reduzidos no avanço diário do Núcleo.
-- Leilão comum não exige reputação limpa; concessões e leilões institucionais devem exigir.
+- Leilão comum não exige reputação limpa; concessões e leilões institucionais exigem elegibilidade institucional via participante.
 - Teste direto do `AuctionProcessor` valida criação, lance mínimo, contagem de leilão liderado e fechamento com vencedor.
-- Ainda não há painel dedicado de leilões, incremento mínimo configurável por tipo nem lógica avançada de rivalidade/parceria nos lances.
+- O `AuctionsPanel` lista leilões ativos, permite abrir concessão MVP e abre o popup central de disputa; lance digitado e finalização não ficam no card lateral.
+- O `AuctionDetailDialog` apresenta a ficha de decisão do leilão antes do lance: prazo, lance mínimo, lance atual, próximo lance, líder, preço/avaliação, dados do lote ou concessão e projeção financeira de bruto, custo e líquido.
+- O `LotInfoPanel` expõe a mesma ficha quando o lote selecionado está em leilão ativo, evitando que o jogador precise trocar de contexto para avaliar preço, custo e retorno.
+- Ainda não há incremento mínimo configurável por tipo nem lógica avançada de rivalidade/parceria nos lances.
 
 ## Regras oficiais
 
@@ -47,7 +53,8 @@ Mecânica central de oferta e encerramento.
 ## Pendências
 
 - Criar incrementos mínimos por tipo de leilão.
-- Criar painel de acompanhamento de lance atual e vencedor provável.
+- Evoluir painel de acompanhamento com histórico de lances, vencedor provável e leilões encerrados.
+- Refinar a projeção do popup para considerar consultores, demanda regional, risco e profissional contratado quando esses sistemas estiverem completos.
 - Evoluir NPCs com rivalidade, parceria, reputação institucional para concessões, governança, notificações e Gazeta.
 
 ## Critério de conclusão

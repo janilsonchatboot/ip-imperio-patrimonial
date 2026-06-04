@@ -18,7 +18,7 @@ extends PanelContainer
 const PANEL_WIDTH := 430
 const PANEL_HEIGHT := 520
 const TITLE_HEIGHT := 36
-const SUMMARY_HEIGHT := 90
+const SUMMARY_HEIGHT := 150
 const ITEM_MARGIN := 8
 const BUTTON_HEIGHT := 32
 
@@ -105,7 +105,7 @@ var _title_label: Label
 var _summary_panel: Panel
 var _summary_label: Label
 var _summary_grid: GridContainer
-var _filter_buttons: HBoxContainer
+var _filter_buttons: GridContainer
 var _scroll_container: ScrollContainer
 var _entries_container: VBoxContainer
 var _empty_label: Label
@@ -210,26 +210,29 @@ func _build_ui() -> void:
 
 	_summary_label = Label.new()
 	_summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_summary_label.custom_minimum_size = Vector2(0, 18)
-	_summary_label.add_theme_font_size_override("font_size", 10)
+	_summary_label.custom_minimum_size = Vector2(0, 34)
+	_summary_label.add_theme_font_size_override("font_size", 11)
 	_summary_label.add_theme_color_override("font_color", Color(0.64, 0.67, 0.74))
-	_summary_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_summary_label.clip_text = true
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary_label.clip_text = false
 	summary_root.add_child(_summary_label)
 
 	_summary_grid = GridContainer.new()
-	_summary_grid.columns = 3
+	_summary_grid.columns = 2
 	_summary_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_summary_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_summary_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_summary_grid.add_theme_constant_override("h_separation", 8)
 	_summary_grid.add_theme_constant_override("v_separation", 4)
 	summary_root.add_child(_summary_grid)
 
 	# Botões de filtro
-	_filter_buttons = HBoxContainer.new()
+	_filter_buttons = GridContainer.new()
+	_filter_buttons.columns = 4
 	_filter_buttons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_filter_buttons.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	_filter_buttons.custom_minimum_size = Vector2(0, BUTTON_HEIGHT * 2.0 + 4.0)
 	_filter_buttons.add_theme_constant_override("separation", 4)
+	_filter_buttons.add_theme_constant_override("h_separation", 4)
+	_filter_buttons.add_theme_constant_override("v_separation", 4)
 	root.add_child(_filter_buttons)
 
 	_build_filter_buttons()
@@ -246,6 +249,7 @@ func _build_ui() -> void:
 	_scroll_container.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_scroll_container)
 
 	_entries_container = VBoxContainer.new()
@@ -269,9 +273,9 @@ func _build_filter_buttons() -> void:
 		var btn = Button.new()
 		btn.text = _get_filter_short_name(filter_val)
 		btn.flat = true
-		btn.custom_minimum_size = Vector2(54, BUTTON_HEIGHT)
-		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		btn.add_theme_font_size_override("font_size", 9)
+		btn.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_size_override("font_size", 11)
 		btn.pressed.connect(_on_filter_selected.bind(filter_val, btn))
 		_filter_buttons.add_child(btn)
 
@@ -311,7 +315,7 @@ func _refresh() -> void:
 	var net_worth = float(summary.get("net_worth", 0.0))
 
 	_summary_label.text = (
-		"Caixa R$ %.2f | Receita R$ %.2f | Custos R$ %.2f | Patrimônio R$ %.2f"
+		"Caixa R$ %.2f | Receita R$ %.2f\nCustos R$ %.2f | Patrimônio R$ %.2f"
 		% [cash, gross_revenue, monthly_costs, net_worth]
 	)
 	_refresh_summary_metrics(cash, gross_revenue, monthly_costs, monthly_income, asset_value, net_worth)
@@ -361,7 +365,7 @@ func _add_summary_metric(label_text: String, value: float, value_color: Color) -
 	var label := Label.new()
 	label.text = label_text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_font_size_override("font_size", 11)
 	label.add_theme_color_override("font_color", Color(0.52, 0.55, 0.62))
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.clip_text = true
@@ -447,10 +451,9 @@ func _add_entry_item(entry: Dictionary) -> void:
 	var config = CATEGORY_CONFIG.get(category, DEFAULT_CATEGORY)
 	var is_income = (flow_type == "income") or (amount > 0.0)
 
-	# Container principal
 	var bg := PanelContainer.new()
 	bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bg.custom_minimum_size = Vector2(0, 54)
+	bg.custom_minimum_size = Vector2(0, 78)
 	bg.add_theme_color_override("panel", Color(0.10, 0.10, 0.12, 0.4))
 
 	var margin := MarginContainer.new()
@@ -461,67 +464,62 @@ func _add_entry_item(entry: Dictionary) -> void:
 	margin.add_theme_constant_override("margin_bottom", 5)
 	bg.add_child(margin)
 
-	var inner = HBoxContainer.new()
+	var inner = VBoxContainer.new()
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inner.add_theme_constant_override("separation", 6)
+	inner.add_theme_constant_override("separation", 3)
 	margin.add_child(inner)
 
-	# Ícone
+	var header_row := HBoxContainer.new()
+	header_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_theme_constant_override("separation", 6)
+	inner.add_child(header_row)
+
 	var icon_label = Label.new()
 	icon_label.text = config["icon"]
 	icon_label.add_theme_font_size_override("font_size", 14)
 	icon_label.custom_minimum_size = Vector2(24, 0)
 	icon_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	inner.add_child(icon_label)
-
-	# Coluna de info
-	var info_col = VBoxContainer.new()
-	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_col.add_theme_constant_override("separation", 1)
-
-	# Descrição
-	var desc_label = Label.new()
-	desc_label.text = description
-	desc_label.add_theme_font_size_override("font_size", 11)
-	desc_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
-	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_col.add_child(desc_label)
-
-	# Linha: categoria + data
-	var meta_row = HBoxContainer.new()
-	meta_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_child(icon_label)
 
 	var cat_label = Label.new()
 	cat_label.text = config["label"]
-	cat_label.add_theme_font_size_override("font_size", 9)
+	cat_label.add_theme_font_size_override("font_size", 12)
 	cat_label.add_theme_color_override("font_color", config["color"])
 	cat_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meta_row.add_child(cat_label)
+	cat_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	cat_label.clip_text = true
+	header_row.add_child(cat_label)
 
-	var date_label = Label.new()
-	date_label.text = date
-	date_label.add_theme_font_size_override("font_size", 9)
-	date_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
-	date_label.size_flags_horizontal = Control.SIZE_SHRINK_END
-	meta_row.add_child(date_label)
-
-	info_col.add_child(meta_row)
-	inner.add_child(info_col)
-
-	# Valor
 	var amount_color = Color(0.3, 1.0, 0.3) if is_income else Color(1.0, 0.3, 0.3)
 	var prefix = "+" if is_income else ""
 	var amount_label = Label.new()
 	amount_label.text = "%sR$ %.2f" % [prefix, abs(amount)]
 	amount_label.add_theme_font_size_override("font_size", 13)
 	amount_label.add_theme_color_override("font_color", amount_color)
-	amount_label.custom_minimum_size = Vector2(86, 0)
+	amount_label.custom_minimum_size = Vector2(116, 0)
 	amount_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	amount_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	inner.add_child(amount_label)
+	header_row.add_child(amount_label)
+
+	var desc_label = Label.new()
+	desc_label.text = description
+	desc_label.add_theme_font_size_override("font_size", 11)
+	desc_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_label.clip_text = false
+	inner.add_child(desc_label)
+
+	var date_label = Label.new()
+	date_label.text = date
+	date_label.add_theme_font_size_override("font_size", 11)
+	date_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
+	date_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	date_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	date_label.clip_text = false
+	inner.add_child(date_label)
 
 	_entries_container.add_child(bg)
 

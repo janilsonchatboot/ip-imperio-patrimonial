@@ -395,7 +395,7 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 	# Badge de nivel
 	var level_badge := Label.new()
 	level_badge.text = level_name
-	level_badge.add_theme_font_size_override("font_size", 10)
+	level_badge.add_theme_font_size_override("font_size", 11)
 	level_badge.add_theme_color_override("font_color", level_color)
 	level_badge.size_flags_horizontal = Control.SIZE_SHRINK_END
 	level_badge.add_theme_constant_override("margin_left", 6)
@@ -407,7 +407,7 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 	# Linha 2: Personalidade
 	var pers_label := Label.new()
 	pers_label.text = "%s %s" % [pers_emoji, pers_name]
-	pers_label.add_theme_font_size_override("font_size", 10)
+	pers_label.add_theme_font_size_override("font_size", 11)
 	pers_label.add_theme_color_override("font_color", pers_color)
 	pers_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pers_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -438,14 +438,14 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 
 	var legal_label := Label.new()
 	legal_label.text = legal_text
-	legal_label.add_theme_font_size_override("font_size", 9)
+	legal_label.add_theme_font_size_override("font_size", 11)
 	legal_label.add_theme_color_override("font_color", legal_color)
 	legal_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	status_row.add_child(legal_label)
 
 	var rep_label := Label.new()
 	rep_label.text = "Rep: I=%d S=%d E=%d" % [inst_rep, social_rep, business_rep]
-	rep_label.add_theme_font_size_override("font_size", 9)
+	rep_label.add_theme_font_size_override("font_size", 11)
 	rep_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 	rep_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	status_row.add_child(rep_label)
@@ -465,7 +465,7 @@ func _add_stat_cell(parent: GridContainer, value_text: String, label_text: Strin
 	var value := Label.new()
 	value.text = value_text
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	value.add_theme_font_size_override("font_size", 9)
+	value.add_theme_font_size_override("font_size", 11)
 	value.add_theme_color_override("font_color", value_color)
 	value.autowrap_mode = TextServer.AUTOWRAP_OFF
 	value.clip_text = true
@@ -475,7 +475,7 @@ func _add_stat_cell(parent: GridContainer, value_text: String, label_text: Strin
 	var label := Label.new()
 	label.text = label_text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_font_size_override("font_size", 11)
 	label.add_theme_color_override("font_color", Color(0.48, 0.50, 0.56))
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.clip_text = true

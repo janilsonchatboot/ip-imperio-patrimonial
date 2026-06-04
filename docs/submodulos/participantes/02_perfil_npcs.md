@@ -14,7 +14,14 @@ Parcial.
 
 O NPC comum pode guardar `personality_id`, mas a interpretação desse valor pertence ao módulo 14.
 
-`GameState.npcs` mantém uma coleção inicial de 12 NPCs vivos para o protótipo.
+`data/npcs/initial_npcs.json` mantém o catálogo planejado com 12 NPCs. `GameState.npcs` mantém apenas os NPCs ativos em runtime.
+
+Progressão atual de ativação:
+
+- Aprendiz: 3 NPCs ativos;
+- Bronze: 6 NPCs ativos;
+- Prata: 9 NPCs ativos;
+- Ouro ou superior: 12 NPCs ativos.
 
 No fechamento mensal, cada NPC processa sua renda mensal e registra entrada no extrato quando houver valor diferente de zero.
 
@@ -25,7 +32,7 @@ O primeiro NPC do ciclo MVP é `npc_001`, Antônio Valença, com personalidade `
 - se possuir lote privado vazio, escolhe uma construção compatível e inicia obra;
 - se não possuir lote pronto para obra, avalia lotes públicos disponíveis por score;
 - abre leilão público imperial para o lote escolhido;
-- dá lance inicial respeitando caixa, limite operacional e teto de lance da personalidade.
+- dá lance inicial pelo mínimo real do leilão, respeitando caixa, limite operacional e teto de lance da personalidade.
 - se vencer a disputa, passa a ser dono do lote e pode construir no ciclo seguinte;
 - quando a obra fica pronta, recebe renda mensal pelo ativo e atualiza patrimônio.
 

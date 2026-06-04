@@ -303,7 +303,7 @@ func _add_venture_item(asset: Dictionary) -> void:
 		demand_factor,
 	]
 	details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UIStyle.style_label(details_label, _UIStyle.PARCHMENT_DIM, 10)
+	_UIStyle.style_label(details_label, _UIStyle.PARCHMENT_DIM, 11)
 	box.add_child(details_label)
 
 func _get_asset_lot_label(asset: Dictionary) -> String:

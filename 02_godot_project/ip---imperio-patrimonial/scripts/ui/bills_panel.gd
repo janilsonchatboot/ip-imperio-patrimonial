@@ -342,7 +342,7 @@ func _create_bill_widget(index: int, bill: Dictionary) -> Control:
 
 	var period_label := Label.new()
 	period_label.text = "Mês %d/%d" % [month, year]
-	period_label.add_theme_font_size_override("font_size", 10)
+	period_label.add_theme_font_size_override("font_size", 11)
 	period_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 	period_label.size_flags_horizontal = Control.SIZE_SHRINK_END
 	header.add_child(period_label)
@@ -361,7 +361,7 @@ func _create_bill_widget(index: int, bill: Dictionary) -> Control:
 	# Destinatário
 	var recip_label := Label.new()
 	recip_label.text = "→ %s" % recipient
-	recip_label.add_theme_font_size_override("font_size", 10)
+	recip_label.add_theme_font_size_override("font_size", 11)
 	recip_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 	recip_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	recip_label.autowrap_mode = TextServer.AUTOWRAP_OFF

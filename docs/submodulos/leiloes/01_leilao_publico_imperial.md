@@ -20,19 +20,21 @@ Venda pública de ativos e terrenos do Império.
 
 ## Estado atual
 
-- Parcial.
+- Parcial funcional.
 - `AuctionProcessor.start_public_land_auction()` cria o estado do leilão público imperial e o lote em `in_auction`.
 - `GameState.start_public_land_auction(lot_id, requested_by)` valida participante e limite operacional, delega a criação ao `AuctionProcessor`, aplica o estado no mapa e emite evento.
 - O lote entra em estado `in_auction`.
+- O lance mínimo inicial do leilão público imperial fica abaixo da compra direta: no protótipo atual usa 70% do valor avaliado do lote. Isso evita que o primeiro lance seja igual ao preço cheio e preserva a função competitiva do leilão.
 - `AuctionProcessor.place_bid()` calcula/aplica o lance mínimo e estende o prazo quando necessário.
 - `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa e limite operacional antes de delegar o lance.
 - `GameState.process_npc_auction_bids(auction_id, max_rounds)` permite cobertura simples por NPCs usando caixa, limite, personalidade e localização.
 - `AuctionProcessor.finalize_without_bids()` e `AuctionProcessor.finalize_with_winner()` fecham o estado do leilão/lote.
-- `GameState.finalize_auction(auction_id)` liquida caixa, registra ativo, lança extrato e emite evento.
-- `LotInfoPanel` permite abrir leilão, dar lance, acionar reação simples de NPCs e finalizar manualmente.
+- `GameState.finalize_auction(auction_id)` só fecha o leilão quando `days_remaining <= 0`; antes disso retorna bloqueio. Ao fechar, liquida caixa, registra ativo, lança extrato e emite evento.
+- `LotInfoPanel` permite abrir leilão e consultar detalhes; lance, reação de NPCs, acompanhamento e finalização ficam no popup central.
+- `AuctionsPanel` lista leilões públicos ativos no `RightDock`, usa `GameState.get_auctions_snapshot()` em vez de ler estado bruto, separa filtros de todos/meus lances/sem lances, não mostra leilões fechados como ativos e abre o popup central para disputar ou encerrar quando o prazo permitir.
 - Leilões públicos simples já possuem prazo por classe do lote e encerramento automático no avanço diário do Núcleo.
 - NPCs simples já podem iniciar leilão público imperial, dar lance, vencer e seguir para construção no ciclo MVP.
-- `test_balance_data.gd` cobre o fluxo público via `GameState` e a transição direta do `AuctionProcessor`.
+- `test_balance_data.gd` cobre o fluxo público via `GameState` e a transição direta do `AuctionProcessor`; `test_ui_panels.gd` cobre a listagem ativa do `AuctionsPanel`.
 
 ## Integrações esperadas
 
@@ -44,8 +46,8 @@ Venda pública de ativos e terrenos do Império.
 
 ## Pendências
 
-- Criar painel dedicado/listagem de leilões ativos.
-- Tornar prazos e incrementos configuráveis por tipo de leilão.
+- Criar histórico separado de leilões encerrados e melhorar leitura de participantes/lances.
+- Tornar prazos, fator do lance inicial e incrementos configuráveis por tipo de leilão.
 - Evoluir lances de NPCs com rivalidade, parceria, interesse regional e estratégia por perfil.
 - Criar anúncio inicial do Império por área desbloqueada, com poucos terrenos e prioridade para lotes menos estratégicos.
 - Integrar reputação e títulos como aviso/preferência institucional, sem bloquear leilão comum.

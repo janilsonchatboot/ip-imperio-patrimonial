@@ -145,7 +145,11 @@ Relacionado:
 
 `BankProcessor.process_monthly_collection()` calcula a cobrança, atualiza o participante e devolve o resultado financeiro.
 
-`BankProcessor.build_collection_events()` transforma esse resultado em payloads de evento. O `GameState` permanece responsável por emitir os eventos no `EventBus`.
+`BankProcessor.build_collection_events()` transforma esse resultado em payloads de evento.
+
+`BankFlowProcessor.process_monthly_credit_collection()` aplica a cobrança mensal no jogador e nos NPCs, agrega participantes atualizados e devolve os eventos prontos.
+
+O `GameState` permanece responsável por guardar o estado retornado e emitir os eventos no `EventBus`, preservando seu papel de orquestrador fino.
 
 ---
 

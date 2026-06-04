@@ -768,15 +768,20 @@ func test_npc_simple_action_enters_public_land_auction():
 
 	var actions: Array = GameState.process_npc_simple_actions(1)
 	assert_true(actions.size() == 1)
-	assert_true(actions[0].get("action") == "entered_public_land_auction")
+	assert_true(actions[0].get("action") == "started_public_land_auction")
 	var npc_id: String = str(actions[0].get("npc_id", ""))
 	assert_true(npc_id == "npc_001")
 
 	var auction_id: String = str(actions[0].get("auction_id", ""))
 	var auction: Dictionary = GameState.get_auction_state(auction_id)
 	assert_true(str(auction.get("status", "")) == "active")
-	assert_true(str(auction.get("highest_bidder_id", "")) == npc_id)
+	assert_true(str(auction.get("highest_bidder_id", "")).is_empty())
 	assert_true(str(GameState.get_lot_state(str(actions[0].get("lot_id", ""))).get("status", "")) == "in_auction")
+
+	var bid_result: Dictionary = GameState.process_npc_auction_bids(auction_id, 1)
+	assert_true(bool(bid_result.get("ok")))
+	assert_true(bid_result.get("bids", []).size() == 1)
+	assert_true(str(GameState.get_auction_state(auction_id).get("highest_bidder_id", "")) == npc_id)
 
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
@@ -798,6 +803,8 @@ func test_npc_simple_action_starts_construction_after_auction_win():
 	assert_true(auction_actions.size() == 1)
 	var npc_id: String = str(auction_actions[0].get("npc_id", ""))
 	var auction_id: String = str(auction_actions[0].get("auction_id", ""))
+	assert_true(bool(GameState.process_npc_auction_bids(auction_id, 1).get("ok")))
+	GameState.auctions[auction_id]["days_remaining"] = 0
 	var final_result: Dictionary = GameState.finalize_auction(auction_id)
 	assert_true(bool(final_result.get("ok")))
 	assert_true(str(final_result.get("auction", {}).get("winner_id", "")) == npc_id)
@@ -860,7 +867,7 @@ func test_npc_six_month_cycle_auctions_builds_and_receives_income():
 		if bool(result.get("month_changed", false)):
 			month_events.append(result)
 			for action in result.get("npc_actions", []):
-				if str(action.get("action", "")) == "entered_public_land_auction":
+				if str(action.get("action", "")) == "started_public_land_auction":
 					auction_action_count += 1
 				if str(action.get("action", "")) == "started_construction":
 					construction_action_count += 1
@@ -1050,6 +1057,142 @@ func test_terrain_processor_groups_owned_lots_for_larger_construction():
 	assert_false(bool(apartment_preview.get("ok")))
 	assert_true(str(apartment_preview.get("reason", "")).contains("Lote Pequeno"))
 
+func test_terrain_processor_demolishes_building_and_releases_linked_lots():
+	var building: Dictionary = GameState.get_building_data("casa_media")
+	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
+	var asset := {
+		"id": "Lot_DEMOLISH_00_casa_media",
+		"type": "building",
+		"landplot_id": "Lot_DEMOLISH_00",
+		"market_value": float(building.get("market_value", 0.0)),
+		"monthly_revenue": float(building.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(building.get("monthly_cost", 0.0)),
+		"monthly_income": float(building.get("monthly_income", 0.0))
+	}
+	participant = Participant.add_asset(participant, asset)
+	var map_lots := {
+		"Lot_DEMOLISH_00": {
+			"lot_id": "Lot_DEMOLISH_00",
+			"status": "owned",
+			"owner_id": "player",
+			"building_type": "casa_media",
+			"visual_state": "ativo_concluido",
+			"building_cost": float(building.get("cost", 0.0)),
+			"building_market_value": float(building.get("market_value", 0.0)),
+			"monthly_revenue": float(building.get("monthly_revenue", 0.0)),
+			"monthly_cost": float(building.get("monthly_cost", 0.0)),
+			"monthly_income": float(building.get("monthly_income", 0.0)),
+			"upt_capacity": 1,
+			"upt_occupied": 1,
+			"building_upt_occupied": 2,
+			"combined_upt_capacity": 2,
+			"linked_lot_ids": ["Lot_DEMOLISH_00", "Lot_DEMOLISH_01"]
+		},
+		"Lot_DEMOLISH_01": {
+			"lot_id": "Lot_DEMOLISH_01",
+			"status": "owned",
+			"owner_id": "player",
+			"visual_state": "area_anexada_concluida",
+			"reserved_by_lot_id": "Lot_DEMOLISH_00",
+			"reserved_for_building_type": "casa_media",
+			"upt_capacity": 1,
+			"upt_occupied": 1
+		}
+	}
+
+	var demolition: Dictionary = TerrainProcessor.demolish_building_group(
+		map_lots["Lot_DEMOLISH_00"],
+		map_lots,
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(demolition.get("ok")))
+	var updated_lots: Dictionary = demolition.get("updated_lots", {})
+	assert_eq(str(updated_lots["Lot_DEMOLISH_00"].get("building_type", "")), "")
+	assert_eq(str(updated_lots["Lot_DEMOLISH_00"].get("visual_state", "")), "terreno_vazio")
+	assert_eq(int(updated_lots["Lot_DEMOLISH_00"].get("upt_occupied", -1)), 0)
+	assert_eq(str(updated_lots["Lot_DEMOLISH_01"].get("reserved_by_lot_id", "")), "")
+	assert_eq(str(updated_lots["Lot_DEMOLISH_01"].get("visual_state", "")), "terreno_vazio")
+	assert_eq((demolition.get("participant", {}).get("assets", []) as Array).size(), 0)
+	assert_true(float(demolition.get("cost", 0.0)) > 0.0)
+
+func test_terrain_processor_reforms_simple_house_into_medium_house_with_annexed_lot():
+	var simple: Dictionary = GameState.get_building_data("casa_simples")
+	var medium: Dictionary = GameState.get_building_data("casa_media")
+	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
+	participant = Participant.add_asset(participant, {
+		"id": "Lot_REFORM_00_casa_simples",
+		"type": "building",
+		"landplot_id": "Lot_REFORM_00",
+		"market_value": float(simple.get("market_value", 0.0)),
+		"monthly_income": float(simple.get("monthly_income", 0.0))
+	})
+	var map_lots := {
+		"Lot_REFORM_00": {
+			"lot_id": "Lot_REFORM_00",
+			"grid_x": 0,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"building_type": "casa_simples",
+			"visual_state": "ativo_concluido",
+			"building_cost": float(simple.get("cost", 0.0)),
+			"building_market_value": float(simple.get("market_value", 0.0)),
+			"monthly_revenue": float(simple.get("monthly_revenue", 0.0)),
+			"monthly_cost": float(simple.get("monthly_cost", 0.0)),
+			"monthly_income": float(simple.get("monthly_income", 0.0)),
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 1
+		},
+		"Lot_REFORM_01": {
+			"lot_id": "Lot_REFORM_01",
+			"grid_x": 1,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"visual_state": "terreno_vazio",
+			"building_type": "",
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0
+		}
+	}
+
+	var preview: Dictionary = TerrainProcessor.get_reform_lot_group_preview(
+		map_lots["Lot_REFORM_00"],
+		map_lots,
+		medium,
+		"casa_media",
+		"player"
+	)
+	assert_true(bool(preview.get("ok")))
+	assert_eq((preview.get("lot_ids", []) as Array).size(), 2)
+
+	var reform: Dictionary = TerrainProcessor.reform_building_group(
+		map_lots["Lot_REFORM_00"],
+		map_lots,
+		medium,
+		"casa_media",
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(reform.get("ok")))
+	var updated_lots: Dictionary = reform.get("updated_lots", {})
+	assert_eq(str(updated_lots["Lot_REFORM_00"].get("status", "")), "under_construction")
+	assert_eq(str(updated_lots["Lot_REFORM_00"].get("building_type", "")), "")
+	assert_eq(str(updated_lots["Lot_REFORM_00"].get("planned_building_type", "")), "casa_media")
+	assert_eq(str(updated_lots["Lot_REFORM_00"].get("previous_building_type", "")), "casa_simples")
+	assert_eq(str(updated_lots["Lot_REFORM_01"].get("reserved_by_lot_id", "")), "Lot_REFORM_00")
+	assert_eq(int(updated_lots["Lot_REFORM_00"].get("combined_upt_capacity", 0)), 2)
+	assert_eq(int(updated_lots["Lot_REFORM_00"].get("building_upt_occupied", 0)), 2)
+	assert_eq((reform.get("participant", {}).get("assets", []) as Array).size(), 0)
+	assert_true(float(reform.get("cost", 0.0)) < float(medium.get("cost", 0.0)))
+
 func test_terrain_processor_fast_tracks_active_construction():
 	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
 	var lot := {
@@ -1129,12 +1272,79 @@ func test_npc_decision_can_plan_paid_construction_acceleration():
 	assert_eq(str(plan.get("building_id", "")), "casa_simples")
 	assert_eq(int(plan.get("reduced_days", 0)), 22)
 
-func test_public_land_auction_lifecycle():
+func test_daily_construction_progress_emits_updated_lot_state():
 	var original_player := GameState.player.duplicate(true)
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_auctions := GameState.get_auctions_snapshot()
+	var lot_id := "Lot_PROGRESS_00"
+	var building: Dictionary = GameState.get_building_data("casa_media")
+
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.player = Participant.create_player(250000.0, 0.0, 250000.0)
+	GameState.map_lots = {
+		lot_id: {
+			"lot_id": lot_id,
+			"status": "under_construction",
+			"owner_id": "player",
+			"planned_building_type": "casa_media",
+			"building_type": "",
+			"construction_days_total": 120,
+			"construction_days_remaining": 120,
+			"building_cost": float(building.get("cost", 0.0)),
+			"neighborhood_id": "nova_esperanca",
+			"neighborhood_name": "Nova Esperanca",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 2,
+			"upt_occupied": 2
+		}
+	}
+	GameState.auctions = {}
+	EventBus.clear_event_history()
+
+	var result: Dictionary = GameState.advance_day()
+	var updated_lot: Dictionary = GameState.get_lot_state(lot_id)
+	assert_eq(int(updated_lot.get("construction_days_remaining", 0)), 119)
+	assert_eq(result.get("completed_constructions", []).size(), 0)
+
+	var progress_event: Dictionary = {}
+	for event in EventBus.get_event_history():
+		if str(event.get("name", "")) == "construction_progress_updated":
+			progress_event = event
+	assert_false(progress_event.is_empty())
+	var event_data: Dictionary = progress_event.get("data", {})
+	var event_lots: Dictionary = event_data.get("updated_lots", {})
+	assert_true(event_lots.has(lot_id))
+	assert_eq(int(event_lots[lot_id].get("construction_days_remaining", 0)), 119)
+
+	GameState.player = original_player
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	EventBus.clear_event_history()
+
+func test_public_land_auction_lifecycle():
+	var original_player := GameState.player.duplicate(true)
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
 	GameState.map_lots = {}
 	GameState.auctions = {}
+	GameState.npcs = []
 	GameState.ensure_map_lots_initialized()
 
 	var lot_id := "Lot_00_00"
@@ -1144,23 +1354,31 @@ func test_public_land_auction_lifecycle():
 	assert_true(GameState.get_lot_state(lot_id).get("status") == "in_auction")
 
 	var auction_id := str(auction_result.get("auction", {}).get("id", ""))
+	var minimum_bid := float(auction_result.get("auction", {}).get("minimum_bid", 0.0))
 	assert_true(not auction_id.is_empty())
-	assert_true(not GameState.place_auction_bid(auction_id, "player", lot_price - 1.0).get("ok"))
-	assert_true(not GameState.place_auction_bid(auction_id, "player", lot_price - 0.5).get("ok"))
+	assert_true(minimum_bid < lot_price, "Lance inicial deve ser abaixo do valor cheio do terreno")
+	assert_true(not GameState.place_auction_bid(auction_id, "player", minimum_bid - 1.0).get("ok"))
+	assert_true(not GameState.place_auction_bid(auction_id, "player", minimum_bid - 0.5).get("ok"))
 
-	var bid_result := GameState.place_auction_bid(auction_id, "player", lot_price)
+	var bid_result := GameState.place_auction_bid(auction_id, "player", minimum_bid)
 	assert_true(bool(bid_result.get("ok")))
 	assert_true(GameState.get_auction_state(auction_id).get("highest_bidder_id") == "player")
+	assert_false(bool(GameState.finalize_auction(auction_id).get("ok")), "Leilao nao deve finalizar antes do prazo")
 
-	var final_result := GameState.finalize_auction(auction_id)
-	assert_true(bool(final_result.get("ok")))
+	GameState.advance_day()
+	var day_two := GameState.advance_day()
+	assert_true(day_two.get("finalized_auctions", []).size() == 1)
 	assert_true(GameState.get_lot_state(lot_id).get("status") == "owned")
 	assert_true(GameState.get_lot_state(lot_id).get("owner_id") == "player")
-	assert_true(GameState.player_cash == float(original_player.get("cash")) - lot_price)
+	assert_true(GameState.player_cash == float(original_player.get("cash")) - minimum_bid)
 
 	GameState.player = original_player
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs
 
 func test_auction_processor_public_land_state_transitions():
 	var lot := {
@@ -1178,11 +1396,12 @@ func test_auction_processor_public_land_state_transitions():
 	var auction_id := str(start.get("auction", {}).get("id", ""))
 	assert_true(not auction_id.is_empty())
 	assert_true(int(start.get("auction", {}).get("duration_days", 0)) == 3)
+	assert_true(float(start.get("auction", {}).get("minimum_bid", 0.0)) == 700.0)
 
-	var low_bid := AuctionProcessor.place_bid(auctions, auction_id, "player", 999.0, "Ano 1, Mês 1, Dia 1")
+	var low_bid := AuctionProcessor.place_bid(auctions, auction_id, "player", 699.0, "Ano 1, Mês 1, Dia 1")
 	assert_true(not bool(low_bid.get("ok")))
 
-	var bid := AuctionProcessor.place_bid(auctions, auction_id, "player", 1000.0, "Ano 1, Mês 1, Dia 1")
+	var bid := AuctionProcessor.place_bid(auctions, auction_id, "player", 700.0, "Ano 1, Mês 1, Dia 1")
 	assert_true(bool(bid.get("ok")))
 	auctions = bid.get("auctions", auctions)
 	assert_true(AuctionProcessor.get_active_purchase_auction_count(auctions, "player") == 1)
@@ -1192,12 +1411,149 @@ func test_auction_processor_public_land_state_transitions():
 	assert_true(str(close.get("auction", {}).get("status", "")) == "closed")
 	assert_true(str(close.get("lot", {}).get("owner_id", "")) == "player")
 
+func test_private_sale_waits_for_seller_decision_and_transfers_asset():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.player = Participant.create_player(500000.0, 0.0, 500000.0)
+	GameState.npcs = [Participant.create_npc("npc_test_sale_buyer", "NPC Comprador", 300000.0)]
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var purchase_result := GameState.purchase_lot(lot_id)
+	assert_true(bool(purchase_result.get("ok")))
+
+	var sale_result := GameState.start_private_sale_auction(lot_id, "player", 100000.0)
+	assert_true(bool(sale_result.get("ok")))
+	assert_eq(str(GameState.get_lot_state(lot_id).get("status", "")), "in_auction")
+	var auction_id := str(sale_result.get("auction", {}).get("id", ""))
+	assert_false(bool(GameState.place_auction_bid(auction_id, "player", 100000.0).get("ok")), "Vendedor nao deve dar lance no proprio ativo")
+
+	var bid_result := GameState.place_auction_bid(auction_id, "npc_test_sale_buyer", 80000.0)
+	assert_true(bool(bid_result.get("ok")))
+	GameState.auctions[auction_id]["days_remaining"] = 0
+	var deadline_result := GameState.finalize_auction(auction_id)
+	assert_true(bool(deadline_result.get("ok")))
+	assert_eq(str(GameState.get_auction_state(auction_id).get("status", "")), "awaiting_seller_decision")
+	assert_eq(str(GameState.get_lot_state(lot_id).get("owner_id", "")), "player")
+
+	var accept_result := GameState.accept_private_sale_auction(auction_id)
+	assert_true(bool(accept_result.get("ok")))
+	assert_eq(str(GameState.get_auction_state(auction_id).get("status", "")), "closed")
+	assert_eq(str(GameState.get_lot_state(lot_id).get("owner_id", "")), "npc_test_sale_buyer")
+	assert_true(float(GameState.player.get("cash", 0.0)) > 500000.0)
+	assert_true(GameState._get_npc_by_id("npc_test_sale_buyer").get("assets", []).size() >= 1)
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+
+func test_npc_private_sale_accepts_player_bid():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.player = Participant.create_player(500000.0, 0.0, 500000.0)
+	GameState.npcs = [Participant.create_npc("npc_test_seller", "NPC Vendedor", 300000.0)]
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_01"
+	var npc_purchase := GameState.purchase_lot(lot_id, "npc_test_seller")
+	assert_true(bool(npc_purchase.get("ok")))
+	var sale_result := GameState.start_private_sale_auction(lot_id, "npc_test_seller", 90000.0)
+	assert_true(bool(sale_result.get("ok")))
+
+	var auction_id := str(sale_result.get("auction", {}).get("id", ""))
+	var bid_result := GameState.place_auction_bid(auction_id, "player", 72000.0)
+	assert_true(bool(bid_result.get("ok")))
+	assert_false(bool(GameState.place_auction_bid(auction_id, "npc_test_seller", 90000.0).get("ok")), "NPC vendedor nao deve inflar o proprio leilao")
+
+	GameState.auctions[auction_id]["days_remaining"] = 0
+	assert_true(bool(GameState.finalize_auction(auction_id).get("ok")))
+	var accept_result := GameState.accept_private_sale_auction(auction_id, "npc_test_seller")
+	assert_true(bool(accept_result.get("ok")))
+	assert_eq(str(GameState.get_lot_state(lot_id).get("owner_id", "")), "player")
+	assert_true(float(GameState.player.get("cash", 0.0)) < 500000.0)
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+
+func test_npc_can_bid_on_player_private_sale_when_opportunity_is_good():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.player = Participant.create_player(500000.0, 0.0, 500000.0)
+	GameState.npcs = [
+		Participant.create_npc("npc_private_buyer", "NPC Comprador", 300000.0, "imobiliario_patrimonialista"),
+		Participant.create_npc("npc_private_competitor", "NPC Concorrente", 260000.0, "agressivo_leiloes")
+	]
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_02"
+	assert_true(bool(GameState.purchase_lot(lot_id).get("ok")))
+	var lot_price := float(GameState.get_lot_state(lot_id).get("price", 0.0))
+	var sale_result := GameState.start_private_sale_auction(lot_id, "player", lot_price * 1.05)
+	assert_true(bool(sale_result.get("ok")))
+
+	var auction_id := str(sale_result.get("auction", {}).get("id", ""))
+	var npc_result := GameState.process_npc_auction_bids(auction_id, 2)
+	assert_true(bool(npc_result.get("ok")))
+	assert_true(npc_result.get("bids", []).size() > 0)
+	assert_false(str(GameState.get_auction_state(auction_id).get("highest_bidder_id", "")) == "player")
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+
+func test_npc_simple_action_can_start_private_sale_when_cash_is_low():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.map_lots = {}
+	GameState.auctions = {}
+	GameState.player = Participant.create_player(500000.0, 0.0, 500000.0)
+	GameState.npcs = [Participant.create_npc("npc_test_low_cash_seller", "NPC Sem Caixa", 120000.0)]
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_02"
+	assert_true(bool(GameState.purchase_lot(lot_id, "npc_test_low_cash_seller").get("ok")))
+	var npc: Dictionary = GameState.npcs[0].duplicate(true)
+	npc["cash"] = 5000.0
+	GameState.npcs[0] = Participant.refresh_financials(npc)
+
+	var actions: Array = GameState.process_npc_simple_actions(1)
+	assert_eq(actions.size(), 1)
+	assert_eq(str(actions[0].get("action", "")), "started_private_sale")
+	var auction_id: String = str(actions[0].get("auction_id", ""))
+	assert_eq(str(GameState.get_auction_state(auction_id).get("type", "")), "private_sale")
+	assert_eq(str(GameState.get_auction_state(auction_id).get("seller_id", "")), "npc_test_low_cash_seller")
+	assert_eq(str(GameState.get_lot_state(lot_id).get("status", "")), "in_auction")
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+
 func test_npcs_can_cover_public_land_auction_bid():
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_auctions := GameState.get_auctions_snapshot()
 	var original_npcs := GameState.get_npc_participants_snapshot()
 	GameState.map_lots = {}
 	GameState.auctions = {}
+	GameState.npcs = [Participant.create_npc("npc_001", "Antônio Valença", 250000.0, "imobiliario_patrimonialista")]
 	GameState.ensure_map_lots_initialized()
 
 	var lot_id := "Lot_00_00"
@@ -1220,12 +1576,14 @@ func test_public_land_auction_deadline_closes_without_bids():
 	var original_year := GameState.current_year
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
 
 	GameState.current_day = 1
 	GameState.current_month = 1
 	GameState.current_year = 1
 	GameState.map_lots = {}
 	GameState.auctions = {}
+	GameState.npcs = []
 	GameState.ensure_map_lots_initialized()
 
 	var lot_id := "Lot_00_00"
@@ -1245,6 +1603,7 @@ func test_public_land_auction_deadline_closes_without_bids():
 	GameState.current_year = original_year
 	GameState.map_lots = original_map_lots
 	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs
 
 func test_public_land_auction_duration_depends_on_location_class():
 	var original_map_lots := GameState.get_map_lots_snapshot()
@@ -1276,12 +1635,14 @@ func test_late_auction_bid_extends_deadline():
 	var original_year := GameState.current_year
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_auctions := GameState.get_auctions_snapshot()
+	var original_npcs := GameState.get_npc_participants_snapshot()
 
 	GameState.current_day = 1
 	GameState.current_month = 1
 	GameState.current_year = 1
 	GameState.map_lots = {}
 	GameState.auctions = {}
+	GameState.npcs = []
 	GameState.ensure_map_lots_initialized()
 
 	var lot_id := "Lot_00_00"
@@ -1307,6 +1668,78 @@ func test_late_auction_bid_extends_deadline():
 	GameState.current_month = original_month
 	GameState.current_year = original_year
 	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	GameState.npcs = original_npcs
+
+func test_concession_auction_requires_eligible_participant_and_finalizes_as_asset():
+	var original_player := GameState.player.duplicate(true)
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.auctions = {}
+	GameState.player = Participant.refresh_financials({
+		"id": "player",
+		"name": "Jogador",
+		"type": "player",
+		"cash": 1000000.0,
+		"assets": [],
+		"debts": [],
+		"level": Participant.LEVEL_SILVER,
+		"monthly_income": 600000.0,
+		"manual_monthly_revenue": 600000.0,
+		"manual_net_worth_adjustment": 0.0,
+		"reputation": {"institutional": 40.0, "business": 0.0, "social": 0.0},
+		"legal_state": Participant.LEGAL_REGULAR,
+		"restrictions": [],
+		"financial_ledger": []
+	})
+
+	var start_result := GameState.start_concession_auction("energia_urbana")
+	assert_true(bool(start_result.get("ok")), "Participante elegivel deve abrir leilao de concessao")
+	var auction: Dictionary = start_result.get("auction", {})
+	var auction_id := str(auction.get("id", ""))
+	assert_eq(str(auction.get("type", "")), "concession")
+	assert_eq(int(auction.get("duration_days", 0)), 7)
+
+	var bid_result := GameState.place_auction_bid(auction_id, "player", float(auction.get("minimum_bid", 0.0)))
+	assert_true(bool(bid_result.get("ok")))
+	assert_false(bool(GameState.finalize_auction(auction_id).get("ok")), "Concessao nao deve finalizar antes do prazo")
+
+	GameState.auctions[auction_id]["days_remaining"] = 0
+	var final_result := GameState.finalize_auction(auction_id)
+	assert_true(bool(final_result.get("ok")))
+	assert_eq(str(final_result.get("auction", {}).get("winner_id", "")), "player")
+	var assets: Array = GameState.player.get("assets", [])
+	assert_eq(assets.size(), 1)
+	assert_eq(str(assets[0].get("type", "")), "concession")
+	assert_true(float(assets[0].get("monthly_income", 0.0)) > 0.0)
+
+	GameState.player = original_player
+	GameState.auctions = original_auctions
+
+func test_concession_auction_blocks_dirty_or_low_level_participant():
+	var original_player := GameState.player.duplicate(true)
+	var original_auctions := GameState.get_auctions_snapshot()
+	GameState.auctions = {}
+	GameState.player = Participant.refresh_financials({
+		"id": "player",
+		"name": "Jogador",
+		"type": "player",
+		"cash": 1000000.0,
+		"assets": [],
+		"debts": [],
+		"level": Participant.LEVEL_BRONZE,
+		"monthly_income": 100000.0,
+		"manual_monthly_revenue": 100000.0,
+		"manual_net_worth_adjustment": 0.0,
+		"reputation": {"institutional": -50.0, "business": 0.0, "social": 0.0},
+		"legal_state": Participant.LEGAL_REGULAR,
+		"restrictions": [],
+		"financial_ledger": []
+	})
+
+	var start_result := GameState.start_concession_auction("energia_urbana")
+	assert_false(bool(start_result.get("ok")), "Concessao deve exigir nivel e reputacao institucional")
+
+	GameState.player = original_player
 	GameState.auctions = original_auctions
 
 func _load_csv_rows_for_test(path: String) -> Array[Dictionary]:

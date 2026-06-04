@@ -47,6 +47,19 @@ Regra prática:
 - bairro liberado mostra lotes detalhados;
 - bairro anterior só precisa rebuild visual quando receber evento próprio ou quando o jogador focar/mudar modo nele.
 
+Referência visual:
+
+- `333.png` orienta a forma de bairro jogável: áreas compactas com ruas internas, avenidas de separação, zonas por vocação e marcos de bairro.
+- `111.png` orienta expansão macro: partes da cidade, infraestrutura e ativos estratégicos, sem alterar a regra de desbloqueio bairro por bairro.
+
+Critério visual mínimo:
+
+- um bairro comum deve parecer um conjunto de quadras conectadas, não um corredor de lotes;
+- vias principais devem ajudar a entender onde termina um bairro e começa outro;
+- ruas locais devem organizar o miolo de quadra;
+- bairros bloqueados podem aparecer em prévia, mas com menos detalhe que o bairro atual/desbloqueado;
+- próximos bairros de expansão podem receber rótulo discreto e contorno, mas não devem poluir a visão com todos os 22 nomes.
+
 Fontes principais:
 
 - `data/balance/neighborhoods.csv`;
@@ -60,6 +73,12 @@ Fontes principais:
 Unidade visual e operacional intermediária entre bairro e lote.
 
 No estado atual, a quadra é uma leitura visual em `QuadraLayer`, agrupando blocos de 4x4 lotes. Ela ainda não é um domínio econômico persistido.
+
+`QuadraLayer` também aplica material por vocação/uso dominante da área: residencial, comercial/serviços, turismo, institucional, verde/ambiental ou misto. Nos modos `Bairro`/`region` e `Expansão`, a camada permanece visível mesmo em zoom próximo para orientar setor, quadra e desbloqueio territorial.
+
+Importante: quadra 4x4 é leitura visual, não autorização para criar miolo sem frente. A malha de ruas locais deve abrir acesso a cada 2 lotes, de forma que todo lote jogável pareça alcançável por rua ou calçada.
+
+Além da malha interna, todo bairro detalhado/focado deve receber uma rua perimetral externa com calçadas para evitar que lotes de borda pareçam presos fora da malha urbana. Essa via de contorno não pode ocupar a área útil dos lotes nem ficar sob construções.
 
 Responsabilidades previstas:
 
@@ -97,18 +116,24 @@ Responsabilidades:
 
 ### Fase 1 — Quadra visual
 
-Status: implementado inicial.
+Status: implementado inicial avançado.
 
 - `QuadraLayer` agrupa lotes em blocos de 4x4.
+- `QuadraLayer` usa cor/material por vocação dominante.
+- `QuadraLayer` desenha calçadas, marcações de esquina e miolo visual de quadra, sem criar domínio econômico novo.
+- Miolos de quadra podem variar proceduralmente entre área verde, pátio, área técnica, praça pequena e caminho interno; essa variação é apenas visual.
 - LOD distante mostra cidade/quadras e esconde lote individual.
 - LOD médio mostra quadras, lotes e ruas locais.
 - LOD próximo prioriza lote, construção e marcadores.
+- Modo Bairro e modo Expansão mantêm quadras visíveis mesmo no LOD próximo.
 
 ### Fase 2 — Quadra por bairro
 
-Parcial.
+Status: parcial funcional.
 
 - Bairros passaram a ser distribuídos em blocos retangulares/bandas compactas, em vez de faixas lineares compridas.
+- `NeighborhoodSectorLayer` divide o bairro focado em setores visuais de liberado, próxima abertura e bloqueado.
+- `NeighborhoodContextLayer` exibe o bairro atual/focado e percentual liberado.
 - Ajustar quadras para respeitarem melhor limites de bairro.
 - Evitar que uma quadra atravesse visualmente dois bairros quando a leitura ficar ruim.
 - Usar cor/material discreto por estágio territorial do bairro.
@@ -123,15 +148,17 @@ Planejado.
 
 ### Fase 4 — Urbanismo por quadra
 
-Planejado.
+Parcial funcional.
 
 - Introduzir miolos de quadra, praças, áreas técnicas e pequenos vazios urbanos.
+- Calçadas, esquinas e miolo visual já existem como leitura inicial no `QuadraLayer`.
+- O bairro inicial já possui `Praça de Nova Esperança` e `Ponto de Serviços de Nova Esperança` como marcos não econômicos e clicáveis.
 - Diferenciar quadras residenciais, comerciais, turísticas, logísticas e institucionais.
 - Conectar estética de ruas e avenidas à vocação do bairro.
 
 ### Fase 5 — Desbloqueio fino dentro do bairro
 
-Planejado.
+Parcial funcional.
 
 - Manter a regra de expansão bairro por bairro.
 - Dentro do bairro, liberar cerca de 25% da área/UPT por rodada.

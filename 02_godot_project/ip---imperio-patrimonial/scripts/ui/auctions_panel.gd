@@ -1,7 +1,6 @@
 ## AuctionsPanel — Painel de Leiloes Ativos
 ##
-## Exibe todos os leiloes publicos ativos, permite que o jogador
-## visualize detalhes, de lances e finalize leiloes.
+## Exibe todos os leiloes ativos e abre o popup central de disputa.
 ##
 ## Integra-se ao UIManager/PanelRegistry como painel do RightDock.
 ## Conecta-se ao EventBus para atualizar automaticamente.
@@ -12,6 +11,8 @@
 
 extends PanelContainer
 
+const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd")
+
 # ─── Constantes de Layout ──────────────────────────────────
 const PANEL_WIDTH := 390
 const PANEL_HEIGHT := 560
@@ -19,7 +20,6 @@ const TITLE_HEIGHT := 36
 const SUMMARY_HEIGHT := 50
 const ITEM_MARGIN := 8
 const WIDGET_HEIGHT := 100
-const BID_INPUT_WIDTH := 120
 const BUTTON_MIN_WIDTH := 60
 
 # ─── Cores por Status de Leilao ────────────────────────────
@@ -56,11 +56,14 @@ var _summary_label: Label
 var _scroll_container: ScrollContainer
 var _auctions_container: VBoxContainer
 var _empty_label: Label
+var _concession_button: Button
+var _detail_dialog: Window = null
 
 # ─── Filtro Atual ──────────────────────────────────────────
 enum Filter { TODOS, MEUS_LANCES, SEM_LANCES }
 var _current_filter: int = Filter.TODOS
 var _filter_buttons: Array[Button] = []
+var _filter_group := ButtonGroup.new()
 
 # ─── Inicializacao ─────────────────────────────────────────
 
@@ -82,6 +85,7 @@ func _ready() -> void:
 
 	# Atualiza quando eventos de leilao ocorrem
 	EventBus.subscribe("public_land_auction_started", _on_auction_event)
+	EventBus.subscribe("concession_auction_started", _on_auction_event)
 	EventBus.subscribe("auction_bid_placed", _on_auction_event)
 	EventBus.subscribe("npc_auction_bids_processed", _on_auction_event)
 	EventBus.subscribe("auction_finalized", _on_auction_event)
@@ -90,6 +94,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe("public_land_auction_started", _on_auction_event)
+	EventBus.unsubscribe("concession_auction_started", _on_auction_event)
 	EventBus.unsubscribe("auction_bid_placed", _on_auction_event)
 	EventBus.unsubscribe("npc_auction_bids_processed", _on_auction_event)
 	EventBus.unsubscribe("auction_finalized", _on_auction_event)
@@ -179,12 +184,26 @@ func _build_ui() -> void:
 		btn.custom_minimum_size = Vector2(BUTTON_MIN_WIDTH, 24)
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		btn.toggle_mode = true
-		btn.button_group = ButtonGroup.new()
+		btn.button_group = _filter_group
+		btn.button_pressed = int(config["filter"]) == _current_filter
 		btn.pressed.connect(_on_filter_selected.bind(config["filter"], btn))
 		filter_row.add_child(btn)
 		_filter_buttons.append(btn)
 
 	root.add_child(filter_row)
+
+	var concession_row := HBoxContainer.new()
+	concession_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	concession_row.add_theme_constant_override("separation", 4)
+
+	_concession_button = Button.new()
+	_concession_button.text = "Abrir leilao de concessao"
+	_concession_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_concession_button.custom_minimum_size = Vector2(0, 26)
+	_concession_button.pressed.connect(_on_start_concession_pressed)
+	concession_row.add_child(_concession_button)
+
+	root.add_child(concession_row)
 
 	# Separador 2
 	var sep2 := HSeparator.new()
@@ -239,8 +258,9 @@ func _is_auction_filtered(auction: Dictionary) -> bool:
 
 func _refresh() -> void:
 	_clear_auctions()
+	_update_concession_button()
 
-	var all_auctions := GameState.auctions
+	var all_auctions := GameState.get_auctions_snapshot()
 	if all_auctions.is_empty():
 		_empty_label.visible = true
 		_summary_label.text = "Nenhum leilao disponivel."
@@ -251,6 +271,8 @@ func _refresh() -> void:
 	for auction_id in all_auctions.keys():
 		var auction = all_auctions[auction_id]
 		if typeof(auction) != TYPE_DICTIONARY:
+			continue
+		if str(auction.get("status", "")) != "active":
 			continue
 		if _is_auction_filtered(auction):
 			filtered.append(auction.duplicate(true))
@@ -279,7 +301,10 @@ func _refresh() -> void:
 			active_count += 1
 		if str(auction.get("highest_bidder_id", "")) == "player":
 			player_bids += 1
-		total_value += float(auction.get("current_bid", 0.0))
+		total_value += max(
+			float(auction.get("minimum_bid", 0.0)),
+			float(auction.get("current_bid", 0.0))
+		)
 
 	_summary_label.text = "Ativos: %d  |  Seus lances: %d  |  Total em disputa: R$ %.2f  |  Total leiloes: %d" % [
 		active_count, player_bids, total_value, filtered.size()
@@ -296,23 +321,24 @@ func _refresh() -> void:
 
 func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 	var auction_id = str(auction.get("id", ""))
+	var auction_type = str(auction.get("type", "public_land"))
 	var lot_id = str(auction.get("lot_id", ""))
 	var status = str(auction.get("status", ""))
 	var is_active = status == "active"
 	var highest_bidder = str(auction.get("highest_bidder_id", ""))
 	var current_bid = float(auction.get("current_bid", 0.0))
 	var minimum_bid = float(auction.get("minimum_bid", 0.0))
-	var minimum_increment = float(auction.get("minimum_increment", 1.0))
 	var days_remaining = int(auction.get("days_remaining", 0))
 	var duration_days = int(auction.get("duration_days", 1))
-	var created_date = str(auction.get("created_date", ""))
-	var requested_by = str(auction.get("requested_by", ""))
 	var bids_count = auction.get("bids", []).size()
 
-	# Dados do lote
+	# Dados do lote/concessao
 	var lot := GameState.get_lot_state(lot_id)
 	var neighborhood_name = str(lot.get("neighborhood_name", "Desconhecido"))
 	var location_class = str(lot.get("location_class", "C"))
+	if auction_type == "concession":
+		neighborhood_name = str(auction.get("service_type", "Institucional")).capitalize()
+		location_class = "S"
 	var class_color = CLASS_COLORS.get(location_class, Color(0.6, 0.6, 0.6))
 	var class_label_name = CLASS_NAMES.get(location_class, location_class)
 
@@ -360,7 +386,10 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var name_label := Label.new()
-	name_label.text = "%s — %s" % [lot_id, neighborhood_name]
+	if auction_type == "concession":
+		name_label.text = "Concessao — %s" % str(auction.get("concession_name", auction.get("concession_id", "")))
+	else:
+		name_label.text = "%s — %s" % [lot_id, neighborhood_name]
 	name_label.add_theme_font_size_override("font_size", 12)
 	name_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -371,7 +400,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 	# Badge de classe
 	var class_badge := Label.new()
 	class_badge.text = class_label_name
-	class_badge.add_theme_font_size_override("font_size", 9)
+	class_badge.add_theme_font_size_override("font_size", 11)
 	class_badge.add_theme_color_override("font_color", class_color)
 	class_badge.size_flags_horizontal = Control.SIZE_SHRINK_END
 	class_badge.add_theme_constant_override("margin_left", 6)
@@ -396,14 +425,14 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 
 	var status_label := Label.new()
 	status_label.text = status_text
-	status_label.add_theme_font_size_override("font_size", 9)
+	status_label.add_theme_font_size_override("font_size", 11)
 	status_label.add_theme_color_override("font_color", status_color)
 	status_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	status_row.add_child(status_label)
 
 	var bids_label := Label.new()
 	bids_label.text = "Lances: %d" % bids_count
-	bids_label.add_theme_font_size_override("font_size", 9)
+	bids_label.add_theme_font_size_override("font_size", 11)
 	bids_label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.75))
 	bids_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	status_row.add_child(bids_label)
@@ -411,7 +440,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 	if is_active:
 		var time_label := Label.new()
 		time_label.text = "Prazo: %d/%d dias" % [days_remaining, duration_days]
-		time_label.add_theme_font_size_override("font_size", 9)
+		time_label.add_theme_font_size_override("font_size", 11)
 		time_label.add_theme_color_override("font_color", Color(0.8, 0.7, 0.3) if days_remaining <= 2 else Color(0.65, 0.65, 0.75))
 		time_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		status_row.add_child(time_label)
@@ -425,7 +454,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 
 	var min_bid_label := Label.new()
 	min_bid_label.text = "Min: R$ %.2f" % minimum_bid
-	min_bid_label.add_theme_font_size_override("font_size", 9)
+	min_bid_label.add_theme_font_size_override("font_size", 11)
 	min_bid_label.add_theme_color_override("font_color", Color(0.55, 0.55, 0.65))
 	min_bid_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	value_row.add_child(min_bid_label)
@@ -437,7 +466,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 			current_color_text = Color(0.3, 1.0, 0.3)
 
 		current_label.text = "Atual: R$ %.2f" % current_bid
-		current_label.add_theme_font_size_override("font_size", 9)
+		current_label.add_theme_font_size_override("font_size", 11)
 		current_label.add_theme_color_override("font_color", current_color_text)
 		current_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		value_row.add_child(current_label)
@@ -457,7 +486,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 
 		var bidder_label := Label.new()
 		bidder_label.text = bidder_text
-		bidder_label.add_theme_font_size_override("font_size", 9)
+		bidder_label.add_theme_font_size_override("font_size", 11)
 		bidder_label.add_theme_color_override("font_color", Color(0.3, 1.0, 0.3) if is_player else Color(0.85, 0.7, 0.3))
 		bidder_row.add_child(bidder_label)
 
@@ -472,60 +501,15 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 	action_col.add_theme_constant_override("separation", 4)
 	action_col.custom_minimum_size = Vector2(108, 0)
 
-	if is_active:
-		# Campo de lance
-		var bid_input := LineEdit.new()
-		bid_input.custom_minimum_size = Vector2(BID_INPUT_WIDTH, 24)
-		bid_input.size_flags_horizontal = Control.SIZE_SHRINK_END
-		bid_input.placeholder_text = "R$ %.2f" % max(minimum_bid, current_bid + minimum_increment)
-		action_col.add_child(bid_input)
+	var details_btn := Button.new()
+	details_btn.text = "Detalhes"
+	details_btn.custom_minimum_size = Vector2(96, 22)
+	details_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	details_btn.flat = true
+	details_btn.pressed.connect(_on_show_details_pressed.bind(auction_id))
+	action_col.add_child(details_btn)
 
-		# Botoes
-		var btn_row := HBoxContainer.new()
-		btn_row.size_flags_horizontal = Control.SIZE_SHRINK_END
-		btn_row.add_theme_constant_override("separation", 4)
-
-		# Botao de lance minimo
-		var min_bid_btn := Button.new()
-		min_bid_btn.text = "Min"
-		min_bid_btn.custom_minimum_size = Vector2(40, 22)
-		min_bid_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		min_bid_btn.flat = true
-		var required_val = max(minimum_bid, current_bid + minimum_increment)
-		min_bid_btn.pressed.connect(_on_min_bid_pressed.bind(bid_input, required_val))
-		btn_row.add_child(min_bid_btn)
-
-		# Botao dar lance
-		var bid_btn := Button.new()
-		bid_btn.text = "Dar Lance"
-		bid_btn.custom_minimum_size = Vector2(72, 22)
-		bid_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-		bid_btn.pressed.connect(_on_place_bid_pressed.bind(auction_id, bid_input))
-		btn_row.add_child(bid_btn)
-
-		action_col.add_child(btn_row)
-
-		# Botao processar NPCs (se jogador solicitou)
-		if requested_by == "player":
-			var npc_btn := Button.new()
-			npc_btn.text = "Cobertura NPC"
-			npc_btn.custom_minimum_size = Vector2(96, 22)
-			npc_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-			npc_btn.flat = true
-			npc_btn.pressed.connect(_on_process_npc_bids_pressed.bind(auction_id))
-			action_col.add_child(npc_btn)
-
-		# Botao finalizar (se jogador solicitou)
-		if requested_by == "player":
-			var finalize_btn := Button.new()
-			finalize_btn.text = "Finalizar"
-			finalize_btn.custom_minimum_size = Vector2(96, 22)
-			finalize_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-			finalize_btn.flat = true
-			finalize_btn.pressed.connect(_on_finalize_auction_pressed.bind(auction_id))
-			action_col.add_child(finalize_btn)
-
-	else:
+	if not is_active:
 		# Leilao fechado — mostra resultado
 		var result_text: String
 		if status == "closed_no_bids":
@@ -538,7 +522,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 
 		var result_label := Label.new()
 		result_label.text = result_text
-		result_label.add_theme_font_size_override("font_size", 9)
+		result_label.add_theme_font_size_override("font_size", 11)
 		result_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6))
 		result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		action_col.add_child(result_label)
@@ -549,52 +533,19 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 
 # ─── Acoes ──────────────────────────────────────────────────
 
-func _on_min_bid_pressed(bid_input: LineEdit, amount: float) -> void:
-	bid_input.text = "%.2f" % amount
-
-func _on_place_bid_pressed(auction_id: String, bid_input: LineEdit) -> void:
-	var amount_text := bid_input.text.strip_edges()
-	if amount_text.is_empty():
-		NotificationManager.notify_warning("Lance", "Informe um valor para o lance.")
+func _on_start_concession_pressed() -> void:
+	var concession_id := _find_startable_concession_id()
+	if concession_id.is_empty():
+		NotificationManager.notify_warning("Concessao", "Nenhuma concessao disponivel ou elegivel no momento.")
 		return
-
-	var amount = float(amount_text)
-	if amount <= 0.0:
-		NotificationManager.notify_warning("Lance", "Valor invalido.")
-		return
-
-	var result: Dictionary = GameState.place_auction_bid(auction_id, "player", amount)
+	var result: Dictionary = GameState.start_concession_auction(concession_id)
 	if bool(result.get("ok", false)):
-		NotificationManager.notify_success("Lance", "Lance de R$ %.2f registrado!" % amount)
-		bid_input.text = ""
+		var auction: Dictionary = result.get("auction", {})
+		NotificationManager.notify_success("Concessao", "Leilao institucional aberto: %s" % str(auction.get("concession_name", concession_id)))
 		_refresh()
+		_show_auction_details(str(auction.get("id", "")))
 	else:
-		NotificationManager.notify_warning("Lance", str(result.get("reason", "Erro ao dar lance.")))
-
-func _on_process_npc_bids_pressed(auction_id: String) -> void:
-	var result: Dictionary = GameState.process_npc_auction_bids(auction_id, 3)
-	if bool(result.get("ok", false)):
-		var bids: Array = result.get("bids", [])
-		if bids.is_empty():
-			NotificationManager.notify("Leilao", "Nenhum NPC interessado no momento.", "info")
-		else:
-			NotificationManager.notify_success("Leilao", "%d NPC(s) cobriram o lance!" % bids.size())
-		_refresh()
-	else:
-		NotificationManager.notify_warning("Leilao", str(result.get("reason", "Erro ao processar NPCs.")))
-
-func _on_finalize_auction_pressed(auction_id: String) -> void:
-	var result: Dictionary = GameState.finalize_auction(auction_id)
-	if bool(result.get("ok", false)):
-		var winner = str(result.get("auction", {}).get("winner_id", ""))
-		if winner.is_empty():
-			NotificationManager.notify("Leilao", "Leilao fechado sem lances.", "warning")
-		else:
-			var winner_name := _get_participant_name(winner)
-			NotificationManager.notify_success("Leilao", "Leilao finalizado! Vencedor: %s" % winner_name)
-		_refresh()
-	else:
-		NotificationManager.notify_warning("Leilao", str(result.get("reason", "Erro ao finalizar leilao.")))
+		NotificationManager.notify_warning("Concessao", str(result.get("reason", "Erro ao abrir concessao.")))
 
 # ─── Utilitarios ───────────────────────────────────────────
 
@@ -609,6 +560,48 @@ func _get_participant_name(participant_id: String) -> String:
 		if typeof(npc) == TYPE_DICTIONARY and str(npc.get("id", "")) == participant_id:
 			return str(npc.get("name", participant_id))
 	return participant_id
+
+func _update_concession_button() -> void:
+	if _concession_button == null:
+		return
+	var concession_id := _find_startable_concession_id()
+	if concession_id.is_empty():
+		_concession_button.text = "Concessoes indisponiveis"
+		_concession_button.disabled = true
+		return
+	var concession: Dictionary = GameState.get_concession_state(concession_id)
+	_concession_button.text = "Abrir concessao: %s" % str(concession.get("name", concession_id))
+	_concession_button.disabled = false
+
+func _find_startable_concession_id() -> String:
+	var catalog: Dictionary = GameState.get_concession_catalog()
+	for concession_id in catalog.keys():
+		if not _has_active_concession_auction(str(concession_id)):
+			return str(concession_id)
+	return ""
+
+func _has_active_concession_auction(concession_id: String) -> bool:
+	var all_auctions: Dictionary = GameState.get_auctions_snapshot()
+	for auction_value in all_auctions.values():
+		if typeof(auction_value) != TYPE_DICTIONARY:
+			continue
+		var auction: Dictionary = auction_value
+		if str(auction.get("status", "")) != "active":
+			continue
+		if str(auction.get("type", "")) == "concession" and str(auction.get("concession_id", "")) == concession_id:
+			return true
+	return false
+
+func _on_show_details_pressed(auction_id: String) -> void:
+	_show_auction_details(auction_id)
+
+func _show_auction_details(auction_id: String) -> void:
+	if auction_id.is_empty():
+		return
+	if _detail_dialog == null or not is_instance_valid(_detail_dialog):
+		_detail_dialog = AuctionDetailDialog.new()
+		add_child(_detail_dialog)
+	_detail_dialog.call("show_auction", auction_id)
 
 func _clear_auctions() -> void:
 	for child in _auctions_container.get_children():

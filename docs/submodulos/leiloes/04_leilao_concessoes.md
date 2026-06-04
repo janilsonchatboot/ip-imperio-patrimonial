@@ -20,9 +20,17 @@ Disputa por serviços essenciais e ativos regulados.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Limites operacionais e checagem de concessão já existem no módulo de participantes.
+- Parcial funcional em MVP.
+- Limites operacionais e checagem de concessão existem no módulo de participantes.
 - `Participant.can_start_operation(OPERATION_CONCESSION)` bloqueia participantes sem nível/reputação institucional suficiente.
+- `AuctionProcessor.get_concession_catalog()` expõe um catálogo inicial estático com energia urbana, água/saneamento e coleta urbana.
+- `AuctionProcessor.start_concession_auction()` cria leilão institucional com prazo de 7 dias, lance mínimo, valor de referência, serviço e prazo contratual.
+- `GameState.start_concession_auction(concession_id, requested_by)` valida elegibilidade do participante e limite operacional antes de abrir o leilão.
+- `GameState.place_auction_bid()` aplica a regra de operação de concessão quando o leilão é institucional.
+- `GameState.finalize_auction()` só fecha a concessão após `days_remaining <= 0`; ao vencer, cria ativo de concessão no participante com prazo, receita, custo, valor de mercado e preço pago.
+- `AuctionsPanel` possui ação MVP para abrir a próxima concessão disponível e lista o leilão institucional junto dos leilões ativos.
+- Ao abrir uma concessão MVP, `AuctionsPanel` abre automaticamente `AuctionDetailDialog`, um popup central em modo paisagem com lance mínimo, próximo lance, valor de mercado, prazo do leilão, prazo contratual, receita bruta mensal, custo operacional, lucro líquido mensal/anual, lucro projetado no contrato e ROI estimado.
+- A ficha de concessão é leitura de decisão: não executa regra econômica e consulta `GameState`/`AuctionProcessor` apenas para montar os dados visuais.
 
 ## Integrações esperadas
 
@@ -34,10 +42,10 @@ Disputa por serviços essenciais e ativos regulados.
 
 ## Pendências
 
-- Criar entidade de concessão com prazo, serviço, controlador, obrigações e estado regulatório.
-- Criar leilão institucional de concessão usando reputação limpa como requisito.
+- Migrar catálogo inicial de concessões para dados oficiais.
+- Evoluir a entidade de concessão com controlador, obrigações, fiscalização, SLA e estado regulatório.
 - Criar renovação, perda, cassação e retorno ao leilão.
-- Integrar NPC concessionário, utilidades, governança, notificações e Gazeta.
+- Integrar NPC concessionário, utilidades, governança, notificações, Gazeta e painel dedicado de acompanhamento pós-arremate.
 
 ## Critério de conclusão
 

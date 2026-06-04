@@ -28,9 +28,12 @@ Controlar HUD, menus, painéis, gráficos econômicos, relatórios, tooltips, ma
 - `RightDock` concentra os links de navegação e abre o conteúdo correspondente.
 - Os docks são gavetas recolhíveis; quando fechadas, ocultam o fundo lateral para não criar película sobre o mapa.
 - Painéis de Contas, Extrato, Carteira, Empreendimentos, Região, Gazeta, NPCs e Leilões foram ajustados para o padrão responsivo do `RightDock`.
+- `AuctionDetailDialog` funciona como popup central para avaliação de leilão de lote/imóvel e concessão, reutilizado por `AuctionsPanel` e `LotInfoPanel`.
+- `GovernanceDetailDialog` funciona como popup central institucional para órgãos do Governo Imperial e para o atalho `Detalhes do Império` no painel Gov.
+- `StrategicLandmarkDetailDialog` funciona como popup central de leitura territorial para marcos como Porto Azul, Centro Imperial, Lagoa Clara, Alto do Farol, Parque dos Coqueiros, Dunas do Sol e Recanto das Pontes.
 - A aba `Carteira` lista papéis/ações possuídos, dividendos mensais e catálogo de papéis disponível.
 - A aba `Empreendimentos` lista bruto, custo total mensal e líquido por empreendimento construído.
-- A suíte focada de painéis/dashboard (`test_ui_panels.gd` + `test_ui_manager_22a.gd`) está registrada com 61 testes e 419 asserts.
+- A suíte focada de painéis/dashboard (`test_ui_panels.gd` + `test_ui_manager_22a.gd`) está registrada com 68 testes e 455 asserts.
 - `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo.
 - `LotInfoPanel` é aberto via `UIManager.open_lot_panel()` e exibido no `RightDock`, substituindo o conteúdo anterior.
 - A referência `docs/referencias/comparativo_monopoly_tycoon_ip.md` orienta visões, painéis, navegador, comparação de jogadores e ajuda progressiva.

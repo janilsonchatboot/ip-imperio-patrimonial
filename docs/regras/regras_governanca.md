@@ -18,6 +18,19 @@ Possíveis órgãos:
 - Centro de Mediação e Acordos;
 - Unidade de Execução e Leilões Forçados.
 
+## Distribuição territorial dos órgãos
+
+Os órgãos não devem ficar todos agrupados em um único bairro.
+
+Regra visual:
+
+- bairro inicial: posto local do Governo Imperial;
+- bairros comuns: Unidade Distrital do Império;
+- bairros centrais, nobres ou estratégicos: órgãos principais distribuídos por função;
+- a distribuição deve acompanhar o desbloqueio gradual do mapa e a maturidade territorial.
+
+O guia de implementação da malha institucional foi concluído e arquivado em `01_documentacao/historico/guias/20260603_guia_orgaos_governo_mapa_HISTORICO.md`.
+
 ## Relação com o Império
 
 O Império vira rival quando o jogador ignora regras, atrasa obrigações, burla sistema, frauda, manipula, acumula irregularidades ou cresce sem organização.

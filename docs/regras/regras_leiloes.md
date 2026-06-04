@@ -89,6 +89,7 @@ Reputação baixa não bloqueia leilão comum por si só. Ela pode aumentar fisc
 
 ## Regras de preço
 
+- Leilão público imperial começa abaixo da compra direta; no protótipo atual o lance inicial é 70% do valor avaliado do lote.
 - Leilão forçado começa em cerca de 50% do valor real.
 - Disputa pode elevar o preço ao valor justo ou acima dele.
 - Leilões usam incremento mínimo configurável; no protótipo atual o incremento mínimo é R$ 1,00.
@@ -122,14 +123,21 @@ O protótipo ainda mantém compra direta de lote pelo painel como atalho tempor�
 Já existe base de leilão público simples em `GameState`:
 
 - `start_public_land_auction(lot_id, requested_by)`;
+- `start_concession_auction(concession_id, requested_by)`;
 - `place_auction_bid(auction_id, participant_id, amount)`;
 - `process_npc_auction_bids(auction_id, max_rounds)`;
 - `finalize_auction(auction_id)`.
 
-O painel do lote já possui controles básicos para abrir leilão, dar lance mínimo, receber cobertura simples de NPCs e finalizar manualmente. O código aplica caixa disponível, lance mínimo e limite operacional. Leilões públicos simples possuem prazo por classe do lote: 1 dia para terreno comum, 2 dias para classe A e 3 dias para classe S.
+O painel do lote já possui controles básicos para abrir leilão e consultar detalhes. A disputa de lance, acompanhamento de proposta e finalização manual devem acontecer no popup central de leilão e pelo ciclo de decisão de NPCs, não como posse automática no painel do lote. O código aplica caixa disponível, lance mínimo e limite operacional. Leilões públicos simples possuem prazo por classe do lote: 1 dia para terreno comum, 2 dias para classe A e 3 dias para classe S.
 
-O Núcleo já reduz o prazo no avanço diário e finaliza automaticamente quando o prazo vence. Lance novo no fim estende parcialmente o prazo. Leilão comum não exige reputação limpa; concessão continua dependente de reputação institucional.
+O Núcleo já reduz o prazo no avanço diário e finaliza automaticamente quando o prazo vence. Lance novo no fim estende parcialmente o prazo. Leilão comum não exige reputação limpa; concessão depende de reputação institucional e limite operacional específico.
 
-NPCs também já conseguem iniciar leilão público, dar lance, vencer a disputa, receber o lote e seguir para construção no ciclo MVP. O comportamento atual é intencionalmente simples e usa o NPC patrimonialista como primeiro molde.
+`AuctionsPanel` no `RightDock` lista leilões ativos, separa filtros, abre a ficha central de detalhes/disputa e permite abrir concessão MVP. Cards do painel não devem ter lance direto nem finalização direta; essas ações pertencem ao `AuctionDetailDialog`, respeitando `days_remaining <= 0` para encerramento.
 
-Ainda falta painel dedicado de leilões, rivalidade/parceria real nos lances de NPCs, leilão privado completo, leilão forçado, concessões temporárias, notificações, Gazeta/UI e integração com governança.
+`AuctionDetailDialog` é a ficha de decisão do leilão. Para lote/imóvel em leilão, mostra dados do lote, preço/avaliação, lance mínimo, lance atual, próximo lance, prazo e uma projeção financeira baseada na primeira construção compatível com o lote. Para concessões, mostra lance, valor de mercado, prazo contratual, receita, custo operacional, lucro líquido mensal/anual, lucro estimado no contrato e ROI. Essa ficha é leitura de apoio e não substitui as regras de lance, caixa, prazo ou elegibilidade.
+
+NPCs também já conseguem iniciar leilão público, disputar leilões de jogador/Império/outros NPCs, avaliar venda privada, vencer a disputa, receber o lote e seguir para construção no ciclo MVP. Quando um NPC inicia leilão público, ele não vira líder automaticamente; o lance só entra se o processador de decisão aprovar caixa, limite, score de oportunidade, personalidade e capacidade de análise.
+
+Concessões MVP já funcionam com catálogo inicial estático em `AuctionProcessor`: energia urbana, água/saneamento e coleta urbana. Ao vencer uma concessão, o participante recebe um ativo institucional com valor, prazo, receita e custo mensal.
+
+Ainda falta rivalidade/parceria real nos lances de NPCs, leilão forçado, renovação/cassação de concessões, catálogo de concessões por dados, notificações/Gazeta específicas e integração mais profunda com governança.

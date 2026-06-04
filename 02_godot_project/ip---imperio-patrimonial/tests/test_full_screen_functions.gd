@@ -112,7 +112,7 @@ func test_six_month_cycle_with_npc_interaction():
 		total_auctions += result.get("finalized_auctions", []).size()
 		for action in result.get("npc_actions", []):
 			match str(action.get("action", "")):
-				"entered_public_land_auction": total_auctions += 1
+				"started_public_land_auction": total_auctions += 1
 				"started_construction": total_constructions += 1
 
 	assert_true(total_auctions + total_constructions > 0,
@@ -288,17 +288,70 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(map.get_node_or_null("River_Guide"), "Mapa deve ter guia visual de rio")
 	assert_not_null(map.get_node_or_null("Port_Marker"), "Mapa deve ter marcador visual de porto")
 	assert_not_null(map.get_node_or_null("Airport_Marker"), "Mapa deve ter marcador visual de aeroporto")
+	var landmark_layer: Node = map.get_node_or_null("StrategicLandmarks")
+	assert_not_null(landmark_layer, "Mapa deve ter camada de marcos estrategicos")
+	var local_government: Node = landmark_layer.get_node_or_null("Landmark_Governo_Imperial_Local")
+	assert_not_null(local_government, "Mapa deve ter posto local do Governo Imperial no bairro inicial")
+	assert_true(local_government is StaticBody3D, "Predio institucional deve ser clicavel por raycast")
+	assert_true(local_government.has_meta("governance_landmark"), "Predio institucional deve expor metadado de governanca")
+	assert_false((local_government.get_meta("governance_context", {}) as Dictionary).is_empty(), "Predio institucional deve carregar contexto para popup")
+	assert_not_null(local_government.get_node_or_null("GovernanceClickArea"), "Predio institucional deve ter area fisica de clique")
+	var community_plaza: Node = landmark_layer.get_node_or_null("Landmark_Praca_Nova_Esperanca")
+	assert_not_null(community_plaza, "Bairro inicial deve ter marco comunitario nao economico")
+	assert_true(community_plaza.has_meta("strategic_landmark"), "Marco comunitario deve abrir popup de leitura territorial")
+	var community_service: Node = landmark_layer.get_node_or_null("Landmark_Servicos_Nova_Esperanca")
+	assert_not_null(community_service, "Bairro inicial deve ter ponto de servicos como marco de bairro")
+	assert_true(community_service.has_meta("strategic_landmark"), "Ponto de servicos deve abrir popup de leitura territorial")
+	assert_not_null(landmark_layer.get_node_or_null("Landmark_Agencia_Tributaria"), "Mapa deve distribuir orgaos institucionais por bairros estrategicos")
+	assert_not_null(landmark_layer.get_node_or_null("Landmark_Tribunal_Patrimonial"), "Mapa deve ter orgao de governanca em bairro nobre/central")
+	assert_not_null(landmark_layer.get_node_or_null("Landmark_Unidade_Distrital_Nova_Redinha"), "Mapa deve representar bairros sem orgao principal com unidade distrital")
+	var port_landmark: Node = landmark_layer.get_node_or_null("Landmark_Porto_Azul")
+	assert_not_null(port_landmark, "Mapa deve ter marco estrategico de porto")
+	assert_true(port_landmark is StaticBody3D, "Marco estrategico deve ser clicavel por raycast")
+	assert_true(port_landmark.has_meta("strategic_landmark"), "Marco estrategico deve expor metadado de leitura")
+	assert_false((port_landmark.get_meta("landmark_context", {}) as Dictionary).is_empty(), "Marco estrategico deve carregar contexto para popup")
+	assert_not_null(port_landmark.get_node_or_null("LandmarkClickArea"), "Marco estrategico deve ter area fisica de clique")
+	assert_not_null(landmark_layer.get_node_or_null("Landmark_Centro_Imperial"), "Mapa deve ter marco estrategico de centro urbano")
+	assert_not_null(landmark_layer.get_node_or_null("Landmark_Dunas_Do_Sol"), "Mapa deve ter marco estrategico turistico")
 	var road_layer: Node = map.get_node_or_null("RoadLayer")
 	assert_not_null(road_layer, "Mapa deve ter camada visual de malha viária")
 	var local_road: Node = _find_child_with_prefix(road_layer, "Rua_Local_")
 	assert_not_null(local_road, "Mapa deve ter ruas locais entre blocos nos bairros detalhados")
+	assert_not_null(_find_child_with_prefix_and_fragment(road_layer, "Rua_Local_", "Calcada_"), "Ruas locais devem ter calçadas visíveis nas bordas")
+	assert_true(_count_children_with_prefix_and_fragment(road_layer, "Rua_Local_", "_X_") >= 2, "Bairro detalhado deve ter ruas locais verticais suficientes para evitar miolo sem acesso")
+	assert_true(_count_children_with_prefix_and_fragment(road_layer, "Rua_Local_", "_Z_") >= 2, "Bairro detalhado deve ter ruas locais horizontais suficientes para evitar miolo sem acesso")
+	assert_not_null(_find_child_with_prefix(road_layer, "Rua_Perimetral_"), "Bairros detalhados devem ter rua perimetral para lotes de borda")
+	assert_not_null(_find_child_with_prefix_and_fragment(road_layer, "Rua_Perimetral_", "Calcada_"), "Rua perimetral deve ter calçadas visíveis")
+	_assert_region_perimeter_roads_outside_lots(map, road_layer, "nova_esperanca")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul"), "Mapa deve ter avenida principal norte-sul")
+	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul_Faixa_Central"), "Avenida principal deve ter faixa central para leitura de hierarquia")
+	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul_Borda_Oeste"), "Avenida principal deve ter borda visual discreta")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste"), "Mapa deve ter avenida principal leste-oeste")
+	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste_Faixa_Central"), "Avenida horizontal deve ter faixa central")
+	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste_Borda_Norte"), "Avenida horizontal deve ter borda visual discreta")
 	assert_not_null(road_layer.get_node_or_null("Ponte_Rio_Lagoa"), "Mapa deve ter ponte/acesso visual entre bairros")
 	assert_not_null(road_layer.get_node_or_null("Via_Portuaria"), "Mapa deve ter via portuária visual")
 	var block_layer: Node = map.get_node_or_null("QuadraLayer")
 	assert_not_null(block_layer, "Mapa deve ter camada visual de quadras")
 	assert_not_null(block_layer.get_node_or_null("Quadra_00_00"), "QuadraLayer deve desenhar leitura de quadra")
+	assert_not_null(_find_child_with_prefix(block_layer, "Calcada_"), "QuadraLayer deve desenhar calçadas leves nas quadras detalhadas")
+	assert_not_null(_find_child_with_prefix(block_layer, "Esquina_"), "QuadraLayer deve marcar esquinas para leitura urbana")
+	assert_true(
+		_count_block_inner_variants(block_layer) >= 2,
+		"QuadraLayer deve variar miolos de quadra sem criar regra econômica"
+	)
+	var sector_layer: Node = map.get_node_or_null("NeighborhoodSectorLayer")
+	assert_not_null(sector_layer, "Mapa deve ter camada de setores do bairro focado")
+	assert_true(sector_layer.get_child_count() > 0, "Bairro focado deve ser dividido em setores visuais")
+	var sector_node: Node = _find_child_with_prefix(sector_layer, "Setor_")
+	assert_not_null(sector_node, "Setor do bairro deve ter nó identificável")
+	assert_not_null(sector_node.get_node_or_null("SectorLabel_Anchor"), "Setor deve ter ponto de ancoragem visual")
+	assert_not_null(sector_node.get_node_or_null("SectorLabel_GuideLine"), "Setor deve ter linha guia ligando rótulo ao local")
+	var context_layer: Node = map.get_node_or_null("NeighborhoodContextLayer")
+	assert_not_null(context_layer, "Mapa deve ter camada de contexto do bairro atual")
+	assert_not_null(context_layer.get_node_or_null("CurrentNeighborhoodLabel"), "Bairro atual deve ter rótulo discreto de contexto")
+	assert_not_null(context_layer.get_node_or_null("CurrentNeighborhoodLabel_Anchor"), "Bairro atual deve ter ponto de ancoragem visual")
+	assert_not_null(context_layer.get_node_or_null("CurrentNeighborhoodLabel_GuideLine"), "Bairro atual deve ter linha guia para localização")
 	var region_overlays: Node = map.get_node_or_null("RegionOverlays")
 	assert_not_null(region_overlays, "Mapa deve criar camada de molduras/rótulos de bairro")
 	assert_false(region_overlays.visible, "Molduras de bairro não devem poluir o modo Propriedade")
@@ -378,6 +431,14 @@ func test_map_visual_layers_expose_territorial_state():
 	if building_mesh != null:
 		assert_true(building_mesh.size.x <= 1.0, "Prédio não deve invadir lote vizinho no mapa 50x40")
 		assert_true(building_mesh.size.z <= 1.0, "Prédio não deve invadir lote vizinho no mapa 50x40")
+		assert_true(building_mesh.size.x <= 0.70, "Prédio de lote simples deve manter recuo visual para rua e calçada")
+		assert_true(building_mesh.size.z <= 0.70, "Prédio de lote simples deve manter recuo visual para rua e calçada")
+	var building_details: Node = owned_lot.get_node_or_null("BuildingDetails")
+	assert_not_null(building_details, "Construção concluída deve expor detalhes visuais por categoria")
+	assert_not_null(building_details.get_node_or_null("ResidentialDoor"), "Casa simples deve ter porta visual")
+	assert_not_null(building_details.get_node_or_null("ResidentialWindowA"), "Casa simples deve ter janela visual esquerda")
+	assert_not_null(building_details.get_node_or_null("ResidentialWindowB"), "Casa simples deve ter janela visual direita")
+	assert_not_null(building_details.get_node_or_null("Roof"), "Casa simples deve ter telhado visual")
 	var collision_shape: CollisionShape3D = owned_lot.get_node("Collision") as CollisionShape3D
 	var collision_box := collision_shape.shape as BoxShape3D
 	assert_true(collision_box.size.y > 0.25, "Colisão do lote construído deve subir até o prédio para permitir seleção")
@@ -394,6 +455,7 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_eq(map.call("get_visual_mode"), "region", "Mapa deve aceitar modo Bairro")
 	assert_true(region_overlays.visible, "Modo Bairro deve mostrar molduras e rótulos de bairro")
 	assert_true(region_overlays.get_child_count() > 0, "Modo Bairro deve ter ao menos uma região desenhada")
+	assert_true(block_layer.visible, "Modo Bairro deve manter quadras visíveis mesmo no zoom próximo")
 	assert_true(
 		_count_region_overlay_labels(region_overlays) <= 5,
 		"Mapa deve rotular só bairro atual e próximos alvos imediatos, sem listar todos os bairros"
@@ -417,12 +479,23 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_true(available_projects.size() > 0, "Mapa deve ter ao menos um projeto territorial disponível para leitura visual")
 	var target_region := str(available_projects[0].get("unlock_target", ""))
 	map.call("set_focused_region", target_region)
+	block_layer = map.get_node_or_null("QuadraLayer")
+	assert_not_null(block_layer, "Foco em bairro alvo deve recriar ou manter camada de quadras")
 	var target_lot := _find_lot_by_region(map, target_region)
 	assert_not_null(target_lot, "Mapa deve criar chunk detalhado do bairro alvo quando ele recebe foco")
 	assert_true(target_lot.visible, "Lote bloqueado do bairro focado deve aparecer em detalhe com cor de bloqueado, sem cobertura sobre o bairro")
+	map.call("set_visual_mode", "ownership")
+	var focused_blocked_visual: MeshInstance3D = target_lot.get_node("Visual") as MeshInstance3D
+	var focused_blocked_material := focused_blocked_visual.material_override as StandardMaterial3D
+	assert_not_null(focused_blocked_material, "Lote bloqueado em bairro focado deve ter material proprio")
+	assert_true(
+		_colors_close(focused_blocked_material.albedo_color, Color(0.29, 0.30, 0.30, 1.0), 0.04),
+		"Lote bloqueado em bairro focado deve ficar distinto do bloqueado global"
+	)
 
 	map.call("set_visual_mode", "expansion")
 	assert_eq(map.call("get_visual_mode"), "expansion", "Mapa deve aceitar modo Expansão")
+	assert_true(block_layer.visible, "Modo Expansão deve manter quadras visíveis para orientar desbloqueio territorial")
 	var target_visual: MeshInstance3D = target_lot.get_node("Visual") as MeshInstance3D
 	var target_material := target_visual.material_override as StandardMaterial3D
 	assert_not_null(target_material, "Lote alvo de expansão deve ter material")
@@ -487,6 +560,40 @@ func _count_lot_nodes(map: Node) -> int:
 			total += 1
 	return total
 
+func _assert_region_perimeter_roads_outside_lots(map: Node, road_layer: Node, region_id: String) -> void:
+	var bounds_by_region: Dictionary = map.call("_collect_region_bounds")
+	var bounds: Dictionary = bounds_by_region.get(region_id, {})
+	assert_false(bounds.is_empty(), "Teste precisa de limites do bairro detalhado")
+	if bounds.is_empty():
+		return
+
+	var lot_size := float(map.get("lot_size"))
+	var lot_gap := float(map.get("lot_gap"))
+	var grid_width := int(map.get("grid_width"))
+	var grid_depth := int(map.get("grid_depth"))
+	var step := lot_size + lot_gap
+	var offset_x := (grid_width - 1) * step / 2.0
+	var offset_z := (grid_depth - 1) * step / 2.0
+	var min_x := float(int(bounds.get("min_grid_x", 0))) * step - offset_x - lot_size * 0.5
+	var max_x := float(int(bounds.get("max_grid_x", 0))) * step - offset_x + lot_size * 0.5
+	var min_z := float(int(bounds.get("min_grid_z", 0))) * step - offset_z - lot_size * 0.5
+	var max_z := float(int(bounds.get("max_grid_z", 0))) * step - offset_z + lot_size * 0.5
+	var north_road: Node3D = road_layer.get_node_or_null("Rua_Perimetral_%s_Norte" % region_id) as Node3D
+	var south_road: Node3D = road_layer.get_node_or_null("Rua_Perimetral_%s_Sul" % region_id) as Node3D
+	var west_road: Node3D = road_layer.get_node_or_null("Rua_Perimetral_%s_Oeste" % region_id) as Node3D
+	var east_road: Node3D = road_layer.get_node_or_null("Rua_Perimetral_%s_Leste" % region_id) as Node3D
+
+	assert_not_null(north_road, "Rua perimetral norte deve existir")
+	assert_not_null(south_road, "Rua perimetral sul deve existir")
+	assert_not_null(west_road, "Rua perimetral oeste deve existir")
+	assert_not_null(east_road, "Rua perimetral leste deve existir")
+	if north_road == null or south_road == null or west_road == null or east_road == null:
+		return
+
+	assert_true(north_road.position.z < min_z, "Rua perimetral norte deve ficar fora da area util dos lotes")
+	assert_true(south_road.position.z > max_z, "Rua perimetral sul deve ficar fora da area util dos lotes")
+	assert_true(west_road.position.x < min_x, "Rua perimetral oeste deve ficar fora da area util dos lotes")
+	assert_true(east_road.position.x > max_x, "Rua perimetral leste deve ficar fora da area util dos lotes")
 
 func _colors_close(a: Color, b: Color, tolerance: float = 0.03) -> bool:
 	return absf(a.r - b.r) <= tolerance and absf(a.g - b.g) <= tolerance and absf(a.b - b.b) <= tolerance
@@ -498,6 +605,37 @@ func _find_child_with_prefix(parent: Node, prefix: String) -> Node:
 		if str(child.name).begins_with(prefix):
 			return child
 	return null
+
+func _find_child_with_prefix_and_fragment(parent: Node, prefix: String, fragment: String) -> Node:
+	if parent == null:
+		return null
+	for child in parent.get_children():
+		var child_name := str(child.name)
+		if child_name.begins_with(prefix) and child_name.contains(fragment):
+			return child
+	return null
+
+func _count_children_with_prefix_and_fragment(parent: Node, prefix: String, fragment: String) -> int:
+	var total := 0
+	if parent == null:
+		return total
+	for child in parent.get_children():
+		var child_name := str(child.name)
+		if child_name.begins_with(prefix) and child_name.contains(fragment):
+			total += 1
+	return total
+
+func _count_block_inner_variants(block_layer: Node) -> int:
+	var variants := {}
+	var prefixes: Array[String] = ["MioloVerde_", "MioloPatio_", "MioloTecnico_", "MioloPraca_", "MioloCaminho_"]
+	if block_layer == null:
+		return 0
+	for child in block_layer.get_children():
+		var child_name := str(child.name)
+		for prefix in prefixes:
+			if child_name.begins_with(prefix):
+				variants[prefix] = true
+	return variants.size()
 
 
 func test_panel_manager_legacy_removed():

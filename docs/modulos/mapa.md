@@ -93,6 +93,7 @@ Ele fornece contexto territorial.
 | 10 | Mapa visual | [[docs/submodulos/mapa/10_mapa_visual|3.10 — Mapa visual]] | Parcial funcional |
 | 11 | Desbloqueio de bairros e projetos | [[docs/submodulos/mapa/11_desbloqueio_bairros_projetos|3.11 — Desbloqueio de bairros e projetos]] | Parcial funcional |
 | 12 | Sistema de navegação do mapa | [[docs/submodulos/mapa/12_sistema_navegacao_mapa|3.12 — Sistema de navegação do mapa]] | Parcial funcional avançado |
+| 13 | Organização de bairros e quadras | [[docs/submodulos/mapa/13_organizacao_bairros_quadras|3.13 — Organização de Bairros e Quadras]] | Parcial funcional |
 
 ---
 
@@ -118,6 +119,8 @@ Atualmente:
 - cada lote possui UPT total;
 - cada lote possui UPT ocupada;
 - a construção respeita `upt_cost <= upt_capacity`;
+- o mapa visual possui `StrategicLandmarks`, incluindo malha institucional do Governo Imperial: posto local no bairro inicial, órgãos principais em bairros estratégicos e unidades distritais nos demais;
+- o bairro inicial possui guia ativo em [[docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial|Guia — Refinamento visual do bairro inicial]];
 - o painel de lote exibe dados territoriais;
 - o mapa visual usa modo padrão por propriedade/status e prepara modos separados para vocação, classe, UPT e atividade;
 - o HUD possui seletor de modo visual do mapa: Propriedade, Vocação, Classe, UPT e Obras;
@@ -493,6 +496,13 @@ Relacionado:
 
 O mapa visual atual é protótipo funcional.
 
+Referências visuais oficiais:
+
+- `333.png`, na raiz do projeto, orienta o mapa jogável: cidade costeira com bairros nomeados, ruas e avenidas claras, zonas por vocação, costa, rio, porto, centro, turismo, áreas verdes e ativos estratégicos.
+- `111.png`, na raiz do projeto, orienta a macrovisão de expansão territorial: cidade em partes, infraestrutura de larga escala, legenda, continuidade do império e ativos estratégicos.
+
+Essas imagens são referência de composição e linguagem visual. O Módulo 3 continua responsável por dados e regras territoriais; o Módulo 22B aplica acabamento, ambientação e fluxo urbano.
+
 Estado atual:
 
 - grade visual 50x40;
@@ -506,9 +516,12 @@ Estado atual:
 - faixa visual por classe aparece somente no modo `class`;
 - barra visual de ocupação UPT aparece somente no modo `upt`;
 - guias territoriais iniciais de costa, rio, porto e aeroporto;
+- camada `StrategicLandmarks` para marcos visuais simples de porto, centro, lagoa, instituição/farol, parque, turismo, transporte e órgãos do Governo Imperial;
+- marcos estratégicos não governamentais são clicáveis e abrem `StrategicLandmarkDetailDialog`, com leitura territorial do que o bloco representa e como ele deve evoluir no mapa;
 - atualização visual por eventos de compra, construção, leilão e mudança de estado;
 - sem legenda fixa no runtime enquanto as cores não tiverem correspondência inequívoca com o mapa;
 - expansão visual futura planejada para bairros, zonas, filtros/legenda e infraestrutura completa.
+- plano operacional deve aproximar a leitura do mapa de `333.png` sem abandonar a regra de liberação bairro por bairro.
 
 ## Regra
 

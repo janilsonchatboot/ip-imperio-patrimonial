@@ -201,6 +201,26 @@ static func add_asset(participant: Dictionary, asset: Dictionary) -> Dictionary:
 	updated["monthly_income"] = calculate_monthly_income(updated)
 	return refresh_level(updated)
 
+static func remove_asset_by_id(participant: Dictionary, asset_id: String) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var assets: Array = updated.get("assets", [])
+	var remaining_assets: Array = []
+	var removed := false
+	for asset_data in assets:
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data
+		if not removed and str(asset.get("id", "")) == asset_id:
+			removed = true
+			continue
+		remaining_assets.append(asset.duplicate(true))
+	updated["assets"] = remaining_assets
+	updated["net_worth"] = calculate_net_worth(updated)
+	updated["gross_monthly_revenue"] = calculate_gross_monthly_revenue(updated)
+	updated["monthly_costs"] = calculate_monthly_costs(updated)
+	updated["monthly_income"] = calculate_monthly_income(updated)
+	return refresh_level(updated)
+
 static func add_debt(participant: Dictionary, debt: Dictionary) -> Dictionary:
 	var updated := participant.duplicate(true)
 	var debts: Array = updated.get("debts", [])

@@ -8,6 +8,7 @@ Relacionado:
 - [[docs/submodulos/mapa/10_mapa_visual|3.10 — Mapa visual]]
 - [[docs/submodulos/mapa/12_sistema_navegacao_mapa|3.12 — Sistema de Navegação do Mapa]]
 - [[docs/submodulos/mapa/13_organizacao_bairros_quadras|3.13 — Organização de Bairros e Quadras]]
+- [[docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial|Guia — Refinamento visual do bairro inicial]]
 - [[docs/modulos/interface|Módulo 22 — Interface, Gráficos e Manual do Jogador]]
 
 ---
@@ -25,6 +26,34 @@ Paleta oficial:
 - UI e painéis: `Ink + Gold + Parchment`, centralizada em `scripts/ui/core/ui_style.gd`;
 - mapa/cidade: verde urbano, areia, azul litoral, cinza asfalto e estados funcionais, centralizados em `scripts/map/map_visual_palette.gd`;
 - ouro no mapa é acento de seleção/oportunidade, não preenchimento dominante.
+
+---
+
+## Referências visuais oficiais
+
+As imagens abaixo ficam registradas como referências visuais oficiais do mapa enquanto estiverem na raiz do projeto:
+
+- `333.png` — referência principal do **mapa jogável**: cidade litorânea com bairros nomeados, zonas por vocação, ruas/avenidas legíveis, áreas estratégicas, costa, rio, porto, centro e bairros verdes/turísticos.
+- `111.png` — referência de **cidade expandida / macrovisão territorial**: continuidade do império, expansão por partes, painel lateral de legenda, ativos estratégicos e infraestrutura de grande escala.
+
+Essas imagens não definem regra econômica. Elas orientam composição, hierarquia visual, leitura territorial e ambientação. As regras continuam vindo dos dados e processadores do Módulo 3.
+
+Checklist técnico derivado das referências:
+
+- bairros devem ser visualmente identificáveis como áreas, não apenas nomes sobre uma grade;
+- cada bairro precisa sugerir vocação: residencial, comercial, turística, institucional, logística, verde/ambiental ou estratégica;
+- ruas locais devem formar quadras; avenidas devem separar bairros e criar eixos de expansão;
+- costa, rio, porto, pontes/acessos e áreas institucionais devem existir como elementos territoriais reconhecíveis;
+- labels de bairro devem ser seletivos: bairro atual, bairro focado e próximos 2 ou 3 alvos de expansão, não todos ao mesmo tempo;
+- legenda/filtros devem explicar apenas o modo visual ativo, evitando legenda fixa desconectada das cores reais do mapa;
+- ativos estratégicos devem aparecer como marcos visuais quando desbloqueados ou em prévia: porto, energia/saneamento, instituição, transporte, parque/natureza;
+- expansão deve continuar bairro por bairro, com liberação interna de cerca de 25% por rodada, mesmo que a imagem de referência mostre a cidade inteira.
+
+Integração com 22B:
+
+- Módulo 3 define domínio territorial, UPT, lotes, bairros, ruas funcionais e desbloqueio;
+- Módulo 22B transforma esses dados em aparência urbana, ambientação, detalhes, marcos, vegetação, fluxo visual e acabamento;
+- `GameState` permanece orquestrador/fachada fina e não deve receber regra visual.
 
 ---
 
@@ -323,6 +352,7 @@ Status: **parcial funcional**.
 Cobertura atual:
 
 - mapa inicia em `ownership`;
+- mapa cria `StrategicLandmarks` com marcos visuais simples para porto, centro, lagoa, farol/instituição, parque, dunas/turismo, ponte/transporte e órgãos do Governo Imperial distribuídos por bairro;
 - mapa cria `RoadLayer` com ruas locais, avenidas e acessos especiais;
 - mapa cria `QuadraLayer` para leitura de quadras;
 - LOD distante mostra quadras e esconde a malha de lote individual;
@@ -341,6 +371,13 @@ Cobertura atual:
 - seleção de construção multi-lote destaca os lotes vinculados ao lote principal;
 - ruas locais ficam limitadas a bairros detalhados/liberados/focados, reduzindo ruído em bairros bloqueados;
 - câmera inicial foca o bairro inicial jogável;
+
+Nota de governança física:
+
+- `nova_esperanca`, como bairro inicial, recebe um posto local do Governo Imperial para comunicar presença institucional básica no território;
+- órgãos principais de governança ficam distribuídos em bairros estratégicos;
+- bairros sem órgão principal recebem uma Unidade Distrital do Império;
+- a evolução interativa desses órgãos está registrada no histórico `01_documentacao/historico/guias/20260603_guia_orgaos_governo_mapa_HISTORICO.md`.
 - lote bloqueado fica escuro;
 - modo `class` mostra faixa de classe;
 - modo `upt` mostra barra UPT;

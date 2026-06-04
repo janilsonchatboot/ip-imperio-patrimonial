@@ -33,6 +33,7 @@ const LOCATION_CLASS_FACTORS := {
 	"C": 0.85,
 	"D": 0.65
 }
+const PUBLIC_LAND_START_BID_FACTOR := 0.70
 
 # ─── API Pública ───────────────────────────────────────────
 
@@ -96,6 +97,16 @@ static func plan_simple_monthly_actions(
 				"npc_name": str(npc.get("name", npc_id)),
 				"action": "start_construction",
 				"plan": construction_plan
+			})
+			continue
+
+		var private_sale_plan := find_private_sale_plan(npc, map_lots)
+		if not private_sale_plan.is_empty():
+			economic_plans.append({
+				"npc_id": npc_id,
+				"npc_name": str(npc.get("name", npc_id)),
+				"action": "start_private_sale",
+				"plan": private_sale_plan
 			})
 			continue
 
@@ -319,9 +330,10 @@ static func find_simple_auction_plan(
 			continue
 
 		var lot_price: float = float(lot.get("price", 0.0))
+		var start_bid: float = max(1.0, round(lot_price * PUBLIC_LAND_START_BID_FACTOR))
 		var lot_capacity: int = int(lot.get("upt_capacity", 0))
 		var bid_limit: float = get_auction_bid_limit(npc, lot)
-		if bid_limit < lot_price or lot_price > npc_cash * 0.60:
+		if bid_limit < start_bid or start_bid > npc_cash * 0.60:
 			continue
 
 		for building_id in building_ids:
@@ -332,7 +344,7 @@ static func find_simple_auction_plan(
 				continue
 
 			var construction_cost: float = float(building_data.get("cost", 0.0))
-			var total_commitment: float = lot_price + construction_cost
+			var total_commitment: float = start_bid + construction_cost
 			if total_commitment <= 0.0 or total_commitment > npc_cash * 0.75:
 				continue
 
@@ -343,25 +355,81 @@ static func find_simple_auction_plan(
 					"lot_id": str(lot.get("lot_id", "")),
 					"building_id": building_id,
 					"score": score,
-					"bid_amount": lot_price,
+					"bid_amount": start_bid,
 					"bid_limit": bid_limit,
 					"total_commitment": total_commitment
 				}
 
 	return best_plan
 
+## Encontra ativo próprio que o NPC pode colocar à venda quando precisa
+## preservar caixa. A decisão é conservadora para não esvaziar carteira sem
+## pressão financeira real.
+static func find_private_sale_plan(npc: Dictionary, map_lots: Dictionary) -> Dictionary:
+	var npc_id: String = str(npc.get("id", ""))
+	var cash: float = float(npc.get("cash", 0.0))
+	var monthly_costs: float = float(npc.get("monthly_costs", 0.0))
+	var assets: Array = npc.get("assets", [])
+	var reserve_target: float = max(50000.0, monthly_costs * 3.0)
+	if npc_id.is_empty() or cash >= reserve_target or assets.size() < 1:
+		return {}
+
+	var best_lot: Dictionary = {}
+	var best_liquidity_score: float = -1.0
+	for lot_data in map_lots.values():
+		if typeof(lot_data) != TYPE_DICTIONARY:
+			continue
+		var lot: Dictionary = lot_data
+		if str(lot.get("owner_id", "")) != npc_id:
+			continue
+		if str(lot.get("status", "")) != "owned":
+			continue
+		if not str(lot.get("reserved_by_lot_id", "")).is_empty():
+			continue
+
+		var base_value: float = max(
+			float(lot.get("market_value", 0.0)),
+			float(lot.get("price", 0.0)) + float(lot.get("building_cost", 0.0)),
+			float(lot.get("price", 0.0))
+		)
+		if base_value <= 0.0:
+			continue
+		var monthly_income: float = float(lot.get("monthly_income", 0.0))
+		var liquidity_score: float = base_value - max(0.0, monthly_income * 24.0)
+		if liquidity_score > best_liquidity_score:
+			best_liquidity_score = liquidity_score
+			best_lot = lot
+
+	if best_lot.is_empty():
+		return {}
+
+	var lot_id: String = str(best_lot.get("lot_id", ""))
+	var asking_price: float = max(
+		1.0,
+		round(max(float(best_lot.get("price", 0.0)) + float(best_lot.get("building_cost", 0.0)), float(best_lot.get("market_value", 0.0))) * 1.05)
+	)
+	return {
+		"lot_id": lot_id,
+		"asking_price": asking_price,
+		"reason": "preservar_caixa",
+		"score": best_liquidity_score
+	}
+
 ## Escolhe o melhor NPC para cobrir um lance de leilão ativo.
 ## GameState informa contagem operacional atual e executa o lance retornado.
 static func select_auction_bid_candidate(
 	npcs: Array,
 	auction: Dictionary,
-	lot: Dictionary,
-	active_purchase_auction_counts: Dictionary
+	auction_subject: Dictionary,
+	active_purchase_auction_counts: Dictionary,
+	active_concession_auction_counts: Dictionary = {}
 ) -> Dictionary:
-	if auction.is_empty() or lot.is_empty():
+	if auction.is_empty() or auction_subject.is_empty():
 		return {}
 
 	var highest_bidder_id := str(auction.get("highest_bidder_id", ""))
+	var seller_id := str(auction.get("seller_id", ""))
+	var auction_type := str(auction.get("type", "public_land"))
 	var required_bid := float(auction.get("minimum_bid", 0.0))
 	var current_bid := float(auction.get("current_bid", 0.0))
 	var minimum_increment := float(auction.get("minimum_increment", 1.0))
@@ -369,28 +437,47 @@ static func select_auction_bid_candidate(
 
 	var best_npc: Dictionary = {}
 	var best_bid := 0.0
+	var best_score := -999.0
 
 	for npc in npcs:
 		if typeof(npc) != TYPE_DICTIONARY:
 			continue
 		var npc_id := str(npc.get("id", ""))
-		if npc_id.is_empty() or npc_id == highest_bidder_id:
+		if npc_id.is_empty() or npc_id == highest_bidder_id or npc_id == seller_id:
 			continue
+
+		var operation_type := Participant.OPERATION_PURCHASE_AUCTION
+		var active_count := int(active_purchase_auction_counts.get(npc_id, 0))
+		if auction_type == "concession":
+			operation_type = Participant.OPERATION_CONCESSION
+			active_count = int(active_concession_auction_counts.get(npc_id, 0))
 
 		var operation_check := Participant.can_start_operation(
 			npc,
-			Participant.OPERATION_PURCHASE_AUCTION,
-			int(active_purchase_auction_counts.get(npc_id, 0))
+			operation_type,
+			active_count
 		)
 		if not bool(operation_check.get("allowed", false)):
 			continue
 
-		var bid_limit := get_auction_bid_limit(npc, lot)
+		var bid_limit := get_auction_bid_limit_for_subject(npc, auction, auction_subject)
 		if bid_limit < required_bid or not Participant.can_afford(npc, required_bid):
 			continue
 
-		var proposed_bid: float = min(bid_limit, required_bid)
-		if proposed_bid > best_bid:
+		var opportunity_score := score_auction_opportunity(npc, auction, auction_subject, required_bid, bid_limit)
+		if opportunity_score <= 0.0:
+			continue
+
+		var subject_value: float = max(
+			float(auction_subject.get("price", 0.0)),
+			float(auction_subject.get("market_value", 0.0)),
+			float(auction.get("appraisal_value", 0.0))
+		)
+		var pressure_factor := _get_bid_pressure_factor(npc, auction_type)
+		var bid_pressure: float = min(max(subject_value * pressure_factor, 50.0), bid_limit - required_bid)
+		var proposed_bid: float = min(bid_limit, required_bid + max(0.0, bid_pressure))
+		if opportunity_score > best_score or (is_equal_approx(opportunity_score, best_score) and proposed_bid > best_bid):
+			best_score = opportunity_score
 			best_bid = proposed_bid
 			best_npc = npc
 
@@ -401,8 +488,134 @@ static func select_auction_bid_candidate(
 		"participant_id": str(best_npc.get("id", "")),
 		"name": str(best_npc.get("name", "")),
 		"amount": best_bid,
-		"bid_limit": get_auction_bid_limit(best_npc, lot)
+		"bid_limit": get_auction_bid_limit_for_subject(best_npc, auction, auction_subject),
+		"score": best_score
 	}
+
+static func score_auction_opportunity(
+	npc: Dictionary,
+	auction: Dictionary,
+	auction_subject: Dictionary,
+	required_bid: float,
+	bid_limit: float
+) -> float:
+	var auction_type := str(auction.get("type", "public_land"))
+	var subject_value: float = max(
+		float(auction_subject.get("market_value", 0.0)),
+		float(auction_subject.get("price", 0.0)),
+		float(auction.get("appraisal_value", 0.0)),
+		float(auction.get("reserve_price", 0.0))
+	)
+	if subject_value <= 0.0 or required_bid <= 0.0:
+		return -1.0
+
+	var analysis_quality: float = get_analysis_quality(npc)
+	var value_gap_score: float = (subject_value - required_bid) / subject_value
+	var headroom_score: float = (bid_limit - required_bid) / max(required_bid, 1.0)
+	var personality_score: float = _get_auction_personality_factor(str(npc.get("personality_id", "")), auction_type)
+	var class_score: float = get_location_class_factor(str(auction_subject.get("location_class", "C"))) * 0.08
+
+	if auction_type == "concession":
+		var monthly_net: float = (
+			float(auction_subject.get("monthly_revenue", 0.0))
+			- float(auction_subject.get("monthly_cost", 0.0))
+		)
+		var payback_months: float = required_bid / max(monthly_net, 1.0)
+		var payback_score: float = clamp((96.0 - payback_months) / 96.0, -0.5, 0.8)
+		return value_gap_score + headroom_score + personality_score + payback_score + analysis_quality * 0.25
+
+	if auction_type == "private_sale":
+		var asking_price: float = float(auction.get("asking_price", subject_value))
+		var discount_score: float = (asking_price - required_bid) / max(asking_price, 1.0)
+		return value_gap_score + headroom_score + discount_score + personality_score + class_score + analysis_quality * 0.18
+
+	return value_gap_score + headroom_score + personality_score + class_score + analysis_quality * 0.18
+
+static func get_analysis_quality(npc: Dictionary) -> float:
+	var level := int(npc.get("level", Participant.LEVEL_APPRENTICE))
+	var quality := 0.45 + float(max(0, level - 1)) * 0.15
+	var personality_id := str(npc.get("personality_id", ""))
+	match personality_id:
+		"gestor_organizado", "investidor", "institucional":
+			quality += 0.12
+		"agressivo_leiloes", "especulador", "concessionario_infraestrutura":
+			quality += 0.10
+		"conservador":
+			quality -= 0.04
+
+	for professional_data in npc.get("professionals", []):
+		if typeof(professional_data) != TYPE_DICTIONARY:
+			continue
+		var professional: Dictionary = professional_data
+		var professional_id := str(professional.get("id", professional.get("type_id", "")))
+		if professional_id.contains("consultor") or professional_id.contains("gestor") or professional_id.contains("contador"):
+			quality += 0.08
+
+	return clamp(quality, 0.35, 1.15)
+
+static func get_auction_bid_limit_for_subject(npc: Dictionary, auction: Dictionary, auction_subject: Dictionary) -> float:
+	if str(auction.get("type", "")) == "concession":
+		return _get_concession_bid_limit(npc, auction, auction_subject)
+	return get_auction_bid_limit(npc, auction_subject)
+
+static func _get_concession_bid_limit(npc: Dictionary, auction: Dictionary, concession: Dictionary) -> float:
+	var market_value: float = max(
+		float(concession.get("market_value", 0.0)),
+		float(auction.get("appraisal_value", 0.0)),
+		float(auction.get("minimum_bid", 0.0))
+	)
+	var cash := float(npc.get("cash", 0.0))
+	var personality_id := str(npc.get("personality_id", ""))
+	var level := int(npc.get("level", Participant.LEVEL_APPRENTICE))
+	var multiplier := 0.92 + float(max(0, level - 1)) * 0.08
+
+	match personality_id:
+		"concessionario_infraestrutura":
+			multiplier += 0.32
+		"institucional":
+			multiplier += 0.22
+		"empresarial", "gestor_organizado":
+			multiplier += 0.12
+		"investidor":
+			multiplier += 0.08
+		"conservador", "filantropo":
+			multiplier -= 0.10
+
+	var max_cash_commitment := cash * (0.72 if personality_id == "concessionario_infraestrutura" else 0.60)
+	return min(max_cash_commitment, market_value * multiplier)
+
+static func _get_auction_personality_factor(personality_id: String, auction_type: String) -> float:
+	match personality_id:
+		"agressivo_leiloes":
+			return 0.35
+		"especulador":
+			return 0.25 if auction_type != "concession" else 0.05
+		"concessionario_infraestrutura":
+			return 0.38 if auction_type == "concession" else 0.08
+		"institucional":
+			return 0.24 if auction_type == "concession" else 0.06
+		"imobiliario_patrimonialista":
+			return 0.20 if auction_type != "concession" else 0.02
+		"empresarial", "gestor_organizado":
+			return 0.15
+		"conservador":
+			return -0.08
+		_:
+			return 0.04
+
+static func _get_bid_pressure_factor(npc: Dictionary, auction_type: String) -> float:
+	var personality_id := str(npc.get("personality_id", ""))
+	if auction_type == "concession":
+		return 0.018 if personality_id == "concessionario_infraestrutura" else 0.010
+	match personality_id:
+		"agressivo_leiloes":
+			return 0.020
+		"especulador":
+			return 0.014
+		"conservador":
+			return 0.006
+		_:
+			return 0.010
 
 ## Retorna os IDs de construção preferidos para uma personalidade de NPC.
 ## Ordenados do mais preferido ao menos preferido.
@@ -473,7 +686,9 @@ static func _get_fast_track_strategy_factor(personality_id: String) -> float:
 ## Calcula o limite máximo de lance para um NPC em um determinado lote.
 ## Leva em conta personalidade, classe do lote e vocação regional.
 static func get_auction_bid_limit(npc: Dictionary, lot: Dictionary) -> float:
-	var lot_price := float(lot.get("price", 0.0))
+	var lot_price := float(lot.get("price", lot.get("market_value", 0.0)))
+	if lot_price <= 0.0:
+		lot_price = float(lot.get("market_value", 0.0))
 	var cash := float(npc.get("cash", 0.0))
 	var personality_id := str(npc.get("personality_id", ""))
 	var multiplier := 1.0

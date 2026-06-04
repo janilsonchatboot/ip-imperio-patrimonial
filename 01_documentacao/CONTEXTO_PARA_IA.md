@@ -5,7 +5,7 @@ prioridade_documental: 1
 projeto: IP — Império Patrimonial
 documento_normativo: true
 usar_como_fonte_principal_para_ia: true
-ultima_atualizacao: 2026-06-02
+ultima_atualizacao: 2026-06-03
 ---
 
 # Contexto para IA — IP: Império Patrimonial
@@ -39,6 +39,7 @@ O arquivo abaixo é **histórico** e não deve ser usado como fonte obrigatória
 - [[01_documentacao/historico/PLANEJAMENTO_IP_HISTORICO|PLANEJAMENTO_IP_HISTORICO]]
 - [[01_documentacao/historico/checklists/MVP_HISTORICO|MVP_HISTORICO]]
 - [[01_documentacao/historico/checklists/issues_todo_HISTORICO|issues_todo_HISTORICO]]
+- [[01_documentacao/historico/guias/20260603_guia_orgaos_governo_mapa_HISTORICO|Guia histórico — Órgãos do Governo Imperial no mapa]]
 
 Ele contém rascunhos, conversas e decisões antigas que já foram consolidadas nos documentos atuais.
 
@@ -65,6 +66,7 @@ Esta é a taxonomia única vigente: **24 módulos oficiais**.
 - [[docs/regras/_index|Índice de Regras]]
 - [[docs/status_modulos_implementacao|Status dos Módulos]]
 - [[docs/referencias/comparativo_monopoly_tycoon_ip|Comparativo Monopoly Tycoon x IP]]
+- [[docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial|Guia — Refinamento visual do bairro inicial]]
 
 ## Regra de prioridade
 
@@ -100,6 +102,8 @@ Não recriar `11_modulos/MVP.md` nem `issues_todo.md` como guias ativos. Eles fo
 
 - [[01_documentacao/historico/checklists/MVP_HISTORICO|MVP_HISTORICO]]
 - [[01_documentacao/historico/checklists/issues_todo_HISTORICO|issues_todo_HISTORICO]]
+
+Guias de implementação específicos devem permanecer ativos apenas enquanto orientam trabalho atual. Quando concluídos, devem ser movidos para `01_documentacao/historico/guias/` e referenciados em `PAINEL_IP.md`, `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` ou no módulo/submódulo afetado.
 
 ---
 
@@ -299,6 +303,7 @@ A UI foi consolidada no fluxo 22A. A cena principal mantém apenas a camada nova
 - `PortfolioPanel`/aba `Carteira`: mostra papéis/ações possuídos, dividendos mensais e catálogo disponível do Módulo 12.
 - `VentureReturnsPanel`/aba `Empreendimentos`: mostra bruto, custo total mensal (utilidades + IPTU) e líquido por empreendimento construído.
 - `RegionalInfoPanel`: cabeçalho fixo de colunas, rolagem apenas nas linhas de bairros.
+- `AuctionDetailDialog`: popup central em modo paisagem para leilão de lote/imóvel e concessão; mostra dados do leilão, ativo, preço/lance, custos e projeção de lucro bruto/líquido.
 - `AuctionsPanel.tscn`, `NPCPanel.tscn`, `PortfolioPanel.tscn` e `VentureReturnsPanel.tscn`: devem manter `script = ExtResource(...)` no nó raiz; o teste do `PanelRegistry` valida isso.
 
 ## Estilo visual inspirado no mockup
@@ -331,8 +336,8 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 
 Último estado validado em 2026-06-02:
 
-- 61/61 testes;
-- 419 asserts;
+- 66/66 testes;
+- 444 asserts;
 - todos passando.
 
 ## Fluxo de clique no lote
@@ -519,7 +524,8 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit
 - `LotInfoPanel` organiza lote em Identificação, Situação, Vocação e Ações, com ação sugerida;
 - `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel`, `RegionalInfoPanel`, `GazetaPanel`, `NPCPanel` e `AuctionsPanel` foram ajustados ao layout responsivo do `RightDock`;
 - cenas de Carteira, Empreendimentos, NPCs e Leilões tiveram script no nó raiz registrado para evitar `PanelContainer` vazio;
-- suíte focada de painéis/dashboard registrada: 61 testes, 419 asserts;
+- `AuctionDetailDialog` registrado como ficha visual de leilão para lote/imóvel e concessão;
+- suíte focada de painéis/dashboard registrada: 66 testes, 444 asserts;
 - estilo mockup aplicado;
 - borda dourada;
 - texto parchment;

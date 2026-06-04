@@ -1,6 +1,7 @@
 extends PanelContainer
 
 const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
+const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd")
 
 @onready var cash_label: Label = %CashLabel
 @onready var lot_name_label: Label = %LotNameLabel
@@ -14,12 +15,19 @@ const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
 @onready var start_auction_button: Button = %StartAuctionButton
 @onready var bid_button: Button = %BidButton
 @onready var finalize_auction_button: Button = %FinalizeAuctionButton
+@onready var auction_details_button: Button = %AuctionDetailsButton
+@onready var sell_button: Button = %SellButton
+@onready var accept_private_sale_button: Button = %AcceptPrivateSaleButton
+@onready var reject_private_sale_button: Button = %RejectPrivateSaleButton
 @onready var fast_track_button: Button = %FastTrackButton
 @onready var build_button: Button = %BuildButton
+@onready var reform_button: Button = %ReformButton
+@onready var demolish_button: Button = %DemolishButton
 @onready var build_type_option: OptionButton = %BuildTypeOption
 
 var selected_lot: Node = null
 var selected_building_type: String = ""
+var _auction_detail_dialog: Window = null
 
 # Metadados de identificação do painel.
 var panel_type: String = "IMÓVEL"
@@ -34,8 +42,14 @@ func _ready() -> void:
 	start_auction_button.pressed.connect(_on_start_auction_button_pressed)
 	bid_button.pressed.connect(_on_bid_button_pressed)
 	finalize_auction_button.pressed.connect(_on_finalize_auction_button_pressed)
+	auction_details_button.pressed.connect(_on_auction_details_button_pressed)
+	sell_button.pressed.connect(_on_sell_button_pressed)
+	accept_private_sale_button.pressed.connect(_on_accept_private_sale_button_pressed)
+	reject_private_sale_button.pressed.connect(_on_reject_private_sale_button_pressed)
 	fast_track_button.pressed.connect(_on_fast_track_button_pressed)
 	build_button.pressed.connect(_on_build_button_pressed)
+	reform_button.pressed.connect(_on_reform_button_pressed)
+	demolish_button.pressed.connect(_on_demolish_button_pressed)
 	build_type_option.item_selected.connect(_on_build_type_selected)
 	EventBus.subscribe("construction_progress_updated", _on_construction_progress_updated)
 	_populate_building_types()
@@ -44,7 +58,7 @@ func _setup_panel_style() -> void:
 	add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.82))
 
 	var labels: Array[Label] = [
-		$MarginContainer/VBoxContainer/TitleLabel,
+		$MarginContainer/ScrollContainer/VBoxContainer/TitleLabel,
 		cash_label,
 		lot_name_label,
 		price_label,
@@ -53,18 +67,18 @@ func _setup_panel_style() -> void:
 		income_label,
 		auction_label,
 		action_hint_label,
-		$MarginContainer/VBoxContainer/BuildTypeContainer/BuildTypeLabel
+		$MarginContainer/ScrollContainer/VBoxContainer/BuildTypeContainer/BuildTypeLabel
 	]
 	for label: Label in labels:
 		_UIStyle.style_label(label, _UIStyle.PARCHMENT, 13)
 
-	var title_label: Label = $MarginContainer/VBoxContainer/TitleLabel
+	var title_label: Label = $MarginContainer/ScrollContainer/VBoxContainer/TitleLabel
 	_UIStyle.style_label(title_label, _UIStyle.GOLD_LIGHT, 15)
 	var section_labels: Array[Label] = [
-		$MarginContainer/VBoxContainer/SectionIdentityLabel,
-		$MarginContainer/VBoxContainer/SectionSituationLabel,
-		$MarginContainer/VBoxContainer/SectionVocationLabel,
-		$MarginContainer/VBoxContainer/SectionActionsLabel
+		$MarginContainer/ScrollContainer/VBoxContainer/SectionIdentityLabel,
+		$MarginContainer/ScrollContainer/VBoxContainer/SectionSituationLabel,
+		$MarginContainer/ScrollContainer/VBoxContainer/SectionVocationLabel,
+		$MarginContainer/ScrollContainer/VBoxContainer/SectionActionsLabel
 	]
 	for section_label: Label in section_labels:
 		_UIStyle.style_label(section_label, _UIStyle.GOLD_LIGHT, 12)
@@ -74,8 +88,14 @@ func _setup_panel_style() -> void:
 		start_auction_button,
 		bid_button,
 		finalize_auction_button,
+		auction_details_button,
+		sell_button,
+		accept_private_sale_button,
+		reject_private_sale_button,
 		fast_track_button,
-		build_button
+		build_button,
+		reform_button,
+		demolish_button
 	]
 	for button: Button in buttons:
 		_UIStyle.style_button(button, 12)
@@ -131,9 +151,20 @@ func _refresh() -> void:
 		buy_button.disabled = true
 		start_auction_button.disabled = true
 		bid_button.disabled = true
+		bid_button.visible = false
 		finalize_auction_button.disabled = true
+		finalize_auction_button.visible = false
+		auction_details_button.disabled = true
+		auction_details_button.visible = false
+		sell_button.disabled = true
+		sell_button.visible = false
+		accept_private_sale_button.disabled = true
+		reject_private_sale_button.disabled = true
+		%PrivateSaleDecisionContainer.visible = false
 		fast_track_button.disabled = true
 		build_button.disabled = true
+		reform_button.disabled = true
+		demolish_button.disabled = true
 		build_type_option.disabled = true
 		return
 
@@ -150,6 +181,9 @@ func _refresh() -> void:
 	var regional_vocation: String = _get_lot_string("regional_vocation")
 	var zone: String = _get_lot_string("zone")
 	var lot_type_id: String = _get_lot_string("lot_type_id")
+	var current_building_type: String = _get_lot_string("building_type")
+	var planned_building_type: String = _get_lot_string("planned_building_type")
+	var reserved_by_lot_id: String = _get_lot_string("reserved_by_lot_id")
 	var building_text: String = "Nenhuma"
 	var visual_state_text: String = _translate_visual_state(_get_lot_string("visual_state"))
 	var active_construction: bool = status == "under_construction"
@@ -180,7 +214,13 @@ func _refresh() -> void:
 	if selected_lot.has_method("can_build"):
 		can_build_lot = bool(selected_lot.can_build())
 
-	build_type_option.disabled = not can_build_lot
+	var has_completed_building: bool = (
+		status == "owned"
+		and not current_building_type.is_empty()
+		and planned_building_type.is_empty()
+		and reserved_by_lot_id.is_empty()
+	)
+	build_type_option.disabled = not can_build_lot and not has_completed_building
 
 	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
 	var building_cost: float = building_data.get("cost", 0.0)
@@ -194,6 +234,11 @@ func _refresh() -> void:
 	var lot_group_preview: Dictionary = {}
 	if can_build_lot:
 		lot_group_preview = GameState.get_building_lot_group_preview(lot_id, selected_building_type)
+	var reform_group_preview: Dictionary = {}
+	var reform_cost: float = 0.0
+	if has_completed_building:
+		reform_group_preview = GameState.get_reform_lot_group_preview(lot_id, selected_building_type)
+		reform_cost = GameState.get_reform_cost(lot_id, selected_building_type)
 
 	income_label.text = "Vocação: %s\nZona: %s\nBruto: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
 		regional_vocation,
@@ -218,7 +263,41 @@ func _refresh() -> void:
 		]
 
 	build_button.disabled = not can_build_lot or not GameState.can_afford(building_cost) or not bool(lot_group_preview.get("ok", building_upt_cost <= upt_capacity))
-	build_button.visible = not active_construction
+	build_button.visible = can_build_lot and not active_construction
+
+	reform_button.visible = has_completed_building
+	if has_completed_building:
+		var reform_preview_lot_ids: Array = reform_group_preview.get("lot_ids", [])
+		reform_button.text = "Reformar para %s\nR$ %.2f" % [building_name, reform_cost]
+		if selected_building_type == current_building_type:
+			reform_button.text = "Escolha outro tipo para reformar"
+		elif reform_preview_lot_ids.size() > 1:
+			reform_button.text = "Reformar para %s\n%d lotes | R$ %.2f" % [
+				building_name,
+				reform_preview_lot_ids.size(),
+				reform_cost
+			]
+		elif not bool(reform_group_preview.get("ok", false)):
+			reform_button.text = str(reform_group_preview.get("reason", "%s exige %d UPT" % [building_name, building_upt_cost]))
+		reform_button.disabled = (
+			selected_building_type == current_building_type
+			or reform_cost <= 0.0
+			or not GameState.can_afford(reform_cost)
+			or not bool(reform_group_preview.get("ok", false))
+		)
+	else:
+		reform_button.text = "Reformar"
+		reform_button.disabled = true
+
+	demolish_button.visible = has_completed_building
+	if has_completed_building:
+		var demolition_quote: Dictionary = GameState.get_demolition_quote(lot_id)
+		var demolition_cost: float = float(demolition_quote.get("cost", 0.0))
+		demolish_button.text = "Demolir empreendimento\nR$ %.2f" % demolition_cost
+		demolish_button.disabled = not bool(demolition_quote.get("ok", false)) or not GameState.can_afford(demolition_cost)
+	else:
+		demolish_button.text = "Demolir"
+		demolish_button.disabled = true
 
 	var fast_track_quote: Dictionary = {}
 	if active_construction:
@@ -236,26 +315,48 @@ func _refresh() -> void:
 	fast_track_button.visible = active_construction
 
 	buy_button.disabled = status != "available"
+	var current_auction: Dictionary = GameState.get_current_auction_for_lot(lot_id)
 	var auction: Dictionary = GameState.get_active_auction_for_lot(lot_id)
+	var has_current_auction: bool = not current_auction.is_empty()
 	var has_active_auction: bool = not auction.is_empty()
-	if has_active_auction:
-		var current_bid := float(auction.get("current_bid", 0.0))
-		var minimum_bid := float(auction.get("minimum_bid", 0.0))
-		var highest_bidder := str(auction.get("highest_bidder_id", ""))
-		var days_remaining := int(auction.get("days_remaining", 0))
-		auction_label.text = "Leilão: R$ %.2f | Mínimo: R$ %.2f | Líder: %s | %d dias" % [
+	var is_private_sale: bool = str(current_auction.get("type", "")) == "private_sale"
+	var is_private_sale_waiting_seller: bool = str(current_auction.get("status", "")) == "awaiting_seller_decision"
+	var auction_days_remaining := 0
+	if has_current_auction:
+		var current_bid := float(current_auction.get("current_bid", 0.0))
+		var highest_bidder := str(current_auction.get("highest_bidder_id", ""))
+		var days_remaining := int(current_auction.get("days_remaining", 0))
+		auction_days_remaining = days_remaining
+		var auction_title := "Venda privada" if is_private_sale else "Leilão"
+		var waiting_text := " | aguardando vendedor" if is_private_sale_waiting_seller else ""
+		auction_label.text = "%s: R$ %.2f | Líder: %s | %d dias%s" % [
+			auction_title,
 			current_bid,
-			minimum_bid,
 			_translate_owner(highest_bidder),
-			days_remaining
+			days_remaining,
+			waiting_text
 		]
 	else:
 		auction_label.text = "Leilão: sem leilão ativo"
 
-	start_auction_button.disabled = status != "available"
-	bid_button.disabled = not has_active_auction
-	finalize_auction_button.disabled = not has_active_auction
-	action_hint_label.text = "Ação sugerida: %s" % _get_action_hint(status, has_active_auction, can_build_lot, building_text)
+	start_auction_button.visible = status == "available" and not has_current_auction
+	start_auction_button.disabled = not start_auction_button.visible
+	bid_button.visible = false
+	bid_button.disabled = true
+	auction_details_button.disabled = not has_current_auction
+	auction_details_button.visible = has_current_auction
+	finalize_auction_button.visible = false
+	finalize_auction_button.disabled = true
+	finalize_auction_button.text = "Finalizar" if auction_days_remaining <= 0 else "Aguardar"
+	var sale_asking_price: float = GameState.get_private_sale_asking_price(lot_id)
+	var can_sell: bool = status == "owned" and owner_id == "player" and not active_construction and not has_current_auction and reserved_by_lot_id.is_empty()
+	sell_button.visible = can_sell
+	sell_button.disabled = not can_sell
+	sell_button.text = "Colocar à venda\nR$ %.2f" % sale_asking_price
+	%PrivateSaleDecisionContainer.visible = false
+	accept_private_sale_button.disabled = true
+	reject_private_sale_button.disabled = true
+	action_hint_label.text = "Ação sugerida: %s" % _get_action_hint(status, has_current_auction, can_build_lot, building_text)
 
 func _translate_status(status: String) -> String:
 	match status:
@@ -336,7 +437,7 @@ func _translate_owner(owner_id: String) -> String:
 
 func _get_action_hint(status: String, has_active_auction: bool, can_build_lot: bool, building_text: String) -> String:
 	if has_active_auction:
-		return "avaliar lance ou finalizar leilão"
+		return "abrir detalhes do leilão"
 	if status == "available":
 		return "comparar preço e comprar ou abrir leilão"
 	if can_build_lot and building_text == "Nenhuma":
@@ -392,8 +493,8 @@ func _on_start_auction_button_pressed() -> void:
 
 	var auction: Dictionary = result.get("auction", {})
 	print("Leilão público aberto para %s: %s" % [lot_id, str(auction.get("id", ""))])
-	_process_npc_bids(str(auction.get("id", "")))
 	_refresh()
+	_show_auction_details(str(auction.get("id", "")))
 
 func _on_bid_button_pressed() -> void:
 	if selected_lot == null:
@@ -416,7 +517,6 @@ func _on_bid_button_pressed() -> void:
 		return
 
 	print("Lance registrado em %s: R$ %.2f" % [lot_id, bid_amount])
-	_process_npc_bids(str(auction.get("id", "")))
 	_refresh()
 
 func _on_finalize_auction_button_pressed() -> void:
@@ -442,6 +542,84 @@ func _on_finalize_auction_button_pressed() -> void:
 		selected_lot.refresh_visual_from_state(true)
 
 	print("Leilão finalizado para %s." % lot_id)
+	_refresh()
+
+func _on_auction_details_button_pressed() -> void:
+	if selected_lot == null:
+		return
+	var lot_id := str(selected_lot.get("lot_id"))
+	var auction: Dictionary = GameState.get_current_auction_for_lot(lot_id)
+	if auction.is_empty():
+		return
+	_show_auction_details(str(auction.get("id", "")))
+
+func _on_sell_button_pressed() -> void:
+	if selected_lot == null:
+		return
+	var lot_id := str(selected_lot.get("lot_id"))
+	var result: Dictionary = GameState.start_private_sale_auction(lot_id)
+	if not bool(result.get("ok", false)):
+		print("Venda privada não iniciada: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+	var auction: Dictionary = result.get("auction", {})
+	print("Venda privada aberta para %s: %s" % [lot_id, str(auction.get("id", ""))])
+	_refresh()
+	_show_auction_details(str(auction.get("id", "")))
+
+func _on_accept_private_sale_button_pressed() -> void:
+	_process_private_sale_decision(true)
+
+func _on_reject_private_sale_button_pressed() -> void:
+	_process_private_sale_decision(false)
+
+func _process_private_sale_decision(accept_offer: bool) -> void:
+	if selected_lot == null:
+		return
+	var lot_id := str(selected_lot.get("lot_id"))
+	var auction: Dictionary = GameState.get_current_auction_for_lot(lot_id)
+	if auction.is_empty():
+		_refresh()
+		return
+	var result: Dictionary = (
+		GameState.accept_private_sale_auction(str(auction.get("id", "")))
+		if accept_offer
+		else GameState.reject_private_sale_auction(str(auction.get("id", "")))
+	)
+	if not bool(result.get("ok", false)):
+		print("Decisão da venda recusada: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(result.get("lot", {}))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+	print("Venda privada aceita." if accept_offer else "Venda privada recusada.")
+	_refresh()
+
+func _show_auction_details(auction_id: String) -> void:
+	if auction_id.is_empty():
+		return
+	if _auction_detail_dialog == null or not is_instance_valid(_auction_detail_dialog):
+		_auction_detail_dialog = AuctionDetailDialog.new()
+		add_child(_auction_detail_dialog)
+		_auction_detail_dialog.connect("auction_action_completed", _on_auction_detail_action_completed)
+	_auction_detail_dialog.call("show_auction", auction_id)
+
+func _on_auction_detail_action_completed(_auction_id: String, result: Dictionary) -> void:
+	if selected_lot == null:
+		return
+	var lot_state: Dictionary = result.get("lot", {})
+	if lot_state.is_empty():
+		lot_state = GameState.get_lot_state(str(selected_lot.get("lot_id")))
+	if not lot_state.is_empty() and selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(lot_state)
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
 	_refresh()
 
 func _process_npc_bids(auction_id: String) -> void:
@@ -490,6 +668,51 @@ func _on_build_button_pressed() -> void:
 
 	_refresh()
 
+func _on_reform_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
+	var building_name: String = str(building_data.get("name", selected_building_type))
+	var result: Dictionary = GameState.reform_building_on_lot(lot_id, selected_building_type)
+	if not bool(result.get("ok", false)):
+		print("Reforma recusada: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(GameState.get_lot_state(str(selected_lot.get("lot_id"))))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+
+	print("Reforma iniciada em %s para %s." % [lot_id, building_name])
+	print("Custo da reforma: R$ %.2f" % float(result.get("cost", 0.0)))
+	print("Prazo da reforma: %d dias" % int(result.get("construction_days", 0)))
+	_refresh()
+
+func _on_demolish_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var result: Dictionary = GameState.demolish_building_on_lot(lot_id)
+	if not bool(result.get("ok", false)):
+		print("Demolição recusada: %s" % str(result.get("reason", "erro desconhecido")))
+		_refresh()
+		return
+
+	if selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(GameState.get_lot_state(str(selected_lot.get("lot_id"))))
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+
+	print("Empreendimento demolido em %s por R$ %.2f." % [
+		lot_id,
+		float(result.get("cost", 0.0))
+	])
+	_refresh()
+
 func _on_fast_track_button_pressed() -> void:
 	if selected_lot == null:
 		return
@@ -520,9 +743,19 @@ func _on_build_type_selected(index: int) -> void:
 		selected_building_type = building_ids[index]
 		_refresh()
 
-func _on_construction_progress_updated(_data: Dictionary) -> void:
-	if selected_lot != null:
-		_refresh()
+func _on_construction_progress_updated(data: Dictionary) -> void:
+	if selected_lot == null:
+		return
+	var lot_id := str(selected_lot.get("lot_id"))
+	var updated_lots: Dictionary = data.get("updated_lots", {})
+	var lot_state: Dictionary = updated_lots.get(lot_id, {})
+	if lot_state.is_empty():
+		lot_state = GameState.get_lot_state(lot_id)
+	if not lot_state.is_empty() and selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(lot_state)
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+	_refresh()
 
 # Método de compatibilidade para abertura direta por testes ou containers.
 func show_panel() -> void:

@@ -21,8 +21,16 @@ Revenda e disputa de ativos já privados.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Base de leilão público persistida já existe em `GameState.auctions`; mercado secundário deve reutilizar essa base com tipos privados.
+- MVP funcional para venda privada de ativo já comprado.
+- A base persistida `GameState.auctions` já reutiliza tipo privado `private_sale`.
+- Jogador pode colocar ativo próprio à venda pelo `LotInfoPanel`.
+- NPC pode colocar ativo à venda via fachada `GameState.start_private_sale_auction(lot_id, npc_id, asking_price)`.
+- NPC com pouco caixa pode listar ativo automaticamente no ciclo simples de ações mensais.
+- Jogador e NPC podem dar lance em venda privada do outro lado.
+- O prazo encerra a disputa, mas não transfere automaticamente; a melhor proposta fica aguardando aceite/recusa do vendedor.
+- Aceite transfere caixa, lote/grupo de lotes e ativos de terreno/construção entre participantes.
+- Recusa restaura o ativo para o vendedor.
+- O popup de detalhes de leilão já mostra ficha de mercado secundário com vendedor, preço pedido, lance atual, previsão mensal bruta/líquida e ROI.
 
 ## Integrações esperadas
 
@@ -34,9 +42,9 @@ Revenda e disputa de ativos já privados.
 
 ## Pendências
 
-- Criar preço pedido, oferta, aceite direto e abertura de disputa.
-- Criar estado de melhor proposta aguardando decisão do vendedor.
-- Criar cobertura de oferta por NPCs/jogadores.
+- Criar compra direta pelo preço cheio pedido, sem abrir disputa.
+- Criar contraproposta e negociação em múltiplas rodadas.
+- Evoluir decisão automática do NPC vendedor para aceitar, recusar ou segurar ativo com mais critérios estratégicos.
 - Integrar relação com NPCs, rivalidade, parceria, notificações e Gazeta.
 - Integrar impactos em papéis e valorização/degradação regional.
 

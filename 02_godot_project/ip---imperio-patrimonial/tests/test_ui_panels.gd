@@ -13,6 +13,10 @@ const FinancialStatementPanel := preload("res://scripts/ui/financial_statement_p
 const PortfolioPanel := preload("res://scripts/ui/portfolio_panel.gd")
 const VentureReturnsPanel := preload("res://scripts/ui/venture_returns_panel.gd")
 const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
+const AuctionsPanel := preload("res://scripts/ui/auctions_panel.gd")
+const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd")
+const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
+const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
 const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
@@ -24,6 +28,7 @@ var _financial_panel_instance: PanelContainer = null
 var _portfolio_panel_instance: PanelContainer = null
 var _venture_returns_panel_instance: PanelContainer = null
 var _regional_panel_instance: PanelContainer = null
+var _auctions_panel_instance: PanelContainer = null
 var _notification_instance: Node = null
 
 func _event_history_has(event_name: String) -> bool:
@@ -325,7 +330,7 @@ func test_financial_panel_script_loads() -> void:
 func test_financial_panel_constants() -> void:
 	assert_eq(FinancialStatementPanel.PANEL_WIDTH, 430, "Largura responsiva 430")
 	assert_eq(FinancialStatementPanel.PANEL_HEIGHT, 520, "Altura padrão 520")
-	assert_eq(FinancialStatementPanel.SUMMARY_HEIGHT, 90, "Altura do resumo 90")
+	assert_eq(FinancialStatementPanel.SUMMARY_HEIGHT, 150, "Altura do resumo responsivo 150")
 
 func test_financial_panel_filter_enum() -> void:
 	assert_eq(FinancialStatementPanel.Filter.TODOS, 0, "TODOS deve ser 0")
@@ -358,6 +363,12 @@ func test_financial_panel_initializes_ui_nodes() -> void:
 	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
 	assert_not_null(panel.get("_entries_container"), "_entries_container deve existir")
 	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+	assert_true(panel.get("_filter_buttons") is GridContainer, "Filtros do Extrato devem quebrar em grade responsiva")
+	assert_eq(
+		panel.get("_scroll_container").mouse_filter,
+		Control.MOUSE_FILTER_STOP,
+		"Scroll do Extrato deve capturar roda do mouse sem acionar zoom do mapa"
+	)
 
 func test_financial_panel_shows_summary() -> void:
 	var original_player := GameState.player.duplicate(true)
@@ -641,6 +652,184 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 	GameState.player["assets"] = original_assets
 
 # ====================================================================
+# AUCTIONS PANEL
+# ====================================================================
+
+func test_auctions_panel_script_loads() -> void:
+	assert_not_null(AuctionsPanel, "AuctionsPanel.gd deve ser carregável")
+	var panel := AuctionsPanel.new()
+	add_child_autofree(panel)
+	assert_eq(panel.panel_type, "LEILÕES", "panel_type deve ser LEILÕES")
+	assert_eq(panel.panel_title, "Ativos", "panel_title deve ser Ativos")
+
+func test_auctions_panel_initializes_ui_nodes() -> void:
+	var panel := AuctionsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
+	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
+	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
+	assert_not_null(panel.get("_auctions_container"), "_auctions_container deve existir")
+	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+
+	var filter_buttons: Array = panel.get("_filter_buttons")
+	assert_eq(filter_buttons.size(), 3, "Painel deve ter 3 filtros")
+	assert_eq((filter_buttons[0] as Button).button_group, (filter_buttons[1] as Button).button_group, "Filtros devem compartilhar ButtonGroup")
+
+func test_auctions_panel_lists_only_active_auctions() -> void:
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {
+		"Lot_A": {
+			"lot_id": "Lot_A",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D"
+		},
+		"Lot_B": {
+			"lot_id": "Lot_B",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D"
+		}
+	}
+	GameState.auctions = {
+		"auction_active": {
+			"id": "auction_active",
+			"lot_id": "Lot_A",
+			"status": "active",
+			"minimum_bid": 1000.0,
+			"current_bid": 0.0,
+			"minimum_increment": 1.0,
+			"days_remaining": 1,
+			"duration_days": 1,
+			"requested_by": "player",
+			"bids": []
+		},
+		"auction_closed": {
+			"id": "auction_closed",
+			"lot_id": "Lot_B",
+			"status": "closed",
+			"minimum_bid": 2000.0,
+			"current_bid": 2000.0,
+			"winner_id": "npc_001",
+			"bids": []
+		}
+	}
+
+	var panel := AuctionsPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var panel_text := _collect_label_text(panel)
+	assert_true(panel_text.contains("Lot_A"), "Leilão ativo deve aparecer")
+	assert_false(panel_text.contains("Lot_B"), "Leilão fechado não deve aparecer na aba de ativos")
+	assert_true(str(panel.get("_summary_label").text).contains("Ativos: 1"), "Resumo deve contar apenas leilões ativos")
+
+	GameState.auctions = original_auctions
+	GameState.map_lots = original_map_lots
+
+func test_auction_detail_dialog_builds_land_projection() -> void:
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {
+		"Lot_Detail": {
+			"lot_id": "Lot_Detail",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"zone": "oeste",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0,
+			"price": 32000.0
+		}
+	}
+	var auction := {
+		"id": "auction_detail_land",
+		"type": "public_land",
+		"status": "active",
+		"lot_id": "Lot_Detail",
+		"minimum_bid": 22400.0,
+		"current_bid": 0.0,
+		"minimum_increment": 1.0,
+		"days_remaining": 5,
+		"duration_days": 7,
+		"appraisal_value": 32000.0,
+		"highest_bidder_id": "",
+		"bids": []
+	}
+
+	var detail: Dictionary = AuctionDetailDialog.build_detail_data(auction)
+	var detail_text := str(detail.get("title", "")) + "\n"
+	for row: Dictionary in detail.get("financial_rows", []):
+		detail_text += str(row.get("label", "")) + " " + str(row.get("value", "")) + "\n"
+
+	assert_true(str(detail.get("subtitle", "")).contains("Lot_Detail"), "Popup deve identificar o lote")
+	assert_true(detail_text.contains("Lucro bruto mensal"), "Popup deve calcular bruto mensal projetado")
+	assert_true(detail_text.contains("Lucro liquido mensal"), "Popup deve calcular liquido mensal projetado")
+	assert_true(detail_text.contains("Investimento inicial"), "Popup deve mostrar entrada total estimada")
+
+	GameState.map_lots = original_map_lots
+
+func test_auction_detail_dialog_builds_concession_projection() -> void:
+	var auction := {
+		"id": "auction_detail_concession",
+		"type": "concession",
+		"status": "active",
+		"concession_id": "energia_urbana",
+		"concession_name": "Concessao de Energia Urbana",
+		"service_type": "energia",
+		"minimum_bid": 450000.0,
+		"current_bid": 0.0,
+		"minimum_increment": 1.0,
+		"days_remaining": 7,
+		"duration_days": 7,
+		"appraisal_value": 900000.0,
+		"term_years": 5,
+		"highest_bidder_id": "",
+		"bids": []
+	}
+
+	var detail: Dictionary = AuctionDetailDialog.build_detail_data(auction)
+	var detail_text := str(detail.get("subtitle", "")) + "\n"
+	for row: Dictionary in detail.get("financial_rows", []):
+		detail_text += str(row.get("label", "")) + " " + str(row.get("value", "")) + "\n"
+
+	assert_true(str(detail.get("title", "")).contains("concessao"), "Popup deve diferenciar concessao")
+	assert_true(detail_text.contains("Lucro liquido mensal"), "Concessao deve mostrar liquido mensal")
+	assert_true(detail_text.contains("Lucro no contrato"), "Concessao deve mostrar resultado do contrato")
+	assert_true(detail_text.contains("R$ 450000.00"), "Concessao deve exibir entrada por lance")
+
+func test_governance_detail_dialog_builds_institutional_context() -> void:
+	var detail: Dictionary = GovernanceDetailDialog.build_detail_data({
+		"kind": "governance_local",
+		"organ_name": "Posto do Governo Imperial",
+		"region_name": "Nova Esperanca"
+	})
+	var function_rows: Array = detail.get("function_rows", [])
+	var player_rows: Array = detail.get("player_rows", [])
+	var organ_rows: Array = detail.get("organ_rows", [])
+
+	assert_true(str(detail.get("title", "")).contains("Governo Imperial"), "Popup deve identificar o orgao institucional")
+	assert_true(str(detail.get("subtitle", "")).contains("Nova Esperanca"), "Popup deve identificar o bairro do orgao")
+	assert_true(function_rows.size() >= 3, "Popup deve listar funcoes institucionais")
+	assert_true(player_rows.size() >= 4, "Popup deve listar situacao do participante")
+	assert_true(organ_rows.size() >= 4, "Popup deve listar dados do orgao")
+
+func test_strategic_landmark_detail_dialog_builds_map_context() -> void:
+	var detail: Dictionary = StrategicLandmarkDetailDialog.build_detail_data({
+		"kind": "port",
+		"landmark_name": "Porto Azul",
+		"region_name": "Porto Azul"
+	})
+	var identity_rows: Array = detail.get("identity_rows", [])
+	var impact_rows: Array = detail.get("impact_rows", [])
+
+	assert_true(str(detail.get("title", "")).contains("Porto Azul"), "Popup deve identificar o marco estrategico")
+	assert_true(str(detail.get("subtitle", "")).contains("Leitura territorial"), "Popup deve explicar que e leitura territorial")
+	assert_true(identity_rows.size() >= 4, "Popup deve listar identidade do marco")
+	assert_true(impact_rows.size() >= 3, "Popup deve listar impacto territorial")
+
+# ====================================================================
 # NOTIFICATION MANAGER
 # ====================================================================
 
@@ -921,6 +1110,13 @@ func test_all_panels_have_correct_panel_type_and_title() -> void:
 	assert_eq(venture_returns.panel_title, "Imóveis e negócios")
 	assert_true(venture_returns.has_method("show_panel"))
 	assert_true(venture_returns.has_method("close_panel"))
+
+	var auctions_panel := AuctionsPanel.new()
+	add_child_autofree(auctions_panel)
+	assert_eq(auctions_panel.panel_type, "LEILÕES")
+	assert_eq(auctions_panel.panel_title, "Ativos")
+	assert_true(auctions_panel.has_method("show_panel"))
+	assert_true(auctions_panel.has_method("close_panel"))
 
 func test_panel_show_and_close_cycle() -> void:
 	# Verifica que show_panel() torna visível e close_panel() esconde

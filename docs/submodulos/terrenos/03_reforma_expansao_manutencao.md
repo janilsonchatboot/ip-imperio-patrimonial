@@ -17,9 +17,14 @@ Melhorias, aumento de capacidade, custos recorrentes e conservação.
 
 ## Estado atual
 
-- Parcial.
+- Parcial funcional.
 - O protótipo já permite compra de lote, construção e persistência básica do estado do mapa.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.
+- Reforma inicial implementada em `TerrainProcessor.reform_building_group()` e exposta por `GameState.reform_building_on_lot()`.
+- Reforma exige empreendimento concluído, dono correto, caixa suficiente, alvo de maior valor e UPT/lotes compatíveis com o catálogo.
+- Quando a reforma exige mais UPT que o lote atual, o processador pode anexar lotes próprios, vazios, próximos e no mesmo bairro, respeitando `allow_lot_annexation`.
+- Exemplo ativo: casa simples em lote micro pode evoluir para casa média apenas se o jogador/NPC tiver UPT suficiente, normalmente anexando segundo lote micro ou usando lote pequeno.
+- Demolição inicial implementada em `TerrainProcessor.demolish_building_group()` e exposta por `GameState.demolish_building_on_lot()`: remove ativo físico, libera UPT, limpa lote principal e lotes anexados e registra custo de demolição.
 
 ## Integrações esperadas
 
@@ -31,7 +36,8 @@ Melhorias, aumento de capacidade, custos recorrentes e conservação.
 
 ## Pendências
 
-- Criar operações de reforma e expansão.
+- Evoluir reforma para escolha manual de lotes anexados e variações por qualidade/empreiteira.
+- Criar expansão como operação distinta de reforma quando o ativo mantiver tipo e apenas aumentar capacidade.
 - Criar manutenção recorrente no ciclo mensal.
 - Criar regras de degradação por falta de manutenção.
 - Integrar estados visuais premium/degradado/abandonado.

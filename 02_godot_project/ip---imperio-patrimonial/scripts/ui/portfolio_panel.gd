@@ -272,7 +272,7 @@ func _add_catalog_item(stock: Dictionary) -> void:
 	var item := _create_item_panel()
 	var box := _create_item_box(item)
 	_add_label(box, "%s — %s" % [ticker, display_name], _UIStyle.PARCHMENT, 12)
-	_add_label(box, "Setor: %s | Preço ref.: %s" % [sector, _BaseVM.format_money(price)], _UIStyle.PARCHMENT_DIM, 10)
+	_add_label(box, "Setor: %s | Preço ref.: %s" % [sector, _BaseVM.format_money(price)], _UIStyle.PARCHMENT_DIM, 11)
 	_add_label(
 		box,
 		"Yield anual %.2f%% | R$ 1.000 renderia %s/mês" % [
@@ -280,7 +280,7 @@ func _add_catalog_item(stock: Dictionary) -> void:
 			_BaseVM.format_money(monthly_dividend_per_1000),
 		],
 		_UIStyle.BLUE,
-		10
+		11
 	)
 
 func _add_section_label(text: String, count: int) -> void:

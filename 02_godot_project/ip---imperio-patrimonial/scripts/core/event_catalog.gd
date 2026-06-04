@@ -214,7 +214,7 @@ const LOT_VISUAL_STATE_CHANGED := "lot_visual_state_changed"
 # }
 
 # ═══════════════════════════════════════════════════════════
-# MÓDULO 12 — LEILÕES
+# MÓDULO 13 — LEILÕES
 # ═══════════════════════════════════════════════════════════
 
 ## Leilão público iniciado.
@@ -225,6 +225,38 @@ const PUBLIC_LAND_AUCTION_STARTED := "public_land_auction_started"
 #   "lot_id": String,
 #   "starting_bid": float,
 #   "duration_days": int,
+# }
+
+## Leilão institucional de concessão iniciado.
+## Emitido por: sistema de leilões
+const CONCESSION_AUCTION_STARTED := "concession_auction_started"
+# Payload: {
+#   "auction_id": String,
+#   "concession_id": String,
+#   "starting_bid": float,
+#   "duration_days": int,
+# }
+
+## Venda privada de ativo iniciada no mercado secundário.
+## Emitido por: sistema de leilões
+const PRIVATE_SALE_AUCTION_STARTED := "private_sale_auction_started"
+# Payload: {
+#   "auction_id": String,
+#   "lot_id": String,
+#   "seller_id": String,
+#   "asking_price": float,
+#   "duration_days": int,
+# }
+
+## Venda privada chegou ao prazo e aguarda decisão do vendedor.
+## Emitido por: sistema de leilões
+const PRIVATE_SALE_DECISION_REQUIRED := "private_sale_decision_required"
+# Payload: {
+#   "auction_id": String,
+#   "lot_id": String,
+#   "seller_id": String,
+#   "highest_bidder_id": String,
+#   "current_bid": float,
 # }
 
 ## Um lance foi dado em leilão.
@@ -550,11 +582,14 @@ static var ALL_EVENTS: Dictionary = {
 	CONSTRUCTION_PROGRESS_UPDATED: "Módulo 4 — Construções",
 	BUILDING_CONSTRUCTED: "Módulo 4 — Construções",
 	LOT_VISUAL_STATE_CHANGED: "Módulo 4 — Construções",
-	PUBLIC_LAND_AUCTION_STARTED: "Módulo 12 — Leilões",
-	AUCTION_BID_PLACED: "Módulo 12 — Leilões",
-	NPC_AUCTION_BIDS_PROCESSED: "Módulo 12 — Leilões",
-	AUCTION_DEADLINES_PROCESSED: "Módulo 12 — Leilões",
-	AUCTION_FINALIZED: "Módulo 12 — Leilões",
+	PUBLIC_LAND_AUCTION_STARTED: "Módulo 13 — Leilões",
+	CONCESSION_AUCTION_STARTED: "Módulo 13 — Leilões",
+	PRIVATE_SALE_AUCTION_STARTED: "Módulo 13 — Leilões",
+	PRIVATE_SALE_DECISION_REQUIRED: "Módulo 13 — Leilões",
+	AUCTION_BID_PLACED: "Módulo 13 — Leilões",
+	NPC_AUCTION_BIDS_PROCESSED: "Módulo 13 — Leilões",
+	AUCTION_DEADLINES_PROCESSED: "Módulo 13 — Leilões",
+	AUCTION_FINALIZED: "Módulo 13 — Leilões",
 	STOCK_PURCHASED: "Módulo 12 — Papéis",
 	STOCK_SOLD: "Módulo 12 — Papéis",
 	REGIONAL_POPULATION_UPDATED: "Módulo 6 — População",

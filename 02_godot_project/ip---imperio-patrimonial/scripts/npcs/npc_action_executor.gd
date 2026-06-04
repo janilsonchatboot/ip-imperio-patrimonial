@@ -52,6 +52,9 @@ static func _execute_economic_plans(game_state: Node, economic_plans: Array, act
 		if str(economic_plan.get("action", "")) == "fast_track_construction":
 			_execute_fast_track_construction_plan(game_state, economic_plan, npc_id, actions)
 			continue
+		if str(economic_plan.get("action", "")) == "start_private_sale":
+			_execute_private_sale_plan(game_state, economic_plan, npc_id, actions)
+			continue
 
 		_execute_public_land_auction_plan(game_state, economic_plan, npc_id, actions)
 
@@ -92,6 +95,29 @@ static func _execute_fast_track_construction_plan(game_state: Node, economic_pla
 		"construction": fast_track_result
 	})
 
+static func _execute_private_sale_plan(game_state: Node, economic_plan: Dictionary, npc_id: String, actions: Array) -> void:
+	var plan: Dictionary = economic_plan.get("plan", {})
+	var lot_id: String = str(plan.get("lot_id", ""))
+	var sale_result: Dictionary = game_state.start_private_sale_auction(
+		lot_id,
+		npc_id,
+		float(plan.get("asking_price", 0.0))
+	)
+	if not bool(sale_result.get("ok", false)):
+		return
+
+	var auction: Dictionary = sale_result.get("auction", {})
+	actions.append({
+		"npc_id": npc_id,
+		"npc_name": str(economic_plan.get("npc_name", npc_id)),
+		"action": "started_private_sale",
+		"lot_id": lot_id,
+		"auction_id": str(auction.get("id", "")),
+		"asking_price": float(auction.get("asking_price", 0.0)),
+		"reason": str(plan.get("reason", "")),
+		"auction": auction
+	})
+
 static func _execute_public_land_auction_plan(game_state: Node, economic_plan: Dictionary, npc_id: String, actions: Array) -> void:
 	var plan: Dictionary = economic_plan.get("plan", {})
 	var lot_id: String = str(plan.get("lot_id", ""))
@@ -101,19 +127,16 @@ static func _execute_public_land_auction_plan(game_state: Node, economic_plan: D
 
 	var auction: Dictionary = auction_result.get("auction", {})
 	var auction_id: String = str(auction.get("id", ""))
-	var bid_amount: float = float(plan.get("bid_amount", auction.get("minimum_bid", 0.0)))
-	var bid_result: Dictionary = game_state.place_auction_bid(auction_id, npc_id, bid_amount)
-	if not bool(bid_result.get("ok", false)):
-		return
 
 	actions.append({
 		"npc_id": npc_id,
 		"npc_name": str(economic_plan.get("npc_name", npc_id)),
-		"action": "entered_public_land_auction",
+		"action": "started_public_land_auction",
 		"lot_id": lot_id,
 		"building_id": str(plan.get("building_id", "")),
 		"auction_id": auction_id,
-		"bid_amount": bid_amount,
+		"bid_amount": 0.0,
+		"minimum_bid": float(auction.get("minimum_bid", 0.0)),
 		"score": float(plan.get("score", 0.0)),
 		"auction": game_state.get_auction_state(auction_id)
 	})

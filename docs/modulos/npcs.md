@@ -71,7 +71,7 @@ Eles devem funcionar como agentes econômicos com:
 ## Implementação atual
 
 - `NpcDecisionProcessor` concentra decisões de NPC: compra/construção, entrada em leilão, cobertura de lances, aceleração paga de obras, pagamento de contas e contratação estratégica.
-- A cobertura de lances em leilões públicos usa `select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional.
+- A cobertura de lances em leilões públicos usa `select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional; ela não é disparada automaticamente pelo painel do lote quando o jogador apenas abre ou lança em um leilão.
 - `GameState.process_npc_auction_bids()` permanece como fachada: consulta estado, chama o processador de decisão, executa o lance e emite evento.
 
 ---
@@ -153,9 +153,10 @@ O projeto já possui uma base funcional de NPCs no MVP.
 
 Atualmente:
 
-- `data/npcs/initial_npcs.json` registra os 12 NPCs iniciais com `personality_id` e caixa inicial;
-- `scripts/npcs/npc_catalog.gd` carrega o catálogo inicial e cria os participantes NPC;
-- `GameState.npcs` mantém a coleção em runtime, sem hardcode de elenco inicial;
+- `data/npcs/initial_npcs.json` registra os 12 NPCs planejados com `personality_id` e caixa inicial;
+- `scripts/npcs/npc_catalog.gd` carrega o catálogo inicial, cria participantes NPC e define progressão de ativação por nível do jogador;
+- `GameState.npcs` mantém apenas NPCs ativos em runtime, sem hardcode de elenco inicial;
+- o jogo começa com 3 NPCs ativos; ao subir de nível, libera 6 no Bronze, 9 na Prata e 12 no Ouro;
 - o primeiro NPC de ciclo MVP é Antônio Valença (`npc_001`);
 - Antônio Valença usa perfil `imobiliario_patrimonialista` como molde funcional inicial;
 - `NpcDecisionProcessor.plan_simple_monthly_actions()` planeja decisões simples por ciclo sem alterar estado;
@@ -163,7 +164,7 @@ Atualmente:
 - `GameState.process_npc_simple_actions()` coordena plano, execução e emissão de evento;
 - NPCs podem escolher lote público disponível;
 - NPCs podem abrir leilão público imperial;
-- NPCs podem dar lance respeitando caixa, limite operacional e teto de lance;
+- NPCs podem dar lance respeitando caixa, limite operacional e teto de lance; quando iniciam um leilão próprio, entram pelo lance mínimo real do leilão, não pelo preço cheio do lote;
 - NPCs podem construir em lote privado vazio;
 - a pontuação inicial considera:
   - classe do lote;

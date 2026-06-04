@@ -532,7 +532,7 @@ Exemplos:
 | Área | Processador |
 |---|---|
 | Economia mensal | [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|EconomyProcessor]] |
-| Crédito e cobrança | [[02_godot_project/ip---imperio-patrimonial/scripts/core/bank_processor.gd|BankProcessor]] |
+| Crédito e cobrança | [[02_godot_project/ip---imperio-patrimonial/scripts/core/bank_processor.gd|BankProcessor]] + [[02_godot_project/ip---imperio-patrimonial/scripts/core/bank_flow_processor.gd|BankFlowProcessor]] |
 | Leilões | [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|AuctionProcessor]] |
 | Construções | [[02_godot_project/ip---imperio-patrimonial/scripts/core/construction_processor.gd|ConstructionProcessor]] |
 | Receita de ativos | [[02_godot_project/ip---imperio-patrimonial/scripts/core/asset_revenue_processor.gd|AssetRevenueProcessor]] |

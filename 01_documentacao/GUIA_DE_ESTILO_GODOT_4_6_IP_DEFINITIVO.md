@@ -603,6 +603,13 @@ O **Módulo 22B** controla toda representação visual do mundo dentro do mapa:
 - guardas, fiscais e funcionários fardados;
 - eventos visuais urbanos.
 
+Referências visuais oficiais do mapa:
+
+- `333.png` na raiz do projeto: referência principal do mapa jogável, com cidade litorânea, bairros nomeados, ruas/avenidas, zonas por vocação, costa, rio, porto, centro urbano e ativos estratégicos.
+- `111.png` na raiz do projeto: referência de macrovisão/expansão, com cidade em partes, legenda lateral, infraestrutura ampla e continuidade territorial.
+
+O 22B deve usar essas imagens como guia de composição, ambientação e acabamento. Ele não cria regra de UPT, leilão, desbloqueio, renda ou população; recebe o estado dos módulos de domínio e transforma em leitura visual.
+
 ## 8.2. Regra central
 
 ```text
