@@ -128,6 +128,8 @@ Já existe base de leilão público simples em `GameState`:
 - `process_npc_auction_bids(auction_id, max_rounds)`;
 - `finalize_auction(auction_id)`.
 
+`GameState.process_npc_auction_bids()` é apenas a fachada pública: as rodadas de decisão/aplicação dos lances de NPCs ficam em `NpcAuctionExecutor.execute_auction_bid_rounds()`, usando `NpcDecisionProcessor` para escolher candidato e teto.
+
 O painel do lote já possui controles básicos para abrir leilão e consultar detalhes. A disputa de lance, acompanhamento de proposta e finalização manual devem acontecer no popup central de leilão e pelo ciclo de decisão de NPCs, não como posse automática no painel do lote. O código aplica caixa disponível, lance mínimo e limite operacional. Leilões públicos simples possuem prazo por classe do lote: 1 dia para terreno comum, 2 dias para classe A e 3 dias para classe S.
 
 O Núcleo já reduz o prazo no avanço diário e finaliza automaticamente quando o prazo vence. Lance novo no fim estende parcialmente o prazo. Leilão comum não exige reputação limpa; concessão depende de reputação institucional e limite operacional específico.

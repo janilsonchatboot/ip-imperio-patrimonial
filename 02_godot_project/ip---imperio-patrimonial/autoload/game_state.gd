@@ -2,19 +2,24 @@ extends Node
 
 const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
 const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
+const AuctionFlowProcessor := preload("res://scripts/core/auction_flow_processor.gd")
 const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
 const BankFlowProcessor := preload("res://scripts/core/bank_flow_processor.gd")
 const BankProcessor := preload("res://scripts/core/bank_processor.gd")
+const BalanceCatalogLoader := preload("res://scripts/core/balance_catalog_loader.gd")
 const Calendar := preload("res://scripts/core/calendar.gd")
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
-const DataTableLoader := preload("res://scripts/core/data_table_loader.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 const ProfessionalProcessor := preload("res://scripts/professionals/professional_processor.gd")
+const ProfessionalFlowProcessor := preload("res://scripts/professionals/professional_flow_processor.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
+const GameStateSnapshotProcessor := preload("res://scripts/core/game_state_snapshot_processor.gd")
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
+const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const MapState := preload("res://scripts/map/map_state.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
+const NpcAuctionExecutor := preload("res://scripts/npcs/npc_auction_executor.gd")
 const NpcCatalog := preload("res://scripts/npcs/npc_catalog.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
@@ -22,6 +27,7 @@ const PopulationSystem := preload("res://scripts/population/population_system.gd
 const PopulationNewsConnector := preload("res://scripts/population/population_news_connector.gd")
 const PropertyCatalogProcessor := preload("res://scripts/core/property_catalog_processor.gd")
 const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
+const RegionUnlockFlowProcessor := preload("res://scripts/map/region_unlock_flow_processor.gd")
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
 
 const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
@@ -141,86 +147,49 @@ func _initialize_participants() -> void:
 	_ensure_participant_visual_identities()
 
 func load_balance_data() -> void:
-	rent_rules = DataTableLoader.load_csv_dictionary(RENT_RULES_CSV, "id")
-	upt_lot_types = DataTableLoader.load_csv_dictionary(UPT_CSV, "id")
-	neighborhood_rows = DataTableLoader.load_csv_rows(NEIGHBORHOODS_CSV)
-	region_upt_distribution = DataTableLoader.load_csv_dictionary(REGION_UPT_DISTRIBUTION_CSV, "neighborhood_id")
-	road_infrastructure = DataTableLoader.load_csv_dictionary(ROAD_INFRASTRUCTURE_CSV, "neighborhood_id")
-	_apply_region_upt_distribution_to_neighborhoods()
-	_apply_road_infrastructure_to_neighborhoods()
-	neighborhoods = DataTableLoader.rows_to_dictionary(neighborhood_rows, "id")
-	population_rules = DataTableLoader.load_csv_dictionary(POPULATION_RULES_CSV, "id")
-	demand_rules = DataTableLoader.load_csv_dictionary(DEMAND_RULES_CSV, "id")
-	occupancy_rules = DataTableLoader.load_csv_dictionary(OCCUPANCY_RULES_CSV, "id")
-	urban_growth_rules = DataTableLoader.load_csv_dictionary(URBAN_GROWTH_RULES_CSV, "id")
-	jobs_rules = DataTableLoader.load_csv_dictionary(JOBS_RULES_CSV, "id")
-	decay_rules = DataTableLoader.load_csv_dictionary(DECAY_RULES_CSV, "id")
-	tax_rules = DataTableLoader.load_csv_dictionary(TAX_RULES_CSV, "id")
-	credit_rules = BankProcessor._get_rules()
-	governance_rules = DataTableLoader.load_csv_dictionary(GOVERNANCE_RULES_CSV, "id")
-	professional_types = ProfessionalProcessor.load_professional_types()
-	region_adjacency_rows = DataTableLoader.load_csv_rows(REGION_ADJACENCY_CSV)
-	region_unlock_rules = DataTableLoader.load_csv_dictionary(REGION_UNLOCK_RULES_CSV, "id")
-	building_types = PropertyCatalogProcessor.load_property_types(PROPERTY_TYPES_CSV, tax_rules)
-	stock_types = DataTableLoader.load_csv_dictionary(STOCKS_CSV, "ticker")
-
-	if building_types.is_empty():
-		push_error("Nenhum imóvel carregado de %s" % PROPERTY_TYPES_CSV)
-
-	if stock_types.is_empty():
-		push_error("Nenhuma ação carregada de %s" % STOCKS_CSV)
-
-	if credit_rules.is_empty():
-		push_error("Nenhuma regra de crédito carregada de %s" % CREDIT_RULES_CSV)
-
-	if upt_lot_types.is_empty():
-		push_error("Nenhuma regra de UPT carregada de %s" % UPT_CSV)
-
-	if neighborhoods.is_empty():
-		push_error("Nenhum bairro carregado de %s" % NEIGHBORHOODS_CSV)
-
-	if region_unlock_rules.is_empty():
-		push_error("Nenhuma regra de desbloqueio regional carregada de %s" % REGION_UNLOCK_RULES_CSV)
-
-	if road_infrastructure.is_empty():
-		push_error("Nenhuma regra de malha viária carregada de %s" % ROAD_INFRASTRUCTURE_CSV)
+	var catalogs := BalanceCatalogLoader.load_catalogs({
+		"rent_rules": RENT_RULES_CSV,
+		"upt": UPT_CSV,
+		"neighborhoods": NEIGHBORHOODS_CSV,
+		"region_upt_distribution": REGION_UPT_DISTRIBUTION_CSV,
+		"road_infrastructure": ROAD_INFRASTRUCTURE_CSV,
+		"population_rules": POPULATION_RULES_CSV,
+		"demand_rules": DEMAND_RULES_CSV,
+		"occupancy_rules": OCCUPANCY_RULES_CSV,
+		"urban_growth_rules": URBAN_GROWTH_RULES_CSV,
+		"jobs_rules": JOBS_RULES_CSV,
+		"decay_rules": DECAY_RULES_CSV,
+		"tax_rules": TAX_RULES_CSV,
+		"governance_rules": GOVERNANCE_RULES_CSV,
+		"region_adjacency": REGION_ADJACENCY_CSV,
+		"region_unlock_rules": REGION_UNLOCK_RULES_CSV,
+		"property_types": PROPERTY_TYPES_CSV,
+		"stocks": STOCKS_CSV
+	})
+	rent_rules = catalogs.get("rent_rules", {})
+	upt_lot_types = catalogs.get("upt_lot_types", {})
+	neighborhood_rows = catalogs.get("neighborhood_rows", [])
+	region_upt_distribution = catalogs.get("region_upt_distribution", {})
+	road_infrastructure = catalogs.get("road_infrastructure", {})
+	neighborhoods = catalogs.get("neighborhoods", {})
+	population_rules = catalogs.get("population_rules", {})
+	demand_rules = catalogs.get("demand_rules", {})
+	occupancy_rules = catalogs.get("occupancy_rules", {})
+	urban_growth_rules = catalogs.get("urban_growth_rules", {})
+	jobs_rules = catalogs.get("jobs_rules", {})
+	decay_rules = catalogs.get("decay_rules", {})
+	tax_rules = catalogs.get("tax_rules", {})
+	credit_rules = catalogs.get("credit_rules", {})
+	governance_rules = catalogs.get("governance_rules", {})
+	professional_types = catalogs.get("professional_types", {})
+	region_adjacency_rows = catalogs.get("region_adjacency_rows", [])
+	region_unlock_rules = catalogs.get("region_unlock_rules", {})
+	building_types = catalogs.get("building_types", {})
+	stock_types = catalogs.get("stock_types", {})
+	for error in catalogs.get("errors", []):
+		push_error(str(error))
 
 	ensure_map_lots_initialized()
-
-func _apply_region_upt_distribution_to_neighborhoods() -> void:
-	if region_upt_distribution.is_empty():
-		return
-
-	for index in range(neighborhood_rows.size()):
-		var row: Dictionary = neighborhood_rows[index].duplicate(true)
-		var neighborhood_id := str(row.get("id", ""))
-		var distribution: Dictionary = region_upt_distribution.get(neighborhood_id, {})
-		if distribution.is_empty():
-			continue
-		row["upt_total_reference"] = int(distribution.get("upt_total", 0))
-		row["playable_lots_reference"] = int(distribution.get("playable_lots", 0))
-		row["construction_min_reference"] = int(distribution.get("construction_min", 0))
-		row["construction_max_reference"] = int(distribution.get("construction_max", 0))
-		neighborhood_rows[index] = row
-
-func _apply_road_infrastructure_to_neighborhoods() -> void:
-	if road_infrastructure.is_empty():
-		return
-
-	for index in range(neighborhood_rows.size()):
-		var row: Dictionary = neighborhood_rows[index].duplicate(true)
-		var neighborhood_id := str(row.get("id", ""))
-		var road_data: Dictionary = road_infrastructure.get(neighborhood_id, {})
-		if road_data.is_empty():
-			continue
-		row["road_access"] = str(road_data.get("road_access", "local"))
-		row["street_quality"] = int(road_data.get("street_quality", 50))
-		row["main_access"] = int(road_data.get("main_access", 0))
-		row["local_road_type"] = str(road_data.get("local_road_type", "rua_simples"))
-		row["main_road_type"] = str(road_data.get("main_road_type", "avenida"))
-		row["unlock_road_type"] = str(road_data.get("unlock_road_type", "rua_simples"))
-		row["logistics_access"] = int(road_data.get("logistics_access", 0))
-		neighborhood_rows[index] = row
 
 func get_game_date_text() -> String:
 	return Calendar.format_date(current_day, current_month, current_year)
@@ -506,30 +475,19 @@ func _emit_day_finished(month_changed: bool, year_changed: bool) -> void:
 	EventBus.emit(EventCatalog.DAY_ADVANCED, payload)
 
 func get_state_snapshot() -> Dictionary:
-	return {
-		"date": get_game_date_text(),
-		"day": current_day,
-		"month": current_month,
-		"year": current_year,
-		"player_cash": player_cash,
-		"player_net_worth": player_net_worth,
-		"player_monthly_income": player_monthly_income,
-		"player": get_player_participant_snapshot(),
-		"npcs": get_npc_participants_snapshot(),
-		"map": {
-			"lots": get_map_lots_snapshot(),
-			"regional_population": get_regional_population_snapshot(),
-			"region_unlock_projects": get_region_unlock_projects_snapshot()
-		},
-		"auctions": get_auctions_snapshot(),
-		"participants": {
-			"player": get_player_participant_snapshot(),
-			"npcs": get_npc_participants_snapshot()
-		},
-		"gazeta": {
-			"news_items": _get_gazeta_news_snapshot()
-		}
-	}
+	return GameStateSnapshotProcessor.build_snapshot(
+		get_game_date_text(),
+		current_day,
+		current_month,
+		current_year,
+		player,
+		npcs,
+		map_lots,
+		regional_population,
+		region_unlock_projects,
+		auctions,
+		_get_gazeta_news_snapshot()
+	)
 
 func save_game(path: String = "user://savegame.json") -> bool:
 	return Persistence.save_json(path, get_state_snapshot())
@@ -539,52 +497,32 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	if typeof(data) != TYPE_DICTIONARY:
 		return false
 
-	current_day = int(data.get("day", current_day))
-	current_month = int(data.get("month", current_month))
-	current_year = int(data.get("year", current_year))
+	var hydrate_result := GameStateSnapshotProcessor.hydrate_snapshot(
+		data,
+		current_day,
+		current_month,
+		current_year,
+		player_cash,
+		player_monthly_income,
+		player_net_worth
+	)
+	if not bool(hydrate_result.get("ok", false)):
+		return false
 
-	var player_data = data.get("player", {})
-	if typeof(player_data) == TYPE_DICTIONARY and not player_data.is_empty():
-		player = Participant.refresh_financials(player_data)
-	else:
-		player = Participant.create_player(
-			float(data.get("player_cash", player_cash)),
-			float(data.get("player_monthly_income", player_monthly_income)),
-			float(data.get("player_net_worth", player_net_worth))
-		)
-		player = Participant.refresh_financials(player)
+	current_day = int(hydrate_result.get("day", current_day))
+	current_month = int(hydrate_result.get("month", current_month))
+	current_year = int(hydrate_result.get("year", current_year))
+	player = hydrate_result.get("player", player)
+	npcs = hydrate_result.get("npcs", npcs)
+	_ensure_participant_visual_identities()
+	map_lots = hydrate_result.get("map_lots", map_lots)
+	regional_population = hydrate_result.get("regional_population", regional_population)
+	region_unlock_projects = hydrate_result.get("region_unlock_projects", region_unlock_projects)
+	auctions = hydrate_result.get("auctions", auctions)
 
-	var npc_data = data.get("npcs", [])
-	if typeof(npc_data) == TYPE_ARRAY:
-		npcs = []
-		for npc in npc_data:
-			if typeof(npc) == TYPE_DICTIONARY:
-				npcs.append(Participant.refresh_financials(npc))
-		if npcs.is_empty():
-			npcs = NpcCatalog.load_active_npcs_for_player_level(get_player_level())
-		_ensure_participant_visual_identities()
-
-	var map_data = data.get("map", {})
-	if typeof(map_data) == TYPE_DICTIONARY:
-		var lots_data = map_data.get("lots", {})
-		if typeof(lots_data) == TYPE_DICTIONARY:
-			map_lots = lots_data.duplicate(true)
-		var regional_population_data = map_data.get("regional_population", {})
-		if typeof(regional_population_data) == TYPE_DICTIONARY:
-			regional_population = regional_population_data.duplicate(true)
-		var unlock_projects_data = map_data.get("region_unlock_projects", {})
-		if typeof(unlock_projects_data) == TYPE_DICTIONARY:
-			region_unlock_projects = unlock_projects_data.duplicate(true)
-
-	var auction_data = data.get("auctions", {})
-	if typeof(auction_data) == TYPE_DICTIONARY:
-		auctions = auction_data.duplicate(true)
-
-	var gazeta_data = data.get("gazeta", {})
-	if typeof(gazeta_data) == TYPE_DICTIONARY and has_node("/root/Gazeta"):
-		var news_data = gazeta_data.get("news_items", [])
-		if typeof(news_data) == TYPE_ARRAY:
-			Gazeta.load_news_snapshot(news_data)
+	var news_data: Array = hydrate_result.get("gazeta_news", [])
+	if not news_data.is_empty() and has_node("/root/Gazeta"):
+		Gazeta.load_news_snapshot(news_data)
 
 	EventBus.emit(EventCatalog.GAME_LOADED, get_state_snapshot())
 	return true
@@ -1159,32 +1097,18 @@ func place_auction_bid(auction_id: String, participant_id: String, amount: float
 	var auction := get_auction_state(auction_id)
 	if auction.is_empty():
 		return {"ok": false, "reason": "Leilao inexistente.", "auction_id": auction_id}
-	if str(auction.get("status", "")) != "active":
-		return {"ok": false, "reason": "Leilao nao esta ativo.", "auction_id": auction_id}
-	if str(auction.get("seller_id", "")) == participant_id:
-		return {"ok": false, "reason": "Vendedor nao pode dar lance no proprio ativo.", "auction_id": auction_id, "participant_id": participant_id}
 
 	var participant := _get_participant_by_id(participant_id)
-	if participant.is_empty():
-		return {"ok": false, "reason": "Participante inexistente.", "auction_id": auction_id, "participant_id": participant_id}
-	if not Participant.can_afford(participant, amount):
-		return {"ok": false, "reason": "Saldo insuficiente.", "auction_id": auction_id, "participant_id": participant_id, "required_cash": amount, "current_cash": float(participant.get("cash", 0.0))}
-
-	var required_bid: float = AuctionProcessor.get_required_bid(auction)
-	if amount < required_bid:
-		return {"ok": false, "reason": "Lance abaixo do minimo.", "auction_id": auction_id, "required_bid": required_bid}
-
-	if str(auction.get("highest_bidder_id", "")) != participant_id:
-		var operation_type := Participant.OPERATION_PURCHASE_AUCTION
-		var active_count := get_active_purchase_auction_count(participant_id)
-		if str(auction.get("type", "")) == "concession":
-			operation_type = Participant.OPERATION_CONCESSION
-			active_count = get_active_concession_auction_count(participant_id)
-		var operation_check := Participant.can_start_operation(participant, operation_type, active_count)
-		if not bool(operation_check.get("allowed", false)):
-			return {"ok": false, "reason": str(operation_check.get("reason", "Limite de leilao atingido.")), "auction_id": auction_id}
-
-	var bid_result := AuctionProcessor.place_bid(auctions, auction_id, participant_id, amount, get_game_date_text())
+	var bid_result := AuctionFlowProcessor.place_bid(
+		auctions,
+		auction_id,
+		participant,
+		participant_id,
+		amount,
+		get_active_purchase_auction_count(participant_id),
+		get_active_concession_auction_count(participant_id),
+		get_game_date_text()
+	)
 	if not bool(bid_result.get("ok", false)):
 		return bid_result
 	var updated_auctions: Dictionary = bid_result.get("auctions", auctions)
@@ -1205,46 +1129,15 @@ func process_npc_auction_bids(auction_id: String, max_rounds: int = 3) -> Dictio
 	if auction_subject.is_empty():
 		return {"ok": false, "reason": "Objeto do leilao inexistente.", "auction_id": auction_id, "bids": []}
 
-	var npc_bids: Array = []
-	for _round_index in range(max(0, max_rounds)):
-		auction = get_auction_state(auction_id)
-		var active_purchase_counts: Dictionary = {}
-		var active_concession_counts: Dictionary = {}
-		for npc in npcs:
-			if typeof(npc) != TYPE_DICTIONARY:
-				continue
-			var npc_id := str(npc.get("id", ""))
-			if not npc_id.is_empty():
-				active_purchase_counts[npc_id] = get_active_purchase_auction_count(npc_id)
-				active_concession_counts[npc_id] = get_active_concession_auction_count(npc_id)
-
-		var bid_plan := NpcDecisionProcessor.select_auction_bid_candidate(
-			npcs,
-			auction,
-			auction_subject,
-			active_purchase_counts,
-			active_concession_counts
-		)
-		if bid_plan.is_empty():
-			break
-
-		var best_bid := float(bid_plan.get("amount", 0.0))
-		var bid_result := place_auction_bid(auction_id, str(bid_plan.get("participant_id", "")), best_bid)
-		if not bool(bid_result.get("ok", false)):
-			break
-
-		npc_bids.append({
-			"participant_id": str(bid_plan.get("participant_id", "")),
-			"name": str(bid_plan.get("name", "")),
-			"amount": best_bid
-		})
-
-	var result := {
-		"ok": true,
-		"auction": get_auction_state(auction_id),
-		"bids": npc_bids
-	}
-	if not npc_bids.is_empty():
+	var result := NpcAuctionExecutor.execute_auction_bid_rounds(
+		self,
+		npcs,
+		auction_id,
+		auction,
+		auction_subject,
+		max_rounds
+	)
+	if bool(result.get("ok", false)) and not (result.get("bids", []) as Array).is_empty():
 		EventBus.emit(EventCatalog.NPC_AUCTION_BIDS_PROCESSED, result)
 	return result
 
@@ -1306,45 +1199,15 @@ func finalize_auction(auction_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Lote inexistente.", "auction_id": auction_id, "lot_id": lot_id}
 
 	var winner_id := str(auction.get("highest_bidder_id", ""))
-	if winner_id.is_empty():
-		var empty_result := AuctionProcessor.finalize_without_bids(auctions, auction_id, lot)
-		if not bool(empty_result.get("ok", false)):
-			return empty_result
-		var empty_auctions: Dictionary = empty_result.get("auctions", auctions)
-		var empty_lot: Dictionary = empty_result.get("lot", lot)
-		auctions = empty_auctions
-		map_lots[lot_id] = empty_lot.duplicate(true)
-		var no_bid_result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
-		EventBus.emit(EventCatalog.AUCTION_FINALIZED, no_bid_result)
-		return no_bid_result
-
 	var participant := _get_participant_by_id(winner_id)
-	var final_price := float(auction.get("current_bid", 0.0))
-	if participant.is_empty():
-		return {"ok": false, "reason": "Vencedor inexistente.", "auction_id": auction_id, "participant_id": winner_id}
-	if not Participant.can_afford(participant, final_price):
-		return {"ok": false, "reason": "Vencedor sem caixa para liquidar.", "auction_id": auction_id, "participant_id": winner_id, "required_cash": final_price}
-
-	var updated_participant := Participant.spend_cash(participant, final_price)
-	if not bool(updated_participant.get("transaction_ok", false)):
-		return {"ok": false, "reason": "Falha ao descontar caixa do vencedor.", "auction_id": auction_id}
-
-	var close_result := AuctionProcessor.finalize_with_winner(auctions, auction_id, lot, winner_id)
+	var close_result := AuctionFlowProcessor.finalize_public_land(auctions, auction_id, lot, participant, get_game_date_text())
 	if not bool(close_result.get("ok", false)):
 		return close_result
-	var closed_auctions: Dictionary = close_result.get("auctions", auctions)
-	var closed_lot: Dictionary = close_result.get("lot", lot)
-	auctions = closed_auctions
-	map_lots[lot_id] = closed_lot.duplicate(true)
 
-	var land_asset := _create_land_asset(get_lot_state(lot_id))
-	land_asset["market_value"] = final_price
-	updated_participant = Participant.add_asset(updated_participant, land_asset)
-	updated_participant = Participant.record_transaction(
-		updated_participant,
-		_create_transaction("auction_land_purchase", -final_price, "Arremate do terreno %s" % lot_id, "expense", "auction", lot_id)
-	)
-	_set_participant_by_id(winner_id, updated_participant)
+	auctions = close_result.get("auctions", auctions)
+	map_lots[lot_id] = (close_result.get("lot", lot) as Dictionary).duplicate(true)
+	if not str(close_result.get("participant_id", "")).is_empty():
+		_set_participant_by_id(str(close_result.get("participant_id", "")), close_result.get("participant", participant))
 
 	var result := {
 		"ok": true,
@@ -1367,21 +1230,24 @@ func accept_private_sale_auction(auction_id: String, seller_id: String = "player
 	var buyer_id := str(auction.get("highest_bidder_id", ""))
 	var buyer := _get_participant_by_id(buyer_id)
 	var seller := _get_participant_by_id(seller_id)
-	var final_price := float(auction.get("current_bid", 0.0))
-	if buyer.is_empty():
-		return {"ok": false, "reason": "Comprador inexistente.", "auction_id": auction_id, "participant_id": buyer_id}
-	if seller.is_empty():
-		return {"ok": false, "reason": "Vendedor inexistente.", "auction_id": auction_id, "participant_id": seller_id}
-	if not Participant.can_afford(buyer, final_price):
-		return {"ok": false, "reason": "Comprador sem caixa para liquidar.", "auction_id": auction_id, "participant_id": buyer_id, "required_cash": final_price}
-
-	var accept_result := AuctionProcessor.accept_private_sale(auctions, auction_id, lot, seller_id)
+	var accept_result := AuctionFlowProcessor.accept_private_sale(
+		auctions,
+		auction_id,
+		lot,
+		map_lots,
+		seller,
+		buyer,
+		seller_id,
+		get_building_types(),
+		get_game_date_text()
+	)
 	if not bool(accept_result.get("ok", false)):
 		return accept_result
 
 	auctions = accept_result.get("auctions", auctions)
-	map_lots[lot_id] = (accept_result.get("lot", lot) as Dictionary).duplicate(true)
-	_transfer_private_sale_lot_group(lot_id, seller_id, buyer_id, final_price)
+	map_lots = accept_result.get("map_lots", map_lots)
+	_set_participant_by_id(seller_id, accept_result.get("seller", seller))
+	_set_participant_by_id(buyer_id, accept_result.get("buyer", buyer))
 
 	var result := {
 		"ok": true,
@@ -1402,7 +1268,7 @@ func reject_private_sale_auction(auction_id: String, seller_id: String = "player
 	if lot.is_empty():
 		return {"ok": false, "reason": "Lote inexistente.", "auction_id": auction_id, "lot_id": lot_id}
 
-	var reject_result := AuctionProcessor.reject_private_sale(auctions, auction_id, lot, seller_id)
+	var reject_result := AuctionFlowProcessor.reject_private_sale(auctions, auction_id, lot, seller_id)
 	if not bool(reject_result.get("ok", false)):
 		return reject_result
 
@@ -1419,122 +1285,36 @@ func _finalize_private_sale_auction_deadline(auction_id: String, auction: Dictio
 	if lot.is_empty():
 		return {"ok": false, "reason": "Lote inexistente.", "auction_id": auction_id, "lot_id": lot_id}
 
-	if str(auction.get("highest_bidder_id", "")).is_empty():
-		var empty_result := AuctionProcessor.close_private_sale_without_bids(auctions, auction_id, lot)
-		if not bool(empty_result.get("ok", false)):
-			return empty_result
-		auctions = empty_result.get("auctions", auctions)
-		map_lots[lot_id] = (empty_result.get("lot", lot) as Dictionary).duplicate(true)
-		var no_bid_result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
-		EventBus.emit(EventCatalog.AUCTION_FINALIZED, no_bid_result)
-		return no_bid_result
-
-	var waiting_result := AuctionProcessor.mark_private_sale_waiting_seller_decision(auctions, auction_id, lot)
-	if not bool(waiting_result.get("ok", false)):
-		return waiting_result
-	auctions = waiting_result.get("auctions", auctions)
-	map_lots[lot_id] = (waiting_result.get("lot", lot) as Dictionary).duplicate(true)
+	var flow_result := AuctionFlowProcessor.finalize_private_sale_deadline(auctions, auction_id, lot)
+	if not bool(flow_result.get("ok", false)):
+		return flow_result
+	auctions = flow_result.get("auctions", auctions)
+	map_lots[lot_id] = (flow_result.get("lot", lot) as Dictionary).duplicate(true)
 	var result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
-	EventBus.emit(EventCatalog.PRIVATE_SALE_DECISION_REQUIRED, result)
+	if str(flow_result.get("event", "")) == "private_sale_decision_required":
+		EventBus.emit(EventCatalog.PRIVATE_SALE_DECISION_REQUIRED, result)
+	else:
+		EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
 
 func _finalize_concession_auction(auction_id: String, auction: Dictionary) -> Dictionary:
 	var winner_id := str(auction.get("highest_bidder_id", ""))
-	if winner_id.is_empty():
-		var empty_result := AuctionProcessor.finalize_concession_without_bids(auctions, auction_id)
-		if not bool(empty_result.get("ok", false)):
-			return empty_result
-		var empty_auctions: Dictionary = empty_result.get("auctions", auctions)
-		auctions = empty_auctions
-		var no_bid_result := {"ok": true, "auction": get_auction_state(auction_id)}
-		EventBus.emit(EventCatalog.AUCTION_FINALIZED, no_bid_result)
-		return no_bid_result
-
 	var participant := _get_participant_by_id(winner_id)
-	var final_price := float(auction.get("current_bid", 0.0))
-	if participant.is_empty():
-		return {"ok": false, "reason": "Vencedor inexistente.", "auction_id": auction_id, "participant_id": winner_id}
-	if not Participant.can_afford(participant, final_price):
-		return {"ok": false, "reason": "Vencedor sem caixa para liquidar.", "auction_id": auction_id, "participant_id": winner_id, "required_cash": final_price}
-
-	var updated_participant := Participant.spend_cash(participant, final_price)
-	if not bool(updated_participant.get("transaction_ok", false)):
-		return {"ok": false, "reason": "Falha ao descontar caixa do vencedor.", "auction_id": auction_id}
-
-	var close_result := AuctionProcessor.finalize_concession_with_winner(auctions, auction_id, winner_id)
+	var close_result := AuctionFlowProcessor.finalize_concession(auctions, auction_id, participant, get_game_date_text())
 	if not bool(close_result.get("ok", false)):
 		return close_result
-	var closed_auctions: Dictionary = close_result.get("auctions", auctions)
-	auctions = closed_auctions
-
-	var concession_asset := _create_concession_asset(get_auction_state(auction_id))
-	updated_participant = Participant.add_asset(updated_participant, concession_asset)
-	updated_participant = Participant.record_transaction(
-		updated_participant,
-		_create_transaction(
-			"concession_auction_purchase",
-			-final_price,
-			"Arremate da concessao %s" % str(concession_asset.get("name", "")),
-			"expense",
-			"auction",
-			str(concession_asset.get("id", ""))
-		)
-	)
-	_set_participant_by_id(winner_id, updated_participant)
+	auctions = close_result.get("auctions", auctions)
+	if not winner_id.is_empty():
+		_set_participant_by_id(winner_id, close_result.get("participant", participant))
 
 	var result := {
 		"ok": true,
 		"auction": get_auction_state(auction_id),
-		"concession": concession_asset,
+		"concession": close_result.get("concession", {}),
 		"winner": _get_participant_by_id(winner_id)
 	}
 	EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
-
-func _transfer_private_sale_lot_group(primary_lot_id: String, seller_id: String, buyer_id: String, final_price: float) -> void:
-	var primary_lot := get_lot_state(primary_lot_id)
-	var lot_ids: Array = primary_lot.get("linked_lot_ids", [])
-	if lot_ids.is_empty():
-		lot_ids = [primary_lot_id]
-
-	var seller := _get_participant_by_id(seller_id)
-	var buyer := _get_participant_by_id(buyer_id)
-	buyer = Participant.spend_cash(buyer, final_price)
-	seller = Participant.add_cash(seller, final_price)
-
-	for lot_id_data in lot_ids:
-		var lot_id := str(lot_id_data)
-		if not map_lots.has(lot_id):
-			continue
-		var lot: Dictionary = map_lots[lot_id].duplicate(true)
-		seller = Participant.remove_asset_by_id(seller, lot_id)
-		lot["owner_id"] = buyer_id
-		lot["status"] = "owned"
-		map_lots[lot_id] = lot
-		buyer = Participant.add_asset(buyer, _create_land_asset(lot))
-
-	var building_id := str(primary_lot.get("building_type", ""))
-	if not building_id.is_empty():
-		var building_asset_id := "%s_%s" % [primary_lot_id, building_id]
-		seller = Participant.remove_asset_by_id(seller, building_asset_id)
-		var building_data := get_building_data(building_id)
-		if not building_data.is_empty():
-			buyer = Participant.add_asset(
-				buyer,
-				ConstructionProcessor.create_building_asset(building_asset_id, get_lot_state(primary_lot_id), building_data)
-			)
-
-	seller = Participant.record_transaction(
-		seller,
-		_create_transaction("private_sale_income", final_price, "Venda privada do ativo %s" % primary_lot_id, "income", "auction", primary_lot_id)
-	)
-	buyer = Participant.record_transaction(
-		buyer,
-		_create_transaction("private_sale_purchase", -final_price, "Compra privada do ativo %s" % primary_lot_id, "expense", "auction", primary_lot_id)
-	)
-
-	_set_participant_by_id(seller_id, seller)
-	_set_participant_by_id(buyer_id, buyer)
 
 func _create_transaction(
 	category: String,
@@ -1561,7 +1341,7 @@ func calculate_tourism_monthly_revenue(rent_base_value: float, rent_rate: float,
 	return PropertyCatalogProcessor.calculate_tourism_monthly_revenue(rent_base_value, rent_rate, occupancy_factor)
 
 func calculate_monthly_dividend(invested_value: float, annual_dividend_yield: float) -> float:
-	return invested_value * annual_dividend_yield / 12.0
+	return InvestmentProcessor.calculate_monthly_dividend(invested_value, annual_dividend_yield)
 
 func calculate_map_share_percent(occupied_upt: int, total_upt: int = MAP_REFERENCE_UPT) -> float:
 	if total_upt <= 0:
@@ -1606,6 +1386,41 @@ func get_stock_data(ticker: String) -> Dictionary:
 
 func get_all_stock_tickers() -> PackedStringArray:
 	return PackedStringArray(stock_types.keys())
+
+func get_player_stock_market_summary() -> Dictionary:
+	return InvestmentProcessor.build_market_summary(player, stock_types)
+
+func buy_player_stock(ticker: String, quantity: int) -> Dictionary:
+	var stock_data := get_stock_data(ticker.to_upper())
+	var result := InvestmentProcessor.buy_stock(player, stock_data, quantity, get_game_date_text())
+	if not bool(result.get("ok", false)):
+		return result
+
+	player = result.get("participant", player)
+	EventBus.emit(EventCatalog.STOCK_PURCHASED, {
+		"participant_id": "player",
+		"ticker": str(result.get("ticker", ticker.to_upper())),
+		"quantity": int(result.get("quantity", 0)),
+		"amount": float(result.get("amount", 0.0)),
+		"price": float(result.get("price", 0.0))
+	})
+	return result
+
+func sell_player_stock(ticker: String, quantity: int) -> Dictionary:
+	var stock_data := get_stock_data(ticker.to_upper())
+	var result := InvestmentProcessor.sell_stock(player, stock_data, quantity, get_game_date_text())
+	if not bool(result.get("ok", false)):
+		return result
+
+	player = result.get("participant", player)
+	EventBus.emit(EventCatalog.STOCK_SOLD, {
+		"participant_id": "player",
+		"ticker": str(result.get("ticker", ticker.to_upper())),
+		"quantity": int(result.get("quantity", 0)),
+		"amount": float(result.get("amount", 0.0)),
+		"price": float(result.get("price", 0.0))
+	})
+	return result
 
 func get_neighborhoods() -> Dictionary:
 	return neighborhoods.duplicate(true)
@@ -1653,62 +1468,40 @@ func get_decay_rules() -> Dictionary:
 ## Contrata um profissional para o jogador.
 ## Retorna dicionário com resultado da operação.
 func hire_professional(type_id: String, participant_id: String = "player") -> Dictionary:
-	var ptype := ProfessionalProcessor.get_professional_type(professional_types, type_id)
-	if ptype.is_empty():
-		return {"ok": false, "reason": "Tipo de profissional inexistente.", "type_id": type_id}
-
 	var participant := _get_participant_by_id(participant_id)
-	if participant.is_empty():
-		return {"ok": false, "reason": "Participante inexistente.", "participant_id": participant_id}
-
-	var monthly_cost := float(ptype.get("monthly_cost", 0.0))
-	var hire_result := ProfessionalProcessor.hire_professional_for_participant(
+	var hire_result := ProfessionalFlowProcessor.hire_professional(
 		participant,
-		ptype,
+		participant_id,
+		type_id,
 		professional_types,
-		_create_transaction("professional_hire", -monthly_cost, "Contratacao: %s" % ptype.get("name", type_id), "expense", "professional", "")
+		get_game_date_text()
 	)
 	if not bool(hire_result.get("ok", false)):
 		return hire_result
 
 	var updated: Dictionary = hire_result.get("participant", participant)
 	_set_participant_by_id(participant_id, updated)
-
-	EventBus.emit(EventCatalog.PROFESSIONAL_HIRED, {
-		"participant_id": participant_id,
-		"professional_type": type_id,
-		"professional_name": ptype.get("name", ""),
-		"monthly_cost": monthly_cost
-	})
+	EventBus.emit(EventCatalog.PROFESSIONAL_HIRED, hire_result.get("event", {}))
 
 	return {
 		"ok": true,
 		"participant_id": participant_id,
 		"professional_type": type_id,
 		"professional": hire_result.get("professional", {}),
-		"monthly_cost": monthly_cost
+		"monthly_cost": float(hire_result.get("monthly_cost", 0.0))
 	}
 
 ## Demite um profissional do jogador.
 ## Retorna dicionário com resultado da operação.
 func fire_professional(type_id: String, participant_id: String = "player") -> Dictionary:
 	var participant := _get_participant_by_id(participant_id)
-	if participant.is_empty():
-		return {"ok": false, "reason": "Participante inexistente.", "participant_id": participant_id}
-
-	var fire_result := ProfessionalProcessor.fire_professional_from_participant(participant, type_id)
+	var fire_result := ProfessionalFlowProcessor.fire_professional(participant, participant_id, type_id)
 	if not bool(fire_result.get("ok", false)):
 		return fire_result
 
 	var updated: Dictionary = fire_result.get("participant", participant)
 	_set_participant_by_id(participant_id, updated)
-
-	EventBus.emit(EventCatalog.PROFESSIONAL_FIRED, {
-		"participant_id": participant_id,
-		"professional_type": type_id,
-		"professional_name": fire_result.get("professional_name", type_id),
-		"monthly_cost": float(fire_result.get("monthly_cost", 0.0))
-	})
+	EventBus.emit(EventCatalog.PROFESSIONAL_FIRED, fire_result.get("event", {}))
 
 	return {
 		"ok": true,
@@ -1910,28 +1703,22 @@ func get_region_expansion_visual_state(neighborhood_id: String, participant_id: 
 
 func start_region_unlock_project(project_id: String, participant_id: String = "player") -> Dictionary:
 	var available_projects := get_available_region_unlock_projects(participant_id)
-	var start_result := RegionUnlockProcessor.start_project(available_projects, project_id, get_game_date_text())
+	var participant := _get_participant_by_id(participant_id)
+	var start_result := RegionUnlockFlowProcessor.start_project(
+		available_projects,
+		project_id,
+		participant,
+		participant_id,
+		region_unlock_projects,
+		get_game_date_text()
+	)
 	if not bool(start_result.get("ok", false)):
 		return start_result
 
+	region_unlock_projects = start_result.get("projects", region_unlock_projects)
+	_set_participant_by_id(participant_id, start_result.get("participant", participant))
+
 	var project: Dictionary = start_result.get("project", {})
-	var cost := float(project.get("cost", 0.0))
-	var participant := _get_participant_by_id(participant_id)
-	if participant.is_empty():
-		return {"ok": false, "reason": "Participante inexistente.", "project_id": project_id}
-	if not Participant.can_afford(participant, cost):
-		return {"ok": false, "reason": "Caixa insuficiente.", "project_id": project_id, "cost": cost}
-
-	if cost > 0.0:
-		var updated_participant := Participant.spend_cash(participant, cost)
-		updated_participant = Participant.record_transaction(
-			updated_participant,
-			_create_transaction("region_unlock_project", -cost, "Projeto territorial: %s" % project_id, "expense", "map", project_id)
-		)
-		_set_participant_by_id(participant_id, updated_participant)
-		project["participant_cash_after"] = float(updated_participant.get("cash", 0.0))
-
-	region_unlock_projects[project_id] = project.duplicate(true)
 	EventBus.emit(EventCatalog.REGION_UNLOCK_PROJECT_STARTED, project)
 
 	var completed: Array[Dictionary] = []
@@ -1959,26 +1746,17 @@ func _process_region_unlock_projects() -> Array[Dictionary]:
 	return _complete_region_unlock_projects(result.get("completed", []))
 
 func _complete_region_unlock_projects(projects: Array) -> Array[Dictionary]:
-	var completed_results: Array[Dictionary] = []
-	for project in projects:
-		if typeof(project) != TYPE_DICTIONARY:
-			continue
-		var project_data: Dictionary = project
-		var target_id := str(project_data.get("unlock_target", ""))
-		var area_percent := float(project_data.get("area_release_percent", MapState.REGION_RELEASE_AREA_PERCENT))
-		var unlocked_lots := MapState.unlock_next_area_batch_for_region(map_lots, target_id, area_percent)
-		project_data["unlocked_lots"] = unlocked_lots
-		region_unlock_projects[str(project_data.get("id", ""))] = project_data.duplicate(true)
-		var event_data := {
-			"project": project_data.duplicate(true),
-			"region_id": target_id,
-			"unlocked_lots": unlocked_lots,
-			"area_release_percent": area_percent,
-			"date": get_game_date_text()
-		}
+	var flow_result := RegionUnlockFlowProcessor.complete_projects(
+		projects,
+		map_lots,
+		region_unlock_projects,
+		get_game_date_text()
+	)
+	region_unlock_projects = flow_result.get("projects", region_unlock_projects)
+	var completed_results: Array[Dictionary] = flow_result.get("completed", [])
+	for event_data in completed_results:
 		EventBus.emit(EventCatalog.REGION_UNLOCKED, event_data)
 		EventBus.emit(EventCatalog.REGIONAL_INFRASTRUCTURE_UPDATED, event_data)
-		completed_results.append(event_data)
 	return completed_results
 
 func calculate_land_price(neighborhood: Dictionary, lot_type_id: String) -> float:
@@ -2075,34 +1853,6 @@ func _apply_lot_updates(lot_updates: Dictionary) -> void:
 		for key in update:
 			lot[key] = update[key]
 		map_lots[lot_id] = lot
-
-func _create_land_asset(lot: Dictionary) -> Dictionary:
-	return TerrainProcessor.create_land_asset(lot)
-
-func _create_concession_asset(auction: Dictionary) -> Dictionary:
-	var concession_id := str(auction.get("concession_id", ""))
-	var concession := get_concession_state(concession_id)
-	var final_price := float(auction.get("final_price", auction.get("current_bid", 0.0)))
-	var monthly_revenue := float(concession.get("monthly_revenue", 0.0))
-	var monthly_cost := float(concession.get("monthly_cost", 0.0))
-	return {
-		"id": "concession_%s_%s" % [concession_id, str(auction.get("id", ""))],
-		"type": "concession",
-		"asset_type": "concession",
-		"category": "concession",
-		"concession_id": concession_id,
-		"name": str(concession.get("name", auction.get("concession_name", concession_id))),
-		"service_type": str(concession.get("service_type", auction.get("service_type", ""))),
-		"market_value": max(final_price, float(concession.get("market_value", 0.0))),
-		"purchase_price": final_price,
-		"monthly_revenue": monthly_revenue,
-		"monthly_cost": monthly_cost,
-		"monthly_income": monthly_revenue - monthly_cost,
-		"term_years": int(auction.get("term_years", concession.get("term_years", 5))),
-		"remaining_months": int(auction.get("term_years", concession.get("term_years", 5))) * 12,
-		"source_module": "auction",
-		"status": "active"
-	}
 
 func _get_participant_by_id(participant_id: String) -> Dictionary:
 	if participant_id == "player":

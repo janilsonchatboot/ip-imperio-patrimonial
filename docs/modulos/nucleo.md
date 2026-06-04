@@ -143,7 +143,7 @@ O Núcleo deve chamar processadores, expor APIs ou emitir eventos para que cada 
 | 4 | Eventos globais | [[docs/submodulos/nucleo/04_eventos_globais|1.4 — Eventos globais]] | Parcial funcional | Eventos como `game_started`, `day_started`, `month_processed`, `year_started` e `game_loaded` |
 | 5 | Processador de renda, custos, impostos e obrigações | [[docs/submodulos/nucleo/05_processador_economico|1.5 — Processador econômico]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]] processa fluxo mensal e obrigações |
 | 6 | Barramento de eventos entre módulos | [[docs/submodulos/nucleo/06_barramento_eventos|1.6 — Barramento de eventos]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]] distribui eventos entre sistemas |
-| 7 | Sistema de salvamento/carregamento | [[docs/submodulos/nucleo/07_salvamento_carregamento|1.7 — Salvamento e carregamento]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/persistence.gd|persistence.gd]] salva e carrega JSON |
+| 7 | Sistema de salvamento/carregamento | [[docs/submodulos/nucleo/07_salvamento_carregamento|1.7 — Salvamento e carregamento]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/persistence.gd|persistence.gd]] salva/carrega JSON e [[02_godot_project/ip---imperio-patrimonial/scripts/core/game_state_snapshot_processor.gd|GameStateSnapshotProcessor]] monta/hidrata o snapshot |
 
 ---
 
@@ -162,6 +162,8 @@ O Núcleo já possui base ativa para:
 - `AnnualCycleProcessor` para resumo estrutural anual do jogador, NPCs, mapa, contas e ranking patrimonial;
 - processamento mensal;
 - `MonthlyCycleProcessor` para fechamento financeiro mensal do jogador e NPCs;
+- `BalanceCatalogLoader` para carregar catálogos CSV de balanceamento sem deixar o `GameState` concentrar leitura de dados;
+- `GameStateSnapshotProcessor` para montar e hidratar save/load de jogador, NPCs, mapa, leilões e Gazeta;
 - `GameState.advance_day()` refatorado como orquestrador curto, delegando calendário, construções, leilões, expansão territorial, ciclo mensal, governança e emissão de eventos para etapas privadas/processadores especializados;
 - geração de contas pendentes;
 - pagamento de contas;
@@ -533,6 +535,8 @@ Exemplos:
 |---|---|
 | Economia mensal | [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|EconomyProcessor]] |
 | Crédito e cobrança | [[02_godot_project/ip---imperio-patrimonial/scripts/core/bank_processor.gd|BankProcessor]] + [[02_godot_project/ip---imperio-patrimonial/scripts/core/bank_flow_processor.gd|BankFlowProcessor]] |
+| Catálogos de balanceamento | [[02_godot_project/ip---imperio-patrimonial/scripts/core/balance_catalog_loader.gd|BalanceCatalogLoader]] |
+| Snapshot save/load | [[02_godot_project/ip---imperio-patrimonial/scripts/core/game_state_snapshot_processor.gd|GameStateSnapshotProcessor]] |
 | Leilões | [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|AuctionProcessor]] |
 | Construções | [[02_godot_project/ip---imperio-patrimonial/scripts/core/construction_processor.gd|ConstructionProcessor]] |
 | Receita de ativos | [[02_godot_project/ip---imperio-patrimonial/scripts/core/asset_revenue_processor.gd|AssetRevenueProcessor]] |

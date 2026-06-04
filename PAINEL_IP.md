@@ -2,7 +2,7 @@
 
 Status: oficial
 Função: painel de navegação e localização do projeto
-Última atualização: 2026-06-03
+Última atualização: 2026-06-04
 
 Este painel é o guia rápido para uso no Obsidian e para navegação humana. A ordem prática de execução fica em `11_modulos/ORDEM_DE_IMPLEMENTACAO.md`.
 
@@ -74,6 +74,7 @@ Uso oficial:
 - [[docs/modulos/terrenos|Módulo 4 — Terrenos e Construções]]
 - [[docs/modulos/populacao_demanda|Módulo 6 — População e Demanda]]
 - [[docs/modulos/bancos_credito|Módulo 11 — Bancos e Crédito]]
+- [[docs/modulos/investimentos|Módulo 12 — Investimentos]]
 - [[docs/modulos/leiloes|Módulo 13 — Leilões]]
 - [[docs/modulos/npcs|Módulo 14 — NPCs]]
 - [[docs/modulos/governanca|Módulo 15 — Governança]]
@@ -103,17 +104,26 @@ Uso oficial:
 
 - [[02_godot_project/ip---imperio-patrimonial/project.godot|Projeto Godot]]
 - [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|GameState]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/balance_catalog_loader.gd|BalanceCatalogLoader]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/game_state_snapshot_processor.gd|GameStateSnapshotProcessor]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/map_state.gd|MapState]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/map_generator.gd|MapGenerator]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/region_unlock_processor.gd|RegionUnlockProcessor]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/map/region_unlock_flow_processor.gd|RegionUnlockFlowProcessor]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/terrain_processor.gd|TerrainProcessor]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|AuctionProcessor]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_flow_processor.gd|AuctionFlowProcessor]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/npcs/npc_auction_executor.gd|NpcAuctionExecutor]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/investment_processor.gd|InvestmentProcessor]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|MonthlyCycleProcessor]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|EconomyProcessor]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/professionals/professional_flow_processor.gd|ProfessionalFlowProcessor]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/ui_manager.gd|UIManager]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/dock_manager.gd|DockManager]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/regional_info_panel.gd|Painel regional]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/lot_info_panel.gd|Painel de lote]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/portfolio_panel.gd|Painel Carteira]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/investment_market_dialog.gd|Popup Bolsa Imperial]]
 
 ## Foco atual
 
@@ -174,6 +184,7 @@ Andamento 2026-06-03:
 - Última suíte de UI/navegação após bairro inicial em setores/quadras/marcos: `test_ui_manager_22a.gd`, 14 testes e 222 asserts.
 - Última suíte de painéis após bairro inicial em setores/quadras/marcos: `test_ui_panels.gd`, 54 testes e 233 asserts.
 - Última suíte de UI/navegação após streaming por bairro: `test_ui_manager_22a.gd`, 14 testes e 205 asserts.
+- Última suíte completa após extração de catálogo, snapshot/save-load, fluxo de profissionais e fluxo de desbloqueio regional: GUT 231 testes e 1732 asserts.
 - Suíte de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd`.
 - Suíte de mapa relevante: `test_balance_data.gd`, `test_full_screen_functions.gd`, `test_ui_manager_22a.gd`.
 

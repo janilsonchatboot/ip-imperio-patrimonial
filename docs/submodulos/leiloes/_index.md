@@ -89,8 +89,9 @@ Status: **parcial**.
 ## Já implementado
 
 - `GameState.auctions` já persiste leilões no snapshot.
-- `AuctionProcessor` é o domínio principal do leilão público imperial: snapshots, consulta por lote, contagem por participante, criação, lance mínimo, aplicação de lance, prazos e fechamento com/sem vencedor.
-- `GameState` permanece como fachada para validar participante, caixa, limite operacional, liquidação financeira, eventos, mapa e integração com NPCs/UI.
+- `AuctionProcessor` é o domínio principal de estado do leilão público imperial: snapshots, consulta por lote, contagem por participante, criação, lance mínimo, aplicação de lance, prazos e fechamento com/sem vencedor.
+- `AuctionFlowProcessor` é o domínio de fluxo e liquidação: valida lance com participante/caixa/limites, liquida leilão público, concessão e venda privada, transfere lote/grupo de lotes, cria ativos e registra transações.
+- `GameState` permanece como fachada fina para buscar participantes/lotes, delegar ao processador adequado, aplicar resultados, emitir eventos, integrar mapa, NPCs e UI.
 - Leilão público imperial de terrenos já possui:
 - abertura;
 - lances;
@@ -111,12 +112,13 @@ Status: **parcial**.
 - finalizar manualmente.
 - Leilão comum não exige reputação limpa.
 - Concessões e leilões institucionais continuam dependentes de reputação institucional.
-- Cobertura GUT inclui fluxo completo pelo `GameState` e teste direto de transições do `AuctionProcessor`.
+- Cobertura GUT inclui fluxo completo pelo `GameState`, teste direto de transições do `AuctionProcessor` e teste direto de liquidação do `AuctionFlowProcessor`.
 
 ## Implementação relacionada
 
 - [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|auction_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_flow_processor.gd|auction_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/participants/participant.gd|participant.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/lot_info_panel.gd|lot_info_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]

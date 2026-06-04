@@ -17,6 +17,7 @@ const SUMMARY_HEIGHT := 92
 const ITEM_MARGIN := 8
 
 const _BaseVM = preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
+const _InvestmentMarketDialog = preload("res://scripts/ui/investment_market_dialog.gd")
 const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
 
 const STOCK_ASSET_TYPES := ["stock", "paper", "share", "equity"]
@@ -29,6 +30,8 @@ var _summary_label: Label
 var _scroll_container: ScrollContainer
 var _content_container: VBoxContainer
 var _empty_label: Label
+var _market_button: Button
+var _market_dialog: Window
 
 func _init() -> void:
 	custom_minimum_size = Vector2(PANEL_WIDTH, PANEL_HEIGHT)
@@ -82,6 +85,13 @@ func _build_ui() -> void:
 	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, 16)
 	root.add_child(_title_label)
 
+	_market_button = Button.new()
+	_market_button.text = "📈  Abrir Bolsa Imperial"
+	_market_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UIStyle.style_button(_market_button, 14)
+	_market_button.pressed.connect(_on_market_button_pressed)
+	root.add_child(_market_button)
+
 	var sep1 := HSeparator.new()
 	sep1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(sep1)
@@ -125,7 +135,7 @@ func _build_ui() -> void:
 	_scroll_container.add_child(_content_container)
 
 	_empty_label = Label.new()
-	_empty_label.text = "Nenhum papel na carteira.\nO catálogo de ações já existe, mas compra/venda ainda é pendência do Módulo 12."
+	_empty_label.text = "Nenhum papel na carteira.\nAbra a Bolsa Imperial para comprar ações e montar renda por dividendos."
 	_empty_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_empty_label.custom_minimum_size = Vector2(0, 80)
 	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -133,6 +143,10 @@ func _build_ui() -> void:
 	_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UIStyle.style_label(_empty_label, _UIStyle.PARCHMENT_DIM, 12)
 	_content_container.add_child(_empty_label)
+
+	_market_dialog = _InvestmentMarketDialog.new()
+	_market_dialog.investment_action_completed.connect(_on_investment_action_completed)
+	add_child(_market_dialog)
 
 func _refresh() -> void:
 	_clear_content()
@@ -331,3 +345,11 @@ func _color_for_dividend(value: float) -> Color:
 func _on_portfolio_event(_data = null) -> void:
 	if is_inside_tree():
 		_refresh()
+
+func _on_market_button_pressed() -> void:
+	if _market_dialog == null:
+		return
+	_market_dialog.call("show_market")
+
+func _on_investment_action_completed(_result: Dictionary) -> void:
+	_refresh()

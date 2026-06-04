@@ -24,7 +24,8 @@ Controlar contadores, advogados, auditores, gerentes, diretoria, consultores, cu
 
 - **MVP implementado.** Catálogo de 16 profissionais carregado de `data/balance/professional_types.csv`.
 - `ProfessionalProcessor` (RefCounted estático): carregamento, validação, cálculo de bônus, consulta por nível e aplicação de contratação/demissão no participante.
-- Contratação/demissão continuam expostas via `GameState.hire_professional()` / `fire_professional()`, mas o `GameState` apenas chama o processador, aplica o participante atualizado e emite `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
+- `ProfessionalFlowProcessor` monta o fluxo de contratação/demissão, incluindo transação de contratação e payload de evento.
+- Contratação/demissão continuam expostas via `GameState.hire_professional()` / `fire_professional()`, mas o `GameState` apenas chama o fluxo, aplica o participante atualizado e emite `PROFESSIONAL_HIRED`/`PROFESSIONAL_FIRED`.
 - 4 profissionais MVP imediatamente funcionais:
   - **Contador N1** (R$ 3.000/mês) — nível Aprendiz, cobre ativos que exigem contador.
   - **Gerente N1** (R$ 5.000/mês) — nível Bronze, cobre ativos que exigem gerente.

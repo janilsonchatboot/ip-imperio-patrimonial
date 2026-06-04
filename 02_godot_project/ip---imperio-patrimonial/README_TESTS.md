@@ -5,9 +5,9 @@ projeto: IP — Império Patrimonial
 frameworks:
 - GUT
 - Pytest
-ultima_validacao: 2026-06-02
-gut_testes: 202
-gut_asserts: 1516
+ultima_validacao: 2026-06-04
+gut_testes: 231
+gut_asserts: 1732
 pytest_testes: 20
 
 ---
@@ -27,18 +27,26 @@ Este documento registra como executar os testes automatizados do projeto **IP �
 ## Implementação relacionada
 
 - [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/balance_catalog_loader.gd|balance_catalog_loader.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/game_state_snapshot_processor.gd|game_state_snapshot_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/map_state.gd|map_state.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/map/region_unlock_flow_processor.gd|region_unlock_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/terrain_processor.gd|terrain_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|auction_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_flow_processor.gd|auction_flow_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/npcs/npc_auction_executor.gd|npc_auction_executor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/investment_processor.gd|investment_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/governance_processor.gd|governance_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/professionals/professional_flow_processor.gd|professional_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/participants/participant.gd|participant.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/bills_panel.gd|bills_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/financial_statement_panel.gd|financial_statement_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/portfolio_panel.gd|portfolio_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/investment_market_dialog.gd|investment_market_dialog.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/venture_returns_panel.gd|venture_returns_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/notification_manager.gd|notification_manager.gd]]
 
@@ -72,10 +80,10 @@ Os arquivos de teste devem estender `GutTest`.
 
 # Estado validado
 
-Estado validado em **2026-06-02**:
+Estado validado em **2026-06-04**:
 
-- **202 testes GUT**
-- **1516 asserts**
+- **231 testes GUT**
+- **1732 asserts**
 - todos passando
 - **20 testes Python**
 - Godot headless inicializa sem erro
@@ -85,9 +93,10 @@ Estado validado em **2026-06-02**:
 A cobertura atual inclui:
 
 - núcleo;
+- `BalanceCatalogLoader` como ponto único de carga dos CSVs de balanceamento usados pelo `GameState`;
 - `MonthlyCycleProcessor` como domínio do fechamento mensal do jogador e NPCs;
 - `AnnualCycleProcessor` como domínio do resumo anual estrutural, ranking básico de NPCs, auditoria anual, sazonalidade turística anual e payload de `year_started`;
-- save/load;
+- save/load com snapshot/hidratação extraídos para `GameStateSnapshotProcessor`;
 - eventos;
 - participantes;
 - custo de vida mensal por nível e IPTU calculado apenas sobre ativos imobiliários tributáveis;
@@ -95,8 +104,11 @@ A cobertura atual inclui:
 - custo operacional de comércios/hotéis/negócios até nível 3 com utilidades + IPTU fixos em 70% da base líquida de 1%, sem aluguel residencial;
 - leilões;
 - `AuctionProcessor` como domínio do Módulo 13 para criação, lance, prazo e fechamento de leilão público;
+- `AuctionFlowProcessor` como domínio do Módulo 13 para validação de lance com caixa/limites e liquidação de leilão público, concessão e venda privada;
+- `NpcAuctionExecutor` como executor de rodadas de lances NPC em leilões via fachada pública do `GameState`;
+- `InvestmentProcessor` como domínio do Módulo 12 para compra, venda, consolidação de posição, valor de mercado e dividendos mensais de ações;
 - `TerrainProcessor` como domínio do Módulo 4 para compra de lote, ativo de terreno, construção instantânea e início de obra;
-- mapa, lotes, UPT e desbloqueios do Módulo 3, incluindo UPT v0.3 com 11.000 UPT, 1.990 lotes planejados, início pelo bairro mais barato, liberação de 25% da UPT do bairro por rodada, validação dos CSVs de distribuição/adjacência/projetos e `RegionUnlockProcessor`;
+- mapa, lotes, UPT e desbloqueios do Módulo 3, incluindo UPT v0.3 com 11.000 UPT, 1.990 lotes planejados, início pelo bairro mais barato, liberação de 25% da UPT do bairro por rodada, validação dos CSVs de distribuição/adjacência/projetos, `RegionUnlockProcessor` e `RegionUnlockFlowProcessor`;
 - mapa visual 50x40 com modo padrão por propriedade/status, API de modos visuais, seletor no HUD, modo Expansão para leitura de estágios territoriais por bairro e `RoadLayer` com ruas locais/avenidas/acessos especiais;
 - construção visual limitada ao tamanho do lote, colisão elevada e destaque azul no prédio selecionado;
 - navegação do mapa com pan, zoom próximo para inspeção de construção, rotação, foco em lote, retorno ao centro, foco em bairro pelo painel regional e modos `strategic`, `neighborhood_inspection` e `street_inspection`;
@@ -112,12 +124,13 @@ A cobertura atual inclui:
 - `FinancialStatementPanel`;
 - `PortfolioPanel`;
 - `PortfolioPanel`/aba `Carteira`, focada em papéis, ações e dividendos;
+- popup `Bolsa Imperial`, aberto pela aba `Carteira`, com análise do papel, posição atual, simulação de ordem, compra e venda de ações;
 - `VentureReturnsPanel`/aba `Empreendimentos`, com bruto, custo total mensal (utilidades + IPTU) e líquido por empreendimento construído;
 - `LotInfoPanel` e `LotPanelViewModel` exibindo dados financeiros do ativo atual quando o lote já possui construção, sem contaminar a leitura pelo item selecionado no dropdown de nova obra;
 - `NotificationManager`;
 - governança, incluindo multas como `pending_bills`, carência de atraso, teto de 2% para multa por atraso, teto de 10% do imóvel para falta de profissional e ausência de desconto automático direto no caixa;
 - banco/crédito, incluindo `BankProcessor.build_collection_events()` para manter eventos de cobrança fora do `GameState`;
-- profissionais.
+- profissionais, incluindo `ProfessionalFlowProcessor` para contratação/demissão sem regra detalhada no `GameState`.
 
 ---
 
@@ -128,17 +141,20 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance.gd|test_balance.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_advanced.gd|test_balance_advanced.gd]] | 6/6 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_annual_cycle.gd|test_annual_cycle.gd]] | 1/1 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 37/37 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 23/23 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_auction_flow_processor.gd|test_auction_flow_processor.gd]] | 2/2 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 46/46 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 25/25 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 22/22 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 13/13 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 11/11 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_investment_processor.gd|test_investment_processor.gd]] | 6/6 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_npc_auction_executor.gd|test_npc_auction_executor.gd]] | 1/1 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 12/12 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 24/24 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 47/47 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 55/55 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 14/14 |
-| **Total** | **202/202** |
+| **Total** | **231/231** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -148,10 +164,10 @@ Use esta suíte durante ajustes de interface, docks, painéis do `RightDock`, Da
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
 ```
 
-Estado validado em **2026-06-02**:
+Estado validado em **2026-06-04**:
 
-- **61/61 testes**
-- **419 asserts**
+- **69/69 testes**
+- **461 asserts**
 - todos passando
 
 Essa suíte cobre:
@@ -170,6 +186,7 @@ Essa suíte cobre:
 - `LotInfoPanel` com blocos de leitura e ação sugerida;
 - `LotInfoPanel` mostrando bruto, custo total e líquido do ativo já construído;
 - aba `Carteira` no `RightDock`, listando papéis/ações possuídos, dividendos mensais e catálogo disponível;
+- popup `Bolsa Imperial` da aba `Carteira`, com análise, simulação, compra e venda de ações;
 - aba `Empreendimentos` no `RightDock`, listando bruto, utilidades + IPTU e líquido mensal por empreendimento;
 - ausência de legenda fixa do mapa quando ela não corresponde claramente ao visual real;
 - seletor de modo visual do mapa ligado ao mapa real;
@@ -199,7 +216,7 @@ Os testes Python de balanceamento devem ser executados na raiz do repositório:
 .venv/bin/python -m pytest -q
 ```
 
-Estado validado em **2026-05-28**:
+Estado validado em **2026-06-04**:
 
 - **20 testes Python**
 

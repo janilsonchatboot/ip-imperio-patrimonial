@@ -1,0 +1,321 @@
+extends Window
+
+const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
+const _BaseVM = preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
+
+const POPUP_SIZE := Vector2i(1040, 620)
+const TITLE_FONT_SIZE := 20
+const BODY_FONT_SIZE := 14
+const SECTION_TITLE_FONT_SIZE := 15
+
+signal investment_action_completed(result: Dictionary)
+
+var _built := false
+var _title_label: Label
+var _subtitle_label: Label
+var _summary_label: Label
+var _stock_selector: OptionButton
+var _quantity_spin: SpinBox
+var _analysis_rows: VBoxContainer
+var _holding_rows: VBoxContainer
+var _order_summary_label: Label
+var _message_label: Label
+var _buy_button: Button
+var _sell_button: Button
+
+func _ready() -> void:
+	_ensure_ui()
+	close_requested.connect(hide)
+	hide()
+
+func show_market() -> void:
+	_ensure_ui()
+	_refresh_stock_selector()
+	_refresh()
+	popup_centered(POPUP_SIZE)
+
+static func build_stock_analysis(stock_data: Dictionary, holding: Dictionary, quantity: int) -> Dictionary:
+	if stock_data.is_empty():
+		return {
+			"title": "Papel nao selecionado",
+			"rows": [],
+			"holding_rows": [],
+			"order": "Selecione um papel listado para analisar compra e venda."
+		}
+
+	var ticker := str(stock_data.get("ticker", "")).to_upper()
+	var price := float(stock_data.get("current_price", stock_data.get("initial_price", 0.0)))
+	var annual_yield := float(stock_data.get("annual_dividend_yield", 0.0))
+	var quantity_safe := maxi(1, quantity)
+	var order_value := price * float(quantity_safe)
+	var monthly_dividend := GameState.calculate_monthly_dividend(order_value, annual_yield)
+	var held_quantity := int(holding.get("quantity", 0))
+	var held_value := float(holding.get("market_value", held_quantity * price))
+	var held_monthly_dividend := float(holding.get("monthly_dividend", GameState.calculate_monthly_dividend(held_value, annual_yield)))
+
+	return {
+		"title": "%s — %s" % [ticker, str(stock_data.get("name", ticker))],
+		"rows": [
+			{"label": "Setor", "value": _humanize(str(stock_data.get("sector", "-")))},
+			{"label": "Preco atual", "value": _money(price)},
+			{"label": "Yield anual", "value": "%.2f%%" % (annual_yield * 100.0)},
+			{"label": "Dividendo por 100 papeis", "value": _money(GameState.calculate_monthly_dividend(price * 100.0, annual_yield)) + "/mes"},
+			{"label": "Risco", "value": _humanize(str(stock_data.get("risk", "-")))},
+			{"label": "Volatilidade", "value": "%.1f%%" % (float(stock_data.get("volatility", 0.0)) * 100.0)}
+		],
+		"holding_rows": [
+			{"label": "Quantidade atual", "value": "%d papeis" % held_quantity},
+			{"label": "Valor atual", "value": _money(held_value)},
+			{"label": "Dividendos atuais", "value": _money(held_monthly_dividend) + "/mes"}
+		],
+		"order": "Ordem simulada: %d papeis por %s. Dividendos estimados: %s/mes." % [
+			quantity_safe,
+			_money(order_value),
+			_money(monthly_dividend)
+		]
+	}
+
+func _ensure_ui() -> void:
+	if _built:
+		return
+	_built = true
+	min_size = Vector2i(900, 560)
+	unresizable = false
+	initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_MAIN_WINDOW_SCREEN
+	title = "Bolsa Imperial"
+
+	var root_panel := PanelContainer.new()
+	root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_panel.add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.96))
+	add_child(root_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	root_panel.add_child(margin)
+
+	var root := VBoxContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_theme_constant_override("separation", 12)
+	margin.add_child(root)
+
+	_title_label = Label.new()
+	_title_label.text = "Bolsa Imperial"
+	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, TITLE_FONT_SIZE)
+	root.add_child(_title_label)
+
+	_subtitle_label = Label.new()
+	_subtitle_label.text = "Compra, venda e leitura de papeis listados"
+	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UIStyle.style_label(_subtitle_label, _UIStyle.PARCHMENT_DIM, BODY_FONT_SIZE)
+	root.add_child(_subtitle_label)
+
+	var summary_panel := _make_section_panel("Resumo da carteira")
+	root.add_child(summary_panel)
+	_summary_label = Label.new()
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UIStyle.style_label(_summary_label, _UIStyle.PARCHMENT, BODY_FONT_SIZE)
+	(summary_panel.get_child(0) as VBoxContainer).add_child(_summary_label)
+
+	var content := HBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	root.add_child(content)
+
+	var analysis_panel := _make_section_panel("Analise do papel")
+	analysis_panel.custom_minimum_size = Vector2(315, 0)
+	content.add_child(analysis_panel)
+	_analysis_rows = VBoxContainer.new()
+	_analysis_rows.add_theme_constant_override("separation", 6)
+	(analysis_panel.get_child(0) as VBoxContainer).add_child(_analysis_rows)
+
+	var holding_panel := _make_section_panel("Posicao atual")
+	holding_panel.custom_minimum_size = Vector2(270, 0)
+	content.add_child(holding_panel)
+	_holding_rows = VBoxContainer.new()
+	_holding_rows.add_theme_constant_override("separation", 6)
+	(holding_panel.get_child(0) as VBoxContainer).add_child(_holding_rows)
+
+	var order_panel := _make_section_panel("Ordem")
+	order_panel.custom_minimum_size = Vector2(320, 0)
+	content.add_child(order_panel)
+	var order_box := order_panel.get_child(0) as VBoxContainer
+
+	_add_form_label(order_box, "Papel")
+	_stock_selector = OptionButton.new()
+	_stock_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UIStyle.style_option_button(_stock_selector, BODY_FONT_SIZE)
+	_stock_selector.item_selected.connect(_on_order_input_changed)
+	order_box.add_child(_stock_selector)
+
+	_add_form_label(order_box, "Quantidade")
+	_quantity_spin = SpinBox.new()
+	_quantity_spin.min_value = 1
+	_quantity_spin.max_value = 10000
+	_quantity_spin.step = 1
+	_quantity_spin.value = 10
+	_quantity_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quantity_spin.value_changed.connect(_on_quantity_changed)
+	order_box.add_child(_quantity_spin)
+
+	_order_summary_label = Label.new()
+	_order_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UIStyle.style_label(_order_summary_label, _UIStyle.BLUE, BODY_FONT_SIZE)
+	order_box.add_child(_order_summary_label)
+
+	var action_row := HBoxContainer.new()
+	action_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_row.add_theme_constant_override("separation", 8)
+	order_box.add_child(action_row)
+
+	_buy_button = Button.new()
+	_buy_button.text = "Comprar"
+	_buy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UIStyle.style_button(_buy_button, BODY_FONT_SIZE)
+	_buy_button.pressed.connect(_on_buy_pressed)
+	action_row.add_child(_buy_button)
+
+	_sell_button = Button.new()
+	_sell_button.text = "Vender"
+	_sell_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UIStyle.style_button(_sell_button, BODY_FONT_SIZE)
+	_sell_button.pressed.connect(_on_sell_pressed)
+	action_row.add_child(_sell_button)
+
+	_message_label = Label.new()
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UIStyle.style_label(_message_label, _UIStyle.PARCHMENT_DIM, BODY_FONT_SIZE)
+	order_box.add_child(_message_label)
+
+func _make_section_panel(section_title: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", _UIStyle.make_inner_panel_style(0.74))
+
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+
+	var title_label := Label.new()
+	title_label.text = section_title
+	_UIStyle.style_label(title_label, _UIStyle.GOLD_LIGHT, SECTION_TITLE_FONT_SIZE)
+	box.add_child(title_label)
+	return panel
+
+func _refresh_stock_selector() -> void:
+	if _stock_selector == null:
+		return
+	var previous := _get_selected_ticker()
+	_stock_selector.clear()
+	var tickers: Array = GameState.get_stock_types().keys()
+	tickers.sort()
+	for ticker in tickers:
+		var stock: Dictionary = GameState.get_stock_data(str(ticker))
+		_stock_selector.add_item("%s — %s" % [str(ticker), str(stock.get("name", ticker))])
+		_stock_selector.set_item_metadata(_stock_selector.item_count - 1, str(ticker))
+	if not previous.is_empty():
+		for index in range(_stock_selector.item_count):
+			if str(_stock_selector.get_item_metadata(index)) == previous:
+				_stock_selector.select(index)
+				break
+
+func _refresh() -> void:
+	var summary: Dictionary = GameState.get_player_stock_market_summary()
+	_summary_label.text = (
+		"Caixa: %s | Valor em papeis: %s | Dividendos/mês: %s\n"
+		+ "Papeis: %d/%d | Empresas na carteira: %d | Catalogo: %d"
+	) % [
+		_BaseVM.format_money(float(summary.get("cash", 0.0))),
+		_BaseVM.format_money(float(summary.get("total_market_value", 0.0))),
+		_BaseVM.format_money(float(summary.get("total_monthly_dividend", 0.0))),
+		int(summary.get("total_quantity", 0)),
+		int(summary.get("stock_limit", 0)),
+		int(summary.get("holding_count", 0)),
+		GameState.get_stock_types().size()
+	]
+
+	var ticker := _get_selected_ticker()
+	var stock_data := GameState.get_stock_data(ticker)
+	var holding := _get_player_holding(ticker)
+	var analysis := build_stock_analysis(stock_data, holding, int(_quantity_spin.value))
+	_fill_rows(_analysis_rows, analysis.get("rows", []))
+	_fill_rows(_holding_rows, analysis.get("holding_rows", []))
+	_order_summary_label.text = str(analysis.get("order", ""))
+	_message_label.text = ""
+	_refresh_buttons(stock_data, holding)
+
+func _refresh_buttons(stock_data: Dictionary, holding: Dictionary) -> void:
+	var quantity := int(_quantity_spin.value)
+	var price := float(stock_data.get("current_price", stock_data.get("initial_price", 0.0)))
+	_buy_button.disabled = stock_data.is_empty() or quantity <= 0 or float(GameState.player.get("cash", 0.0)) < price * float(quantity)
+	_sell_button.disabled = stock_data.is_empty() or quantity <= 0 or int(holding.get("quantity", 0)) < quantity
+
+func _fill_rows(container: VBoxContainer, rows: Array) -> void:
+	for child in container.get_children():
+		child.queue_free()
+	for row_data in rows:
+		var row: Dictionary = row_data
+		var label := Label.new()
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.text = "%s: %s" % [str(row.get("label", "")), str(row.get("value", ""))]
+		_UIStyle.style_label(label, _UIStyle.PARCHMENT, BODY_FONT_SIZE)
+		container.add_child(label)
+
+func _add_form_label(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	_UIStyle.style_label(label, _UIStyle.PARCHMENT_DIM, BODY_FONT_SIZE)
+	parent.add_child(label)
+
+func _get_selected_ticker() -> String:
+	if _stock_selector == null or _stock_selector.item_count == 0:
+		return ""
+	var selected := _stock_selector.selected
+	if selected < 0:
+		selected = 0
+	return str(_stock_selector.get_item_metadata(selected)).to_upper()
+
+func _get_player_holding(ticker: String) -> Dictionary:
+	var ticker_upper := ticker.to_upper()
+	for asset in GameState.player.get("assets", []):
+		if typeof(asset) != TYPE_DICTIONARY:
+			continue
+		var holding: Dictionary = asset
+		if str(holding.get("type", "")) == "stock" and str(holding.get("ticker", "")).to_upper() == ticker_upper:
+			return holding
+	return {}
+
+func _on_order_input_changed(_index: int) -> void:
+	_refresh()
+
+func _on_quantity_changed(_value: float) -> void:
+	_refresh()
+
+func _on_buy_pressed() -> void:
+	var result := GameState.buy_player_stock(_get_selected_ticker(), int(_quantity_spin.value))
+	_show_result(result, _UIStyle.GREEN if bool(result.get("ok", false)) else _UIStyle.RED)
+
+func _on_sell_pressed() -> void:
+	var result := GameState.sell_player_stock(_get_selected_ticker(), int(_quantity_spin.value))
+	_show_result(result, _UIStyle.GREEN if bool(result.get("ok", false)) else _UIStyle.RED)
+
+func _show_result(result: Dictionary, color: Color) -> void:
+	_refresh_stock_selector()
+	_refresh()
+	_message_label.text = str(result.get("reason", ""))
+	_UIStyle.style_label(_message_label, color, BODY_FONT_SIZE)
+	investment_action_completed.emit(result)
+
+static func _money(value: float) -> String:
+	return "R$ %.2f" % value
+
+static func _humanize(value: String) -> String:
+	return value.replace("_", " ").capitalize()

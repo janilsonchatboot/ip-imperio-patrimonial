@@ -71,8 +71,9 @@ Eles devem funcionar como agentes econômicos com:
 ## Implementação atual
 
 - `NpcDecisionProcessor` concentra decisões de NPC: compra/construção, entrada em leilão, cobertura de lances, aceleração paga de obras, pagamento de contas e contratação estratégica.
-- A cobertura de lances em leilões públicos usa `select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional; ela não é disparada automaticamente pelo painel do lote quando o jogador apenas abre ou lança em um leilão.
-- `GameState.process_npc_auction_bids()` permanece como fachada: consulta estado, chama o processador de decisão, executa o lance e emite evento.
+- A cobertura de lances em leilões usa `NpcDecisionProcessor.select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional; ela não é disparada automaticamente pelo painel do lote quando o jogador apenas abre ou lança em um leilão.
+- `NpcAuctionExecutor.execute_auction_bid_rounds()` executa as rodadas de disputa por NPC via fachada pública do `GameState`, sem alterar diretamente o estado interno.
+- `GameState.process_npc_auction_bids()` permanece como fachada: consulta estado, resolve o objeto do leilão, chama o executor de NPC e emite evento.
 
 ---
 

@@ -141,7 +141,7 @@ Relacionado:
 
 ## GameState
 
-`GameState` é o orquestrador do save/load.
+`GameState` é o orquestrador do save/load. A montagem e hidratação estrutural do snapshot ficam em `GameStateSnapshotProcessor`, mantendo o autoload como fachada fina.
 
 Métodos relacionados:
 
@@ -152,11 +152,14 @@ Regras atuais:
 
 - `save_game()` chama `Persistence.save_json()`;
 - `load_game()` chama `Persistence.load_json()`;
+- `get_state_snapshot()` chama `GameStateSnapshotProcessor.build_snapshot()`;
+- `load_game()` chama `GameStateSnapshotProcessor.hydrate_snapshot()` antes de aplicar o estado no runtime;
 - ao carregar, o jogo emite `game_loaded`.
 
 Relacionado:
 
 - [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/game_state_snapshot_processor.gd|game_state_snapshot_processor.gd]]
 
 ## Persistence
 

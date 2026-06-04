@@ -23,16 +23,18 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 - Parcial funcional para leilão público imperial e concessões MVP.
 - `GameState.auctions` guarda leilões persistidos no snapshot.
-- `scripts/core/auction_processor.gd` concentra a regra de domínio do leilão público imperial, venda privada e concessões MVP: snapshots, consulta, contagem por tipo, criação de leilão, cálculo de lance mínimo, aplicação de lance, prazos e fechamento com ou sem vencedor.
+- `scripts/core/auction_processor.gd` concentra a regra de estado do leilão público imperial, venda privada e concessões MVP: snapshots, consulta, contagem por tipo, criação de leilão, cálculo de lance mínimo, aplicação de lance, prazos e fechamento de estado com ou sem vencedor.
+- `scripts/core/auction_flow_processor.gd` concentra a liquidação do fluxo: validação final de caixa, limite de lance, arremate público, arremate de concessão, aceite/recusa de venda privada, transferência de lote/grupo de lotes, transferência de ativo de construção, criação de ativo de concessão e registro de transações.
 - `GameState.start_public_land_auction(lot_id, requested_by)` atua como fachada: valida participante/limite operacional, delega criação ao `AuctionProcessor`, aplica lote atualizado e emite evento.
 - `GameState.start_concession_auction(concession_id, requested_by)` atua como fachada institucional: exige participante elegível para concessão, reputação/estado legal aceitos pelo módulo de participantes, limite operacional livre e delega a criação ao `AuctionProcessor`.
 - `GameState.start_private_sale_auction(lot_id, seller_id, asking_price)` atua como fachada de mercado secundário: valida dono, limite operacional de venda, cria `private_sale` e coloca o ativo em leilão privado.
-- `GameState.place_auction_bid(auction_id, participant_id, amount)` valida participante, caixa e limite operacional; o cálculo/aplicação do lance fica no `AuctionProcessor`.
+- `GameState.place_auction_bid(auction_id, participant_id, amount)` atua como fachada: busca participante, calcula contagens ativas, delega validação/aplicação ao `AuctionFlowProcessor` e emite evento.
 - `GameState.place_auction_bid()` bloqueia o vendedor de dar lance no próprio ativo para evitar NPC/jogador inflando a própria venda.
-- `GameState.process_npc_auction_bids(auction_id, max_rounds)` processa lances simples de NPCs conforme caixa, limite operacional, personalidade, classe e vocação do lote.
-- `GameState.finalize_auction(auction_id)` só fecha leilão com `days_remaining <= 0`; antes do prazo retorna bloqueio. Quando fecha leilão público/concessão, liquida a parte financeira, registra ativo/extrato e delega ao `AuctionProcessor` o fechamento do leilão e a mutação de estado.
+- `GameState.process_npc_auction_bids(auction_id, max_rounds)` atua como fachada da disputa de NPC: busca o leilão e seu objeto, chama `NpcAuctionExecutor.execute_auction_bid_rounds()` e emite `npc_auction_bids_processed` quando houve lance.
+- `NpcAuctionExecutor` concentra o laço de rodadas, as contagens operacionais ativas e a aplicação dos lances aprovados pelo `NpcDecisionProcessor`.
+- `GameState.finalize_auction(auction_id)` só fecha leilão com `days_remaining <= 0`; antes do prazo retorna bloqueio. Quando o prazo vence, delega liquidação pública, privada ou de concessão ao `AuctionFlowProcessor` e aplica o resultado no mapa/participante.
 - Em `private_sale`, o fim do prazo não transfere automaticamente: o estado muda para `awaiting_seller_decision`, e a liquidação só ocorre em `accept_private_sale_auction()`.
-- `GameState.accept_private_sale_auction()` e `GameState.reject_private_sale_auction()` aplicam a decisão do vendedor; aceite transfere caixa, lote/grupo de lotes e assets de terreno/construção.
+- `GameState.accept_private_sale_auction()` e `GameState.reject_private_sale_auction()` aplicam a decisão do vendedor via `AuctionFlowProcessor`; aceite transfere caixa, lote/grupo de lotes e assets de terreno/construção.
 - `NpcDecisionProcessor.find_private_sale_plan()` e `NpcActionExecutor` permitem que NPC com pressão de caixa coloque ativo próprio à venda no mercado secundário.
 - O painel do lote permite abrir leilão e consultar detalhes; lance, disputa e encerramento manual ficam no popup central. Ele não dispara cobertura automática de NPC ao abrir o leilão nem imediatamente após o lance do jogador.
 - O painel do lote também permite colocar ativo próprio à venda e abrir a ficha de proposta quando o ativo privado está em disputa.
@@ -46,7 +48,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - NPCs já conseguem abrir leilão público, dar lance, vencer, receber o lote e seguir para construção no ciclo MVP.
 - NPCs já podem entrar como compradores em venda privada do jogador, e também podem aparecer como vendedores quando o ciclo de ações detecta pressão de caixa.
 - Leilão comum não exige reputação limpa; o bloqueio por reputação fica reservado a concessões, serviços essenciais e leilões institucionais.
-- Testes GUT cobrem o ciclo via `GameState`, uma transição direta de estado no `AuctionProcessor` em `test_balance_data.gd`, a listagem ativa/filtros do `AuctionsPanel` e a montagem da ficha financeira de lote/concessão em `test_ui_panels.gd`.
+- Testes GUT cobrem o ciclo via `GameState`, transições diretas do `AuctionProcessor`, liquidação direta do `AuctionFlowProcessor`, a listagem ativa/filtros do `AuctionsPanel` e a montagem da ficha financeira de lote/concessão em `test_ui_panels.gd`.
 
 ## Regras consolidadas
 

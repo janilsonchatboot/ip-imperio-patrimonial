@@ -9,9 +9,14 @@ Tipos de participação e instrumentos.
 
 ## Estado atual
 
-- Parcial.
-- stocks.csv existe e GameState carrega ações com dividendo médio mensal.
-- Ainda não há carteira real, compra/venda, UI, preço variável ou vínculo com desempenho das empresas.
+- Parcial funcional.
+- `stocks.csv` existe e `GameState` carrega o catálogo de ações por ticker.
+- `InvestmentProcessor` executa compra e venda de ações, consolida posição existente, calcula valor de mercado e registra transações.
+- `GameState` expõe apenas fachadas finas para consulta, compra e venda do jogador.
+- A aba `Carteira` mostra papéis possuídos, valor em carteira, dividendos mensais e catálogo disponível.
+- O botão **Bolsa Imperial** abre popup central com análise do papel, posição atual, simulação de ordem, compra e venda.
+- Limites operacionais de investimento usam `Participant.can_start_operation()`; participante bloqueado/restrito pode ser impedido conforme as regras de penalidade.
+- Preço ainda é fixo pelo catálogo; não há livro de ofertas, spread, preço dinâmico ou profundidade de mercado.
 
 ## Integrações esperadas
 
@@ -23,9 +28,11 @@ Tipos de participação e instrumentos.
 
 ## Pendências
 
-- Criar carteira de papéis por participante.
-- Criar mercado de compra/venda e dividendos mensais.
-- Conectar papéis ao desempenho real de empresas e controle societário.
+- Incluir NPCs como compradores/vendedores de ações conforme perfil, caixa, reputação, nível e estratégia.
+- Criar preço dinâmico por volatilidade, notícias, ciclo econômico e desempenho de empresas.
+- Separar ordens simples de compra/venda de futuras ordens avançadas.
+- Conectar papéis ao desempenho real de empresas, concessões e controle societário.
+- Evoluir popup da Bolsa Imperial com filtros, histórico e gráficos.
 
 ## Critério de conclusão
 

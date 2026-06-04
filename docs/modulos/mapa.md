@@ -137,7 +137,8 @@ Atualmente:
 - parte dos lotes começa disponível;
 - a maioria dos lotes começa bloqueada;
 - áreas bloqueadas podem ser liberadas gradualmente por bairro/região;
-- `RegionUnlockProcessor` avalia projetos de desbloqueio, inicia andamento e conclui liberação de 25% da UPT do bairro alvo;
+- `RegionUnlockProcessor` avalia projetos de desbloqueio e andamento;
+- `RegionUnlockFlowProcessor` aplica custo, transação e conclusão de projeto, liberando 25% da UPT do bairro alvo sem concentrar essa regra no `GameState`;
 - manifestação de interesse em lote bloqueado já verifica reputação institucional mínima conforme classe do lote;
 - o estado dos lotes é salvo em `map.lots`;
 - projetos territoriais em andamento são salvos em `map.region_unlock_projects`.
@@ -152,6 +153,7 @@ Atualmente:
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/lot.gd|lot.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/map_state.gd|map_state.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/map/region_unlock_processor.gd|region_unlock_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/map/region_unlock_flow_processor.gd|region_unlock_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scenes/map/Map.tscn|Map.tscn]]
 - [[02_godot_project/ip---imperio-patrimonial/scenes/map/LandPlot.tscn|LandPlot.tscn]]
 - [[02_godot_project/ip---imperio-patrimonial/scenes/ui/layout/map_mode_selector.tscn|map_mode_selector.tscn]]

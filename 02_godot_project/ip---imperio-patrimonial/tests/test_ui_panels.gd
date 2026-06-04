@@ -15,6 +15,7 @@ const VentureReturnsPanel := preload("res://scripts/ui/venture_returns_panel.gd"
 const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
 const AuctionsPanel := preload("res://scripts/ui/auctions_panel.gd")
 const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd")
+const InvestmentMarketDialog := preload("res://scripts/ui/investment_market_dialog.gd")
 const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
 const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
@@ -503,10 +504,37 @@ func test_portfolio_panel_initializes_ui_nodes() -> void:
 	await get_tree().process_frame
 
 	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
+	assert_not_null(panel.get("_market_button"), "_market_button deve existir")
+	assert_not_null(panel.get("_market_dialog"), "_market_dialog deve existir")
 	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
 	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
 	assert_not_null(panel.get("_content_container"), "_content_container deve existir")
 	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+
+func test_investment_market_dialog_builds_stock_analysis() -> void:
+	var analysis := InvestmentMarketDialog.build_stock_analysis(
+		{
+			"ticker": "ENIP3",
+			"name": "Energia Imperial",
+			"sector": "energia",
+			"initial_price": 32.0,
+			"annual_dividend_yield": 0.08,
+			"risk": "low_medium",
+			"volatility": 0.14,
+		},
+		{
+			"ticker": "ENIP3",
+			"quantity": 100,
+			"market_value": 3200.0,
+			"monthly_dividend": 21.3333,
+		},
+		50
+	)
+
+	assert_true(str(analysis.get("title", "")).contains("ENIP3"), "Análise deve identificar ticker")
+	assert_true(str(analysis.get("order", "")).contains("50 papeis"), "Análise deve simular ordem")
+	assert_eq((analysis.get("rows", []) as Array).size(), 6, "Análise deve ter linhas principais")
+	assert_eq((analysis.get("holding_rows", []) as Array).size(), 3, "Análise deve ter linhas da posição")
 
 func test_portfolio_panel_shows_empty_when_no_papers() -> void:
 	var original_assets = GameState.player.get("assets", []).duplicate(true)

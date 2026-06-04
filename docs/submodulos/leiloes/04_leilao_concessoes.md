@@ -26,8 +26,8 @@ Disputa por serviços essenciais e ativos regulados.
 - `AuctionProcessor.get_concession_catalog()` expõe um catálogo inicial estático com energia urbana, água/saneamento e coleta urbana.
 - `AuctionProcessor.start_concession_auction()` cria leilão institucional com prazo de 7 dias, lance mínimo, valor de referência, serviço e prazo contratual.
 - `GameState.start_concession_auction(concession_id, requested_by)` valida elegibilidade do participante e limite operacional antes de abrir o leilão.
-- `GameState.place_auction_bid()` aplica a regra de operação de concessão quando o leilão é institucional.
-- `GameState.finalize_auction()` só fecha a concessão após `days_remaining <= 0`; ao vencer, cria ativo de concessão no participante com prazo, receita, custo, valor de mercado e preço pago.
+- `GameState.place_auction_bid()` delega ao `AuctionFlowProcessor` a regra de operação de concessão quando o leilão é institucional.
+- `GameState.finalize_auction()` só fecha a concessão após `days_remaining <= 0`; ao vencer, delega ao `AuctionFlowProcessor` a criação do ativo de concessão no participante com prazo, receita, custo, valor de mercado, preço pago e transação.
 - `AuctionsPanel` possui ação MVP para abrir a próxima concessão disponível e lista o leilão institucional junto dos leilões ativos.
 - Ao abrir uma concessão MVP, `AuctionsPanel` abre automaticamente `AuctionDetailDialog`, um popup central em modo paisagem com lance mínimo, próximo lance, valor de mercado, prazo do leilão, prazo contratual, receita bruta mensal, custo operacional, lucro líquido mensal/anual, lucro projetado no contrato e ROI estimado.
 - A ficha de concessão é leitura de decisão: não executa regra econômica e consulta `GameState`/`AuctionProcessor` apenas para montar os dados visuais.

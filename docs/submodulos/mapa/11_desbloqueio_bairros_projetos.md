@@ -79,6 +79,7 @@ Arquivos de balanceamento:
 Arquivo:
 
 - `scripts/map/region_unlock_processor.gd`
+- `scripts/map/region_unlock_flow_processor.gd`
 
 Responsabilidade:
 
@@ -86,6 +87,7 @@ Responsabilidade:
 - avaliar bairros bloqueados contra mapa, UPT, população, reputação, infraestrutura e eventos;
 - retornar projetos disponíveis, projetos em andamento e desbloqueios concluídos;
 - não emitir eventos diretamente.
+- aplicar custo, transação e liberação de lote pelo `RegionUnlockFlowProcessor`, devolvendo payloads para o `GameState` apenas emitir eventos.
 
 Fluxo esperado:
 
@@ -94,7 +96,8 @@ GameState
 -> RegionUnlockProcessor.get_available_projects(...)
 -> GameState.start_region_unlock_project(...)
 -> RegionUnlockProcessor.process_projects(...)
--> GameState aplica custo, conclui projeto, libera 25% da UPT alvo e emite eventos
+-> RegionUnlockFlowProcessor aplica custo, conclui projeto e libera 25% da UPT alvo
+-> GameState aplica o resultado no estado e emite eventos
 -> UI, Gazeta e notificações atualizam
 ```
 

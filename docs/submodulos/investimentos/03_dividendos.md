@@ -9,9 +9,12 @@ Distribuição de lucro e renda passiva.
 
 ## Estado atual
 
-- Parcial.
-- stocks.csv existe e GameState carrega ações com dividendo médio mensal.
-- Ainda não há carteira real, compra/venda, UI, preço variável ou vínculo com desempenho das empresas.
+- Parcial funcional.
+- `InvestmentProcessor.calculate_monthly_dividend()` calcula o dividendo médio mensal a partir de valor investido e yield anual.
+- Ao comprar ações, o ativo `stock` registra `market_value`, `monthly_revenue`, `monthly_income` e `monthly_dividend`.
+- `Participant.refresh_financials()` passa a considerar esses ativos no agregado de receita/renda mensal do participante.
+- A aba `Carteira` e o popup **Bolsa Imperial** exibem dividendos atuais da posição e dividendos simulados para a ordem escolhida.
+- O crédito mensal ainda é MVP indireto via renda mensal do ativo; não há calendário específico de proventos, data-com, data-ex, retenção ou variação por lucro real.
 
 ## Integrações esperadas
 
@@ -23,9 +26,10 @@ Distribuição de lucro e renda passiva.
 
 ## Pendências
 
-- Criar carteira de papéis por participante.
-- Criar mercado de compra/venda e dividendos mensais.
-- Conectar papéis ao desempenho real de empresas e controle societário.
+- Implementar calendário real de distribuição de dividendos por empresa.
+- Registrar lançamentos mensais de proventos com fonte, ticker, quantidade e valor.
+- Conectar dividendos ao lucro real das empresas listadas e ao controle societário.
+- Exibir histórico de dividendos no popup da Bolsa Imperial e no extrato financeiro.
 
 ## Critério de conclusão
 

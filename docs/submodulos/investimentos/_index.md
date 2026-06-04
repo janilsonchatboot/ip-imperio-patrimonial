@@ -20,12 +20,15 @@ Controlar Banco Imperial, ações, papéis, dividendos, valorização, empresas 
 
 ## Implementação atual
 
-- Parcial.
-- stocks.csv existe e GameState carrega ações com dividendo médio mensal.
-- Ainda não há carteira real, compra/venda, UI, preço variável ou vínculo com desempenho das empresas.
+- Parcial funcional.
+- `stocks.csv` existe e `GameState` carrega o catálogo de ações.
+- `InvestmentProcessor` centraliza compra, venda, posições, valor de mercado e cálculo de dividendos mensais.
+- `GameState` permanece como fachada fina para `get_player_stock_market_summary()`, `buy_player_stock()` e `sell_player_stock()`.
+- A UI 22A possui aba `Carteira` com botão **Bolsa Imperial**, abrindo popup central para análise, compra e venda de ações.
+- Posições de ações ficam em `participant.assets` como ativos `stock`, com quantidade, preço médio, preço atual, valor de mercado e dividendo mensal.
 
 ## Pendências macro
 
-- Criar carteira de papéis por participante.
-- Criar mercado de compra/venda e dividendos mensais.
+- Expandir decisões de compra/venda para NPCs.
 - Conectar papéis ao desempenho real de empresas e controle societário.
+- Implementar preço dinâmico, volatilidade, risco de mercado, gráficos e histórico.
