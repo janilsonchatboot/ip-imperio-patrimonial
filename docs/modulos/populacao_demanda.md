@@ -26,6 +26,8 @@ Controlar população regional, ocupação, demanda comercial, serviços, empreg
 - Capacidade UPT por lote já existe como base territorial.
 - `GameState.regional_population` guarda resumo regional calculado.
 - `GameState.recalculate_regional_population_demand()` calcula população, capacidade residencial, ocupação, demanda comercial, demanda de serviços e score de crescimento urbano por bairro.
+- Ao atingir 5.000 habitantes, o crescimento populacional aciona `CivicLandmarkProcessor` para criar três marcos cívicos no bairro: `Monumento da Biblia Crista`, `Igreja Crista da Cruz Vazia` e `Delegacia de Policiamento Imperial`.
+- Esses marcos são persistidos em `civic_landmarks_built`, emitem evento `civic_landmark_built`, aparecem no mapa e abrem popup informativo de local com história, origem, função urbana, efeito no bairro e evento relacionado; eles não entram na Central de Gestão.
 - Mudança de estado visual em ativo construído recalcula a população regional, permitindo que degradação/interdição retirem o ativo da população ativa.
 - As fórmulas iniciais usam `population_rules.csv`, `occupancy_rules.csv`, `demand_rules.csv` e `urban_growth_rules.csv`.
 - `GameState.recalculate_asset_revenues_from_regional_demand()` faz negócios comerciais comuns renderem conforme demanda comercial regional.

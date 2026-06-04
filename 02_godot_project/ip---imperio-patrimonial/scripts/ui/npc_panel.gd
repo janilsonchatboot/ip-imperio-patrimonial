@@ -13,7 +13,8 @@
 
 extends PanelContainer
 
-	# ─── Constantes de Layout ──────────────────────────────────
+# ─── Constantes de Layout ──────────────────────────────────
+const NPCDetailDialog := preload("res://scripts/ui/npc_detail_dialog.gd")
 const PANEL_WIDTH := 390
 const PANEL_HEIGHT := 560
 const TITLE_HEIGHT := 36
@@ -109,6 +110,7 @@ var _summary_label: Label
 var _scroll_container: ScrollContainer
 var _npc_container: VBoxContainer
 var _empty_label: Label
+var _npc_detail_dialog: Window = null
 
 # ─── Cache ─────────────────────────────────────────────────
 var _personality_focus: Dictionary = {}
@@ -454,6 +456,16 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 
 	inner.add_child(info_col)
 
+	var details_button := Button.new()
+	details_button.name = "NPCDetailsButton"
+	details_button.text = "Detalhes"
+	details_button.custom_minimum_size = Vector2(74, 30)
+	details_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	details_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	details_button.add_theme_font_size_override("font_size", 11)
+	details_button.pressed.connect(_open_npc_detail.bind(npc.duplicate(true), rank, pers_focus))
+	inner.add_child(details_button)
+
 	return bg
 
 func _add_stat_cell(parent: GridContainer, value_text: String, label_text: String, value_color: Color) -> void:
@@ -494,3 +506,9 @@ func _clear_npcs() -> void:
 
 func _on_npc_event(_data = null) -> void:
 	_refresh()
+
+func _open_npc_detail(npc_snapshot: Dictionary, rank: int, personality_focus: String = "") -> void:
+	if _npc_detail_dialog == null or not is_instance_valid(_npc_detail_dialog):
+		_npc_detail_dialog = NPCDetailDialog.new()
+		add_child(_npc_detail_dialog)
+	_npc_detail_dialog.call("show_npc", npc_snapshot, rank, personality_focus)

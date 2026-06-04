@@ -432,6 +432,7 @@ func _get_all_regional_data() -> Array[Dictionary]:
 	var raw: Dictionary = GameState.get_regional_population_snapshot()
 	if raw.is_empty():
 		return []
+	var expansion_order := _get_region_expansion_order()
 
 	var result: Array[Dictionary] = []
 	for neighborhood_id in raw.keys():
@@ -443,6 +444,12 @@ func _get_all_regional_data() -> Array[Dictionary]:
 		result.append(region_summary)
 
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_id := str(a.get("neighborhood_id", ""))
+		var b_id := str(b.get("neighborhood_id", ""))
+		var a_sequence := int(expansion_order.get(a_id, 1000))
+		var b_sequence := int(expansion_order.get(b_id, 1000))
+		if a_sequence != b_sequence:
+			return a_sequence < b_sequence
 		var a_class := str(a.get("location_class", "Z"))
 		var b_class := str(b.get("location_class", "Z"))
 		var class_order: Dictionary = {"S": 0, "A": 1, "B": 2, "C": 3, "D": 4, "": 5}
@@ -450,10 +457,59 @@ func _get_all_regional_data() -> Array[Dictionary]:
 		var b_order: int = int(class_order.get(b_class, 5))
 		if a_order != b_order:
 			return a_order < b_order
-		return float(a.get("urban_growth_score", 0.0)) > float(b.get("urban_growth_score", 0.0))
+		var a_growth := float(a.get("urban_growth_score", 0.0))
+		var b_growth := float(b.get("urban_growth_score", 0.0))
+		if not is_equal_approx(a_growth, b_growth):
+			return a_growth > b_growth
+		return str(a.get("name", a_id)) < str(b.get("name", b_id))
 	)
 
 	return result
+
+func _get_region_expansion_order() -> Dictionary:
+	var order: Dictionary = {}
+	var next_index := 0
+	var initial_region_id := GameState.get_initial_map_neighborhood_id()
+	if not initial_region_id.is_empty():
+		order[initial_region_id] = next_index
+		next_index += 1
+
+	var active_projects: Array[Dictionary] = []
+	for project_value in GameState.get_region_unlock_projects_snapshot().values():
+		if typeof(project_value) == TYPE_DICTIONARY:
+			active_projects.append(project_value)
+	active_projects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_status := str(a.get("status", ""))
+		var b_status := str(b.get("status", ""))
+		if a_status != b_status:
+			return a_status < b_status
+		var a_days := int(a.get("days_remaining", a.get("duration_days", 9999)))
+		var b_days := int(b.get("days_remaining", b.get("duration_days", 9999)))
+		if a_days != b_days:
+			return a_days < b_days
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	for project in active_projects:
+		var active_source_id := str(project.get("region_id", ""))
+		var active_target_id := str(project.get("unlock_target", ""))
+		if not active_source_id.is_empty() and not order.has(active_source_id):
+			order[active_source_id] = next_index
+			next_index += 1
+		if not active_target_id.is_empty() and not order.has(active_target_id):
+			order[active_target_id] = next_index
+			next_index += 1
+
+	var available_projects := GameState.get_available_region_unlock_projects("player")
+	for project in available_projects:
+		var available_source_id := str(project.get("region_id", ""))
+		var available_target_id := str(project.get("unlock_target", ""))
+		if not available_source_id.is_empty() and not order.has(available_source_id):
+			order[available_source_id] = next_index
+			next_index += 1
+		if not available_target_id.is_empty() and not order.has(available_target_id):
+			order[available_target_id] = next_index
+			next_index += 1
+	return order
 
 func _on_focus_region_pressed(region_id: String) -> void:
 	if region_id.is_empty():

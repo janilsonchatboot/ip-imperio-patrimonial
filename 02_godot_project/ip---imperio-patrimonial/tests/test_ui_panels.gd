@@ -9,15 +9,20 @@ extends GutTest
 # ─── Preloads ──────────────────────────────────────────────
 
 const BillsPanel := preload("res://scripts/ui/bills_panel.gd")
+const BillsManagementDialog := preload("res://scripts/ui/bills_management_dialog.gd")
 const FinancialStatementPanel := preload("res://scripts/ui/financial_statement_panel.gd")
 const PortfolioPanel := preload("res://scripts/ui/portfolio_panel.gd")
 const VentureReturnsPanel := preload("res://scripts/ui/venture_returns_panel.gd")
 const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
+const NPCPanel := preload("res://scripts/ui/npc_panel.gd")
+const NPCDetailDialog := preload("res://scripts/ui/npc_detail_dialog.gd")
 const AuctionsPanel := preload("res://scripts/ui/auctions_panel.gd")
 const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd")
 const InvestmentMarketDialog := preload("res://scripts/ui/investment_market_dialog.gd")
 const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
 const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
+const ManagementCenterDialog := preload("res://scripts/ui/management_center_dialog.gd")
+const ManagementLauncherPanel := preload("res://scripts/ui/management_launcher_panel.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
 const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
@@ -105,10 +110,8 @@ func test_bills_panel_initializes_ui_nodes() -> void:
 
 	assert_not_null(panel.get("_title_label"), "_title_label deve existir")
 	assert_not_null(panel.get("_summary_label"), "_summary_label deve existir")
-	assert_not_null(panel.get("_scroll_container"), "_scroll_container deve existir")
-	assert_not_null(panel.get("_bills_container"), "_bills_container deve existir")
-	assert_not_null(panel.get("_pay_all_button"), "_pay_all_button deve existir")
-	assert_not_null(panel.get("_empty_label"), "_empty_label deve existir")
+	assert_not_null(panel.get("_auto_label"), "_auto_label deve existir")
+	assert_not_null(panel.get("_open_dialog_button"), "_open_dialog_button deve existir")
 
 func test_bills_panel_shows_empty_when_no_bills() -> void:
 	var original_bills := GameState.get_player_pending_bills().duplicate(true)
@@ -120,8 +123,10 @@ func test_bills_panel_shows_empty_when_no_bills() -> void:
 	add_child_autofree(panel)
 	await get_tree().process_frame
 
-	assert_true(panel.get("_empty_label").visible, "Label vazio deve estar visível quando sem contas")
-	assert_true(panel.get("_pay_all_button").disabled, "Botão pagar deve estar desativado")
+	var summary_label: Label = panel.get("_summary_label")
+	var open_button: Button = panel.get("_open_dialog_button")
+	assert_true(summary_label.text.contains("Nenhuma conta pendente"), "Resumo deve indicar ausência de contas")
+	assert_false(open_button.disabled, "Botão de gestão deve continuar disponível")
 
 	# Restaura
 	GameState.player_cash = original_cash
@@ -148,17 +153,12 @@ func test_bills_panel_shows_pending_bills() -> void:
 	add_child(panel)
 	await get_tree().process_frame
 
-	assert_false(panel.get("_empty_label").visible, "Label vazio deve estar escondido quando há contas")
-	assert_false(panel.get("_pay_all_button").disabled, "Botão pagar deve estar ativado")
-	assert_eq(panel.get("_pay_all_button").text, "💳  Pagar Todas (R$ 1800.00)", "Texto do botão deve mostrar total de R$ 1800.00")
-
-	# Verifica que widgets de conta foram criados
-	var bills_container = panel.get("_bills_container")
-	var widget_count := 0
-	for child in bills_container.get_children():
-		if child != panel.get("_empty_label"):
-			widget_count += 1
-	assert_eq(widget_count, 2, "Deve exibir 2 widgets de conta")
+	var summary_label: Label = panel.get("_summary_label")
+	var open_button: Button = panel.get("_open_dialog_button")
+	assert_true(summary_label.text.contains("R$ 1800.00"), "Resumo deve mostrar total de R$ 1800.00")
+	assert_true(summary_label.text.contains("Utilidades"), "Resumo deve mostrar agrupamento por tipo")
+	assert_true(summary_label.text.contains("IPTU"), "Resumo deve mostrar agrupamento por tipo")
+	assert_false(open_button.disabled, "Botão do popup deve estar disponível")
 
 	# Restaura
 	GameState.player_cash = original_cash
@@ -180,12 +180,13 @@ func test_bills_panel_pay_all() -> void:
 	var single_bill := {"type": "utility", "amount": 500.0, "month": 1, "year": 1, "paid": false, "recipient_id": "util", "recipient_name": "Util", "description": "Conta"}
 	GameState.player = Participant.add_pending_bill(GameState.player, single_bill)
 
-	var panel := BillsPanel.new()
-	add_child_autofree(panel)
+	var dialog := BillsManagementDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.show_management()
 	await get_tree().process_frame
 
-	# Simula clique em pagar todas
-	panel.get("_pay_all_button").emit_signal("pressed")
+	dialog.get("_pay_all_button").emit_signal("pressed")
 	await get_tree().process_frame
 
 	# Verifica que o saldo foi deduzido
@@ -198,6 +199,29 @@ func test_bills_panel_pay_all() -> void:
 		if not b.get("paid", false):
 			GameState.player = Participant.add_pending_bill(GameState.player, b)
 
+func test_management_center_dialog_switches_pages() -> void:
+	var dialog := ManagementCenterDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+
+	dialog.show_management("portfolio")
+	await get_tree().process_frame
+	assert_eq(dialog.get_active_page_id(), "portfolio", "Central deve abrir na página de carteira")
+
+	dialog.show_management("bills")
+	await get_tree().process_frame
+	assert_eq(dialog.get_active_page_id(), "bills", "Central deve alternar para contas")
+	dialog.hide()
+
+func test_management_launcher_panel_loads_buttons() -> void:
+	var panel := ManagementLauncherPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+	var labels := _collect_label_text(panel)
+	assert_true(labels.contains("Central de Gestão"), "Painel deve identificar Central de Gestão")
+	assert_true(panel.has_method("show_panel"), "Painel deve expor show_panel")
+	assert_true(panel.has_method("close_panel"), "Painel deve expor close_panel")
+
 func test_bills_panel_pay_single_keeps_other_bills_pending() -> void:
 	var original_player := GameState.player.duplicate(true)
 
@@ -207,28 +231,30 @@ func test_bills_panel_pay_single_keeps_other_bills_pending() -> void:
 	GameState.player = Participant.add_pending_bill(GameState.player, bill1)
 	GameState.player = Participant.add_pending_bill(GameState.player, bill2)
 
-	var panel := BillsPanel.new()
-	add_child_autofree(panel)
+	var dialog := BillsManagementDialog.new()
+	add_child_autofree(dialog)
 	await get_tree().process_frame
-	var widgets_before: Dictionary = panel.get("_bill_widgets")
-	var second_widget_before: Control = widgets_before[1]
+	dialog.show_management()
+	await get_tree().process_frame
 
-	panel.call("_on_pay_single_pressed", 0, 900.0)
+	var widgets_before: Dictionary = dialog.get("_bill_widgets")
+	assert_true(widgets_before.has(1), "Widget da segunda conta deve existir antes do pagamento")
+
+	dialog.call("_on_pay_single_pressed", 0)
 	await get_tree().process_frame
 
 	var bills: Array = GameState.get_player_pending_bills()
-	var widgets_after: Dictionary = panel.get("_bill_widgets")
+	var widgets_after: Dictionary = dialog.get("_bill_widgets")
 	assert_almost_eq(GameState.player_cash, 2100.0, 0.01, "Caixa deduz apenas a conta selecionada")
 	assert_true(bool(bills[0].get("paid", false)), "Conta selecionada fica paga")
 	assert_false(bool(bills[1].get("paid", false)), "Outra conta continua pendente")
 	assert_almost_eq(GameState.get_player_pending_bills_total().get("total_unpaid", 0.0), 400.0, 0.01, "Total pendente restante fica so da segunda conta")
-	assert_false(widgets_after.has(0), "Widget da conta paga deve sair da lista sem rebuild completo")
+	assert_false(widgets_after.has(0), "Widget da conta paga deve sair da lista")
 	assert_true(widgets_after.has(1), "Widget da conta pendente deve permanecer visivel")
-	assert_same(widgets_after[1], second_widget_before, "Pagamento unitario deve preservar widgets pendentes e evitar rebuild total")
 
 	GameState.player = original_player
 
-func test_bills_panel_pay_single_many_bills_keeps_incremental_summary() -> void:
+func test_bills_dialog_pay_single_many_bills_updates_summary() -> void:
 	var original_player := GameState.player.duplicate(true)
 
 	GameState.player = Participant.create_player(10000.0, 0.0, 10000.0)
@@ -245,22 +271,54 @@ func test_bills_panel_pay_single_many_bills_keeps_incremental_summary() -> void:
 		}
 		GameState.player = Participant.add_pending_bill(GameState.player, bill)
 
-	var panel := BillsPanel.new()
-	add_child_autofree(panel)
+	var dialog := BillsManagementDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.show_management()
 	await get_tree().process_frame
 
-	var widgets_before: Dictionary = panel.get("_bill_widgets")
-	var preserved_widget: Control = widgets_before[40]
-
-	panel.call("_on_pay_single_pressed", 0, 10.0)
+	dialog.call("_on_pay_single_pressed", 0)
 	await get_tree().process_frame
 
-	var widgets_after: Dictionary = panel.get("_bill_widgets")
+	var widgets_after: Dictionary = dialog.get("_bill_widgets")
 	assert_eq(widgets_after.size(), 79, "Pagamento unitário em lista grande remove só um widget")
 	assert_false(widgets_after.has(0), "Widget pago deve sair da lista grande")
-	assert_same(widgets_after[40], preserved_widget, "Widgets distantes devem ser preservados sem rebuild")
-	assert_almost_eq(float(panel.get("_cached_total_unpaid")), 790.0, 0.01, "Resumo em cache deve subtrair só a conta paga")
+	assert_almost_eq(float(dialog.get("_cached_total_unpaid")), 790.0, 0.01, "Resumo do popup deve subtrair só a conta paga")
 	assert_almost_eq(GameState.player_cash, 9990.0, 0.01, "Caixa deduz apenas uma conta na lista grande")
+
+	GameState.player = original_player
+
+func test_bills_dialog_auto_payment_settings_save_selected_types() -> void:
+	var original_player := GameState.player.duplicate(true)
+
+	GameState.player = Participant.create_player(5000.0, 0.0, 5000.0)
+	var dialog := BillsManagementDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.show_management()
+	await get_tree().process_frame
+
+	var enabled_checkbox: CheckBox = dialog.get("_auto_enabled_checkbox")
+	var all_checkbox: CheckBox = dialog.get("_auto_all_checkbox")
+	var type_checkboxes: Dictionary = dialog.get("_auto_type_checkboxes")
+
+	enabled_checkbox.button_pressed = true
+	enabled_checkbox.emit_signal("toggled", true)
+	all_checkbox.button_pressed = false
+	all_checkbox.emit_signal("toggled", false)
+	var utility_checkbox: CheckBox = type_checkboxes["utility"]
+	var tax_checkbox: CheckBox = type_checkboxes["property_tax"]
+	utility_checkbox.button_pressed = true
+	utility_checkbox.emit_signal("toggled", true)
+	tax_checkbox.button_pressed = true
+	tax_checkbox.emit_signal("toggled", true)
+	await get_tree().process_frame
+
+	var settings := GameState.get_player_bill_payment_settings()
+	assert_true(bool(settings.get("enabled", false)), "Automático deve ficar ligado")
+	assert_false(bool(settings.get("all_types", true)), "Todas categorias deve ficar desligado")
+	assert_true((settings.get("types", []) as Array).has("utility"), "Utilidades deve ficar selecionado")
+	assert_true((settings.get("types", []) as Array).has("property_tax"), "IPTU deve ficar selecionado")
 
 	GameState.player = original_player
 
@@ -857,6 +915,34 @@ func test_strategic_landmark_detail_dialog_builds_map_context() -> void:
 	assert_true(identity_rows.size() >= 4, "Popup deve listar identidade do marco")
 	assert_true(impact_rows.size() >= 3, "Popup deve listar impacto territorial")
 
+func test_strategic_landmark_detail_dialog_builds_biblical_monument_context() -> void:
+	var detail: Dictionary = StrategicLandmarkDetailDialog.build_detail_data({
+		"kind": "biblical_monument",
+		"landmark_name": "Monumento da Biblia Crista",
+		"region_name": "Nova Esperanca",
+		"population_trigger": 5000,
+		"population_at_creation": 5000,
+		"created_year": 1,
+		"construction_history": "Erguido quando a cidade alcancou 5.000 habitantes, como simbolo de gratidao, fe e memoria cultural da comunidade.",
+		"origin_reason": "Aparece quando o bairro ganha escala populacional suficiente para receber seus primeiros marcos civicos.",
+		"city_function": "Marco cultural e comunitario; aumenta identidade local, atrai visitantes e fortalece a memoria publica.",
+		"neighborhood_effect": "Referencia visual, turismo cultural leve e reputacao social positiva.",
+		"event_context": "A Gazeta registra a chegada dos primeiros marcos civicos do bairro."
+	})
+	var identity_rows: Array = detail.get("identity_rows", [])
+	var impact_rows: Array = detail.get("impact_rows", [])
+	var card_text := str(detail.get("summary", ""))
+	for row: Dictionary in impact_rows:
+		card_text += "\n%s %s" % [str(row.get("label", "")), str(row.get("value", ""))]
+
+	assert_true(str(detail.get("title", "")).contains("Biblia"), "Popup deve identificar monumento biblico")
+	assert_true(str(detail.get("summary", "")).contains("40 autores"), "Popup deve mencionar historia da Biblia")
+	assert_true(str(detail.get("summary", "")).contains("1600 anos"), "Popup deve mencionar periodo historico")
+	assert_true(identity_rows.size() >= 5, "Card do monumento deve mostrar gatilho populacional e criacao")
+	assert_true(card_text.contains("Historia"), "Card deve separar historia da construcao")
+	assert_true(card_text.contains("Por que surgiu"), "Card deve separar origem do marco")
+	assert_true(card_text.contains("Marco cultural"), "Card deve explicar funcao do monumento")
+
 # ====================================================================
 # NOTIFICATION MANAGER
 # ====================================================================
@@ -1104,6 +1190,57 @@ func test_regional_info_panel_focus_region_button_emits_navigation_event() -> vo
 
 	EventBus.clear_event_history()
 	GameState.regional_population = original_regional_population
+
+func test_regional_info_panel_orders_initial_region_first() -> void:
+	var panel := RegionalInfoPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var regions: Array = panel.call("_get_all_regional_data")
+	assert_true(regions.size() > 0, "Painel regional deve retornar bairros")
+	if regions.size() > 0:
+		assert_eq(
+			str((regions[0] as Dictionary).get("neighborhood_id", "")),
+			GameState.get_initial_map_neighborhood_id(),
+			"Bairro inicial deve aparecer primeiro na ordem de início/expansão"
+		)
+
+# ====================================================================
+# NPCPANEL
+# ====================================================================
+
+func test_npc_detail_dialog_builds_human_readable_snapshot() -> void:
+	var npc := Participant.create_npc("npc_ui", "NPC de Teste", 123000.0, "empresarial")
+	npc["monthly_income"] = 4500.0
+	var data := NPCDetailDialog.build_detail_data(npc, 2, "Compra negócios operacionais")
+
+	assert_eq(str(data.get("title", "")), "NPC de Teste | #2")
+	assert_true(str(data.get("summary", "")).contains("nível"), "Resumo deve mostrar nível")
+	assert_true((data.get("sections", []) as Array).size() >= 3, "Ficha deve ter seções principais")
+
+func test_npc_panel_detail_button_opens_npc_popup() -> void:
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	GameState.npcs = [
+		Participant.create_npc("npc_ui_detail", "NPC Detalhado", 250000.0, "empresarial")
+	]
+
+	var panel := NPCPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var detail_button := panel.find_child("NPCDetailsButton", true, false) as Button
+	assert_not_null(detail_button, "Cada snippet de NPC deve expor botão de detalhes")
+	if detail_button != null:
+		detail_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	var dialog: Window = panel.get("_npc_detail_dialog")
+	assert_not_null(dialog, "Clique em Detalhes deve criar popup do NPC")
+	if dialog != null:
+		assert_true(dialog.visible, "Popup do NPC deve abrir visível")
+		dialog.hide()
+
+	GameState.npcs = original_npcs
 
 # ====================================================================
 # TESTES DE INTEGRAÇÃO ENTRE PAINÉIS

@@ -598,6 +598,9 @@ func _on_show_details_pressed(auction_id: String) -> void:
 func _show_auction_details(auction_id: String) -> void:
 	if auction_id.is_empty():
 		return
+	if UIManager != null and UIManager.has_method("open_auction_detail"):
+		UIManager.open_auction_detail(auction_id)
+		return
 	if _detail_dialog == null or not is_instance_valid(_detail_dialog):
 		_detail_dialog = AuctionDetailDialog.new()
 		add_child(_detail_dialog)

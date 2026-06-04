@@ -207,6 +207,40 @@ func test_participant_pays_single_pending_bill_only():
 	assert_true(bool(bills[0].get("paid", false)), "Primeira conta fica paga")
 	assert_false(bool(bills[1].get("paid", false)), "Segunda conta permanece pendente")
 
+func test_participant_auto_bill_payment_respects_selected_types():
+	var participant := Participant.create_participant("test", "Teste", "player", 2000.0)
+	participant = Participant.set_auto_bill_payment(participant, true, false, ["utility", "property_tax"])
+	participant = Participant.add_pending_bill(participant, {"type": "living_cost", "amount": 500.0, "month": 1, "year": 1, "paid": false, "description": "Custo de Vida"})
+	participant = Participant.add_pending_bill(participant, {"type": "utility", "amount": 300.0, "month": 1, "year": 1, "paid": false, "description": "Utilidades"})
+	participant = Participant.add_pending_bill(participant, {"type": "property_tax", "amount": 200.0, "month": 1, "year": 1, "paid": false, "description": "IPTU"})
+
+	var payment_result := Participant.auto_pay_pending_bills(participant)
+	participant = payment_result.get("participant", participant)
+	var bills: Array = participant.get("pending_bills", [])
+
+	assert_almost_eq(float(payment_result.get("total_paid", 0.0)), 500.0, 0.01, "Pagamento automatico paga so tipos selecionados")
+	assert_false(bool(bills[0].get("paid", false)), "Custo de vida nao selecionado fica pendente")
+	assert_true(bool(bills[1].get("paid", false)), "Utilidades selecionadas sao pagas")
+	assert_true(bool(bills[2].get("paid", false)), "IPTU selecionado e pago")
+	assert_almost_eq(float(participant.get("cash", 0.0)), 1500.0, 0.01, "Caixa deduz apenas contas selecionadas")
+
+func test_game_state_auto_bill_payment_uses_player_settings():
+	var original_player := GameState.player.duplicate(true)
+	GameState.player = Participant.create_player(1200.0, 0.0, 1200.0)
+	GameState.player = Participant.set_auto_bill_payment(GameState.player, true, false, ["utility"])
+	GameState.player = Participant.add_pending_bill(GameState.player, {"type": "utility", "amount": 300.0, "month": 1, "year": 1, "paid": false, "description": "Utilidades"})
+	GameState.player = Participant.add_pending_bill(GameState.player, {"type": "property_tax", "amount": 200.0, "month": 1, "year": 1, "paid": false, "description": "IPTU"})
+
+	var payment_result: Dictionary = GameState.call("_apply_player_auto_bill_payment")
+	var bills: Array = GameState.get_player_pending_bills()
+
+	assert_almost_eq(float(payment_result.get("total_paid", 0.0)), 300.0, 0.01, "GameState aplica pagamento automatico selecionado")
+	assert_true(bool(bills[0].get("paid", false)), "Conta do tipo selecionado fica paga")
+	assert_false(bool(bills[1].get("paid", false)), "Conta nao selecionada fica pendente")
+	assert_almost_eq(GameState.player_cash, 900.0, 0.01, "Caixa reflete pagamento automatico")
+
+	GameState.player = original_player
+
 func test_npc_decides_partial_bill_payment_when_cash_is_limited():
 	var npc := Participant.create_npc("npc_test", "NPC Teste", 1000.0, "conservador")
 	npc["monthly_costs"] = 800.0
@@ -578,25 +612,70 @@ func test_game_state_snapshot_and_save_load_roundtrip():
 	var original_cash := GameState.player_cash
 	var original_net_worth := GameState.player_net_worth
 	var original_income := GameState.player_monthly_income
+	var original_civic_landmarks := GameState.get_civic_landmarks_snapshot()
 
 	GameState.player_cash = 12345.0
 	GameState.player_net_worth = 67890.0
 	GameState.player_monthly_income = 321.0
+	GameState.civic_landmarks_built = {
+		"nova_esperanca": {
+			"biblical_monument": {
+				"id": "nova_esperanca_biblical_monument",
+				"landmark_id": "biblical_monument",
+				"region_id": "nova_esperanca",
+				"kind": "biblical_monument",
+				"name": "Monumento da Biblia Sagrada"
+			}
+		}
+	}
 
 	assert_true(GameState.save_game(path))
 
 	GameState.player_cash = 1.0
 	GameState.player_net_worth = 1.0
 	GameState.player_monthly_income = 1.0
+	GameState.civic_landmarks_built = {}
 
 	assert_true(GameState.load_game(path))
 	assert_true(GameState.player_cash == 12345.0)
 	assert_true(GameState.player_net_worth == 67890.0)
 	assert_true(GameState.player_monthly_income == 321.0)
+	assert_true(GameState.get_civic_landmarks_snapshot().has("nova_esperanca"))
 
 	GameState.player_cash = original_cash
 	GameState.player_net_worth = original_net_worth
 	GameState.player_monthly_income = original_income
+	GameState.civic_landmarks_built = original_civic_landmarks
+
+func test_game_state_creates_civic_landmarks_for_populous_region() -> void:
+	var original_population := GameState.get_regional_population_snapshot()
+	var original_civic_landmarks := GameState.get_civic_landmarks_snapshot()
+
+	GameState.regional_population = {
+		"nova_esperanca": {
+			"neighborhood_id": "nova_esperanca",
+			"neighborhood_name": "Nova Esperanca",
+			"population": 5000
+		}
+	}
+	GameState.civic_landmarks_built = {}
+
+	var result: Dictionary = GameState.call("_sync_civic_landmarks_from_population", "test_civic")
+	var created: Array = result.get("created", [])
+	var snapshot: Dictionary = GameState.get_civic_landmarks_snapshot()
+
+	assert_eq(created.size(), 3, "Bairro com 5000 habitantes deve receber 3 marcos civicos")
+	assert_true(snapshot.has("nova_esperanca"), "Snapshot deve agrupar marcos por bairro")
+	assert_true((snapshot["nova_esperanca"] as Dictionary).has("biblical_monument"), "Deve criar monumento biblico")
+	assert_true((snapshot["nova_esperanca"] as Dictionary).has("christian_church"), "Deve criar igreja crista")
+	assert_true((snapshot["nova_esperanca"] as Dictionary).has("imperial_police_station"), "Deve criar delegacia imperial")
+	var biblical_landmark: Dictionary = (snapshot["nova_esperanca"] as Dictionary).get("biblical_monument", {})
+	assert_true(str(biblical_landmark.get("construction_history", "")).contains("5.000 habitantes"), "Monumento deve guardar historia de construcao")
+	assert_true(str(biblical_landmark.get("city_function", "")).contains("Marco cultural"), "Monumento deve guardar funcao no bairro")
+	assert_true(str(biblical_landmark.get("neighborhood_effect", "")).contains("turismo cultural"), "Monumento deve guardar efeito territorial")
+
+	GameState.regional_population = original_population
+	GameState.civic_landmarks_built = original_civic_landmarks
 
 func test_event_bus_avoids_duplicate_subscription_and_tracks_history():
 	_event_bus_call_count = 0

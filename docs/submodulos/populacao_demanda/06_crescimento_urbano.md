@@ -13,6 +13,9 @@ Expansão regional com infraestrutura e investimentos.
 - `urban_growth_score` é calculado por bairro no `GameState`.
 - O score inicial considera população, prédios ativos, UPT comercial e UPT turística.
 - Os pesos ficam em `data/balance/urban_growth_rules.csv`.
+- Marcos cívicos por população já existem como primeiro efeito visual do crescimento urbano: ao chegar a 5.000 habitantes, o bairro recebe Monumento da Biblia Crista, Igreja Crista da Cruz Vazia e Delegacia de Policiamento Imperial.
+- O domínio fica em `scripts/map/civic_landmark_processor.gd`; o `GameState` apenas chama o processador, persiste `civic_landmarks_built` e emite `civic_landmark_built`.
+- O popup desses marcos é informativo e separado da gestão: história da construção, razão do surgimento, função na cidade, efeito no bairro e evento relacionado ficam no card do local.
 - O score ainda não altera valorização, vocação, desbloqueio de negócios ou interesse dos NPCs.
 
 ## Integrações esperadas

@@ -114,6 +114,79 @@ func test_ui_manager_opens_right_panel_through_right_dock() -> void:
 	assert_eq(panel_container.get_child_count(), 1, "RightDock deve receber exatamente um painel")
 	assert_true(panel_container.get_child(0) is Control, "Painel instanciado deve ser Control")
 
+func test_ui_manager_reuses_global_auction_detail_popup() -> void:
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {
+		"Lot_UI_A": {
+			"lot_id": "Lot_UI_A",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"zone": "oeste",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0,
+			"price": 32000.0
+		},
+		"Lot_UI_B": {
+			"lot_id": "Lot_UI_B",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"zone": "oeste",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0,
+			"price": 33000.0
+		}
+	}
+	GameState.auctions = {
+		"auction_ui_a": {
+			"id": "auction_ui_a",
+			"type": "public_land",
+			"status": "active",
+			"lot_id": "Lot_UI_A",
+			"minimum_bid": 22400.0,
+			"current_bid": 0.0,
+			"minimum_increment": 1.0,
+			"days_remaining": 5,
+			"duration_days": 7,
+			"appraisal_value": 32000.0,
+			"highest_bidder_id": "",
+			"bids": []
+		},
+		"auction_ui_b": {
+			"id": "auction_ui_b",
+			"type": "public_land",
+			"status": "active",
+			"lot_id": "Lot_UI_B",
+			"minimum_bid": 23100.0,
+			"current_bid": 0.0,
+			"minimum_increment": 1.0,
+			"days_remaining": 5,
+			"duration_days": 7,
+			"appraisal_value": 33000.0,
+			"highest_bidder_id": "",
+			"bids": []
+		}
+	}
+
+	UIManager.open_auction_detail("auction_ui_a")
+	await get_tree().process_frame
+	var first_dialog: Window = UIManager.get("_auction_detail_dialog")
+	assert_not_null(first_dialog, "UIManager deve criar o popup global de detalhe do leilão")
+
+	UIManager.open_auction_detail("auction_ui_b")
+	await get_tree().process_frame
+	var second_dialog: Window = UIManager.get("_auction_detail_dialog")
+
+	assert_eq(second_dialog, first_dialog, "Botões diferentes devem reutilizar o mesmo popup global")
+	assert_true(str(second_dialog.title).contains("Detalhes do leilao"), "Popup global deve exibir detalhes do leilão")
+
+	GameState.auctions = original_auctions
+	GameState.map_lots = original_map_lots
+
 func test_right_dock_opens_all_strategic_backend_panels() -> void:
 	var expected_panels: Array[String] = [
 		"lot_info",
@@ -424,6 +497,14 @@ func _reset_ui_manager() -> void:
 	var dock_manager = UIManager.get("_dock_manager")
 	if dock_manager != null:
 		dock_manager.clear_all()
+	var management_dialog: Variant = UIManager.get("_management_center_dialog")
+	if is_instance_valid(management_dialog) and management_dialog is Node:
+		management_dialog.queue_free()
+	UIManager.set("_management_center_dialog", null)
+	var auction_dialog: Variant = UIManager.get("_auction_detail_dialog")
+	if is_instance_valid(auction_dialog) and auction_dialog is Node:
+		auction_dialog.queue_free()
+	UIManager.set("_auction_detail_dialog", null)
 	UIManager.set_layout_references(null, null, null, null, null, null)
 
 func _snapshot_game_clock() -> void:

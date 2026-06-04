@@ -170,21 +170,8 @@ Andamento 2026-06-03:
 
 ## Validação atual
 
-- GUT: 182 testes, 1309 asserts.
-- Pytest: 20 testes.
-- Última suíte focada de mapa após distribuição retangular de bairros: `test_balance_data.gd`, 33 testes e 504 asserts; `test_full_screen_functions.gd`, 13 testes e 151 asserts.
-- Última suíte focada de mapa após rótulos contextuais de bairro: `test_full_screen_functions.gd`, 13 testes e 152 asserts.
-- Última suíte focada de mapa após cobertura de bairros bloqueados: `test_full_screen_functions.gd`, 13 testes e 151 asserts.
-- Última suíte focada de mapa após atualização incremental: `test_full_screen_functions.gd`, 13 testes e 147 asserts.
-- Última suíte focada de mapa após densidade v0.3: `test_balance_data.gd` + `test_full_screen_functions.gd` + `test_ui_manager_22a.gd`, 60 testes e 836 asserts.
-- Última suíte focada de mapa após subconjunto mensal ativo: `test_balance_data.gd`, 34 testes e 510 asserts.
-- Última suíte focada de mapa após paleta visual centralizada: `test_full_screen_functions.gd`, 13 testes e 152 asserts.
-- Última suíte focada de mapa após streaming por bairro: `test_full_screen_functions.gd`, 13 testes e 152 asserts; tempo observado caiu de cerca de 210s para 31s.
-- Última suíte focada de mapa após bairro inicial em setores/quadras/marcos/urbanismo de quadra: `test_full_screen_functions.gd`, 13 testes e 195 asserts.
-- Última suíte de UI/navegação após bairro inicial em setores/quadras/marcos: `test_ui_manager_22a.gd`, 14 testes e 222 asserts.
-- Última suíte de painéis após bairro inicial em setores/quadras/marcos: `test_ui_panels.gd`, 54 testes e 233 asserts.
-- Última suíte de UI/navegação após streaming por bairro: `test_ui_manager_22a.gd`, 14 testes e 205 asserts.
-- Última suíte completa após extração de catálogo, snapshot/save-load, fluxo de profissionais e fluxo de desbloqueio regional: GUT 231 testes e 1732 asserts.
+- Contagem oficial de testes e asserts: `02_godot_project/ip---imperio-patrimonial/README_TESTS.md`.
+- Pytest: registrado no README de testes.
 - Suíte de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd`.
 - Suíte de mapa relevante: `test_balance_data.gd`, `test_full_screen_functions.gd`, `test_ui_manager_22a.gd`.
 

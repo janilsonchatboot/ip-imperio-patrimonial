@@ -31,6 +31,13 @@ const PANELS: Dictionary = {
 		"dock": "right",
 		"scene": "res://scenes/ui/BillsPanel.tscn"
 	},
+	"management_center": {
+		"title": "Central",
+		"icon": "▤",
+		"type": "system",
+		"dock": "right",
+		"scene": "res://scenes/ui/ManagementLauncherPanel.tscn"
+	},
 	"financial_stmt": {
 		"title": "Extrato",
 		"icon": "📄",

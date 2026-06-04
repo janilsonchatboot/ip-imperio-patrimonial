@@ -11,12 +11,15 @@ signal panel_context_updated(panel_id: String, context: Dictionary)
 signal modal_opened(modal_id: String)
 signal modal_closed(modal_id: String, result: Dictionary)
 signal toast_pushed(message: String, toast_type: String)
+signal auction_detail_action_completed(auction_id: String, result: Dictionary)
 
 const DEFAULT_TOAST_DURATION: float = 3.0
 
 const _PanelRegistryScript = preload("res://scripts/ui/core/panel_registry.gd")
 const _PanelStateScript = preload("res://scripts/ui/core/panel_state.gd")
 const _DockManagerScript = preload("res://scripts/ui/core/dock_manager.gd")
+const ManagementCenterDialog := preload("res://scripts/ui/management_center_dialog.gd")
+const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd")
 
 ## Gerenciador de painéis por dock.
 var _dock_manager = null
@@ -34,6 +37,8 @@ var _bottom_status_bar: Control = null
 var _toast_layer: CanvasLayer = null
 var _modal_layer: CanvasLayer = null
 var _toast_layer_missing_warning_shown: bool = false
+var _management_center_dialog: Window = null
+var _auction_detail_dialog: Window = null
 
 func _ready() -> void:
 	_dock_manager = _DockManagerScript.new()
@@ -173,6 +178,21 @@ func close_modal(result: Dictionary = {}) -> void:
 		if _modal_layer.has_method("get_active_modal_id"):
 			modal_id = str(_modal_layer.call("get_active_modal_id"))
 		modal_closed.emit(modal_id, result)
+
+func open_management_center(page_id: String = "bills") -> void:
+	if _management_center_dialog == null or not is_instance_valid(_management_center_dialog):
+		_management_center_dialog = ManagementCenterDialog.new()
+		add_child(_management_center_dialog)
+	_management_center_dialog.call("show_management", page_id)
+
+func open_auction_detail(auction_id: String) -> void:
+	if auction_id.is_empty():
+		return
+	if _auction_detail_dialog == null or not is_instance_valid(_auction_detail_dialog):
+		_auction_detail_dialog = AuctionDetailDialog.new()
+		add_child(_auction_detail_dialog)
+		_auction_detail_dialog.connect("auction_action_completed", _on_auction_detail_action_completed)
+	_auction_detail_dialog.call("show_auction", auction_id)
 
 # ═══════════════════════════════════════════
 # Public API — Toast
@@ -365,6 +385,9 @@ func _apply_context_to_panel(state) -> void:
 		panel_node.call("set_context", state.context)
 	elif panel_node.has_method("apply_context"):
 		panel_node.call("apply_context", state.context)
+
+func _on_auction_detail_action_completed(auction_id: String, result: Dictionary) -> void:
+	auction_detail_action_completed.emit(auction_id, result)
 
 # ═══════════════════════════════════════════
 # Private — EventBus Callbacks

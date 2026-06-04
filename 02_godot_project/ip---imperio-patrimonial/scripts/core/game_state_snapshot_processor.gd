@@ -18,6 +18,7 @@ static func build_snapshot(
 	map_lots: Dictionary,
 	regional_population: Dictionary,
 	region_unlock_projects: Dictionary,
+	civic_landmarks: Dictionary,
 	auctions: Dictionary,
 	gazeta_news: Array
 ) -> Dictionary:
@@ -36,7 +37,8 @@ static func build_snapshot(
 		"map": {
 			"lots": map_lots.duplicate(true),
 			"regional_population": regional_population.duplicate(true),
-			"region_unlock_projects": region_unlock_projects.duplicate(true)
+			"region_unlock_projects": region_unlock_projects.duplicate(true),
+			"civic_landmarks": civic_landmarks.duplicate(true)
 		},
 		"auctions": auctions.duplicate(true),
 		"participants": {
@@ -77,6 +79,7 @@ static func hydrate_snapshot(
 		"map_lots": map_data.get("lots", {}),
 		"regional_population": map_data.get("regional_population", {}),
 		"region_unlock_projects": map_data.get("region_unlock_projects", {}),
+		"civic_landmarks": map_data.get("civic_landmarks", {}),
 		"auctions": _hydrate_dictionary(data.get("auctions", {})),
 		"gazeta_news": _hydrate_gazeta_news(data)
 	}
@@ -111,14 +114,16 @@ static func _hydrate_map_data(data: Dictionary) -> Dictionary:
 		return {
 			"lots": {},
 			"regional_population": {},
-			"region_unlock_projects": {}
+			"region_unlock_projects": {},
+			"civic_landmarks": {}
 		}
 
 	var map_dict: Dictionary = map_data
 	return {
 		"lots": _hydrate_dictionary(map_dict.get("lots", {})),
 		"regional_population": _hydrate_dictionary(map_dict.get("regional_population", {})),
-		"region_unlock_projects": _hydrate_dictionary(map_dict.get("region_unlock_projects", {}))
+		"region_unlock_projects": _hydrate_dictionary(map_dict.get("region_unlock_projects", {})),
+		"civic_landmarks": _hydrate_dictionary(map_dict.get("civic_landmarks", {}))
 	}
 
 static func _hydrate_gazeta_news(data: Dictionary) -> Array:

@@ -4,6 +4,7 @@ signal lot_selected(lot: Node)
 
 const Lot := preload("res://scripts/map/lot.gd")
 const MapVisualPalette := preload("res://scripts/map/map_visual_palette.gd")
+const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 
 const MAX_IMMEDIATE_REGION_LABELS := 3
 
@@ -87,6 +88,7 @@ func _ready() -> void:
 	EventBus.subscribe("region_unlock_project_started", _on_region_map_state_changed)
 	EventBus.subscribe("region_unlocked", _on_region_map_state_changed)
 	EventBus.subscribe("regional_infrastructure_updated", _on_region_map_state_changed)
+	EventBus.subscribe(EventCatalog.CIVIC_LANDMARK_BUILT, _on_civic_landmark_built)
 	print("Mapa base criado: %dx%d lotes." % [grid_width, grid_depth])
 
 func _create_materials() -> void:
@@ -248,6 +250,7 @@ func _create_strategic_landmarks() -> void:
 		{"node_name": "Landmark_Dunas_Do_Sol", "region_id": "dunas_do_sol", "kind": "tourism"},
 		{"node_name": "Landmark_Recanto_Das_Pontes", "region_id": "recanto_das_pontes", "kind": "transport"}
 	]
+	landmarks.append_array(_get_civic_landmarks_for_map())
 
 	for landmark: Dictionary in landmarks:
 		_add_strategic_landmark(
@@ -255,7 +258,8 @@ func _create_strategic_landmarks() -> void:
 			str(landmark.get("region_id", "")),
 			str(landmark.get("kind", "")),
 			float(landmark.get("anchor_x", 0.5)),
-			float(landmark.get("anchor_z", 0.5))
+			float(landmark.get("anchor_z", 0.5)),
+			landmark
 		)
 
 func _add_strategic_landmark(
@@ -263,7 +267,8 @@ func _add_strategic_landmark(
 	region_id: String,
 	kind: String,
 	anchor_x: float = 0.5,
-	anchor_z: float = 0.5
+	anchor_z: float = 0.5,
+	context_overrides: Dictionary = {}
 ) -> void:
 	if node_name.is_empty() or region_id.is_empty():
 		return
@@ -280,7 +285,7 @@ func _add_strategic_landmark(
 	var base_size := _get_landmark_base_size(kind)
 	var height := _get_landmark_height(kind)
 	landmark.set_meta("strategic_landmark", true)
-	landmark.set_meta("landmark_context", _build_strategic_landmark_context(node_name, region_id, kind))
+	landmark.set_meta("landmark_context", _build_strategic_landmark_context(node_name, region_id, kind, context_overrides))
 	if _is_governance_landmark(kind):
 		landmark.set_meta("governance_landmark", true)
 		landmark.set_meta("governance_context", _build_governance_landmark_context(node_name, region_id, kind))
@@ -306,6 +311,39 @@ func _add_strategic_landmark(
 	)
 	_add_landmark_detail(landmark, kind, base_size, height, color)
 
+func _get_civic_landmarks_for_map() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not GameState.has_method("get_civic_landmarks_snapshot"):
+		return result
+	var snapshot: Dictionary = GameState.get_civic_landmarks_snapshot()
+	for region_value in snapshot.values():
+		if typeof(region_value) != TYPE_DICTIONARY:
+			continue
+		var region_landmarks: Dictionary = region_value
+		for landmark_value in region_landmarks.values():
+			if typeof(landmark_value) != TYPE_DICTIONARY:
+				continue
+			var landmark: Dictionary = landmark_value
+			result.append({
+				"node_name": str(landmark.get("node_name", landmark.get("id", ""))),
+				"region_id": str(landmark.get("region_id", "")),
+				"kind": str(landmark.get("kind", "")),
+				"anchor_x": float(landmark.get("anchor_x", 0.5)),
+				"anchor_z": float(landmark.get("anchor_z", 0.5)),
+				"landmark_name": str(landmark.get("name", "")),
+				"type_label": str(landmark.get("type_label", "")),
+				"population_trigger": int(landmark.get("population_trigger", 0)),
+				"population_at_creation": int(landmark.get("population_at_creation", 0)),
+				"created_year": int(landmark.get("created_year", 0)),
+				"created_reason": str(landmark.get("created_reason", "")),
+				"construction_history": str(landmark.get("construction_history", "")),
+				"origin_reason": str(landmark.get("origin_reason", "")),
+				"city_function": str(landmark.get("city_function", "")),
+				"neighborhood_effect": str(landmark.get("neighborhood_effect", "")),
+				"event_context": str(landmark.get("event_context", ""))
+			})
+	return result
+
 func _is_governance_landmark(kind: String) -> bool:
 	return kind.begins_with("governance_")
 
@@ -318,14 +356,24 @@ func _build_governance_landmark_context(node_name: String, region_id: String, ki
 		"region_name": _get_region_display_name(region_id)
 	}
 
-func _build_strategic_landmark_context(node_name: String, region_id: String, kind: String) -> Dictionary:
-	return {
+func _build_strategic_landmark_context(
+	node_name: String,
+	region_id: String,
+	kind: String,
+	context_overrides: Dictionary = {}
+) -> Dictionary:
+	var context := {
 		"node_name": node_name,
 		"kind": kind,
 		"landmark_name": _get_strategic_landmark_name(kind, region_id),
 		"region_id": region_id,
 		"region_name": _get_region_display_name(region_id)
 	}
+	for key in context_overrides.keys():
+		context[key] = context_overrides[key]
+	if str(context.get("landmark_name", "")).is_empty():
+		context["landmark_name"] = _get_strategic_landmark_name(kind, region_id)
+	return context
 
 func _get_strategic_landmark_name(kind: String, region_id: String) -> String:
 	match kind:
@@ -347,6 +395,12 @@ func _get_strategic_landmark_name(kind: String, region_id: String) -> String:
 			return "Praca de Nova Esperanca"
 		"community_service":
 			return "Ponto de Servicos de Nova Esperanca"
+		"biblical_monument":
+			return "Monumento da Biblia Crista"
+		"christian_church":
+			return "Igreja Crista da Cruz Vazia"
+		"imperial_police_station":
+			return "Delegacia de Policiamento Imperial"
 	if _is_governance_landmark(kind):
 		return _get_governance_landmark_name(kind)
 	return _get_region_display_name(region_id)
@@ -452,6 +506,17 @@ func _add_landmark_detail(
 		"community_service":
 			_add_landmark_part(parent, "FrontDesk", Vector3(base_size.x * 0.62, 0.06, base_size.y * 0.18), Vector3(0.0, 0.13, base_size.y * 0.42), MapVisualPalette.SIDEWALK, 0.03)
 			_add_landmark_part(parent, "ServiceSign", Vector3(base_size.x * 0.28, 0.07, base_size.y * 0.24), Vector3(0.0, height + 0.13, 0.0), MapVisualPalette.INFO, 0.10)
+		"biblical_monument":
+			_add_landmark_part(parent, "OpenBookLeft", Vector3(base_size.x * 0.42, 0.06, base_size.y * 0.50), Vector3(-base_size.x * 0.18, height + 0.13, 0.0), MapVisualPalette.ROAD_MARKING, 0.08)
+			_add_landmark_part(parent, "OpenBookRight", Vector3(base_size.x * 0.42, 0.06, base_size.y * 0.50), Vector3(base_size.x * 0.18, height + 0.13, 0.0), MapVisualPalette.ROAD_MARKING, 0.08)
+			_add_landmark_part(parent, "BookCenter", Vector3(base_size.x * 0.06, 0.08, base_size.y * 0.56), Vector3(0.0, height + 0.16, 0.0), MapVisualPalette.SELECTED, 0.10)
+		"christian_church":
+			_add_landmark_part(parent, "EmptyCrossVertical", Vector3(base_size.x * 0.10, height * 0.78, base_size.y * 0.08), Vector3(0.0, height + 0.26, 0.0), MapVisualPalette.ROAD_MARKING, 0.10)
+			_add_landmark_part(parent, "EmptyCrossHorizontal", Vector3(base_size.x * 0.38, height * 0.10, base_size.y * 0.08), Vector3(0.0, height + 0.42, 0.0), MapVisualPalette.ROAD_MARKING, 0.10)
+			_add_landmark_part(parent, "ChurchSteps", Vector3(base_size.x * 0.80, 0.05, base_size.y * 0.18), Vector3(0.0, 0.13, base_size.y * 0.46), MapVisualPalette.SIDEWALK, 0.03)
+		"imperial_police_station":
+			_add_landmark_part(parent, "PoliceFront", Vector3(base_size.x * 0.76, 0.06, base_size.y * 0.20), Vector3(0.0, 0.13, base_size.y * 0.46), MapVisualPalette.SIDEWALK, 0.03)
+			_add_landmark_part(parent, "ImperialShield", Vector3(base_size.x * 0.32, 0.08, base_size.y * 0.22), Vector3(0.0, height + 0.14, 0.0), MapVisualPalette.INFO, 0.12)
 		"governance_local":
 			_add_landmark_part(parent, "FrontSteps", Vector3(base_size.x * 0.78, 0.06, base_size.y * 0.20), Vector3(0.0, 0.13, base_size.y * 0.46), MapVisualPalette.SIDEWALK, 0.03)
 			_add_landmark_part(parent, "ImperialSeal", Vector3(base_size.x * 0.30, 0.08, base_size.y * 0.30), Vector3(0.0, height + 0.15, 0.0), MapVisualPalette.SELECTED, 0.12)
@@ -487,6 +552,10 @@ func _get_landmark_color(kind: String) -> Color:
 			return MapVisualPalette.LANDMARK_COMMUNITY
 		"community_service":
 			return MapVisualPalette.LANDMARK_SERVICE
+		"biblical_monument", "christian_church":
+			return MapVisualPalette.LANDMARK_INSTITUTIONAL
+		"imperial_police_station":
+			return MapVisualPalette.INFO
 	return MapVisualPalette.SELECTED
 
 func _get_landmark_base_size(kind: String) -> Vector2:
@@ -505,6 +574,12 @@ func _get_landmark_base_size(kind: String) -> Vector2:
 			return Vector2(lot_size * 0.92, lot_size * 0.92)
 		"community_service":
 			return Vector2(lot_size * 0.82, lot_size * 0.72)
+		"biblical_monument":
+			return Vector2(lot_size * 0.86, lot_size * 0.80)
+		"christian_church":
+			return Vector2(lot_size * 1.02, lot_size * 0.90)
+		"imperial_police_station":
+			return Vector2(lot_size * 0.96, lot_size * 0.86)
 	return Vector2(lot_size, lot_size)
 
 func _get_landmark_height(kind: String) -> float:
@@ -527,6 +602,12 @@ func _get_landmark_height(kind: String) -> float:
 			return 0.18
 		"community_service":
 			return 0.42
+		"biblical_monument":
+			return 0.34
+		"christian_church":
+			return 0.66
+		"imperial_police_station":
+			return 0.58
 	return 0.70
 
 func _create_lots() -> void:
@@ -1724,6 +1805,9 @@ func _on_map_state_changed(data = null) -> void:
 
 func _on_region_map_state_changed(_data = null) -> void:
 	_refresh_lots_from_state()
+
+func _on_civic_landmark_built(_data: Dictionary = {}) -> void:
+	_create_strategic_landmarks()
 
 func _refresh_lots_from_state() -> void:
 	_reconcile_detail_lot_nodes()

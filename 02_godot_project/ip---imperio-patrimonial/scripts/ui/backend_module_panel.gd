@@ -19,6 +19,7 @@ var panel_title: String = "Modulo"
 var _title_label: Label = null
 var _summary_label: Label = null
 var _content: VBoxContainer = null
+var _dashboard_button: Button = null
 var _details_button: Button = null
 var _governance_detail_dialog: Window = null
 
@@ -41,6 +42,8 @@ func refresh() -> void:
 		child.queue_free()
 	if _details_button != null:
 		_details_button.visible = false
+	if _dashboard_button != null:
+		_dashboard_button.visible = module_id != "governance"
 	match module_id:
 		"bank":
 			_render_bank()
@@ -93,11 +96,11 @@ func _build_ui() -> void:
 	_UIStyle.style_button(refresh_button, 11)
 	row.add_child(refresh_button)
 
-	var dashboard_button := Button.new()
-	dashboard_button.text = "Resumo"
-	dashboard_button.pressed.connect(_open_dashboard)
-	_UIStyle.style_button(dashboard_button, 11)
-	row.add_child(dashboard_button)
+	_dashboard_button = Button.new()
+	_dashboard_button.text = "Resumo"
+	_dashboard_button.pressed.connect(_open_dashboard)
+	_UIStyle.style_button(_dashboard_button, 11)
+	row.add_child(_dashboard_button)
 
 	_details_button = Button.new()
 	_details_button.text = "Detalhes"

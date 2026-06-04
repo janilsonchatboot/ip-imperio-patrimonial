@@ -17,6 +17,7 @@ const GameStateSnapshotProcessor := preload("res://scripts/core/game_state_snaps
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const MapState := preload("res://scripts/map/map_state.gd")
+const CivicLandmarkProcessor := preload("res://scripts/map/civic_landmark_processor.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
 const NpcAuctionExecutor := preload("res://scripts/npcs/npc_auction_executor.gd")
@@ -64,6 +65,7 @@ var map_lots: Dictionary = {}
 var auctions: Dictionary = {}
 var regional_population: Dictionary = {}
 var region_unlock_projects: Dictionary = {}
+var civic_landmarks_built: Dictionary = {}
 
 var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
@@ -396,8 +398,25 @@ func _process_player_monthly_finances() -> Dictionary:
 		get_game_date_text()
 	)
 	player = player_monthly_result.get("participant", player)
+	var auto_payment_result := _apply_player_auto_bill_payment()
+	player_monthly_result["auto_payment_result"] = auto_payment_result
+	player_monthly_result["pending_total"] = float(Participant.get_pending_bills_total(player).get("total_unpaid", 0.0))
 	_sync_active_npcs_for_player_level()
 	return player_monthly_result
+
+func _apply_player_auto_bill_payment() -> Dictionary:
+	var payment_result := Participant.auto_pay_pending_bills(player)
+	player = payment_result.get("participant", player)
+	if float(payment_result.get("total_paid", 0.0)) > 0.0:
+		EventBus.emit(EventCatalog.BILLS_PAID, {
+			"date": get_game_date_text(),
+			"total_paid": payment_result.get("total_paid", 0.0),
+			"paid_bills": payment_result.get("paid_bills", []),
+			"unpaid_bills": payment_result.get("unpaid_bills", []),
+			"remaining_cash": payment_result.get("remaining_cash", player_cash),
+			"payment_mode": "automatic"
+		})
+	return payment_result
 
 func _emit_pending_bills_generated(player_monthly_result: Dictionary) -> void:
 	EventBus.emit(EventCatalog.PENDING_BILLS_GENERATED, {
@@ -485,6 +504,7 @@ func get_state_snapshot() -> Dictionary:
 		map_lots,
 		regional_population,
 		region_unlock_projects,
+		civic_landmarks_built,
 		auctions,
 		_get_gazeta_news_snapshot()
 	)
@@ -518,6 +538,7 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	map_lots = hydrate_result.get("map_lots", map_lots)
 	regional_population = hydrate_result.get("regional_population", regional_population)
 	region_unlock_projects = hydrate_result.get("region_unlock_projects", region_unlock_projects)
+	civic_landmarks_built = hydrate_result.get("civic_landmarks", civic_landmarks_built)
 	auctions = hydrate_result.get("auctions", auctions)
 
 	var news_data: Array = hydrate_result.get("gazeta_news", [])
@@ -659,6 +680,13 @@ func get_player_pending_bills() -> Array:
 # Retorna o total de contas pendentes do jogador
 func get_player_pending_bills_total() -> Dictionary:
 	return Participant.get_pending_bills_total(player)
+
+func get_player_bill_payment_settings() -> Dictionary:
+	return Participant.get_bill_payment_settings(player)
+
+func set_player_auto_bill_payment(enabled: bool, all_types: bool, selected_types: Array) -> Dictionary:
+	player = Participant.set_auto_bill_payment(player, enabled, all_types, selected_types)
+	return get_player_bill_payment_settings()
 
 # Paga manualmente todas as contas pendentes do jogador
 # Retorna dicionario com resultado da operacao
@@ -1580,6 +1608,9 @@ func get_regional_population_summary(neighborhood_id: String) -> Dictionary:
 		recalculate_regional_population_demand("summary")
 	return regional_population.get(neighborhood_id, {}).duplicate(true)
 
+func get_civic_landmarks_snapshot() -> Dictionary:
+	return civic_landmarks_built.duplicate(true)
+
 func recalculate_regional_population_demand(reason: String = "manual", lots_override: Dictionary = {}) -> Dictionary:
 	ensure_map_lots_initialized()
 	var source_lots: Dictionary = lots_override if not lots_override.is_empty() else map_lots
@@ -1598,12 +1629,28 @@ func recalculate_regional_population_demand(reason: String = "manual", lots_over
 	)
 
 	regional_population = summaries.duplicate(true)
+	_sync_civic_landmarks_from_population(reason)
 	var result := {
 		"reason": reason,
 		"regions": regional_population.duplicate(true)
 	}
 	EventBus.emit(EventCatalog.REGIONAL_POPULATION_UPDATED, result)
 	return result
+
+func _sync_civic_landmarks_from_population(reason: String = "manual") -> Dictionary:
+	var sync_result: Dictionary = CivicLandmarkProcessor.sync_from_population(
+		regional_population,
+		civic_landmarks_built,
+		reason,
+		current_year
+	)
+	civic_landmarks_built = sync_result.get("landmarks", civic_landmarks_built)
+	for created_value in sync_result.get("created", []):
+		if typeof(created_value) != TYPE_DICTIONARY:
+			continue
+		var created: Dictionary = created_value
+		EventBus.emit(EventCatalog.CIVIC_LANDMARK_BUILT, created.duplicate(true))
+	return sync_result
 
 func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") -> Dictionary:
 	if regional_population.is_empty():

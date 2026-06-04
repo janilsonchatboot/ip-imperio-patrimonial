@@ -332,6 +332,19 @@ const REGIONAL_POPULATION_UPDATED := "regional_population_updated"
 #   "delta_population": int,
 # }
 
+## Marco civico criado automaticamente pelo Imperio em bairro populoso.
+## Emitido por: GameState via CivicLandmarkProcessor
+const CIVIC_LANDMARK_BUILT := "civic_landmark_built"
+# Payload: {
+#   "id": String,
+#   "landmark_id": String,
+#   "region_id": String,
+#   "region_name": String,
+#   "kind": String,
+#   "name": String,
+#   "population_at_creation": int,
+# }
+
 ## Receitas de ativos recalculadas com base na demanda.
 ## Emitido por: GameState (ciclo mensal)
 const ASSET_REVENUES_RECALCULATED := "asset_revenues_recalculated"
@@ -593,6 +606,7 @@ static var ALL_EVENTS: Dictionary = {
 	STOCK_PURCHASED: "Módulo 12 — Papéis",
 	STOCK_SOLD: "Módulo 12 — Papéis",
 	REGIONAL_POPULATION_UPDATED: "Módulo 6 — População",
+	CIVIC_LANDMARK_BUILT: "Módulo 6 — População",
 	ASSET_REVENUES_RECALCULATED: "Módulo 6 — População",
 	REGION_UNLOCK_PROJECT_STARTED: "Módulo 3 — Mapa",
 	REGION_UNLOCKED: "Módulo 3 — Mapa",

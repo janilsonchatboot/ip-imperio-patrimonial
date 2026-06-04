@@ -26,6 +26,7 @@ const OPERATION_CONCESSION := "concession"
 const OPERATION_CREDIT := "credit"
 
 const PLAYER_COLOR_HEX := "#4C7AC9"
+const DEFAULT_AUTO_BILL_PAYMENT_TYPES := ["living_cost", "utility", "property_tax", "income_tax"]
 const NPC_COLOR_HEX_BY_ID := {
 	"npc_001": "#E45756",
 	"npc_002": "#4E79A7",
@@ -74,7 +75,10 @@ static func create_participant(
 		"monthly_costs": 0.0,
 		"legal_state": LEGAL_REGULAR,
 		"restrictions": [],
-		"pending_bills": []
+		"pending_bills": [],
+		"auto_bill_payment_enabled": false,
+		"auto_bill_payment_all_types": true,
+		"auto_bill_payment_types": DEFAULT_AUTO_BILL_PAYMENT_TYPES.duplicate()
 	}
 
 static func create_player(cash: float, monthly_income: float, net_worth: float) -> Dictionary:
@@ -377,6 +381,12 @@ static func refresh_financials(participant: Dictionary) -> Dictionary:
 		updated["financial_ledger"] = []
 	if not updated.has("pending_bills"):
 		updated["pending_bills"] = []
+	if not updated.has("auto_bill_payment_enabled"):
+		updated["auto_bill_payment_enabled"] = false
+	if not updated.has("auto_bill_payment_all_types"):
+		updated["auto_bill_payment_all_types"] = true
+	if not updated.has("auto_bill_payment_types"):
+		updated["auto_bill_payment_types"] = DEFAULT_AUTO_BILL_PAYMENT_TYPES.duplicate()
 	updated["gross_monthly_revenue"] = calculate_gross_monthly_revenue(updated)
 	updated["monthly_costs"] = calculate_monthly_costs(updated)
 	updated["monthly_income"] = calculate_monthly_income(updated)
@@ -493,17 +503,57 @@ static func add_pending_bill(participant: Dictionary, bill: Dictionary) -> Dicti
 	return updated
 
 static func pay_pending_bills(participant: Dictionary) -> Dictionary:
+	return _pay_pending_bills_internal(participant, [], false)
+
+static func pay_pending_bills_by_types(participant: Dictionary, allowed_bill_types: Array) -> Dictionary:
+	return _pay_pending_bills_internal(participant, allowed_bill_types, true)
+
+static func auto_pay_pending_bills(participant: Dictionary) -> Dictionary:
+	var settings := get_bill_payment_settings(participant)
+	if not bool(settings.get("enabled", false)):
+		return _empty_bill_payment_result(participant, "Pagamento automatico desligado")
+	if bool(settings.get("all_types", true)):
+		return pay_pending_bills(participant)
+	var selected_types: Array = settings.get("types", [])
+	if selected_types.is_empty():
+		return _empty_bill_payment_result(participant, "Nenhum tipo de conta selecionado")
+	return pay_pending_bills_by_types(participant, selected_types)
+
+static func set_auto_bill_payment(
+	participant: Dictionary,
+	enabled: bool,
+	all_types: bool,
+	selected_types: Array
+) -> Dictionary:
+	var updated := participant.duplicate(true)
+	updated["auto_bill_payment_enabled"] = enabled
+	updated["auto_bill_payment_all_types"] = all_types
+	updated["auto_bill_payment_types"] = _sanitize_bill_type_list(selected_types)
+	return updated
+
+static func get_bill_payment_settings(participant: Dictionary) -> Dictionary:
+	return {
+		"enabled": bool(participant.get("auto_bill_payment_enabled", false)),
+		"all_types": bool(participant.get("auto_bill_payment_all_types", true)),
+		"types": _sanitize_bill_type_list(participant.get("auto_bill_payment_types", DEFAULT_AUTO_BILL_PAYMENT_TYPES))
+	}
+
+static func _pay_pending_bills_internal(participant: Dictionary, allowed_bill_types: Array, filter_by_type: bool) -> Dictionary:
 	var updated := participant.duplicate(true)
 	var bills: Array = updated.get("pending_bills", [])
 	var total_paid := 0.0
 	var cash := float(updated.get("cash", 0.0))
 	var paid_bills: Array = []
 	var unpaid_bills: Array = []
+	var allowed_types := _sanitize_bill_type_list(allowed_bill_types)
 	var payment_order: Array[int] = _get_pending_bill_payment_order(bills)
 
 	for bill_index: int in payment_order:
 		var bill: Dictionary = (bills[bill_index] as Dictionary).duplicate(true)
 		if bool(bill.get("paid", false)):
+			continue
+		if filter_by_type and not allowed_types.has(str(bill.get("type", ""))):
+			unpaid_bills.append(bill)
 			continue
 		var amount := float(bill.get("amount", 0.0))
 		if amount <= 0.0:
@@ -544,8 +594,32 @@ static func pay_pending_bills(participant: Dictionary) -> Dictionary:
 		"paid_bills": paid_bills,
 		"total_paid": total_paid,
 		"unpaid_bills": unpaid_bills,
-		"remaining_cash": cash
+		"remaining_cash": cash,
+		"ok": total_paid > 0.0,
+		"reason": "Contas pagas" if total_paid > 0.0 else "Nenhuma conta paga"
 	}
+
+static func _empty_bill_payment_result(participant: Dictionary, reason: String) -> Dictionary:
+	return {
+		"participant": participant.duplicate(true),
+		"paid_bills": [],
+		"total_paid": 0.0,
+		"unpaid_bills": [],
+		"remaining_cash": float(participant.get("cash", 0.0)),
+		"ok": false,
+		"reason": reason
+	}
+
+static func _sanitize_bill_type_list(types_data) -> Array:
+	var result: Array = []
+	if typeof(types_data) != TYPE_ARRAY:
+		return DEFAULT_AUTO_BILL_PAYMENT_TYPES.duplicate()
+	for type_data in types_data:
+		var bill_type := str(type_data)
+		if bill_type.is_empty() or result.has(bill_type):
+			continue
+		result.append(bill_type)
+	return result
 
 static func _get_pending_bill_payment_order(bills: Array) -> Array[int]:
 	var indexes: Array[int] = []

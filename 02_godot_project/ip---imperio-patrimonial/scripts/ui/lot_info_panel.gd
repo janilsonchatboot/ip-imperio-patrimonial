@@ -52,7 +52,16 @@ func _ready() -> void:
 	demolish_button.pressed.connect(_on_demolish_button_pressed)
 	build_type_option.item_selected.connect(_on_build_type_selected)
 	EventBus.subscribe("construction_progress_updated", _on_construction_progress_updated)
+	if UIManager != null and UIManager.has_signal("auction_detail_action_completed"):
+		if not UIManager.auction_detail_action_completed.is_connected(_on_auction_detail_action_completed):
+			UIManager.auction_detail_action_completed.connect(_on_auction_detail_action_completed)
 	_populate_building_types()
+
+func _exit_tree() -> void:
+	EventBus.unsubscribe("construction_progress_updated", _on_construction_progress_updated)
+	if UIManager != null and UIManager.has_signal("auction_detail_action_completed"):
+		if UIManager.auction_detail_action_completed.is_connected(_on_auction_detail_action_completed):
+			UIManager.auction_detail_action_completed.disconnect(_on_auction_detail_action_completed)
 
 func _setup_panel_style() -> void:
 	add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.82))
@@ -603,6 +612,9 @@ func _process_private_sale_decision(accept_offer: bool) -> void:
 
 func _show_auction_details(auction_id: String) -> void:
 	if auction_id.is_empty():
+		return
+	if UIManager != null and UIManager.has_method("open_auction_detail"):
+		UIManager.open_auction_detail(auction_id)
 		return
 	if _auction_detail_dialog == null or not is_instance_valid(_auction_detail_dialog):
 		_auction_detail_dialog = AuctionDetailDialog.new()

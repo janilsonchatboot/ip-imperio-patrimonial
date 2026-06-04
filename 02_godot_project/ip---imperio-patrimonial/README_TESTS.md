@@ -6,8 +6,8 @@ frameworks:
 - GUT
 - Pytest
 ultima_validacao: 2026-06-04
-gut_testes: 231
-gut_asserts: 1732
+gut_testes: 242
+gut_asserts: 1778
 pytest_testes: 20
 
 ---
@@ -44,6 +44,7 @@ Este documento registra como executar os testes automatizados do projeto **IP �
 - [[02_godot_project/ip---imperio-patrimonial/scripts/professionals/professional_flow_processor.gd|professional_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/participants/participant.gd|participant.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/bills_panel.gd|bills_panel.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/bills_management_dialog.gd|bills_management_dialog.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/financial_statement_panel.gd|financial_statement_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/portfolio_panel.gd|portfolio_panel.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/ui/investment_market_dialog.gd|investment_market_dialog.gd]]
@@ -82,8 +83,8 @@ Os arquivos de teste devem estender `GutTest`.
 
 Estado validado em **2026-06-04**:
 
-- **231 testes GUT**
-- **1732 asserts**
+- **242 testes GUT**
+- **1778 asserts**
 - todos passando
 - **20 testes Python**
 - Godot headless inicializa sem erro
@@ -119,8 +120,12 @@ A cobertura atual inclui:
 - ciclo anual de 365 dias cobrindo calendário, obras, aceleração, leilões, contas individuais/todas, NPCs, expansão territorial e save/load;
 - UI de painéis;
 - UIManager, PanelRegistry, docks e Dashboard 22A;
-- `BillsPanel`;
-- `BillsPanel` com pagamento unitário incremental, cache de resumo, preservação de widgets em listas longas e pagamento total priorizando contas mais antigas e menores quando o caixa é limitado;
+- `BillsPanel` como resumo leve de contas pendentes no `RightDock`, com botão para abrir a gestão completa;
+- `BillsManagementDialog` como popup central de contas a pagar, com pagamento unitário, pagamento total, scroll de contas e configuração de pagamento automático por tipo;
+- `ManagementCenterDialog` e `ManagementLauncherPanel` como Central de Gestão para abrir Contas, Leilões, Banco, Carteira, Empreendimentos, Equipe, Governo, Região e NPCs em popup central;
+- aba `Região` ordenada pela sequência de início e expansão territorial, com bairro inicial em primeiro lugar;
+- aba `NPCs` com botão de detalhes por oponente e popup dedicado de ficha econômica/estratégica;
+- pagamento total priorizando contas mais antigas e menores quando o caixa é limitado;
 - `FinancialStatementPanel`;
 - `PortfolioPanel`;
 - `PortfolioPanel`/aba `Carteira`, focada em papéis, ações e dividendos;
@@ -131,6 +136,7 @@ A cobertura atual inclui:
 - governança, incluindo multas como `pending_bills`, carência de atraso, teto de 2% para multa por atraso, teto de 10% do imóvel para falta de profissional e ausência de desconto automático direto no caixa;
 - banco/crédito, incluindo `BankProcessor.build_collection_events()` para manter eventos de cobrança fora do `GameState`;
 - profissionais, incluindo `ProfessionalFlowProcessor` para contratação/demissão sem regra detalhada no `GameState`.
+- marcos cívicos informativos criados pelo Imperio para bairros com 5.000 habitantes ou mais, persistidos no snapshot e renderizados pelo mapa sem regra visual no `GameState`.
 
 ---
 
@@ -144,7 +150,7 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_auction_flow_processor.gd|test_auction_flow_processor.gd]] | 2/2 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 46/46 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 25/25 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 22/22 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 25/25 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 13/13 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_investment_processor.gd|test_investment_processor.gd]] | 6/6 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_npc_auction_executor.gd|test_npc_auction_executor.gd]] | 1/1 |
@@ -152,9 +158,9 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 24/24 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 55/55 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 14/14 |
-| **Total** | **231/231** |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 62/62 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 15/15 |
+| **Total** | **242/242** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -166,16 +172,19 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 
 Estado validado em **2026-06-04**:
 
-- **69/69 testes**
-- **461 asserts**
-- todos passando
+- `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **77/77 testes**, **485 asserts**, todos passando.
+- A contagem oficial consolidada fica na seção **Estado validado** deste README.
 
 Essa suíte cobre:
 
 - inicialização de `BillsPanel`, `FinancialStatementPanel`, `PortfolioPanel`, `VentureReturnsPanel` e `NotificationManager`;
-- pagamento individual de conta em `BillsPanel` sem quitar todas as pendências;
-- pagamento individual de conta em `BillsPanel` preservando widgets pendentes para evitar rebuild completo da lista;
-- pagamento individual de conta em `BillsPanel` com muitas contas pendentes preservando widgets não afetados e atualizando o resumo por cache;
+- `BillsPanel` com resumo leve de contas pendentes e abertura do popup de gestão;
+- `BillsManagementDialog` com pagamento individual sem quitar todas as pendências;
+- `BillsManagementDialog` com listas longas de contas pendentes, resumo atualizado e pagamento total;
+- configuração de pagamento automático por categoria no popup de contas;
+- Central de Gestão abrindo páginas internas e lançador no `RightDock`;
+- aba `Região` usando a ordem de início/expansão para leitura territorial;
+- aba `NPCs` com popup de detalhes por oponente;
 - `NotificationManager` não gera toast de `day_started`/Novo dia durante aceleração;
 - `NotificationManager` ignora notícias da Gazeta marcadas como `toast_visible=false`, evitando toast duplicado de construção;
 - abertura de painéis pelo `UIManager`;

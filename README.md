@@ -137,7 +137,7 @@ O protótipo Godot já possui:
 
 ## Validação atual
 
-- GUT: **156 testes, 666 asserts** — todos passando.
+- Contagem oficial de GUT, suíte focada e asserts: `02_godot_project/ip---imperio-patrimonial/README_TESTS.md`.
 - Pytest: **20 testes**.
 - Godot headless inicializa o projeto sem erro.
 

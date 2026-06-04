@@ -35,6 +35,8 @@ static func build_detail_data(context: Dictionary = {}) -> Dictionary:
 	var kind := str(context.get("kind", "landmark"))
 	var landmark_name := str(context.get("landmark_name", _landmark_name_for_kind(kind)))
 	var region_name := str(context.get("region_name", _humanize(str(context.get("region_id", "territorio")))))
+	if _is_civic_kind(kind):
+		return _build_civic_detail_data(context, kind, landmark_name, region_name)
 	return {
 		"title": landmark_name,
 		"subtitle": "%s | Leitura territorial" % region_name,
@@ -49,8 +51,48 @@ static func build_detail_data(context: Dictionary = {}) -> Dictionary:
 			{"label": "Efeito atual", "value": "Referencia visual e territorial"},
 			{"label": "Fase futura", "value": _future_rule_for_kind(kind)}
 		],
-		"summary": "Este bloco representa um ponto importante da cidade. Ele ajuda a entender vocacao, infraestrutura e direcao de expansao do territorio, sem consumir UPT nem funcionar como lote economico."
+		"summary": _summary_for_kind(kind)
 	}
+
+static func _build_civic_detail_data(
+	context: Dictionary,
+	kind: String,
+	landmark_name: String,
+	region_name: String
+) -> Dictionary:
+	var population_trigger := int(context.get("population_trigger", 5000))
+	var population_at_creation := int(context.get("population_at_creation", population_trigger))
+	var created_year := int(context.get("created_year", 0))
+	var created_text := "Ano %d" % created_year if created_year > 0 else "Marco populacional"
+	return {
+		"title": landmark_name,
+		"subtitle": "%s | Popup de local civico" % region_name,
+		"identity_rows": [
+			{"label": "Marco", "value": landmark_name},
+			{"label": "Bairro", "value": region_name},
+			{"label": "Tipo", "value": str(context.get("type_label", _landmark_type_for_kind(kind)))},
+			{"label": "Gatilho", "value": "%d habitantes" % population_trigger},
+			{"label": "Criado em", "value": "%s | populacao %d" % [created_text, population_at_creation]}
+		],
+		"impact_rows": [
+			{"label": "Historia", "value": _context_or_default(context, "construction_history", _construction_history_for_kind(kind))},
+			{"label": "Por que surgiu", "value": _context_or_default(context, "origin_reason", _origin_reason_for_kind(kind))},
+			{"label": "Funcao", "value": _context_or_default(context, "city_function", _city_function_for_kind(kind))},
+			{"label": "Efeito", "value": _context_or_default(context, "neighborhood_effect", _neighborhood_effect_for_kind(kind))},
+			{"label": "Evento", "value": _context_or_default(context, "event_context", _event_context_for_kind(kind))}
+		],
+		"summary": _summary_for_kind(kind)
+	}
+
+static func _summary_for_kind(kind: String) -> String:
+	match kind:
+		"biblical_monument":
+			return "O monumento registra a Biblia crista como obra historica escrita por mais de 40 autores ao longo de cerca de 1600 anos, atravessando diferentes contextos, povos e periodos. No IP, ele e um marco cultural e comunitario, sem funcao de gestao."
+		"christian_church":
+			return "Igreja crista local criada como marco comunitario. A cruz vazia aparece como simbolo de fe crista, pois Jesus ressuscitou. Este marco e informativo e cultural, sem consumir UPT economica."
+		"imperial_police_station":
+			return "Delegacia de policiamento imperial criada para representar ordem publica, atendimento local e presenca institucional em bairros que ja possuem populacao relevante."
+	return "Este bloco representa um ponto importante da cidade. Ele ajuda a entender vocacao, infraestrutura e direcao de expansao do territorio, sem consumir UPT nem funcionar como lote economico."
 
 static func _landmark_name_for_kind(kind: String) -> String:
 	match kind:
@@ -72,6 +114,12 @@ static func _landmark_name_for_kind(kind: String) -> String:
 			return "Praca de Nova Esperanca"
 		"community_service":
 			return "Ponto de Servicos de Nova Esperanca"
+		"biblical_monument":
+			return "Monumento da Biblia Crista"
+		"christian_church":
+			return "Igreja Crista da Cruz Vazia"
+		"imperial_police_station":
+			return "Delegacia de Policiamento Imperial"
 	return "Marco estrategico"
 
 static func _landmark_type_for_kind(kind: String) -> String:
@@ -94,6 +142,12 @@ static func _landmark_type_for_kind(kind: String) -> String:
 			return "Praca, area verde e convivencia"
 		"community_service":
 			return "Servico local de bairro"
+		"biblical_monument":
+			return "Monumento historico e cultural"
+		"christian_church":
+			return "Igreja crista e marco comunitario"
+		"imperial_police_station":
+			return "Seguranca publica imperial"
 	return "Territorial"
 
 static func _primary_role_for_kind(kind: String) -> String:
@@ -116,6 +170,12 @@ static func _primary_role_for_kind(kind: String) -> String:
 			return "Dar identidade ao bairro inicial e separar area publica de lotes economicos."
 		"community_service":
 			return "Representar atendimento local e suporte basico ao bairro inicial."
+		"biblical_monument":
+			return "Registrar a memoria historica da Biblia crista como patrimonio cultural."
+		"christian_church":
+			return "Representar a presenca crista com cruz vazia, lembrando a ressurreicao de Jesus."
+		"imperial_police_station":
+			return "Representar policiamento, ordem publica e presenca institucional no bairro."
 	return "Ajudar a leitura territorial."
 
 static func _map_reading_for_kind(kind: String) -> String:
@@ -138,6 +198,12 @@ static func _map_reading_for_kind(kind: String) -> String:
 			return "Ajuda a ler o bairro como lugar habitavel, nao apenas grade de lotes."
 		"community_service":
 			return "Ajuda a identificar apoio urbano basico dentro do setor inicial."
+		"biblical_monument":
+			return "Marco informativo: a Biblia crista foi escrita por mais de 40 autores ao longo de cerca de 1600 anos."
+		"christian_church":
+			return "Marco religioso e cultural: a cruz vazia comunica que Jesus ressuscitou."
+		"imperial_police_station":
+			return "Marco civico: indica presenca de seguranca e atendimento policial imperial."
 	return "Ajuda a orientar o jogador no mapa."
 
 static func _future_rule_for_kind(kind: String) -> String:
@@ -160,7 +226,70 @@ static func _future_rule_for_kind(kind: String) -> String:
 			return "Qualidade urbana, reputacao local e apoio a demanda residencial."
 		"community_service":
 			return "Atendimento publico local, notificacoes e pequenas funcoes urbanas."
+		"biblical_monument":
+			return "Educacao patrimonial, turismo cultural e eventos civicos informativos."
+		"christian_church":
+			return "Vida comunitaria, eventos locais e leitura cultural do bairro."
+		"imperial_police_station":
+			return "Seguranca, ordem urbana, risco regional e atendimento a ocorrencias."
 	return "Regras futuras de mapa e expansao."
+
+static func _is_civic_kind(kind: String) -> bool:
+	return kind in ["biblical_monument", "christian_church", "imperial_police_station"]
+
+static func _context_or_default(context: Dictionary, key: String, default_value: String) -> String:
+	var value := str(context.get(key, ""))
+	return default_value if value.is_empty() else value
+
+static func _construction_history_for_kind(kind: String) -> String:
+	match kind:
+		"biblical_monument":
+			return "Construido quando a cidade alcancou 5.000 habitantes, como simbolo de gratidao, fe e memoria cultural da comunidade."
+		"christian_church":
+			return "Primeira igreja crista do bairro, nascida junto ao crescimento da comunidade."
+		"imperial_police_station":
+			return "Instalada pelo Governo Imperial quando o crescimento populacional exigiu presenca publica de seguranca."
+	return "Marco construido pelo Imperio como referencia publica do bairro."
+
+static func _origin_reason_for_kind(kind: String) -> String:
+	match kind:
+		"biblical_monument":
+			return "Surge quando o bairro ganha escala populacional e passa a receber marcos civicos de identidade."
+		"christian_church":
+			return "Surge quando moradores ja formam uma comunidade estavel e com vida local mais ativa."
+		"imperial_police_station":
+			return "Surge para reforcar ordem publica, atendimento local e protecao de moradores e comerciantes."
+	return "Surge por crescimento urbano relevante."
+
+static func _city_function_for_kind(kind: String) -> String:
+	match kind:
+		"biblical_monument":
+			return "Marco cultural e comunitario; aumenta identidade local, atrai visitantes e fortalece a memoria publica."
+		"christian_church":
+			return "Espaco comunitario, eventos locais e leitura cultural do bairro; a cruz vazia representa que Jesus ressuscitou."
+		"imperial_police_station":
+			return "Base de policiamento, viaturas, atendimento a ocorrencias e estabilidade institucional."
+	return "Apoiar leitura urbana e memoria territorial."
+
+static func _neighborhood_effect_for_kind(kind: String) -> String:
+	match kind:
+		"biblical_monument":
+			return "Referencia visual, turismo cultural leve e reputacao social positiva."
+		"christian_church":
+			return "Fortalece coesao social, reputacao comunitaria e identidade territorial."
+		"imperial_police_station":
+			return "Reduz risco urbano futuro e melhora a sensacao de ordem no bairro."
+	return "Referencia visual e territorial."
+
+static func _event_context_for_kind(kind: String) -> String:
+	match kind:
+		"biblical_monument":
+			return "A Gazeta registra a chegada dos primeiros marcos civicos do bairro."
+		"christian_church":
+			return "Cultos e encontros comunitarios passam a movimentar o bairro."
+		"imperial_police_station":
+			return "Viaturas e policiais passam a compor a rotina urbana local."
+	return "Evento civico local."
 
 static func _humanize(value: String) -> String:
 	return value.replace("_", " ").capitalize()

@@ -61,6 +61,7 @@ O mapa atual:
 - desenha guias territoriais iniciais para costa, rio, porto e aeroporto;
 - desenha a camada procedural `StrategicLandmarks`, com marcos visuais simples para porto, centro urbano, lagoa, instituição/farol, parque, dunas/turismo, ponte/transporte e órgãos do Governo Imperial distribuídos por bairro;
 - os marcos estratégicos não governamentais têm colisão/metadados de clique e abrem `StrategicLandmarkDetailDialog`, explicando nome, bairro, tipo, papel territorial, efeito atual e fase futura;
+- marcos cívicos gerados por população, como `Monumento da Biblia Crista`, `Igreja Crista da Cruz Vazia` e `Delegacia de Policiamento Imperial`, usam popup informativo de local, separado da Central de Gestão; o card mostra história da construção, por que surgiu, função na cidade, efeito no bairro e evento relacionado;
 - os órgãos do Governo Imperial (`governance_*`) continuam com colisão/metadados próprios e abrem o popup institucional `GovernanceDetailDialog`;
 - desenha a camada procedural `RoadLayer` com ruas locais nos bairros detalhados/liberados/focados, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
 - mantém ruas como infraestrutura visual não clicável nesta fase, sem substituir a seleção dos lotes;
