@@ -408,6 +408,8 @@ func _apply_player_auto_bill_payment() -> Dictionary:
 	var payment_result := Participant.auto_pay_pending_bills(player)
 	player = payment_result.get("participant", player)
 	if float(payment_result.get("total_paid", 0.0)) > 0.0:
+		var regularization_result := _try_regularize_player_after_bill_payment()
+		payment_result["regularization_result"] = regularization_result
 		EventBus.emit(EventCatalog.BILLS_PAID, {
 			"date": get_game_date_text(),
 			"total_paid": payment_result.get("total_paid", 0.0),
@@ -695,6 +697,8 @@ func pay_player_pending_bills() -> Dictionary:
 	player = payment_result.get("participant", player)
 
 	if payment_result.get("total_paid", 0.0) > 0.0:
+		var regularization_result := _try_regularize_player_after_bill_payment()
+		payment_result["regularization_result"] = regularization_result
 		EventBus.emit(EventCatalog.BILLS_PAID, {
 			"date": get_game_date_text(),
 			"total_paid": payment_result["total_paid"],
@@ -712,6 +716,8 @@ func pay_player_pending_bill(bill_index: int) -> Dictionary:
 	player = payment_result.get("participant", player)
 
 	if payment_result.get("total_paid", 0.0) > 0.0:
+		var regularization_result := _try_regularize_player_after_bill_payment()
+		payment_result["regularization_result"] = regularization_result
 		EventBus.emit(EventCatalog.BILLS_PAID, {
 			"date": get_game_date_text(),
 			"total_paid": payment_result["total_paid"],
@@ -723,6 +729,19 @@ func pay_player_pending_bill(bill_index: int) -> Dictionary:
 		})
 
 	return payment_result
+
+func _try_regularize_player_after_bill_payment() -> Dictionary:
+	var regularization_result := GovernanceProcessor.try_regularize_participant(player, governance_rules)
+	player = regularization_result.get("participant", player)
+	if bool(regularization_result.get("regularized", false)):
+		EventBus.emit(EventCatalog.GOVERNANCE_LEGAL_STATE_CHANGED, {
+			"participant_id": "player",
+			"previous_state": regularization_result.get("previous_legal_state", "regular"),
+			"new_state": regularization_result.get("new_legal_state", "regular"),
+			"infraction_count": int(player.get("governance_infraction_count", 0)),
+			"reason": regularization_result.get("reason", "")
+		})
+	return regularization_result
 
 func get_player_participant_snapshot() -> Dictionary:
 	return player.duplicate(true)

@@ -3,6 +3,7 @@ extends RefCounted
 const Participant := preload("res://scripts/participants/participant.gd")
 
 const STOCK_ASSET_TYPE := "stock"
+const MAX_QUANTITY_PER_TICKER := 1000
 
 static func get_stock_price(stock_data: Dictionary) -> float:
 	return float(stock_data.get("current_price", stock_data.get("initial_price", 0.0)))
@@ -92,8 +93,12 @@ static func buy_stock(
 	if ticker.is_empty() or price <= 0.0:
 		return _failure(participant, "Papel sem preco valido.")
 
-	var total_quantity_after := get_total_stock_quantity(participant) + quantity
-	var permission := Participant.can_start_operation(participant, Participant.OPERATION_STOCK_PURCHASE, 0, total_quantity_after)
+	var holding := get_holding_for_ticker(participant, ticker)
+	var ticker_quantity_after := int(holding.get("quantity", 0)) + quantity
+	if ticker_quantity_after > MAX_QUANTITY_PER_TICKER:
+		return _failure(participant, "Quantidade de papéis acima do limite de 1000 por empresa.")
+
+	var permission := Participant.can_start_operation(participant, Participant.OPERATION_STOCK_PURCHASE, 0, ticker_quantity_after)
 	if not bool(permission.get("allowed", false)):
 		return _failure(participant, str(permission.get("reason", "Operacao bloqueada.")))
 

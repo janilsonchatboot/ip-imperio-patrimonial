@@ -72,13 +72,15 @@ Fontes principais:
 
 Unidade visual e operacional intermediária entre bairro e lote.
 
-No estado atual, a quadra é uma leitura visual em `QuadraLayer`, agrupando blocos de 4x4 lotes. Ela ainda não é um domínio econômico persistido.
+No estado atual, a quadra é uma leitura visual em `QuadraLayer`, agrupando blocos de 2x2 lotes. Ela ainda não é um domínio econômico persistido.
 
 `QuadraLayer` também aplica material por vocação/uso dominante da área: residencial, comercial/serviços, turismo, institucional, verde/ambiental ou misto. Nos modos `Bairro`/`region` e `Expansão`, a camada permanece visível mesmo em zoom próximo para orientar setor, quadra e desbloqueio territorial.
 
-Importante: quadra 4x4 é leitura visual, não autorização para criar miolo sem frente. A malha de ruas locais deve abrir acesso a cada 2 lotes, de forma que todo lote jogável pareça alcançável por rua ou calçada.
+Importante: quadra 2x2 é leitura visual, não autorização para criar domínio econômico novo. A malha de ruas locais também abre acesso a cada 2 lotes; portanto a quadra visual acompanha a cadência viária e evita a leitura de miolo preso sem frente.
 
 Além da malha interna, todo bairro detalhado/focado deve receber uma rua perimetral externa com calçadas para evitar que lotes de borda pareçam presos fora da malha urbana. Essa via de contorno não pode ocupar a área útil dos lotes nem ficar sob construções.
+
+Construções procedurais devem respeitar recuo visual dentro do lote. Em lote simples, o volume principal usa footprint reduzido para preservar calçada, rua e área de clique. Em lotes anexados, a construção ocupa a área combinada, mas ainda deixa margem para a leitura urbana. Portas, janelas e vitrines já existem como detalhe procedural, com acesso/calçada interna. A fachada usa a cadência da malha viária local para definir a frente visual do lote/conjunto; no futuro essa leitura pode evoluir para dados viários persistidos por lote.
 
 Responsabilidades previstas:
 
@@ -108,7 +110,9 @@ Responsabilidades:
 - `GameState` permanece orquestrador/fachada fina.
 - `MapState` concentra regras territoriais de lote, bairro, UPT, preço, desbloqueio e consulta.
 - `RegionUnlockProcessor` concentra projetos e estados de expansão territorial.
-- `MapGenerator` concentra camadas visuais: lotes, ruas, quadras, overlays de região e guias geográficos.
+- `MapGenerator` coordena as camadas visuais: lotes, ruas, quadras, overlays de região e guias geográficos.
+- Lógicas visuais especializadas devem ficar em builders próprios do Módulo 3. Hoje `RoadLayerBuilder` desenha malha viária, `QuadraLayerBuilder` desenha leitura de quadras, `NeighborhoodSectorLayerBuilder` desenha setores de liberação do bairro focado, `NeighborhoodContextLayerBuilder` desenha o rótulo/contexto do bairro atual, `RegionCoverBuilder` desenha coberturas de bairros e `StrategicLandmarkLayerBuilder` desenha marcos territoriais/cívicos/governamentais.
+- Builders visuais recebem fachadas simples do `MapGenerator` e não devem depender diretamente de `GameState` quando o coordenador visual puder fornecer os dados necessários.
 - `Lot` renderiza o estado do lote e obedece modos visuais/LOD.
 - Quadras visuais não devem criar regras econômicas duplicadas.
 
@@ -118,10 +122,13 @@ Responsabilidades:
 
 Status: implementado inicial avançado.
 
-- `QuadraLayer` agrupa lotes em blocos de 4x4.
+- `QuadraLayer` agrupa lotes em blocos de 2x2, alinhados à malha de ruas locais.
 - `QuadraLayer` usa cor/material por vocação dominante.
 - `QuadraLayer` desenha calçadas, marcações de esquina e miolo visual de quadra, sem criar domínio econômico novo.
 - Miolos de quadra podem variar proceduralmente entre área verde, pátio, área técnica, praça pequena e caminho interno; essa variação é apenas visual.
+- A malha de ruas e calçadas deve manter todo lote jogável com leitura de acesso.
+- Prédios procedurais usam footprint com recuo para não invadir rua ou calçada.
+- Prédios residenciais e comerciais possuem detalhes de fachada e acesso interno básico; a orientação da fachada segue a frente visual calculada pela malha viária local.
 - LOD distante mostra cidade/quadras e esconde lote individual.
 - LOD médio mostra quadras, lotes e ruas locais.
 - LOD próximo prioriza lote, construção e marcadores.

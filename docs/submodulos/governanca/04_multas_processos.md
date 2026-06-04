@@ -16,6 +16,8 @@ Sanções financeiras e casos legais.
 - Exigência de profissional vem do ativo construído (`requires_accountant`/`requires_manager`) e não do nível do jogador sozinho; imóveis residenciais simples nível 1 não puxam multa de contador.
 - Multas de governança são lançadas como `pending_bills` do tipo `governance_fine`; não existe desconto automático direto no caixa.
 - Jogador e NPCs devem decidir quando pagar multas e contas, permitindo crise de caixa, priorização de danos, juros e regularização gradual.
+- Quando todas as pendências são pagas e não há profissional obrigatório faltando, `GovernanceProcessor.try_regularize_participant()` reverte `notificado`/`restrito` para `regular` e remove restrições derivadas do estado legal.
+- A regularização comum não restaura reputação perdida e não limpa estados graves (`bloqueado`/`falido`), que ficam para acordos/processos futuros.
 - Processos formais ainda não existem; a consequência atual é financeira, reputacional e de escalada de estado legal.
 
 ## Integrações esperadas

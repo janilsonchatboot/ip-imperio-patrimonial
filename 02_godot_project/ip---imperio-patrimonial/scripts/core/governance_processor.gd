@@ -79,6 +79,41 @@ static func process_monthly_governance(
 	
 	return results
 
+## Tenta regularizar o participante depois de quitação/ajuste operacional.
+## Estados graves continuam exigindo fluxo dedicado de acordo institucional.
+static func try_regularize_participant(participant: Dictionary, rules: Dictionary = {}) -> Dictionary:
+	if rules.is_empty():
+		rules = _get_rules()
+	var updated := participant.duplicate(true)
+	if not _is_regularization_clean(updated, rules):
+		return {
+			"participant": updated,
+			"regularized": false,
+			"previous_legal_state": str(updated.get("legal_state", LEGAL_REGULAR)),
+			"new_legal_state": str(updated.get("legal_state", LEGAL_REGULAR)),
+			"reason": "Ainda existem pendencias ou exigencias obrigatorias."
+		}
+
+	var current_state := str(updated.get("legal_state", LEGAL_REGULAR))
+	if current_state not in [LEGAL_UNDER_NOTICE, LEGAL_RESTRICTED]:
+		return {
+			"participant": updated,
+			"regularized": false,
+			"previous_legal_state": current_state,
+			"new_legal_state": current_state,
+			"reason": "Estado legal nao exige regularizacao automatica."
+		}
+
+	updated["governance_infraction_count"] = 0
+	updated = Participant.set_legal_state(updated, LEGAL_REGULAR)
+	return {
+		"participant": updated,
+		"regularized": true,
+		"previous_legal_state": current_state,
+		"new_legal_state": LEGAL_REGULAR,
+		"reason": "Pendencias quitadas e exigencias obrigatorias atendidas."
+	}
+
 ## Processa governança para um único participante.
 static func _process_participant(
 	participant: Dictionary,
@@ -175,6 +210,12 @@ static func _process_participant(
 				"asset_id": ""
 			})
 			result["total_fine_amount"] += amount
+
+	var regularization_result := try_regularize_participant(updated, rules)
+	if bool(regularization_result.get("regularized", false)):
+		updated = regularization_result.get("participant", updated)
+		result["legal_state_changed"] = true
+		result["new_legal_state"] = str(regularization_result.get("new_legal_state", LEGAL_REGULAR))
 	
 	# 5. Bônus de reputação por mês limpo
 	if bills_result.get("infractions", 0) == 0 and infraction_count == 0:
@@ -189,6 +230,13 @@ static func _process_participant(
 	
 	result["participant"] = updated
 	return result
+
+static func _is_regularization_clean(participant: Dictionary, rules: Dictionary) -> bool:
+	var pending_total := Participant.get_pending_bills_total(participant)
+	if float(pending_total.get("total_unpaid", 0.0)) > 0.0:
+		return false
+	var professional_result := _check_missing_professionals(participant, rules, 0, 0)
+	return int(professional_result.get("infractions", 0)) == 0
 
 ## Verifica contas em atraso e gera multas.
 ## Apenas considera contas de meses ANTERIORES como em atraso.

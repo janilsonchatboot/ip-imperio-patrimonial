@@ -15,7 +15,8 @@ Tipos de participação e instrumentos.
 - `GameState` expõe apenas fachadas finas para consulta, compra e venda do jogador.
 - A aba `Carteira` mostra papéis possuídos, valor em carteira, dividendos mensais e catálogo disponível.
 - O botão **Bolsa Imperial** abre popup central com análise do papel, posição atual, simulação de ordem, compra e venda.
-- Limites operacionais de investimento usam `Participant.can_start_operation()`; participante bloqueado/restrito pode ser impedido conforme as regras de penalidade.
+- A ordem da Bolsa Imperial aceita quantidade livre de 0 a 1000 papéis por empresa/ticker. Quantidade 0 é neutra na UI; compra/venda executável começa em 1 papel e depende de caixa, posição atual, estado legal e limite de 1000 papéis por empresa.
+- Limites operacionais de investimento usam `Participant.can_start_operation()`; participante bloqueado/restrito pode ser impedido conforme as regras de penalidade. O limite de quantidade é por empresa/ticker, não pela soma total da carteira.
 - Preço ainda é fixo pelo catálogo; não há livro de ofertas, spread, preço dinâmico ou profundidade de mercado.
 
 ## Integrações esperadas

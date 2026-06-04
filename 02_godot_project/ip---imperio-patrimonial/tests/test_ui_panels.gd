@@ -301,13 +301,18 @@ func test_bills_dialog_auto_payment_settings_save_selected_types() -> void:
 	var enabled_checkbox: CheckBox = dialog.get("_auto_enabled_checkbox")
 	var all_checkbox: CheckBox = dialog.get("_auto_all_checkbox")
 	var type_checkboxes: Dictionary = dialog.get("_auto_type_checkboxes")
+	var utility_checkbox: CheckBox = type_checkboxes["utility"]
+	var tax_checkbox: CheckBox = type_checkboxes["property_tax"]
+
+	assert_false(enabled_checkbox.disabled, "Ativacao automatica deve ser clicavel")
+	assert_false(all_checkbox.disabled, "Todas categorias deve ser configuravel mesmo com automatico desligado")
+	assert_false(utility_checkbox.disabled, "Categoria de utilidades deve ser configuravel mesmo com automatico desligado")
+	assert_false(tax_checkbox.disabled, "Categoria de IPTU deve ser configuravel mesmo com automatico desligado")
 
 	enabled_checkbox.button_pressed = true
 	enabled_checkbox.emit_signal("toggled", true)
 	all_checkbox.button_pressed = false
 	all_checkbox.emit_signal("toggled", false)
-	var utility_checkbox: CheckBox = type_checkboxes["utility"]
-	var tax_checkbox: CheckBox = type_checkboxes["property_tax"]
 	utility_checkbox.button_pressed = true
 	utility_checkbox.emit_signal("toggled", true)
 	tax_checkbox.button_pressed = true
@@ -593,6 +598,115 @@ func test_investment_market_dialog_builds_stock_analysis() -> void:
 	assert_true(str(analysis.get("order", "")).contains("50 papeis"), "Análise deve simular ordem")
 	assert_eq((analysis.get("rows", []) as Array).size(), 6, "Análise deve ter linhas principais")
 	assert_eq((analysis.get("holding_rows", []) as Array).size(), 3, "Análise deve ter linhas da posição")
+
+func test_investment_market_dialog_buy_reports_insufficient_cash() -> void:
+	var original_player: Dictionary = GameState.player.duplicate(true)
+	var original_stock_types: Dictionary = GameState.stock_types.duplicate(true)
+	GameState.stock_types = {
+		"TEST3": {
+			"ticker": "TEST3",
+			"name": "Teste Imperial",
+			"sector": "teste",
+			"current_price": 100.0,
+			"initial_price": 100.0,
+			"annual_dividend_yield": 0.06,
+			"risk": "low",
+			"volatility": 0.10,
+		}
+	}
+	GameState.player = Participant.create_player(50.0, 0.0, 50.0)
+
+	var dialog := InvestmentMarketDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.call("_ensure_ui")
+	dialog.call("_refresh_stock_selector")
+	dialog.get("_quantity_spin").value = 1
+	dialog.call("_refresh")
+
+	var quantity_spin: SpinBox = dialog.get("_quantity_spin")
+	assert_eq(int(quantity_spin.min_value), 0, "Quantidade deve aceitar zero como ordem neutra")
+	assert_eq(int(quantity_spin.max_value), 1000, "Quantidade deve limitar compra/venda a 1000 papeis por empresa")
+
+	var buy_button: Button = dialog.get("_buy_button")
+	assert_false(buy_button.disabled, "Comprar deve aceitar clique e mostrar motivo quando caixa nao cobre")
+	assert_true(str(dialog.get("_message_label").text).contains("Caixa insuficiente"), "Janela deve explicar caixa insuficiente antes do clique")
+
+	buy_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(str(dialog.get("_message_label").text).contains("Caixa insuficiente"), "Clique deve retornar motivo do backend")
+	assert_eq((GameState.player.get("assets", []) as Array).size(), 0, "Compra rejeitada nao deve criar papel")
+
+	GameState.player = original_player
+	GameState.stock_types = original_stock_types
+
+func test_investment_market_dialog_buy_button_executes_purchase() -> void:
+	var original_player: Dictionary = GameState.player.duplicate(true)
+	var original_stock_types: Dictionary = GameState.stock_types.duplicate(true)
+	GameState.stock_types = {
+		"TEST3": {
+			"ticker": "TEST3",
+			"name": "Teste Imperial",
+			"sector": "teste",
+			"current_price": 100.0,
+			"initial_price": 100.0,
+			"annual_dividend_yield": 0.06,
+			"risk": "low",
+			"volatility": 0.10,
+		}
+	}
+	GameState.player = Participant.create_player(500.0, 0.0, 500.0)
+
+	var dialog := InvestmentMarketDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.call("_ensure_ui")
+	dialog.call("_refresh_stock_selector")
+	dialog.get("_quantity_spin").value = 2
+	dialog.call("_refresh")
+
+	var buy_button: Button = dialog.get("_buy_button")
+	assert_false(buy_button.disabled, "Comprar deve ficar clicavel para ordem coberta pelo caixa")
+	buy_button.pressed.emit()
+	await get_tree().process_frame
+
+	assert_true(str(dialog.get("_message_label").text).contains("Compra realizada"), "Clique deve executar compra e exibir sucesso")
+	assert_eq(int((GameState.player.get("assets", []) as Array)[0].get("quantity", 0)), 2, "Compra deve criar posicao em papeis")
+	assert_almost_eq(float(GameState.player.get("cash", 0.0)), 300.0, 0.01, "Compra deve descontar caixa")
+
+	GameState.player = original_player
+	GameState.stock_types = original_stock_types
+
+func test_investment_market_dialog_zero_quantity_keeps_buy_disabled() -> void:
+	var original_player: Dictionary = GameState.player.duplicate(true)
+	var original_stock_types: Dictionary = GameState.stock_types.duplicate(true)
+	GameState.stock_types = {
+		"TEST3": {
+			"ticker": "TEST3",
+			"name": "Teste Imperial",
+			"sector": "teste",
+			"current_price": 100.0,
+			"initial_price": 100.0,
+			"annual_dividend_yield": 0.06,
+			"risk": "low",
+			"volatility": 0.10,
+		}
+	}
+	GameState.player = Participant.create_player(500.0, 0.0, 500.0)
+
+	var dialog := InvestmentMarketDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.call("_ensure_ui")
+	dialog.call("_refresh_stock_selector")
+	dialog.get("_quantity_spin").value = 0
+	dialog.call("_refresh")
+
+	assert_true(dialog.get("_buy_button").disabled, "Comprar deve ficar desabilitado para quantidade zero")
+	assert_true(str(dialog.get("_message_label").text).contains("1 a 1000"), "Janela deve orientar intervalo valido")
+
+	GameState.player = original_player
+	GameState.stock_types = original_stock_types
 
 func test_portfolio_panel_shows_empty_when_no_papers() -> void:
 	var original_assets = GameState.player.get("assets", []).duplicate(true)

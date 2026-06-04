@@ -416,18 +416,9 @@ static func get_operational_limits(participant: Dictionary) -> Dictionary:
 	}
 
 static func get_stock_limit(participant: Dictionary) -> int:
-	var level := int(participant.get("level", LEVEL_APPRENTICE))
-	var professional_bonus := get_professional_bonus(participant, "investment_bonus")
-
-	if professional_bonus >= 2:
-		return 10000
-	if professional_bonus >= 1:
-		return 5000
-	if level >= LEVEL_GOLD:
-		return 1000
-	if level >= LEVEL_BRONZE:
-		return 500
-	return 100
+	# Limite operacional por ticker/empresa listada. A trava real da ordem
+	# continua sendo caixa disponível e estado legal do participante.
+	return 1000
 
 static func get_concession_limit(participant: Dictionary) -> int:
 	var level := int(participant.get("level", LEVEL_APPRENTICE))

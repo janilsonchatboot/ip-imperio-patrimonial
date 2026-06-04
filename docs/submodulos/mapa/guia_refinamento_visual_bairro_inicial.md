@@ -29,7 +29,7 @@ O foco desta fase é leitura visual:
 
 ### 1. Ruas e calçadas com hierarquia
 
-Status: iniciado.
+Status: implementado inicial avançado.
 
 Objetivo:
 
@@ -48,13 +48,17 @@ Implementado nesta fase:
 - avenidas e conectores principais com borda e faixa central discretas;
 - calçadas usando a paleta oficial do mapa.
 - ruas locais aumentadas para aparecerem como pistas entre quadras, com calçadas laterais próprias.
-- a malha local abre rua a cada 2 lotes para evitar miolo sem acesso; quadra 4x4 permanece apenas como camada de leitura visual.
+- a malha local abre rua a cada 2 lotes para evitar miolo sem acesso; a quadra visual também usa cadência 2x2 para acompanhar a rua local.
 - cada bairro detalhado/focado recebe rua perimetral com calçadas, garantindo leitura de acesso para lotes nas bordas.
 - a rua perimetral deve ficar fora do retângulo útil dos lotes, sem invadir base, construção ou área clicável do terreno.
 
+Pendência real:
+
+- validar visualmente em câmera próxima se algum lote ainda parece preso por causa de perspectiva, mesmo com rua/calçada procedural existente.
+
 ### 2. Quadras com miolo urbano
 
-Status: iniciado.
+Status: implementado inicial.
 
 Objetivo:
 
@@ -74,7 +78,7 @@ Implementado nesta fase:
 
 ### 3. Marcos locais integrados
 
-Status: próximo.
+Status: implementado inicial.
 
 Objetivo:
 
@@ -86,9 +90,21 @@ Critério:
 
 - clicando em marco público, o jogador entende por que ele existe naquele bairro.
 
+Implementado nesta fase:
+
+- `Landmark_Governo_Imperial_Local` existe no bairro inicial e abre contexto de governança;
+- `Landmark_Praca_Nova_Esperanca` existe como marco comunitário não econômico e abre popup informativo;
+- `Landmark_Servicos_Nova_Esperanca` existe como ponto de serviços e abre popup informativo;
+- marcos estratégicos e órgãos do Governo Imperial foram distribuídos em bairros específicos;
+- marcos cívicos dinâmicos por população entram via processador cívico, incluindo monumento bíblico cristão, igreja cristã com cruz vazia e delegacia imperial quando a regra de população permite.
+
+Pendência real:
+
+- melhorar a implantação urbana dos marcos para parecerem conectados por praça, calçada ou frente de rua, sem depender só de bloco/volume procedural.
+
 ### 4. Construções por porte
 
-Status: iniciado.
+Status: implementado inicial.
 
 Objetivo:
 
@@ -103,12 +119,19 @@ Critério:
 Implementado nesta fase:
 
 - construções em lote simples usam footprint menor, mantendo recuo visual para rua e calçada;
+- portas, vitrines e janelas existem como detalhes de fachada;
+- a fachada usa heurística procedural por posição do lote/conjunto anexado, portanto nem sempre coincide com a rua visual mais próxima;
+- quando a fachada não coincide com a rua, a construção deve expor calçada/acesso interno para não parecer isolada;
 - construções multi-lote também deixam margem no conjunto anexado, sem mudar UPT, custo, renda ou regra econômica;
 - áreas anexadas visuais foram reduzidas para não parecerem ocupar a frente inteira do lote.
 
+Pendência real:
+
+- evoluir a escolha da fachada para usar dados reais de acesso viário (`road_access`, rua local, avenida, rua perimetral ou calçada interna), em vez de depender apenas da paridade do lote.
+
 ### 5. Rótulos e leitura territorial
 
-Status: iniciado.
+Status: parcial funcional.
 
 Objetivo:
 
@@ -123,7 +146,7 @@ Critério:
 
 ### 6. Bloqueados e próxima abertura
 
-Status: iniciado.
+Status: implementado inicial.
 
 Objetivo:
 
@@ -134,6 +157,13 @@ Objetivo:
 Critério:
 
 - o jogador distingue `disponível`, `bloqueado`, `próxima abertura`, `comprado` e `obra`.
+
+Implementado nesta fase:
+
+- bairro atual possui camada de contexto;
+- setores visuais indicam liberado, bloqueado e próxima abertura;
+- bairros bloqueados fora do foco permanecem simplificados/congelados;
+- rótulos globais foram limitados ao contexto atual e próximos alvos imediatos.
 
 ### 7. Validação
 

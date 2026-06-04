@@ -63,11 +63,15 @@ O mapa atual:
 - os marcos estratégicos não governamentais têm colisão/metadados de clique e abrem `StrategicLandmarkDetailDialog`, explicando nome, bairro, tipo, papel territorial, efeito atual e fase futura;
 - marcos cívicos gerados por população, como `Monumento da Biblia Crista`, `Igreja Crista da Cruz Vazia` e `Delegacia de Policiamento Imperial`, usam popup informativo de local, separado da Central de Gestão; o card mostra história da construção, por que surgiu, função na cidade, efeito no bairro e evento relacionado;
 - os órgãos do Governo Imperial (`governance_*`) continuam com colisão/metadados próprios e abrem o popup institucional `GovernanceDetailDialog`;
-- desenha a camada procedural `RoadLayer` com ruas locais nos bairros detalhados/liberados/focados, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
+- `MapGenerator` atua como coordenador visual: cria materiais, compõe camadas, aplica LOD e encaminha eventos; desenho interno de camada deve ficar em builders especializados;
+- `RoadLayerBuilder` desenha a camada procedural `RoadLayer` com ruas locais nos bairros detalhados/liberados/focados, avenidas principais, estrada costeira, ponte/acesso, corredor logístico e via portuária;
+- `NeighborhoodSectorLayerBuilder` desenha `NeighborhoodSectorLayer`, dividindo o bairro focado em setores de liberado, próxima abertura e bloqueado;
+- `NeighborhoodContextLayerBuilder` desenha `NeighborhoodContextLayer`, com rótulo discreto do bairro atual/focado e percentual liberado;
+- `StrategicLandmarkLayerBuilder` desenha `StrategicLandmarks`, incluindo marcos territoriais, cívicos e governamentais;
+- `RegionCoverBuilder` desenha `RegionCovers`, mantendo bairros fora do foco/desbloqueio como cobertura congelada simples;
+- a malha local abre rua e calçada a cada 2 lotes, e a quadra visual segue essa mesma cadência para evitar lotes sem frente;
 - mantém ruas como infraestrutura visual não clicável nesta fase, sem substituir a seleção dos lotes;
-- desenha a camada procedural `NeighborhoodSectorLayer`, dividindo o bairro focado em setores visuais de liberado, próxima abertura e bloqueado;
-- desenha a camada procedural `NeighborhoodContextLayer`, com rótulo discreto do bairro atual/focado e percentual liberado;
-- desenha a camada procedural `QuadraLayer`, agrupando visualmente lotes em quadras sem criar domínio econômico novo, com material por vocação/uso dominante, calçadas, esquinas e miolo visual mais legíveis;
+- `QuadraLayerBuilder` desenha a camada procedural `QuadraLayer`, agrupando visualmente lotes em quadras sem criar domínio econômico novo, com material por vocação/uso dominante, calçadas, esquinas e miolo visual mais legíveis;
 - mantém `QuadraLayer` visível nos modos `region`/Bairro e `expansion` mesmo em zoom próximo, para que a aba de bairro explique quadras, setores e desbloqueio em vez de parecer uma tela vazia;
 - usa LOD por distância de câmera: visão distante mostra cidade/quadras e oculta lote individual; visão média mostra quadras, lotes e ruas locais; visão próxima prioriza lote, construção e marcadores do modo ativo;
 - mantém bairros totalmente bloqueados fora do foco como cobertura visual simples (`RegionCovers`) e deixa seus lotes bloqueados fora da renderização detalhada até liberação territorial;
@@ -75,6 +79,8 @@ O mapa atual:
 - o bairro inicial possui marcos não econômicos próprios (`Praça de Nova Esperança` e `Ponto de Serviços de Nova Esperança`), clicáveis e documentados via `StrategicLandmarkDetailDialog`;
 - atualiza compra, obra, conclusão, leilão e mudança visual por `lot_id` quando o evento traz o lote afetado, evitando varrer os 2.000 lotes e recriar `RoadLayer`/`QuadraLayer` em cada evento pequeno;
 - seleciona o lote principal quando o clique cai em área anexada e destaca os lotes vinculados à mesma construção;
+- mantém recuo visual nos prédios procedurais para que construção, porta e janela não invadam rua ou calçada;
+- calcula uma frente visual (`frontage`) por lote/conjunto a partir da cadência da malha viária local e orienta porta, janela/vitrine, acesso interno e recuo para esse lado;
 - mantém reconstrução completa do mapa visual apenas para carregamento e eventos territoriais amplos, como projeto/desbloqueio regional e atualização de infraestrutura;
 - carrega dados viários por bairro: `road_access`, `street_quality`, `main_access`, `local_road_type`, `main_road_type`, `unlock_road_type` e `logistics_access`;
 - atualiza a leitura visual quando ocorre compra, construção, leilão ou mudança de estado visual;
@@ -97,7 +103,7 @@ O mapa atual:
 
 - Exibir dica/tooltip discreta dos controles de navegação do mapa sem poluir a tela.
 - Evoluir molduras retangulares de bairro para áreas/contornos mais orgânicos.
-- Evoluir a malha viária de bandas simples para ruas com hierarquia visual melhor e integração com desbloqueio de obra.
+- Evoluir a malha viária de bandas simples para ruas com hierarquia visual melhor, leitura viária mais real por lote e integração com desbloqueio de obra.
 - Evoluir `QuadraLayer` de calçadas/esquinas/miolos iniciais para contornos de quadra mais orgânicos por bairro.
 - Evoluir `StrategicLandmarks` de volumes procedurais simples para ícones/modelos coerentes com o 22B.
 - Aproximar a composição do mapa jogável da referência `333.png`: bairros reconhecíveis, zonas por vocação, marcos urbanos e vias principais.

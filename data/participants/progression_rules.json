@@ -7,7 +7,7 @@
       "minimum_monthly_income": 10000,
       "active_purchase_auctions": 1,
       "active_sale_auctions": 1,
-      "stock_quantity": 100,
+      "stock_quantity": 1000,
       "concessions": 0
     },
     {
@@ -17,7 +17,7 @@
       "minimum_monthly_income": 100000,
       "active_purchase_auctions": 2,
       "active_sale_auctions": 2,
-      "stock_quantity": 500,
+      "stock_quantity": 1000,
       "concessions": 0
     },
     {
@@ -27,7 +27,7 @@
       "minimum_monthly_income": 500000,
       "active_purchase_auctions": 3,
       "active_sale_auctions": 3,
-      "stock_quantity": 500,
+      "stock_quantity": 1000,
       "concessions": 1
     },
     {
@@ -44,8 +44,7 @@
   "professional_bonus_caps": {
     "active_purchase_auctions": 5,
     "active_sale_auctions": 5,
-    "stock_quantity_with_investment_bonus_1": 5000,
-    "stock_quantity_with_investment_bonus_2": 10000
+    "stock_quantity_per_ticker": 1000
   },
   "reputation_rules": {
     "institutional_below_minus_40": ["concessions_blocked"],

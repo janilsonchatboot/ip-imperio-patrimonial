@@ -364,6 +364,70 @@ func test_governance_late_bill_fine_respects_two_percent_cap():
 	assert_almost_eq(float(updated.get("cash", 0.0)), 10000.0, 0.01)
 	assert_almost_eq(float(pending_total.get("by_type", {}).get("governance_fine", 0.0)), 20.0, 0.01, "Multa por atraso fica limitada a 2% da divida")
 
+func test_governance_regularizes_after_all_pending_bills_are_paid():
+	var participant := Participant.create_player(5000.0, 0.0, 5000.0)
+	participant = Participant.set_legal_state(participant, Participant.LEGAL_RESTRICTED)
+	participant["governance_infraction_count"] = 5
+	participant = Participant.add_pending_bill(participant, {
+		"type": "utility",
+		"amount": 500.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_name": "Concessionaria"
+	})
+	participant = Participant.add_pending_bill(participant, {
+		"type": "governance_fine",
+		"amount": 20.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_name": "Governanca do Imperio"
+	})
+	var rules := {
+		"late_bill_fine_rate": {"value": 0.02},
+		"late_bill_days_grace": {"value": 30},
+		"missing_professional_fine_base": {"value": 5000.0},
+		"missing_professional_fine_per_missing": {"value": 2000.0}
+	}
+
+	var payment_result := Participant.pay_pending_bills(participant)
+	var regularization_result := GovernanceProcessor.try_regularize_participant(
+		payment_result.get("participant", {}),
+		rules
+	)
+	var updated: Dictionary = regularization_result.get("participant", {})
+
+	assert_true(bool(regularization_result.get("regularized", false)), "Quitar tudo deve regularizar restricao comum")
+	assert_eq(str(updated.get("legal_state", "")), Participant.LEGAL_REGULAR)
+	assert_eq(int(updated.get("governance_infraction_count", -1)), 0)
+	assert_false((updated.get("restrictions", []) as Array).has(Participant.RESTRICTION_CREDIT))
+	assert_false((updated.get("restrictions", []) as Array).has(Participant.RESTRICTION_CONCESSIONS))
+
+func test_game_state_payment_regularizes_player_restriction():
+	var original_player := GameState.player.duplicate(true)
+	GameState.player = Participant.create_player(5000.0, 0.0, 5000.0)
+	GameState.player = Participant.set_legal_state(GameState.player, Participant.LEGAL_RESTRICTED)
+	GameState.player["governance_infraction_count"] = 5
+	GameState.player = Participant.add_pending_bill(GameState.player, {
+		"type": "utility",
+		"amount": 500.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_name": "Concessionaria"
+	})
+
+	var result := GameState.pay_player_pending_bills()
+	var regularization: Dictionary = result.get("regularization_result", {})
+	var player_snapshot := GameState.get_player_participant_snapshot()
+
+	assert_true(bool(regularization.get("regularized", false)), "Pagamento pelo GameState deve tentar regularizacao")
+	assert_eq(str(player_snapshot.get("legal_state", "")), Participant.LEGAL_REGULAR)
+	assert_eq(int(player_snapshot.get("governance_infraction_count", -1)), 0)
+
+	GameState.player = original_player
+
 func test_governance_professional_fine_depends_on_assets_and_respects_asset_cap():
 	var participant := Participant.create_player(50000.0, 0.0, 100000.0)
 	participant = Participant.add_asset(participant, {

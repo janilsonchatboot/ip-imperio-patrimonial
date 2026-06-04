@@ -126,12 +126,18 @@ Atualmente:
 - o HUD possui seletor de modo visual do mapa: Propriedade, Vocação, Classe, UPT e Obras;
 - o mapa exibe guias territoriais iniciais de costa, rio, porto e aeroporto;
 - o mapa desenha `RoadLayer` com ruas locais, avenidas, estrada costeira, ponte/acesso, corredor logístico e via portuária;
+- ruas e calçadas já aparecem visualmente no bairro inicial, com avenidas principais, ruas locais, ruas perimetrais e margens de calçada;
 - o mapa desenha `QuadraLayer` para leitura visual de quadras, sem alterar domínio de lotes ou UPT;
+- a leitura atual de quadra usa agrupamento visual 2x2 alinhado à cadência das ruas locais, reduzindo lotes visualmente presos;
+- construções usam recuo dentro do lote para não invadir rua/calçada, com área de implantação menor em lotes simples e em lotes mesclados;
+- fachadas básicas possuem portas, vitrines, janelas e acesso/calçada interna; a orientação usa a frente visual do lote/conjunto calculada pela cadência da malha viária local;
 - o mapa aplica LOD visual por distância de câmera: distante para cidade/quadras, médio para quadras/lotes e próximo para lote/construção/marcadores;
+- o mapa usa carregamento visual por bairro/chunk: bairro desbloqueado/focado recebe detalhe, bairros bloqueados permanecem simplificados/congelados;
 - cada bairro possui dados iniciais de malha viária por `road_infrastructure.csv`;
 - cada lote recebe `road_access`, `street_quality`, `main_access`, `local_road_type`, `main_road_type`, `unlock_road_type`, `logistics_access` e fatores derivados de valor/demanda/logística;
 - o mapa possui navegação operacional de câmera: pan, zoom, rotação, foco no lote selecionado, foco em bairro via painel regional e retorno ao centro;
 - o mapa atualiza visualmente compra, obra, leilão e mudança de estado via eventos;
+- obras em andamento possuem progresso visual por altura/fase e painel de lote mostra percentual e dias restantes;
 - bairros/regiões são carregados de CSV;
 - adjacência e projetos de desbloqueio territorial são carregados de CSV;
 - parte dos lotes começa disponível;
@@ -170,6 +176,9 @@ Regra vigente:
 - bairro é a unidade territorial principal;
 - quadra é unidade visual/intermediária;
 - lote é unidade jogável;
+- a quadra visual não substitui lote, UPT nem domínio econômico;
+- ruas devem separar blocos de lotes e garantir acesso visual a todos os blocos jogáveis;
+- construções devem respeitar recuo visual para manter rua e calçada legíveis;
 - não criar um submódulo para cada bairro como padrão;
 - dados por bairro ficam em CSV/JSON;
 - fichas específicas de bairro só devem existir como apoio quando houver necessidade real;
@@ -521,6 +530,8 @@ Estado atual:
 - camada `StrategicLandmarks` para marcos visuais simples de porto, centro, lagoa, instituição/farol, parque, turismo, transporte e órgãos do Governo Imperial;
 - marcos estratégicos não governamentais são clicáveis e abrem `StrategicLandmarkDetailDialog`, com leitura territorial do que o bloco representa e como ele deve evoluir no mapa;
 - atualização visual por eventos de compra, construção, leilão e mudança de estado;
+- `MapGenerator` como coordenador visual: materiais, composição de camadas, eventos e LOD;
+- builders visuais especializados para evitar concentração de lógica no mapa: `RoadLayerBuilder` para ruas/avenidas/calçadas, `QuadraLayerBuilder` para quadras/esquinas/miolos visuais, `NeighborhoodSectorLayerBuilder` para setores do bairro focado, `NeighborhoodContextLayerBuilder` para rótulo/contexto do bairro atual, `RegionCoverBuilder` para cobertura congelada de bairros e `StrategicLandmarkLayerBuilder` para marcos estratégicos/cívicos/governamentais;
 - sem legenda fixa no runtime enquanto as cores não tiverem correspondência inequívoca com o mapa;
 - expansão visual futura planejada para bairros, zonas, filtros/legenda e infraestrutura completa.
 - plano operacional deve aproximar a leitura do mapa de `333.png` sem abandonar a regra de liberação bairro por bairro.

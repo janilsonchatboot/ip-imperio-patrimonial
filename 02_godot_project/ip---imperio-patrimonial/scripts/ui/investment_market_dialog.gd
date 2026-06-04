@@ -7,6 +7,7 @@ const POPUP_SIZE := Vector2i(1040, 620)
 const TITLE_FONT_SIZE := 20
 const BODY_FONT_SIZE := 14
 const SECTION_TITLE_FONT_SIZE := 15
+const MAX_ORDER_QUANTITY := 1000
 
 signal investment_action_completed(result: Dictionary)
 
@@ -22,6 +23,8 @@ var _order_summary_label: Label
 var _message_label: Label
 var _buy_button: Button
 var _sell_button: Button
+var _last_message: String = ""
+var _last_message_color: Color = Color(0, 0, 0, 0)
 
 func _ready() -> void:
 	_ensure_ui()
@@ -30,6 +33,7 @@ func _ready() -> void:
 
 func show_market() -> void:
 	_ensure_ui()
+	_clear_last_message()
 	_refresh_stock_selector()
 	_refresh()
 	popup_centered(POPUP_SIZE)
@@ -46,7 +50,7 @@ static func build_stock_analysis(stock_data: Dictionary, holding: Dictionary, qu
 	var ticker := str(stock_data.get("ticker", "")).to_upper()
 	var price := float(stock_data.get("current_price", stock_data.get("initial_price", 0.0)))
 	var annual_yield := float(stock_data.get("annual_dividend_yield", 0.0))
-	var quantity_safe := maxi(1, quantity)
+	var quantity_safe := clampi(quantity, 0, MAX_ORDER_QUANTITY)
 	var order_value := price * float(quantity_safe)
 	var monthly_dividend := GameState.calculate_monthly_dividend(order_value, annual_yield)
 	var held_quantity := int(holding.get("quantity", 0))
@@ -155,8 +159,8 @@ func _ensure_ui() -> void:
 
 	_add_form_label(order_box, "Quantidade")
 	_quantity_spin = SpinBox.new()
-	_quantity_spin.min_value = 1
-	_quantity_spin.max_value = 10000
+	_quantity_spin.min_value = 0
+	_quantity_spin.max_value = MAX_ORDER_QUANTITY
 	_quantity_spin.step = 1
 	_quantity_spin.value = 10
 	_quantity_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -249,14 +253,42 @@ func _refresh() -> void:
 	_fill_rows(_analysis_rows, analysis.get("rows", []))
 	_fill_rows(_holding_rows, analysis.get("holding_rows", []))
 	_order_summary_label.text = str(analysis.get("order", ""))
-	_message_label.text = ""
+	_refresh_order_hint(stock_data, holding)
 	_refresh_buttons(stock_data, holding)
 
 func _refresh_buttons(stock_data: Dictionary, holding: Dictionary) -> void:
 	var quantity := int(_quantity_spin.value)
-	var price := float(stock_data.get("current_price", stock_data.get("initial_price", 0.0)))
-	_buy_button.disabled = stock_data.is_empty() or quantity <= 0 or float(GameState.player.get("cash", 0.0)) < price * float(quantity)
+	_buy_button.disabled = stock_data.is_empty() or quantity <= 0
 	_sell_button.disabled = stock_data.is_empty() or quantity <= 0 or int(holding.get("quantity", 0)) < quantity
+
+func _refresh_order_hint(stock_data: Dictionary, holding: Dictionary) -> void:
+	if _message_label == null:
+		return
+	if not _last_message.is_empty():
+		_message_label.text = _last_message
+		_UIStyle.style_label(_message_label, _last_message_color, BODY_FONT_SIZE)
+		return
+
+	var quantity := int(_quantity_spin.value)
+	if stock_data.is_empty() or quantity <= 0:
+		_message_label.text = "Escolha uma quantidade de 1 a %d papeis para comprar ou vender." % MAX_ORDER_QUANTITY
+		_UIStyle.style_label(_message_label, _UIStyle.PARCHMENT_DIM, BODY_FONT_SIZE)
+		return
+
+	var price := float(stock_data.get("current_price", stock_data.get("initial_price", 0.0)))
+	var total_cost := price * float(quantity)
+	var cash := float(GameState.player.get("cash", 0.0))
+	var holding_quantity := int(holding.get("quantity", 0))
+	if total_cost > cash:
+		var max_quantity := int(floor(cash / max(price, 0.01)))
+		_message_label.text = "Caixa insuficiente para esta compra. Maximo pelo caixa atual: %d papeis." % max_quantity
+		_UIStyle.style_label(_message_label, _UIStyle.RED, BODY_FONT_SIZE)
+	elif holding_quantity < quantity:
+		_message_label.text = "Compra dentro do caixa. Venda disponivel ate %d papeis deste ticker." % holding_quantity
+		_UIStyle.style_label(_message_label, _UIStyle.PARCHMENT_DIM, BODY_FONT_SIZE)
+	else:
+		_message_label.text = "Ordem dentro do caixa e da posicao atual."
+		_UIStyle.style_label(_message_label, _UIStyle.GREEN, BODY_FONT_SIZE)
 
 func _fill_rows(container: VBoxContainer, rows: Array) -> void:
 	for child in container.get_children():
@@ -294,9 +326,11 @@ func _get_player_holding(ticker: String) -> Dictionary:
 	return {}
 
 func _on_order_input_changed(_index: int) -> void:
+	_clear_last_message()
 	_refresh()
 
 func _on_quantity_changed(_value: float) -> void:
+	_clear_last_message()
 	_refresh()
 
 func _on_buy_pressed() -> void:
@@ -308,11 +342,15 @@ func _on_sell_pressed() -> void:
 	_show_result(result, _UIStyle.GREEN if bool(result.get("ok", false)) else _UIStyle.RED)
 
 func _show_result(result: Dictionary, color: Color) -> void:
+	_last_message = str(result.get("reason", ""))
+	_last_message_color = color
 	_refresh_stock_selector()
 	_refresh()
-	_message_label.text = str(result.get("reason", ""))
-	_UIStyle.style_label(_message_label, color, BODY_FONT_SIZE)
 	investment_action_completed.emit(result)
+
+func _clear_last_message() -> void:
+	_last_message = ""
+	_last_message_color = Color(0, 0, 0, 0)
 
 static func _money(value: float) -> String:
 	return "R$ %.2f" % value

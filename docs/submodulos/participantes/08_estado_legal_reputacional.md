@@ -24,12 +24,15 @@ Já existem efeitos iniciais:
 - estado `notificado` bloqueia concessões;
 - estado `restrito` bloqueia concessões e crédito;
 - estados `bloqueado` e `falido` bloqueiam leilões, concessões, crédito e investimentos.
+- quitação total de contas/multas pendentes com exigências profissionais atendidas regulariza estados `notificado` e `restrito`;
+- regularização financeira remove restrições derivadas do estado legal, mas não recupera reputação automaticamente.
 
 Funções relacionadas:
 
 - `Participant.adjust_reputation()`
 - `Participant.set_legal_state()`
 - `Participant.can_start_operation()`
+- `GovernanceProcessor.try_regularize_participant()`
 - `GameState.adjust_player_reputation()`
 - `GameState.set_player_legal_state()`
 - `GameState.can_player_start_operation()`
@@ -45,7 +48,7 @@ Funções relacionadas:
 
 ## Pendências
 
-- Criar transições automáticas entre estados legais.
+- Expandir transições automáticas para estados graves (`bloqueado`, `falido`) via acordos/processos.
 - Expandir efeitos práticos de reputação social.
 - Integrar bloqueios com concessões e leilões especiais reais.
 - Integrar reincidência e penalidades.

@@ -141,6 +141,16 @@ UI / NPC / sistema
 → UI, Gazeta, notificações e outros módulos reagem
 ```
 
+## Regra arquitetural vigente — MapGenerator como coordenador visual
+
+`MapGenerator.gd` deve seguir o mesmo princípio de coordenação fina, aplicado ao mapa visual.
+
+- `MapGenerator.gd` é o coordenador visual do mapa: cria materiais, compõe camadas, encaminha eventos visuais e aplica nível de detalhe.
+- Regras territoriais e econômicas continuam em `MapState`, `RegionUnlockProcessor`, processadores de domínio e dados em `data/*`.
+- Camadas visuais especializadas devem ficar em scripts próprios do Módulo 3, como `road_layer_builder.gd`, `quadra_layer_builder.gd`, `neighborhood_sector_layer_builder.gd`, `neighborhood_context_layer_builder.gd`, `region_cover_builder.gd` e `strategic_landmark_layer_builder.gd`.
+- Builders visuais podem consumir fachadas simples expostas pelo `MapGenerator`, mas não devem depender diretamente de `GameState` quando a informação puder ser encaminhada pelo coordenador visual.
+- `MapGenerator` não deve voltar a concentrar lógica extensa de ruas, quadras, setores, marcos, construções ou decoração procedural quando essa lógica puder ser isolada em submódulo visual.
+
 ---
 
 # Estado atual do projeto

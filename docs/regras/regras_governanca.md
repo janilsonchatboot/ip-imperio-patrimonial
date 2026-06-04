@@ -47,6 +47,9 @@ Reputação alta melhora oportunidades, acordos e tratamento, mas não anula cri
 - Falta de profissional obrigatório também gera `pending_bills` de governança, preservando a decisão do jogador/NPC entre pagar tudo, pagar parte ou acumular risco.
 - Multa por falta de profissional obrigatório deve respeitar teto de 10% do valor do imóvel/ativo afetado.
 - A exigência de profissional vem do ativo construído, não do nível do jogador sozinho; imóvel residencial simples nível 1 não deve gerar multa de contador ou gerente.
+- Quitar todas as contas/multas pendentes e atender profissionais obrigatórios regulariza automaticamente estados comuns `notificado` e `restrito`, removendo as restrições derivadas desses estados.
+- A regularização financeira zera o contador de infrações de governança, mas não restaura reputação perdida automaticamente.
+- Estados graves como `bloqueado` e `falido` não são limpos por pagamento simples; devem exigir acordo, processo ou outro fluxo institucional dedicado.
 - Três notificações graves ignoradas podem gerar prisão de 3 anos no tempo do jogo.
 - Reincidência pode gerar prisão de 5 anos.
 - Prisão limita ações do jogador, mas não paralisa totalmente o jogo.

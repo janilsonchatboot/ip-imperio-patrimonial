@@ -1,6 +1,11 @@
 extends StaticBody3D
 
 const MapVisualPalette := preload("res://scripts/map/map_visual_palette.gd")
+const SINGLE_LOT_BUILDING_RATIO := 0.54
+const MERGED_LOT_BUILDING_RATIO := 0.62
+const ANNEX_BUILDING_RATIO := 0.48
+const LOCAL_STREET_INTERVAL := 2
+const FRONTAGE_SETBACK_RATIO := 0.08
 
 var grid_x: int = 0
 var grid_z: int = 0
@@ -296,6 +301,10 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 	var footprint_z: float = float(merged_footprint.get("size_z", lot_size * 0.76))
 	var offset_x: float = float(merged_footprint.get("offset_x", 0.0))
 	var offset_z: float = float(merged_footprint.get("offset_z", 0.0))
+	var facade_side: String = _get_primary_facade_side()
+	var setback_offset: Vector3 = _get_frontage_setback_offset(facade_side, footprint_x, footprint_z)
+	offset_x += setback_offset.x
+	offset_z += setback_offset.z
 
 	var building_mesh := BoxMesh.new()
 	building_mesh.size = Vector3(footprint_x, visual_height, footprint_z)
@@ -335,8 +344,8 @@ func _create_building_visual(building_data: Dictionary = {}) -> void:
 func _get_merged_footprint() -> Dictionary:
 	if linked_lot_ids.size() <= 1:
 		return {
-			"size_x": lot_size * 0.62,
-			"size_z": lot_size * 0.62,
+			"size_x": lot_size * SINGLE_LOT_BUILDING_RATIO,
+			"size_z": lot_size * SINGLE_LOT_BUILDING_RATIO,
 			"offset_x": 0.0,
 			"offset_z": 0.0
 		}
@@ -364,8 +373,8 @@ func _get_merged_footprint() -> Dictionary:
 	var center_x: float = (float(min_x) + float(max_x)) * 0.5
 	var center_z: float = (float(min_z) + float(max_z)) * 0.5
 	return {
-		"size_x": maxf(lot_size * 0.62, size_x * 0.72),
-		"size_z": maxf(lot_size * 0.62, size_z * 0.72),
+		"size_x": maxf(lot_size * SINGLE_LOT_BUILDING_RATIO, size_x * MERGED_LOT_BUILDING_RATIO),
+		"size_z": maxf(lot_size * SINGLE_LOT_BUILDING_RATIO, size_z * MERGED_LOT_BUILDING_RATIO),
 		"offset_x": (center_x - float(grid_x)) * step,
 		"offset_z": (center_z - float(grid_z)) * step
 	}
@@ -393,7 +402,7 @@ func _create_annex_visual(building_data: Dictionary = {}) -> void:
 	var annex_height: float = 0.34
 	if visual_state == "area_anexada_concluida":
 		annex_height = clamp(float(building_data.get("height", 1.4)) * 0.22, 0.42, 1.1)
-	var footprint: float = lot_size * 0.56
+	var footprint: float = lot_size * ANNEX_BUILDING_RATIO
 	var annex_mesh := BoxMesh.new()
 	annex_mesh.size = Vector3(footprint, annex_height, footprint)
 
@@ -1129,6 +1138,7 @@ func _add_residential_facade_details(
 		door_height + 0.020,
 		MapVisualPalette.SIDEWALK.lerp(MapVisualPalette.SELECTED, 0.18)
 	)
+	_add_completed_facade_access_path(facade_side, footprint_x, footprint_z, offset_x, offset_z, "ResidentialAccessPath")
 	_add_completed_facade_box(
 		"ResidentialWindowA",
 		facade_side,
@@ -1237,11 +1247,82 @@ func _add_commercial_facade_details(
 		visual_height * 0.72,
 		MapVisualPalette.SELECTED
 	)
+	_add_completed_facade_access_path(facade_side, footprint_x, footprint_z, offset_x, offset_z, "CommercialAccessPath")
 
 func _get_primary_facade_side() -> String:
-	if grid_z % 2 == 0:
+	return _get_frontage_side_for_bounds(_get_linked_grid_bounds())
+
+
+func _get_merged_primary_facade_side() -> String:
+	return _get_frontage_side_for_bounds(_get_linked_grid_bounds())
+
+
+func _get_linked_grid_bounds() -> Dictionary:
+	var min_x: int = grid_x
+	var max_x: int = grid_x
+	var min_z: int = grid_z
+	var max_z: int = grid_z
+	for linked_lot_id in linked_lot_ids:
+		var lot_state: Dictionary = GameState.get_lot_state(str(linked_lot_id))
+		if lot_state.is_empty():
+			continue
+		var linked_x: int = int(lot_state.get("grid_x", grid_x))
+		var linked_z: int = int(lot_state.get("grid_z", grid_z))
+		min_x = mini(min_x, linked_x)
+		max_x = maxi(max_x, linked_x)
+		min_z = mini(min_z, linked_z)
+		max_z = maxi(max_z, linked_z)
+	return {
+		"min_x": min_x,
+		"max_x": max_x,
+		"min_z": min_z,
+		"max_z": max_z
+	}
+
+
+func _get_frontage_side_for_bounds(bounds: Dictionary) -> String:
+	var min_x: int = int(bounds.get("min_x", grid_x))
+	var max_x: int = int(bounds.get("max_x", grid_x))
+	var min_z: int = int(bounds.get("min_z", grid_z))
+	var max_z: int = int(bounds.get("max_z", grid_z))
+	var span_x: int = max_x - min_x + 1
+	var span_z: int = max_z - min_z + 1
+	if span_x > span_z:
+		if _uses_south_frontage(min_z):
+			return "south"
 		return "north"
-	return "south"
+	if span_z > span_x:
+		if _uses_east_frontage(min_x):
+			return "east"
+		return "west"
+	if _uses_south_frontage(min_z):
+		return "south"
+	if _uses_east_frontage(min_x):
+		return "east"
+	return "north"
+
+
+func _uses_south_frontage(min_z: int) -> bool:
+	return min_z % LOCAL_STREET_INTERVAL == 0
+
+
+func _uses_east_frontage(min_x: int) -> bool:
+	return min_x % LOCAL_STREET_INTERVAL == 0
+
+
+func _get_frontage_setback_offset(facade_side: String, footprint_x: float, footprint_z: float) -> Vector3:
+	var setback_x: float = maxf(0.0, (lot_size - footprint_x) * FRONTAGE_SETBACK_RATIO)
+	var setback_z: float = maxf(0.0, (lot_size - footprint_z) * FRONTAGE_SETBACK_RATIO)
+	match facade_side:
+		"south":
+			return Vector3(0.0, 0.0, -setback_z)
+		"north":
+			return Vector3(0.0, 0.0, setback_z)
+		"east":
+			return Vector3(-setback_x, 0.0, 0.0)
+		"west":
+			return Vector3(setback_x, 0.0, 0.0)
+	return Vector3.ZERO
 
 func _add_completed_facade_box(
 	box_name: String,
@@ -1271,6 +1352,48 @@ func _add_completed_facade_box(
 		_:
 			position = Vector3(offset_x + lateral_offset, y, offset_z - footprint_z * 0.505 - depth * 0.45)
 	_add_completed_detail_box(box_name, size, position, color)
+
+func _add_completed_facade_access_path(
+	facade_side: String,
+	footprint_x: float,
+	footprint_z: float,
+	offset_x: float,
+	offset_z: float,
+	path_name: String
+) -> void:
+	var path_width: float = minf(maxf(footprint_x * 0.26, 0.09), 0.18)
+	var path_length: float = 0.16
+	var y := 0.055
+	var color := MapVisualPalette.SIDEWALK.lerp(MapVisualPalette.ROAD_MARKING, 0.16)
+	match facade_side:
+		"south":
+			_add_completed_detail_box(
+				path_name,
+				Vector3(path_width, 0.035, path_length),
+				Vector3(offset_x, y, offset_z + footprint_z * 0.52 + path_length * 0.50),
+				color
+			)
+		"east":
+			_add_completed_detail_box(
+				path_name,
+				Vector3(path_length, 0.035, path_width),
+				Vector3(offset_x + footprint_x * 0.52 + path_length * 0.50, y, offset_z),
+				color
+			)
+		"west":
+			_add_completed_detail_box(
+				path_name,
+				Vector3(path_length, 0.035, path_width),
+				Vector3(offset_x - footprint_x * 0.52 - path_length * 0.50, y, offset_z),
+				color
+			)
+		_:
+			_add_completed_detail_box(
+				path_name,
+				Vector3(path_width, 0.035, path_length),
+				Vector3(offset_x, y, offset_z - footprint_z * 0.52 - path_length * 0.50),
+				color
+			)
 
 func _add_completed_detail_box(box_name: String, size: Vector3, position: Vector3, color: Color) -> void:
 	if building_detail_container == null:

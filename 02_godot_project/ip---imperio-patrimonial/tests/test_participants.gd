@@ -141,9 +141,9 @@ func test_participant_operational_limits():
 	assert_true(Participant.get_operational_limits(bronze).get("active_purchase_auctions") == 2)
 	assert_true(Participant.get_operational_limits(silver).get("active_purchase_auctions") == 3)
 	assert_true(Participant.get_operational_limits(silver_with_professional).get("active_purchase_auctions") == 4)
-	assert_true(Participant.get_operational_limits(apprentice).get("stock_quantity") == 100)
-	assert_true(Participant.get_operational_limits(bronze).get("stock_quantity") == 500)
-	assert_true(Participant.get_operational_limits(silver_with_professional).get("stock_quantity") == 5000)
+	assert_true(Participant.get_operational_limits(apprentice).get("stock_quantity") == 1000)
+	assert_true(Participant.get_operational_limits(bronze).get("stock_quantity") == 1000)
+	assert_true(Participant.get_operational_limits(silver_with_professional).get("stock_quantity") == 1000)
 
 func test_reputation_legal_state_and_operation_blocking():
 	var participant := Participant.create_player(1000.0, 500000.0, 1000.0)

@@ -25,6 +25,7 @@ Controlar infrações, reincidência, prisão, restrições de ação, gestão a
 - `Participant.set_legal_state()` aplica efeitos práticos para `regular`, `notificado`, `restrito`, `bloqueado` e `falido`.
 - `Participant.can_start_operation()` bloqueia operações conforme restrições ativas: leilões, concessões, crédito, papéis/investimentos e compra/venda de ações.
 - `GovernanceProcessor` escala estado legal por reincidência de contas atrasadas e multas; `BankProcessor` também pode aplicar restrição de crédito por inadimplência.
+- Pagamento total de pendências comuns de governança pode reverter `notificado`/`restrito` para `regular` quando não houver profissional obrigatório faltando; `bloqueado` e `falido` seguem pendentes de fluxo dedicado de acordo/processo.
 - `GameState` centraliza a aplicação desses efeitos e a UI já reflete estado legal/restrições em Dashboard, barra inferior, NPCs e painel de Governança.
 
 ## Pendências principais

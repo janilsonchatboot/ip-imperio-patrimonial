@@ -27,6 +27,8 @@ Controlar órgãos físicos no mapa, fiscalização, notificações instituciona
 - As regras vêm de `governance_rules.csv`, incluindo teto de 2% para multa por atraso, penalidade/bônus reputacional, limites de reincidência e teto de 10% do imóvel afetado para multa por ausência de contador/gerente.
 - Profissional obrigatório depende do ativo construído (`requires_accountant`/`requires_manager`), não apenas do nível do jogador.
 - `GameState` aplica os resultados como `pending_bills`, sem desconto automático direto no caixa, ajusta reputação/estado legal e emite eventos `governance_fine_applied` e `governance_legal_state_changed`.
+- `GovernanceProcessor.try_regularize_participant()` regulariza automaticamente participantes `notificado`/`restrito` quando todas as contas/multas pendentes estão pagas e não há profissional obrigatório faltando.
+- A regularização remove restrições derivadas do estado legal e zera `governance_infraction_count`, mas não recupera reputação perdida; estados `bloqueado`/`falido` continuam exigindo fluxo institucional futuro.
 - A interface já possui painel genérico de Governança no `RightDock`, via `BackendModulePanel`, exibindo estado legal, restrições, reputação e contas pendentes, com atalho `Detalhes do Império`.
 - O mapa visual já possui malha institucional inicial em `StrategicLandmarks`: posto local do Governo Imperial em `nova_esperanca`, órgãos principais distribuídos por bairros estratégicos e unidades distritais nos demais bairros.
 - Órgãos `governance_*` são clicáveis no mapa e abrem `GovernanceDetailDialog`, popup institucional com dados do órgão, bairro, estado legal, reputação, contas pendentes e funções relacionadas ao Império.

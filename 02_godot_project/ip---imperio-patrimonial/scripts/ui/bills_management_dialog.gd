@@ -105,10 +105,12 @@ func _ensure_ui() -> void:
 	var settings_box := settings_panel.get_child(0) as VBoxContainer
 
 	_auto_enabled_checkbox = _make_checkbox("Ativar automático")
+	_auto_enabled_checkbox.name = "AutoBillPaymentEnabledCheckbox"
 	_auto_enabled_checkbox.toggled.connect(_on_auto_enabled_toggled)
 	settings_box.add_child(_auto_enabled_checkbox)
 
 	_auto_all_checkbox = _make_checkbox("Pagar todas as categorias")
+	_auto_all_checkbox.name = "AutoBillPaymentAllCheckbox"
 	_auto_all_checkbox.toggled.connect(_on_auto_all_toggled)
 	settings_box.add_child(_auto_all_checkbox)
 
@@ -119,6 +121,7 @@ func _ensure_ui() -> void:
 
 	for bill_type in TYPE_LABELS.keys():
 		var checkbox := _make_checkbox("%s  %s" % [TYPE_ICONS.get(bill_type, ""), TYPE_LABELS.get(bill_type, bill_type)])
+		checkbox.name = "AutoBillPaymentType_%s" % bill_type
 		checkbox.toggled.connect(_on_auto_type_toggled)
 		_auto_type_checkboxes[bill_type] = checkbox
 		settings_box.add_child(checkbox)
@@ -222,11 +225,11 @@ func _sync_auto_controls_from_settings() -> void:
 	var all_types := bool(settings.get("all_types", true))
 	_auto_enabled_checkbox.button_pressed = enabled
 	_auto_all_checkbox.button_pressed = all_types
-	_auto_all_checkbox.disabled = not enabled
+	_auto_all_checkbox.disabled = false
 	for bill_type in _auto_type_checkboxes.keys():
 		var checkbox: CheckBox = _auto_type_checkboxes[bill_type]
-		checkbox.button_pressed = selected_types.has(str(bill_type))
-		checkbox.disabled = not enabled or all_types
+		checkbox.button_pressed = all_types or selected_types.has(str(bill_type))
+		checkbox.disabled = false
 	_suppress_auto_option_events = false
 
 func _rebuild_bill_list() -> void:
@@ -321,10 +324,20 @@ func _on_pay_all_pressed() -> void:
 func _on_auto_enabled_toggled(_pressed: bool) -> void:
 	_save_auto_payment_settings()
 
-func _on_auto_all_toggled(_pressed: bool) -> void:
+func _on_auto_all_toggled(pressed: bool) -> void:
+	if _suppress_auto_option_events:
+		return
+	if pressed:
+		_set_auto_type_checkboxes(true)
 	_save_auto_payment_settings()
 
 func _on_auto_type_toggled(_pressed: bool) -> void:
+	if _suppress_auto_option_events:
+		return
+	if _auto_all_checkbox.button_pressed:
+		_suppress_auto_option_events = true
+		_auto_all_checkbox.button_pressed = false
+		_suppress_auto_option_events = false
 	_save_auto_payment_settings()
 
 func _save_auto_payment_settings() -> void:
@@ -346,6 +359,14 @@ func _get_selected_auto_payment_types() -> Array:
 		if checkbox != null and checkbox.button_pressed:
 			selected.append(str(bill_type))
 	return selected
+
+func _set_auto_type_checkboxes(pressed: bool) -> void:
+	_suppress_auto_option_events = true
+	for bill_type in _auto_type_checkboxes.keys():
+		var checkbox: CheckBox = _auto_type_checkboxes[bill_type]
+		checkbox.button_pressed = pressed
+		checkbox.disabled = false
+	_suppress_auto_option_events = false
 
 func _on_bills_changed(_data: Dictionary = {}) -> void:
 	if visible:

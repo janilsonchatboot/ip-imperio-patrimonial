@@ -228,10 +228,12 @@ O mapa agora possui a camada procedural `QuadraLayer`.
 Regra visual:
 
 - cada quadrado pequeno continua sendo um lote jogável;
-- a quadra é uma leitura visual agrupada, hoje em blocos de 4x4 lotes;
+- a quadra é uma leitura visual agrupada, hoje em blocos de 2x2 lotes alinhados à rua local;
 - `QuadraLayer` não cria domínio econômico novo e não altera UPT, compra, construção ou desbloqueio;
 - `GameState` não participa dessa camada, mantendo-se como orquestrador/fachada fina;
 - `MapGenerator` controla a leitura visual e `Lot` apenas obedece o nível de detalhe.
+- `Lot` mantém footprint reduzido em construções simples e recuo em construções anexadas para preservar rua e calçada.
+- `Lot` cria portas, janelas, vitrines e faixa de acesso/calçada interna em fachadas residenciais/comerciais; a escolha do lado da fachada ainda é heurística e deve ser ligada ao acesso viário real em refinamento posterior.
 
 LOD ativo por distância de câmera:
 
