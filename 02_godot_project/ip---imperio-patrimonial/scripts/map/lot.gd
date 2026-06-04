@@ -1103,9 +1103,10 @@ func _add_residential_facade_details(
 	offset_x: float,
 	offset_z: float
 ) -> void:
+	var facade_width: float = _get_facade_width(facade_side, footprint_x, footprint_z)
 	var door_height := minf(visual_height * 0.34, 0.42)
-	var door_width := clampf(footprint_x * 0.13, 0.075, 0.13)
-	var window_width := clampf(footprint_x * 0.12, 0.070, 0.12)
+	var door_width := clampf(facade_width * 0.13, 0.075, 0.13)
+	var window_width := clampf(facade_width * 0.12, 0.070, 0.12)
 	var window_height := minf(visual_height * 0.13, 0.16)
 	var window_y := clampf(visual_height * 0.48, 0.34, 0.62)
 	var window_color := MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.38)
@@ -1149,7 +1150,7 @@ func _add_residential_facade_details(
 		window_width,
 		window_height,
 		0.024,
-		-footprint_x * 0.22,
+		-facade_width * 0.22,
 		window_y,
 		window_color
 	)
@@ -1163,7 +1164,7 @@ func _add_residential_facade_details(
 		window_width,
 		window_height,
 		0.024,
-		footprint_x * 0.22,
+		facade_width * 0.22,
 		window_y,
 		window_color
 	)
@@ -1176,6 +1177,7 @@ func _add_commercial_facade_details(
 	offset_x: float,
 	offset_z: float
 ) -> void:
+	var facade_width: float = _get_facade_width(facade_side, footprint_x, footprint_z)
 	var storefront_y := minf(visual_height * 0.26, 0.38)
 	_add_completed_facade_box(
 		"Storefront",
@@ -1184,7 +1186,7 @@ func _add_commercial_facade_details(
 		footprint_z,
 		offset_x,
 		offset_z,
-		footprint_x * 0.62,
+		facade_width * 0.62,
 		0.17,
 		0.032,
 		0.0,
@@ -1198,7 +1200,7 @@ func _add_commercial_facade_details(
 		footprint_z,
 		offset_x,
 		offset_z,
-		footprint_x * 0.70,
+		facade_width * 0.70,
 		0.07,
 		0.070,
 		0.0,
@@ -1212,10 +1214,10 @@ func _add_commercial_facade_details(
 		footprint_z,
 		offset_x,
 		offset_z,
-		footprint_x * 0.18,
+		facade_width * 0.18,
 		0.14,
 		0.028,
-		-footprint_x * 0.22,
+		-facade_width * 0.22,
 		minf(visual_height * 0.22, 0.32),
 		MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.22)
 	)
@@ -1226,10 +1228,10 @@ func _add_commercial_facade_details(
 		footprint_z,
 		offset_x,
 		offset_z,
-		footprint_x * 0.18,
+		facade_width * 0.18,
 		0.14,
 		0.028,
-		footprint_x * 0.22,
+		facade_width * 0.22,
 		minf(visual_height * 0.22, 0.32),
 		MapVisualPalette.INFO.lerp(MapVisualPalette.SIDEWALK, 0.22)
 	)
@@ -1240,7 +1242,7 @@ func _add_commercial_facade_details(
 		footprint_z,
 		offset_x,
 		offset_z,
-		footprint_x * 0.48,
+		facade_width * 0.48,
 		0.10,
 		0.026,
 		0.0,
@@ -1288,26 +1290,60 @@ func _get_frontage_side_for_bounds(bounds: Dictionary) -> String:
 	var span_x: int = max_x - min_x + 1
 	var span_z: int = max_z - min_z + 1
 	if span_x > span_z:
-		if _uses_south_frontage(min_z):
+		if _has_north_frontage(min_z):
+			return "north"
+		if _has_south_frontage(max_z):
 			return "south"
-		return "north"
+		return _get_horizontal_fallback_frontage(min_z)
 	if span_z > span_x:
-		if _uses_east_frontage(min_x):
+		if _has_west_frontage(min_x):
+			return "west"
+		if _has_east_frontage(max_x):
 			return "east"
+		return _get_vertical_fallback_frontage(min_x)
+	if _has_north_frontage(min_z):
+		return "north"
+	if _has_west_frontage(min_x):
 		return "west"
-	if _uses_south_frontage(min_z):
+	if _has_south_frontage(max_z):
 		return "south"
-	if _uses_east_frontage(min_x):
+	if _has_east_frontage(max_x):
 		return "east"
 	return "north"
 
 
-func _uses_south_frontage(min_z: int) -> bool:
-	return min_z % LOCAL_STREET_INTERVAL == 0
+func _has_north_frontage(min_z: int) -> bool:
+	return min_z == 0 or min_z % LOCAL_STREET_INTERVAL == 0
 
 
-func _uses_east_frontage(min_x: int) -> bool:
-	return min_x % LOCAL_STREET_INTERVAL == 0
+func _has_south_frontage(max_z: int) -> bool:
+	return (max_z + 1) % LOCAL_STREET_INTERVAL == 0
+
+
+func _has_west_frontage(min_x: int) -> bool:
+	return min_x == 0 or min_x % LOCAL_STREET_INTERVAL == 0
+
+
+func _has_east_frontage(max_x: int) -> bool:
+	return (max_x + 1) % LOCAL_STREET_INTERVAL == 0
+
+
+func _get_horizontal_fallback_frontage(min_z: int) -> String:
+	if min_z % LOCAL_STREET_INTERVAL == 0:
+		return "north"
+	return "south"
+
+
+func _get_vertical_fallback_frontage(min_x: int) -> String:
+	if min_x % LOCAL_STREET_INTERVAL == 0:
+		return "west"
+	return "east"
+
+
+func _get_facade_width(facade_side: String, footprint_x: float, footprint_z: float) -> float:
+	if facade_side == "east" or facade_side == "west":
+		return footprint_z
+	return footprint_x
 
 
 func _get_frontage_setback_offset(facade_side: String, footprint_x: float, footprint_z: float) -> Vector3:

@@ -435,9 +435,9 @@ func test_map_visual_layers_expose_territorial_state():
 		assert_true(building_mesh.size.z <= 0.70, "Prédio de lote simples deve manter recuo visual para rua e calçada")
 		assert_true(building_mesh.size.x <= 0.58, "Prédio simples deve ter recuo suficiente para afastar da calçada")
 		assert_true(building_mesh.size.z <= 0.58, "Prédio simples deve ter recuo suficiente para afastar da rua")
-		assert_true(building_visual.position.z < 0.0, "Prédio em lote com frente sul deve recuar para dentro do lote")
+		assert_true(building_visual.position.z > 0.0, "Prédio em lote de borda deve recuar para dentro do lote a partir da via perimetral")
 		assert_true(
-			building_visual.position.z + building_mesh.size.z * 0.5 < 0.36,
+			building_visual.position.z - building_mesh.size.z * 0.5 > -0.36,
 			"Prédio deve respeitar faixa de recuo antes da rua/calçada"
 		)
 	var building_details: Node = owned_lot.get_node_or_null("BuildingDetails")
@@ -448,10 +448,10 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(building_details.get_node_or_null("ResidentialAccessPath"), "Casa simples deve ter calçada/acesso interno quando a fachada não coincidir com rua")
 	assert_not_null(building_details.get_node_or_null("Roof"), "Casa simples deve ter telhado visual")
 	var residential_door: MeshInstance3D = building_details.get_node("ResidentialDoor") as MeshInstance3D
-	assert_true(residential_door.position.z > 0.0, "Porta do lote inicial deve ficar voltada para a frente de rua, não para o fundo")
+	assert_true(residential_door.position.z < 0.0, "Porta do lote inicial deve ficar voltada para a frente de rua, não para o fundo")
 	assert_true(absf(residential_door.position.x) <= 0.05, "Porta deve ficar centralizada na fachada de acesso")
 	var residential_access: MeshInstance3D = building_details.get_node("ResidentialAccessPath") as MeshInstance3D
-	assert_true(residential_access.position.z > residential_door.position.z, "Acesso interno deve sair da fachada para a rua/calçada frontal")
+	assert_true(residential_access.position.z < residential_door.position.z, "Acesso interno deve sair da fachada para a rua/calçada frontal")
 	var collision_shape: CollisionShape3D = owned_lot.get_node("Collision") as CollisionShape3D
 	var collision_box := collision_shape.shape as BoxShape3D
 	assert_true(collision_box.size.y > 0.25, "Colisão do lote construído deve subir até o prédio para permitir seleção")

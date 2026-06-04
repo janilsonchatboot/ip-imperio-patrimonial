@@ -1,178 +1,151 @@
----
-tipo: readme
-status: vigente
-projeto: IP — Império Patrimonial
-funcao: apresentação geral do repositório
+# IP - Imperio Patrimonial
 
----
+**Simulador patrimonial, urbano, financeiro e institucional em desenvolvimento.**
 
-# IP — Império Patrimonial
+IP - Imperio Patrimonial e um jogo independente brasileiro de estrategia economica, construido em Godot, onde o jogador compra terrenos, construi ativos, disputa leiloes, acompanha indicadores, gerencia contas, investe em papeis e compete com NPCs dentro de uma cidade em expansao.
 
-Projeto de jogo de simulação patrimonial, empresarial, urbana, financeira e institucional.
+O projeto ainda esta em fase de prototipo/MVP evolutivo. A base jogavel ja existe, mas regras, balanceamento, arte visual, interface e sistemas economicos continuam em desenvolvimento ativo.
 
-## Documentos centrais
+## Visao Geral
 
-- [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]] — orientação para IAs e prioridade documental.
-- [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]] — documento mestre do projeto.
-- [[01_documentacao/REGRAS_GERAIS_IP|REGRAS_GERAIS_IP]] — regras operacionais transversais.
-- [[11_modulos/MODULOS_OFICIAIS_IP|MODULOS_OFICIAIS_IP]] — taxonomia oficial dos 24 módulos.
-- [[11_modulos/ARVORE_DE_MODULOS|ARVORE_DE_MODULOS]] — árvore modular.
-- [[PAINEL_IP|PAINEL_IP]] — painel principal de navegação documental.
+A proposta do IP e transformar a gestao patrimonial em jogo: cada decisao afeta caixa, reputacao, oportunidades, restricoes, renda mensal, leiloes, crescimento urbano e disputa com outros participantes.
 
-## Objetivo
+O jogador atua em uma cidade ficticia inspirada em dinamicas urbanas brasileiras, com bairros, vocacoes regionais, terrenos, construcoes, concessoes, servicos, governo, mercado financeiro, Gazeta Patrimonial e concorrentes controlados por IA.
 
-Criar um jogo de estratégia/simulação onde o jogador constrói patrimônio, negócios, reputação, influência institucional e poder econômico dentro de uma cidade dinâmica.
+## O Que Torna o Projeto Diferente
 
-O projeto combina:
-
-- mercado imobiliário;
-- construção e valorização patrimonial;
-- leilões públicos e privados;
-- população, demanda e crescimento urbano;
-- NPCs competidores;
-- governança patrimonial;
-- profissionais;
-- bancos, crédito e financiamentos;
-- Gazeta Patrimonial;
-- interface modular em Godot.
-
-## Estrutura do Projeto
-
-- `01_documentacao/` — documentação geral do projeto.
-- `02_godot_project/` — projeto principal no Godot.
-- `03_assets/` — artes, modelos, texturas, UI, áudio e licenças.
-- `06_exportacoes/` — arquivos exportados.
-- `10_gdd/` — Game Design Document.
-- `11_modulos/` — módulos, regras e arquitetura.
-- `13_builds/` — builds geradas do jogo.
-- `docs/modulos/` — documentação individual dos 24 módulos oficiais.
-- `docs/submodulos/` — documentação individual de submódulos e personalidades.
-- `docs/regras/` — regras transversais consolidadas.
-- `data/` — dados estruturados compartilhados fora do projeto Godot.
-- `spec/` — entidades e contratos estruturais.
-- `tests/` — testes Python de balanceamento.
-
-## Índices de documentação
-
-- [[docs/modulos/_index|Índice de Módulos]]
-- [[docs/submodulos/_index|Índice de Submódulos]]
-- [[docs/regras/_index|Índice de Regras]]
-- [[docs/status_modulos_implementacao|Status dos Módulos]]
-
-## Módulos principais
-
-- [[docs/modulos/nucleo|Módulo 1 — Núcleo do Jogo]]
-- [[docs/modulos/participantes|Módulo 2 — Participantes, Jogador e Progressão]]
-- [[docs/modulos/mapa|Módulo 3 — Mapa, Regiões e UPT]]
-- [[docs/modulos/terrenos|Módulo 4 — Terrenos, Imóveis e Construções]]
-- [[docs/modulos/estados_visuais|Módulo 5 — Estados Visuais dos Ativos]]
-- [[docs/modulos/populacao_demanda|Módulo 6 — População, Demanda e Crescimento Urbano]]
-- [[docs/modulos/vocacao_localizacao|Módulo 7 — Vocação Regional e Localização]]
-- [[docs/modulos/negocios_catalogo|Módulo 8 — Negócios e Catálogo de Ativos]]
-- [[docs/modulos/turismo|Módulo 9 — Turismo e Hotelaria]]
-- [[docs/modulos/utilidades|Módulo 10 — Utilidades e Serviços Essenciais]]
-- [[docs/modulos/bancos_credito|Módulo 11 — Bancos, Crédito e Financiamentos]]
-- [[docs/modulos/investimentos|Módulo 12 — Investimentos, Papéis e Dividendos]]
-- [[docs/modulos/leiloes|Módulo 13 — Leilões Públicos, Privados e Mercado Secundário]]
-- [[docs/modulos/npcs|Módulo 14 — NPCs, Personalidades e Estratégias]]
-- [[docs/modulos/governanca|Módulo 15 — Sistema de Governança Patrimonial]]
-- [[docs/modulos/penalidades|Módulo 16 — Penalidades, Prisão e Gestão Assistida]]
-- [[docs/modulos/profissionais|Módulo 17 — Profissionais, Habilidades e Educação]]
-- [[docs/modulos/filantropia_titulos|Módulo 18 — Filantropia, Instituições Sociais e Títulos]]
-- [[docs/modulos/reputacao|Módulo 19 — Reputação e Relacionamentos Institucionais]]
-- [[docs/modulos/gazeta|Módulo 20 — Jornal / Gazeta Patrimonial]]
-- [[docs/modulos/notificacoes|Módulo 21 — Notificações, Eventos e Alertas]]
-- [[docs/modulos/interface|Módulo 22 — Interface, Gráficos e Manual do Jogador]]
-- [[docs/modulos/finais|Módulo 23 — Finais, Vitória e Game Over]]
-- [[docs/modulos/multiplayer|Módulo 24 — Multiplayer Futuro]]
-
-## Regras transversais
-
-- [[docs/regras/regras_leiloes|Regras de Leilões]]
-- [[docs/regras/regras_npcs|Regras de NPCs]]
-- [[docs/regras/regras_turismo|Regras de Turismo]]
-- [[docs/regras/regras_governanca|Regras de Governança]]
-- [[docs/regras/regras_profissionais|Regras de Profissionais]]
-- [[docs/regras/regras_precificacao|Regras de Precificação]]
-- [[docs/regras/regras_utilidades|Regras de Utilidades]]
-- [[docs/regras/regras_terrenos|Regras de Terrenos]]
-- [[docs/regras/regras_populacao_demanda|Regras de População]]
+- **Patrimonio como jogo central:** terrenos, imoveis, negocios, concessoes e investimentos nao sao apenas numeros; eles aparecem no mapa e entram no ciclo economico.
+- **Cidade em expansao gradual:** o mapa usa uma grade visual 50x40 com UPT v0.3, bairros desbloqueados progressivamente e leitura territorial por setores.
+- **Disputa economica real:** leiloes publicos, privados, concessoes, venda de ativos e decisoes de NPCs formam um mercado em movimento.
+- **NPCs com estrategia:** participantes competidores compram, constroem, disputam oportunidades e evoluem conforme nivel, caixa e perfil.
+- **UI de cockpit patrimonial:** dashboard, docks laterais, paineis contextuais e popups de gestao separam resumo, analise e decisao.
+- **Governanca e reputacao:** atraso de contas, restricoes, multas, regularidade e relacionamento institucional afetam o jogo.
 
 ## Estado Atual
 
-O protótipo Godot já possui:
+O prototipo atual ja possui:
 
-- mapa 3D simples em grade 8x8;
-- lotes clicáveis e selecionáveis com bairro, classe, vocação, zona, tipo de lote e preço regional;
-- compra de terreno, leilão público de lote imperial e construção básica com dados externos;
-- HUD com data, caixa, patrimônio e renda mensal;
-- calendário, ciclo mensal, `EventBus` e persistência JSON;
-- entidade-base de participante em [[02_godot_project/ip---imperio-patrimonial/scripts/participants/participant.gd|participant.gd]];
-- jogador como entidade real em `GameState.player`;
-- coleção inicial de 12 NPCs em `GameState.npcs`;
-- save/load de participantes e extrato financeiro básico;
-- regras iniciais de nível, limites, reputação, estado legal e bloqueio de operações;
-- população/demanda regional inicial com impacto na renda comercial;
-- catálogo inicial de ativos em [[02_godot_project/ip---imperio-patrimonial/data/balance/property_types.csv|property_types.csv]], com porte, maturação e risco;
-- NPC patrimonialista inicial capaz de escolher lote, entrar em leilão, vencer, construir e receber renda em ciclo de 6 meses;
-- Gazeta básica com fila de notícias e gatilhos iniciais de leilão, compra e construção;
-- sistema de profissionais MVP com `ProfessionalProcessor`, 16 tipos no catálogo, contratação/demissão com eventos, bônus operacional e de investimento, e NPCs contratando automaticamente;
-- GUT instalado em `addons/gut`;
-- testes GDScript/Python para núcleo, balanceamento, receita, participantes, leilões, população/demanda, negócios, NPC e profissionais.
+- projeto Godot funcional;
+- mapa 3D procedural com grade visual 50x40, bairros, quadras, ruas, calçadas, lotes, marcos civicos e camadas de leitura territorial;
+- sistema de lotes com bairro, classe, vocacao, zona, preco, UPT, status visual, dono e construcao;
+- compra direta MVP, leiloes de lote, leiloes privados, concessoes MVP e popup central de detalhes;
+- construcoes com tempo de obra, progresso visual, UPT, ocupacao de um ou mais lotes e renda mensal;
+- dashboard patrimonial com caixa, patrimonio, receita, custos, resultado mensal, contas, reputacao, NPCs e cidade;
+- Central de Gestao com janelas para contas, leiloes, banco, carteira, empreendimentos, equipe, governo, regiao e NPCs;
+- Gestao de Contas com pagamento individual, pagamento total, selecao automatica e prioridade por contas antigas/menores;
+- Bolsa Imperial com compra, venda e leitura de papeis;
+- Gazeta Patrimonial com eventos do jogo;
+- governanca, restricoes, reputacao e informacoes institucionais;
+- NPCs iniciais competindo com o jogador e evolucao progressiva planejada;
+- suite automatizada de testes Godot/GUT e Python.
 
-## Implementação principal
+Consulte o estado detalhado em [docs/status_modulos_implementacao.md](docs/status_modulos_implementacao.md) e a validacao em [README_TESTS.md](02_godot_project/ip---imperio-patrimonial/README_TESTS.md).
 
-- [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|game_state.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/core/event_bus.gd|event_bus.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/core/persistence.gd|persistence.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/participants/participant.gd|participant.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/gazeta/gazeta.gd|gazeta.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/population/population_system.gd|population_system.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/population/regional_jobs.gd|regional_jobs.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/population/regional_decay.gd|regional_decay.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/notification_manager.gd|notification_manager.gd]]
-- [[02_godot_project/ip---imperio-patrimonial/scripts/ui/core/ui_manager.gd|ui_manager.gd]]
+## Para Jogadores
 
-## Validação atual
+No estado atual, o jogo permite experimentar o ciclo principal:
 
-- Contagem oficial de GUT, suíte focada e asserts: `02_godot_project/ip---imperio-patrimonial/README_TESTS.md`.
-- Pytest: **20 testes**.
-- Godot headless inicializa o projeto sem erro.
+1. observar o bairro inicial;
+2. comprar ou disputar terrenos;
+3. construir ativos;
+4. acompanhar renda, custos e contas;
+5. pagar dividas manual ou automaticamente;
+6. disputar leiloes;
+7. acompanhar NPCs e noticias;
+8. usar paineis de gestao para tomar decisoes.
 
-## Documentação Modular
+O visual ainda e procedural e funcional. A direcao artistica final, assets definitivos, animacoes, polimento de cidade e sistemas de fim de jogo serao refinados em fases posteriores.
 
-A taxonomia vigente tem 24 módulos oficiais em:
+## Apoio ao Projeto
 
-- [[11_modulos/MODULOS_OFICIAIS_IP|MODULOS_OFICIAIS_IP]]
+IP - Imperio Patrimonial e um projeto independente em desenvolvimento. Futuras demos, builds jogaveis, versoes de apoiadores ou canais oficiais de apoio poderao ser publicados pelo autor em etapas posteriores.
 
-Documentos principais:
+Enquanto isso, este repositório funciona como base tecnica e documental do projeto.
 
-- [[01_documentacao/CONTEXTO_PARA_IA|CONTEXTO_PARA_IA]] — orientação para IAs.
-- [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]] — documento mestre.
-- [[11_modulos/ARVORE_DE_MODULOS|ARVORE_DE_MODULOS]] — árvore dos módulos.
-- [[docs/modulos/_index|Índice dos Módulos]]
-- [[docs/submodulos/_index|Índice dos Submódulos]]
-- [[docs/status_modulos_implementacao|Status Atual de Implementação]]
+## Roteiro Publico
 
-## NPCs
+Prioridades atuais:
 
-O módulo de NPCs já possui documentação e dados estruturados para:
+- consolidar o bairro inicial como primeira experiencia jogavel completa;
+- amadurecer mercado de leiloes, venda de imoveis e concessoes;
+- melhorar a Bolsa Imperial e os investimentos;
+- aprofundar a tomada de decisao dos NPCs;
+- refinar a navegacao e leitura do mapa;
+- fortalecer governanca, restricoes, auditorias e relatorios;
+- estabilizar performance, testes e arquitetura modular.
 
-- 12 personalidades oficiais v0.1;
-- tabela de eficiência `S/A/B/C/D` por área estratégica;
-- evolução por nível;
-- regras de rivalidade, parceria e Gazeta.
+Os modulos 23 e 24, relacionados a finais/vitoria/game over e multiplayer futuro, ficam reservados para uma fase posterior, quando a jogabilidade principal estiver mais madura.
 
-Fontes estruturadas:
+## Para Desenvolvedores e IAs
 
-- [[data/npcs/personalities.json|personalities.json]]
-- [[data/npcs/personality_efficiencies.json|personality_efficiencies.json]]
-- [[data/npcs/relationship_rules.json|relationship_rules.json]]
-- [[02_godot_project/ip---imperio-patrimonial/data/npcs/personalities.json|Godot — personalities.json]]
-- [[02_godot_project/ip---imperio-patrimonial/data/npcs/personality_efficiencies.json|Godot — personality_efficiencies.json]]
-- [[02_godot_project/ip---imperio-patrimonial/data/npcs/relationship_rules.json|Godot — relationship_rules.json]]
+Antes de alterar o projeto, leia:
+
+- [01_documentacao/CONTEXTO_PARA_IA.md](01_documentacao/CONTEXTO_PARA_IA.md)
+- [PAINEL_IP.md](PAINEL_IP.md)
+- [11_modulos/ORDEM_DE_IMPLEMENTACAO.md](11_modulos/ORDEM_DE_IMPLEMENTACAO.md)
+- [docs/modulos/_index.md](docs/modulos/_index.md)
+- [docs/submodulos/_index.md](docs/submodulos/_index.md)
+- [docs/regras/_index.md](docs/regras/_index.md)
+- [02_godot_project/ip---imperio-patrimonial/README_TESTS.md](02_godot_project/ip---imperio-patrimonial/README_TESTS.md)
+
+Regras tecnicas importantes:
+
+- `GameState` deve permanecer como orquestrador fino.
+- `MapGenerator` deve permanecer como coordenador visual.
+- Logica de dominio deve ficar em processadores, builders ou submodulos especificos.
+- `PAINEL_IP.md` e `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` sao guias oficiais de navegacao e implementacao.
+- Contagem e comandos de validacao devem ser centralizados em `README_TESTS.md`.
+- Arquivos de desenvolvimento local, `.env`, PDFs, artefatos e mockups soltos nao devem ser versionados sem necessidade real.
+
+## Estrutura do Repositorio
+
+```text
+.
+├── 01_documentacao/                 # Documentacao mestre, contexto IA e historico
+├── 02_godot_project/                # Projeto Godot principal
+│   └── ip---imperio-patrimonial/
+│       ├── autoload/                # Autoloads do jogo
+│       ├── data/                    # Dados usados pelo Godot
+│       ├── scenes/                  # Cenas Godot
+│       ├── scripts/                 # Codigo GDScript
+│       └── tests/                   # Testes GUT
+├── data/                            # Dados estruturados externos e balanceamento
+├── docs/                            # Modulos, submodulos, regras e status
+├── spec/                            # Contratos e especificacoes estruturais
+├── tests/                           # Testes Python de balanceamento
+├── 11_modulos/                      # Taxonomia e ordem oficial de implementacao
+├── PAINEL_IP.md                     # Painel principal de orientacao do projeto
+├── README.md                        # Vitrine publica do projeto
+└── LICENSE                          # Licenca vigente
+```
+
+## Modulos Oficiais
+
+O projeto e organizado em 24 modulos oficiais. Os principais em desenvolvimento ativo incluem:
+
+- [Módulo 1 - Nucleo do Jogo](docs/modulos/nucleo.md)
+- [Módulo 2 - Participantes, Jogador e Progressao](docs/modulos/participantes.md)
+- [Módulo 3 - Mapa, Regioes e UPT](docs/modulos/mapa.md)
+- [Módulo 4 - Terrenos, Imoveis e Construcoes](docs/modulos/terrenos.md)
+- [Módulo 11 - Bancos, Credito e Financiamentos](docs/modulos/bancos_credito.md)
+- [Módulo 12 - Investimentos, Papeis e Dividendos](docs/modulos/investimentos.md)
+- [Módulo 13 - Leiloes Publicos, Privados e Mercado Secundario](docs/modulos/leiloes.md)
+- [Módulo 14 - NPCs, Personalidades e Estrategias](docs/modulos/npcs.md)
+- [Módulo 15 - Sistema de Governanca Patrimonial](docs/modulos/governanca.md)
+- [Módulo 20 - Jornal / Gazeta Patrimonial](docs/modulos/gazeta.md)
+- [Módulo 22 - Interface, Graficos e Manual do Jogador](docs/modulos/interface.md)
+
+A lista completa fica em [11_modulos/MODULOS_OFICIAIS_IP.md](11_modulos/MODULOS_OFICIAIS_IP.md).
+
+## Como Executar
+
+O projeto principal fica em:
+
+```text
+02_godot_project/ip---imperio-patrimonial
+```
+
+Abra essa pasta no Godot 4.6 ou execute os testes pelo terminal.
 
 ## Testes
 
@@ -188,15 +161,26 @@ Python:
 .venv/bin/python -m pytest -q
 ```
 
-Arquivos relacionados:
+Os comandos, escopo e estado atual da suite ficam centralizados em:
 
-- [[02_godot_project/ip---imperio-patrimonial/README_TESTS|README_TESTS]]
-- [[tests/test_balance.py|test_balance.py]]
+- [02_godot_project/ip---imperio-patrimonial/README_TESTS.md](02_godot_project/ip---imperio-patrimonial/README_TESTS.md)
 
-## Referências de Balanceamento
+## Licenca e Uso
 
-- [[docs/checklist_balanceamento_natal_rn|Checklist de Balanceamento Natal/RN]]
-- [[data/participants/progression_rules.json|progression_rules.json]]
-- [[data/npcs/personalities.json|personalities.json]]
-- [[data/npcs/personality_efficiencies.json|personality_efficiencies.json]]
-- [[data/npcs/relationship_rules.json|relationship_rules.json]]
+Este projeto **nao esta sob licenca MIT**.
+
+A licenca vigente esta publicada em [LICENSE](LICENSE): todos os direitos sao reservados ao autor. O acesso ao repositorio nao concede permissao automatica para copiar, modificar, redistribuir, vender, sublicenciar, publicar ou reutilizar codigo, documentacao, assets, nome, marca, textos, personagens, lore, identidade visual ou materiais relacionados ao IP - Imperio Patrimonial.
+
+Builds jogaveis, demos ou versoes de apoiadores poderao ter termos proprios definidos pelo autor.
+
+## Aviso de Desenvolvimento
+
+Este README e uma vitrine publica e um ponto de entrada. Ele nao substitui a documentacao tecnica interna, os modulos oficiais, os submodulos, as regras e o `CONTEXTO_PARA_IA.md`.
+
+O projeto muda com frequencia. Para trabalho tecnico, sempre confirme o estado atual nos arquivos do repositorio e nos testes antes de assumir que uma regra antiga ainda esta vigente.
+
+---
+
+**IP - Imperio Patrimonial**
+
+Construa. Valorize. Domine.
