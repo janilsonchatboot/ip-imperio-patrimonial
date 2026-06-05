@@ -11,13 +11,13 @@ Impostos, multas, obrigações e eficiência fiscal.
 
 - **MVP implementado.** Catálogo com 3 níveis de contador (N1, N2, N3) no CSV `professional_types.csv`.
 - Contratação e demissão funcionais via `GameState.hire_professional()` / `fire_professional()`.
-- Contador N1 disponível a partir do nível Aprendiz (1), N2 no Prata (3), N3 no Ouro (5).
-- Custo mensal de R$ 300 (N1), R$ 3.000 (N2), R$ 9.000 (N3) e R$ 18.000 para escritório completo — integrado ao `monthly_costs` do participante.
+- Contador N1 disponível a partir do nível Aprendiz (1), N2 no Prata (3), N3 no Ouro (5) e Escritório de Contabilidade no nível 5.
+- Custo mensal de R$ 300 (N1), R$ 3.000 (N2), R$ 9.000 (N3) e R$ 18.000 para escritório completo, integrado ao `monthly_costs` do participante.
 - Profissional obrigatório para governança apenas quando algum ativo construído declara `requires_accountant=true` no catálogo; imóveis residenciais simples nível 1 não puxam multa.
 - NPCs contratam contador automaticamente ao atingir nível Bronze.
 - Eventos `PROFESSIONAL_HIRED` / `PROFESSIONAL_FIRED` emitidos no `EventBus`.
 - `ProfessionalProcessor.has_accountant()` disponível para consulta.
-- 24 testes GUT validam contratação/demissão/regras.
+- 28 testes GUT validam contratação/demissão/regras, incluindo a escada de liberação dos contadores.
 
 ## Integrações esperadas
 

@@ -1,8 +1,8 @@
 id,name,category,level,monthly_cost,operational_bonus,investment_bonus,required_level,requires_accountant,description
 contador_n1,Contador Nível 1,contador,1,300,0,0,1,false,"Obrigações fiscais básicas. Exigido para negócios nível 2+. Reduz chance de multa."
-contador_n2,Contador Nível 2,contador,2,3000,0,0,2,false,"Obrigações fiscais médias. Cobre múltiplos ativos. Reduz multa."
-contador_n3,Contador Nível 3,contador,3,9000,0,0,3,false,"Obrigações fiscais complexas. Auditoria interna. Redução de risco."
-escritorio_contabilidade,Escritório de Contabilidade,contador,4,18000,0,0,4,false,"Gestão fiscal completa para grandes operações. Automação de obrigações."
+contador_n2,Contador Nível 2,contador,2,3000,0,0,3,false,"Obrigações fiscais médias. Cobre múltiplos ativos. Reduz multa."
+contador_n3,Contador Nível 3,contador,3,9000,0,0,5,false,"Obrigações fiscais complexas. Auditoria interna. Redução de risco."
+escritorio_contabilidade,Escritório de Contabilidade,contador,4,18000,0,0,5,false,"Gestão fiscal completa para grandes operações. Automação de obrigações."
 gerente_n1,Gerente Nível 1,gerente,1,3500,1,0,2,false,"Gerencia 1 negócio. Reduz risco de falência. Mantém operação durante ausência."
 gerente_n2,Gerente Nível 2,gerente,2,7000,1,0,3,false,"Gerencia múltiplos negócios. Reage à demanda regional."
 gerente_n3,Gerente Nível 3,gerente,3,12000,2,0,3,false,"Gestão estratégica. Ajusta preço, estoque e custo por concorrência."

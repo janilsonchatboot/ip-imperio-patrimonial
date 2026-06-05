@@ -71,6 +71,7 @@ func test_npc_activation_progresses_with_player_level():
 	GameState.npcs = original_npcs
 
 func test_participant_level_progression_by_monthly_income():
+	assert_eq(Participant.LEVEL_GOLD, 5, "Ouro deve usar nivel numerico 5")
 	assert_true(Participant.calculate_level(99999.0) == Participant.LEVEL_APPRENTICE)
 	assert_true(Participant.calculate_level(100000.0) == Participant.LEVEL_BRONZE)
 	assert_true(Participant.calculate_level(500000.0) == Participant.LEVEL_SILVER)
@@ -163,6 +164,30 @@ func test_reputation_legal_state_and_operation_blocking():
 	var blocked := Participant.set_legal_state(trusted, Participant.LEGAL_BLOCKED)
 	assert_true(blocked.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))
 	assert_true(not bool(Participant.can_start_operation(blocked, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+
+func test_npc_blocked_legal_state_blocks_operations():
+	var npc := Participant.create_npc("npc_blocked", "NPC Bloqueado", 50000.0, "conservador")
+	var blocked := Participant.set_legal_state(npc, Participant.LEGAL_BLOCKED)
+
+	assert_eq(str(blocked.get("type", "")), Participant.TYPE_NPC)
+	assert_true(blocked.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))
+	assert_true(blocked.get("restrictions").has(Participant.RESTRICTION_CREDIT))
+	assert_false(bool(Participant.can_start_operation(blocked, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert_false(bool(Participant.can_start_operation(blocked, Participant.OPERATION_SALE_AUCTION, 0).get("allowed")))
+	assert_false(bool(Participant.can_start_operation(blocked, Participant.OPERATION_STOCK_PURCHASE, 0, 100).get("allowed")))
+	assert_false(bool(Participant.can_start_operation(blocked, Participant.OPERATION_CREDIT, 0).get("allowed")))
+
+func test_npc_bankrupt_legal_state_blocks_operations():
+	var npc := Participant.create_npc("npc_bankrupt", "NPC Falido", 50000.0, "empresarial")
+	var bankrupt := Participant.set_legal_state(npc, Participant.LEGAL_BANKRUPT)
+
+	assert_eq(str(bankrupt.get("type", "")), Participant.TYPE_NPC)
+	assert_true(bankrupt.get("restrictions").has(Participant.RESTRICTION_AUCTIONS))
+	assert_true(bankrupt.get("restrictions").has(Participant.RESTRICTION_INVESTMENTS))
+	assert_eq(str(Participant.can_start_operation(bankrupt, Participant.OPERATION_PURCHASE_AUCTION, 0).get("reason", "")), "Participante falido.")
+	assert_false(bool(Participant.can_start_operation(bankrupt, Participant.OPERATION_PURCHASE_AUCTION, 0).get("allowed")))
+	assert_false(bool(Participant.can_start_operation(bankrupt, Participant.OPERATION_CONCESSION, 0).get("allowed")))
+	assert_false(bool(Participant.can_start_operation(bankrupt, Participant.OPERATION_STOCK_PURCHASE, 0, 100).get("allowed")))
 
 func test_game_state_exposes_player_participant_snapshot():
 	var original_cash := GameState.player_cash

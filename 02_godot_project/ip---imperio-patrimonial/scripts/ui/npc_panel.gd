@@ -15,6 +15,7 @@ extends PanelContainer
 
 # ─── Constantes de Layout ──────────────────────────────────
 const NPCDetailDialog := preload("res://scripts/ui/npc_detail_dialog.gd")
+const Participant := preload("res://scripts/participants/participant.gd")
 const PANEL_WIDTH := 390
 const PANEL_HEIGHT := 560
 const TITLE_HEIGHT := 36
@@ -24,17 +25,10 @@ const WIDGET_HEIGHT := 112
 
 # ─── Cores por Nivel ───────────────────────────────────────
 const LEVEL_COLORS := {
-	1: Color(0.6, 0.6, 0.6),   # Aprendiz — cinza
-	2: Color(0.8, 0.6, 0.3),   # Bronze
-	3: Color(0.6, 0.6, 0.9),   # Prata
-	4: Color(1.0, 0.8, 0.2),   # Ouro
-}
-
-const LEVEL_NAMES := {
-	1: "Aprendiz",
-	2: "Bronze",
-	3: "Prata",
-	4: "Ouro",
+	Participant.LEVEL_APPRENTICE: Color(0.6, 0.6, 0.6),   # Aprendiz — cinza
+	Participant.LEVEL_BRONZE: Color(0.8, 0.6, 0.3),   # Bronze
+	Participant.LEVEL_SILVER: Color(0.6, 0.6, 0.9),   # Prata
+	Participant.LEVEL_GOLD: Color(1.0, 0.8, 0.2),   # Ouro
 }
 
 # ─── Mapeamento de Personalidade ───────────────────────────
@@ -333,7 +327,7 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 
 	# Nivel
 	var level_color: Color = LEVEL_COLORS.get(level, Color(0.6, 0.6, 0.6))
-	var level_name: String = LEVEL_NAMES.get(level, "Desconhecido")
+	var level_name: String = _get_short_level_name(level)
 
 	# Estado legal
 	var legal_color: Color = LEGAL_STATE_COLORS.get(legal_state, Color(0.5, 0.5, 0.5))
@@ -467,6 +461,12 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 	inner.add_child(details_button)
 
 	return bg
+
+func _get_short_level_name(level: int) -> String:
+	var full_name := Participant.get_level_name(level)
+	if full_name.is_empty() or full_name == "Desconhecido":
+		return "Nível %d" % level
+	return full_name.split("/")[0].strip_edges()
 
 func _add_stat_cell(parent: GridContainer, value_text: String, label_text: String, value_color: Color) -> void:
 	var cell := VBoxContainer.new()

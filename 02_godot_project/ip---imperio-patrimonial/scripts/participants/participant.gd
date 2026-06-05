@@ -6,7 +6,7 @@ const TYPE_NPC := "npc"
 const LEVEL_APPRENTICE := 1
 const LEVEL_BRONZE := 2
 const LEVEL_SILVER := 3
-const LEVEL_GOLD := 4
+const LEVEL_GOLD := 5
 
 const LEGAL_REGULAR := "regular"
 const LEGAL_UNDER_NOTICE := "notificado"

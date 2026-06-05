@@ -424,6 +424,43 @@ func test_governance_late_bill_fine_respects_two_percent_cap():
 	assert_almost_eq(float(updated.get("cash", 0.0)), 10000.0, 0.01)
 	assert_almost_eq(float(pending_total.get("by_type", {}).get("governance_fine", 0.0)), 20.0, 0.01, "Multa por atraso fica limitada a 2% da divida")
 
+func test_governance_processes_npc_legal_escalation_from_late_bills():
+	var player := Participant.create_player(10000.0, 0.0, 10000.0)
+	var npc := Participant.create_npc("npc_late_bills", "NPC Em Atraso", 20000.0, "conservador")
+	npc = Participant.set_legal_state(npc, Participant.LEGAL_UNDER_NOTICE)
+	npc["governance_infraction_count"] = 4
+	npc = Participant.add_pending_bill(npc, {
+		"type": "utility",
+		"amount": 1000.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_name": "Concessionaria"
+	})
+	var rules := {
+		"late_bill_fine_rate": {"value": 0.02},
+		"late_bill_fine_max_rate": {"value": 0.02},
+		"late_bill_days_grace": {"value": 30},
+		"reputation_penalty_late_bill": {"value": -5.0},
+		"reputation_bonus_clean_record": {"value": 0.0},
+		"legal_state_escalation_regular_to_notice": {"value": 3},
+		"legal_state_escalation_notice_to_restricted": {"value": 5},
+		"missing_professional_fine_base": {"value": 5000.0},
+		"missing_professional_fine_per_missing": {"value": 2000.0}
+	}
+
+	var result := GovernanceProcessor.process_monthly_governance(player, [npc], rules, 3, 1)
+	var npc_results: Array = result.get("npcs", [])
+	var updated_npc: Dictionary = npc_results[0].get("participant", {})
+	var pending_total: Dictionary = Participant.get_pending_bills_total(updated_npc)
+
+	assert_eq(npc_results.size(), 1)
+	assert_true(bool(npc_results[0].get("legal_state_changed", false)), "Governanca deve escalar estado legal de NPC")
+	assert_eq(str(updated_npc.get("type", "")), Participant.TYPE_NPC)
+	assert_eq(str(updated_npc.get("legal_state", "")), Participant.LEGAL_RESTRICTED)
+	assert_true((updated_npc.get("restrictions", []) as Array).has(Participant.RESTRICTION_CREDIT))
+	assert_almost_eq(float(pending_total.get("by_type", {}).get("governance_fine", 0.0)), 20.0, 0.01)
+
 func test_governance_regularizes_after_all_pending_bills_are_paid():
 	var participant := Participant.create_player(5000.0, 0.0, 5000.0)
 	participant = Participant.set_legal_state(participant, Participant.LEGAL_RESTRICTED)

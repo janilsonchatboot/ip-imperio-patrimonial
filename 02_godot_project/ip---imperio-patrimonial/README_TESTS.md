@@ -6,9 +6,9 @@ frameworks:
 - GUT
 - Pytest
 ultima_validacao: 2026-06-05
-gut_testes: 268
-gut_asserts: 2126
-pytest_testes: 20
+gut_testes: 275
+gut_asserts: 2161
+pytest_testes: 22
 
 ---
 
@@ -23,6 +23,7 @@ Este documento registra como executar os testes automatizados do projeto **IP �
 - [[01_documentacao/DOCUMENTACAO_MESTRE_IP|DOCUMENTACAO_MESTRE_IP]]
 - [[docs/status_modulos_implementacao|Status dos Módulos]]
 - [[PAINEL_IP|PAINEL_IP]]
+- [[.github/workflows/ci.yml|ci.yml]]
 
 ## Implementação relacionada
 
@@ -84,11 +85,12 @@ Os arquivos de teste devem estender `GutTest`.
 
 Estado validado em **2026-06-05**:
 
-- **268 testes GUT**
-- **2126 asserts**
+- **275 testes GUT**
+- **2161 asserts**
 - todos passando
-- **20 testes Python**
+- **22 testes Python**
 - Godot headless inicializa sem erro
+- GitHub Actions configurado para rodar contratos de dados, Pytest e suíte GUT em push/PR.
 
 ## Cobertura atual
 
@@ -96,12 +98,16 @@ A cobertura atual inclui:
 
 - núcleo;
 - `BalanceCatalogLoader` como ponto único de carga dos CSVs de balanceamento usados pelo `GameState`;
+- contrato de dados de balanceamento: `data/balance/*.csv` como fonte canônica, `data/balance/json/*.json` como artefato gerado por `scripts/tools/csv2json.py`, schemas mínimos de CSV validados por pytest e checagem de JSON desatualizado via `csv2json.py --batch --check`;
 - `MonthlyCycleProcessor` como domínio do fechamento mensal do jogador e NPCs;
 - vendas diárias de comércios (`day_business`/`essential_business`) entrando no caixa pelo ciclo diário e excluídas do pagamento mensal duplicado;
 - `AnnualCycleProcessor` como domínio do resumo anual estrutural, ranking básico de NPCs, auditoria anual, sazonalidade turística anual e payload de `year_started`;
 - save/load com snapshot/hidratação extraídos para `GameStateSnapshotProcessor`;
 - eventos;
 - participantes;
+- bloqueio legal e falência de NPCs impedindo leilões, crédito, concessões e compra de papéis;
+- governança mensal processando NPCs e escalando estado legal por contas atrasadas;
+- Ouro como nível numérico 5 na progressão do jogador, mantendo Aprendiz 1, Bronze 2 e Prata 3;
 - custo de vida mensal por nível e IPTU calculado apenas sobre ativos imobiliários tributáveis;
 - aluguel-caixa residencial em 1% do custo de construção/aquisição, com bruto residencial somando utilidades e IPTU;
 - `RealEstateValuationProcessor` como domínio da valorização dinâmica de terrenos e imóveis físicos por crescimento local, população, ocupação, demanda, empregos, degradação e classe do bairro, com aluguel-base acompanhando a valorização pela regra de aluguel já existente;
@@ -131,6 +137,7 @@ A cobertura atual inclui:
 - popups centrais com conteúdo ancorado no tamanho total da janela para Central, Gestão de Contas, Bolsa Imperial, Governo Imperial, Marco Estratégico e Detalhes de Leilão;
 - aba `Equipe` da Central de Gestão abrindo detalhes, contratando/demitindo profissionais, exibindo custo mensal, bônus e alerta de requisito operacional;
 - `ProfessionalDetailDialog` com nome civil, retrato, função, capacidade, cobertura e efeitos de cada profissional;
+- progressão de contadores alinhada ao documento: Contador N1 no nível 1, N2 no nível 3, N3 no nível 5 e Escritório de Contabilidade no nível 5;
 - aba `Região` ordenada pela sequência de início e expansão territorial, com bairro inicial em primeiro lugar e botão `Ver` abrindo janela de detalhes regionais; a média salarial estimada parte de R$ 1.621,00, reajusta 8% ao ano para renda mínima e 4% ao ano para rendas maiores;
 - aba `NPCs` com botão de detalhes por oponente e popup dedicado de ficha econômica/estratégica com retrato;
 - pagamento total priorizando contas mais antigas e menores quando o caixa é limitado;
@@ -158,17 +165,17 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_auction_flow_processor.gd|test_auction_flow_processor.gd]] | 2/2 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 48/48 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 25/25 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 29/29 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 30/30 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 14/14 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_investment_processor.gd|test_investment_processor.gd]] | 13/13 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_npc_auction_executor.gd|test_npc_auction_executor.gd]] | 1/1 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 12/12 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 14/14 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 26/26 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 28/28 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 72/72 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 74/74 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 15/15 |
-| **Total** | **268/268** |
+| **Total** | **275/275** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -180,8 +187,9 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 
 Estado validado em **2026-06-05**:
 
-- `test_ui_panels.gd`: **72/72 testes**, **444 asserts**, todos passando.
-- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **113/113 testes**, **765 asserts**, todos passando.
+- `test_ui_panels.gd`: **74/74 testes**, **448 asserts**, todos passando.
+- `test_professionals.gd`: **28/28 testes**, **97 asserts**, todos passando.
+- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **117/117 testes**, **779 asserts**, todos passando.
 - A contagem oficial consolidada fica na seção **Estado validado** deste README.
 
 Essa suíte cobre:
@@ -223,7 +231,7 @@ Essa suíte cobre:
 
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/governance_processor.gd|governance_processor.gd]]
 
-A função `_check_late_bills()` agora respeita a carência configurada antes de multar contas antigas, com teto de 2% do valor da dívida. Multas de governança entram como `pending_bills` de tipo `governance_fine`, sem desconto automático direto no caixa, e a conta de origem é marcada para evitar multa repetida sobre a mesma pendência. Multas por falta de profissional dependem de ativo construído que declare a exigência e respeitam teto de 10% do valor do imóvel afetado.
+A função `_check_late_bills()` agora respeita a carência configurada antes de multar contas antigas, com teto de 2% do valor da dívida. Multas de governança entram como `pending_bills` de tipo `governance_fine`, sem desconto automático direto no caixa, e a conta de origem é marcada para evitar multa repetida sobre a mesma pendência. Multas por falta de profissional dependem de ativo construído que declare a exigência e respeitam teto de 10% do valor do imóvel afetado. NPCs bloqueados ou falidos também são cobertos por regressão operacional, e o processamento mensal de governança valida escalada legal de NPC por conta atrasada.
 
 ---
 
@@ -235,9 +243,12 @@ Os testes Python de balanceamento devem ser executados na raiz do repositório:
 .venv/bin/python -m pytest -q
 ```
 
-Estado validado em **2026-06-04**:
+Estado validado em **2026-06-05**:
 
-- **20 testes Python**
+- **22 testes Python**
+- schemas mínimos dos 22 CSVs de balanceamento
+- espelho dos CSVs em `res://data/balance/`
+- JSONs gerados atualizados a partir dos CSVs canônicos
 
 ## Arquivos relacionados
 
@@ -266,8 +277,27 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 .venv/bin/python -m pytest -q
 ```
 
+## JSONs gerados de balanceamento
+
+```bash
+python3 scripts/tools/csv2json.py --batch --check
+```
+
 ## Godot headless
 
 ```bash
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit
 ```
+
+## CI GitHub Actions
+
+O workflow em `.github/workflows/ci.yml` roda em `push` para `main` e em `pull_request`:
+
+- `python3 scripts/tools/csv2json.py --batch --check`
+- `python3 -m pytest -q`
+- `godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+
+Para impedir integração com CI quebrado, proteja a branch `main` no GitHub e marque como obrigatórios os checks:
+
+- `Pytest and balance data contracts`
+- `Godot GUT suite`
