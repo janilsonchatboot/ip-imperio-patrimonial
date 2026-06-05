@@ -74,8 +74,10 @@ Quando o mês avança de **12 para 1**, o jogo:
 - gera resumo/ranking anual de NPCs;
 - inclui resumo de mapa, contas pendentes e eventos anuais;
 - inclui auditoria anual estrutural via `AnnualAuditProcessor`;
+- gera obrigações anuais de governança como `pending_bills` quando a auditoria encontra contas pendentes;
+- revisa concessões ativas, reduzindo `remaining_months` em 12 meses e expirando contratos sem prazo restante;
 - inclui sazonalidade anual via `TourismSeasonProcessor`;
-- emite o evento `year_started` com payload estruturado.
+- emite o evento `year_started` com payload público estruturado, sem expor participantes internos completos.
 
 ---
 
@@ -337,6 +339,8 @@ Payload ativo:
 	"pending_bills": pending_bills_total,
 	"audit": audit_summary,
 	"seasonality": seasonality_summary,
+	"annual_obligations": annual_obligations,
+	"concessions": concession_summary,
 	"completed_constructions": completed_constructions_count,
 	"finalized_auctions": finalized_auctions_count,
 	"completed_region_unlocks": completed_region_unlocks_count,
@@ -344,7 +348,7 @@ Payload ativo:
 }
 ```
 
-Payloads futuros podem acrescentar reputação anual avançada, concessões vencendo e balanço contábil detalhado.
+Payloads futuros podem acrescentar reputação anual avançada, renovação/cassação de concessões e balanço contábil detalhado.
 
 ---
 
@@ -368,10 +372,9 @@ Payloads futuros podem acrescentar reputação anual avançada, concessões venc
 - Expandir rankings patrimoniais.
 - Criar rankings de reputação.
 - Criar rankings de leilões.
-- Expandir auditorias anuais com multas, defesas, acordos e processos.
-- Integrar obrigações anuais.
+- Expandir auditorias anuais com defesas, acordos e processos.
 - Fazer sazonalidade afetar receitas turísticas e demanda reprimida.
-- Integrar concessões de 2 e 5 anos.
+- Integrar renovação, cassação e relicitação de concessões vencidas.
 - Integrar valorização e depreciação anual.
 - Integrar títulos e filantropia.
 - Integrar Gazeta com edição especial anual.

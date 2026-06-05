@@ -160,6 +160,7 @@ O Núcleo já possui base ativa para:
 - virada mensal;
 - virada anual;
 - `AnnualCycleProcessor` para resumo estrutural anual do jogador, NPCs, mapa, contas e ranking patrimonial;
+- `AnnualCycleProcessor` também transforma achados de auditoria anual em obrigações pendentes de governança e revisa prazos de concessões ativas sem renovar automaticamente contratos;
 - processamento mensal;
 - `MonthlyCycleProcessor` para fechamento financeiro mensal do jogador e NPCs;
 - `BalanceCatalogLoader` para carregar catálogos CSV de balanceamento sem deixar o `GameState` concentrar leitura de dados;
@@ -183,7 +184,7 @@ O Núcleo já possui base ativa para:
 
 Ainda estão pendentes ou parciais:
 
-- ciclo anual avançado com auditorias, concessões, sazonalidade, reputação anual e UI dedicada;
+- ciclo anual avançado com defesa/acordo institucional, renovação/cassação de concessões, reputação anual profunda e UI dedicada;
 - ciclo sazonal;
 - calendário turístico;
 - lista oficial final de eventos;

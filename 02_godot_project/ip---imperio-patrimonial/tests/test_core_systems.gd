@@ -694,12 +694,25 @@ func test_governance_professional_fine_depends_on_assets_and_respects_asset_cap(
 func test_annual_cycle_processor_builds_structural_summary():
 	var player := Participant.create_player(10000.0, 500.0, 25000.0)
 	player = Participant.add_pending_bill(player, {"type": "living_cost", "amount": 1000.0, "paid": false})
+	player = Participant.add_asset(player, {
+		"id": "concession_test",
+		"type": "concession",
+		"concession_id": "energia_urbana",
+		"name": "Concessao Teste",
+		"term_years": 1,
+		"remaining_months": 12,
+		"monthly_revenue": 1200.0,
+		"monthly_cost": 400.0,
+		"monthly_income": 800.0,
+		"status": "active"
+	})
 	var npcs: Array[Dictionary] = [
 		Participant.create_npc("npc_low", "NPC Baixo", 5000.0, "conservador"),
 		Participant.create_npc("npc_high", "NPC Alto", 50000.0, "empresarial")
 	]
 	var map_summary := {"lot_count": 10, "available_lots": 3, "owned_lots": 2}
 	var pending_total := Participant.get_pending_bills_total(player)
+	var governance_rules := {"late_bill_fine_rate": {"id": "late_bill_fine_rate", "value": 0.02}}
 
 	var result := AnnualCycleProcessor.process_annual_cycle(
 		player,
@@ -708,23 +721,39 @@ func test_annual_cycle_processor_builds_structural_summary():
 		pending_total,
 		1,
 		2,
-		"Ano 2, Mês 1, Dia 1"
+		"Ano 2, Mês 1, Dia 1",
+		[],
+		[],
+		[],
+		governance_rules
 	)
 	var player_summary: Dictionary = result.get("player", {})
 	var npc_summary: Dictionary = result.get("npcs", {})
 	var audit_summary: Dictionary = result.get("audit", {})
 	var seasonality_summary: Dictionary = result.get("seasonality", {})
+	var annual_obligations: Dictionary = result.get("annual_obligations", {})
+	var concessions: Dictionary = result.get("concessions", {})
 	var leader: Dictionary = npc_summary.get("leader", {})
+	var updated_player: Dictionary = result.get("updated_player", {})
+	var updated_assets: Array = updated_player.get("assets", [])
+	var concession_asset: Dictionary = updated_assets[0]
 
 	assert_eq(result.get("previous_year", 0), 1)
 	assert_eq(result.get("year", 0), 2)
 	assert_true(result.has("audit"))
 	assert_true(result.has("seasonality"))
 	assert_almost_eq(float(player_summary.get("cash", 0.0)), 10000.0, 0.01)
-	assert_almost_eq(float(player_summary.get("pending_bills_total", 0.0)), 1000.0, 0.01)
+	assert_almost_eq(float(player_summary.get("pending_bills_total", 0.0)), 1020.0, 0.01)
 	assert_eq(int(npc_summary.get("count", 0)), 2)
 	assert_eq(str(leader.get("id", "")), "npc_high")
 	assert_eq(str(audit_summary.get("player", {}).get("risk_level", "")), "medio")
+	assert_eq(int(annual_obligations.get("total_count", 0)), 1)
+	assert_almost_eq(float(annual_obligations.get("total_amount", 0.0)), 20.0, 0.01)
+	assert_eq(str(((annual_obligations.get("player", []) as Array)[0] as Dictionary).get("source_module", "")), "annual_audit")
+	assert_eq(int(concessions.get("reviewed_count", 0)), 1)
+	assert_eq(int(concessions.get("expired_count", 0)), 1)
+	assert_eq(str(concession_asset.get("status", "")), "expired")
+	assert_eq(int(concession_asset.get("remaining_months", -1)), 0)
 	assert_almost_eq(float(seasonality_summary.get("average_occupancy_factor", 0.0)), 0.5, 0.01)
 	assert_eq(int(seasonality_summary.get("high_season_months", 0)), 4)
 	assert_true((result.get("annual_events", []) as Array).size() >= 4)
@@ -886,6 +915,10 @@ func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
 	assert_true(_last_year_event.has("npcs"))
 	assert_true(_last_year_event.has("audit"))
 	assert_true(_last_year_event.has("seasonality"))
+	assert_true(_last_year_event.has("annual_obligations"))
+	assert_true(_last_year_event.has("concessions"))
+	assert_false(_last_year_event.has("updated_player"), "Evento publico nao deve expor participante interno inteiro")
+	assert_false(_last_year_event.has("updated_npcs"), "Evento publico nao deve expor lista interna inteira")
 	assert_true((_last_year_event.get("annual_events", []) as Array).size() >= 1)
 	assert_true((result.get("annual_result", {}) as Dictionary).has("player"))
 

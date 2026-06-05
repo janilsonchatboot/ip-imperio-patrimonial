@@ -518,10 +518,14 @@ func _process_annual_game_cycle(
 		get_game_date_text(),
 		completed_constructions,
 		finalized_auctions,
-		completed_region_unlocks
+		completed_region_unlocks,
+		governance_rules
 	)
-	EventBus.emit(EventCatalog.YEAR_STARTED, result)
-	return result
+	player = result.get("updated_player", player)
+	npcs = result.get("updated_npcs", npcs)
+	var event_payload := AnnualCycleProcessor.get_public_event_payload(result)
+	EventBus.emit(EventCatalog.YEAR_STARTED, event_payload)
+	return event_payload
 
 func _process_player_monthly_finances() -> Dictionary:
 	player = Participant.refresh_financials(player)

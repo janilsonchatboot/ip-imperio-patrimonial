@@ -108,6 +108,8 @@ const YEAR_STARTED := "year_started"
 #   "pending_bills": Dictionary,
 #   "audit": Dictionary,
 #   "seasonality": Dictionary,
+#   "annual_obligations": Dictionary,
+#   "concessions": Dictionary,
 #   "annual_events": Array[Dictionary],
 # }
 
