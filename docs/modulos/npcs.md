@@ -72,6 +72,7 @@ Eles devem funcionar como agentes econômicos com:
 
 - `NpcDecisionProcessor` concentra decisões de NPC: compra/construção, entrada em leilão, cobertura de lances, aceleração paga de obras, pagamento de contas e contratação estratégica.
 - A cobertura de lances em leilões usa `NpcDecisionProcessor.select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional; ela não é disparada automaticamente pelo painel do lote quando o jogador apenas abre ou lança em um leilão.
+- Rivalidade e parceria já entram na decisão de cobertura de lance: rival declarado/competitivo recebe mais prioridade e mais pressão de lance quando cobre lance direto do jogador; parceiro/aliado reduz agressividade contra o jogador, mas ainda respeita incremento mínimo, caixa, limite operacional e teto econômico.
 - `NpcAuctionExecutor.execute_auction_bid_rounds()` executa as rodadas de disputa por NPC via fachada pública do `GameState`, sem alterar diretamente o estado interno.
 - `GameState.process_npc_auction_bids()` permanece como fachada: consulta estado, resolve o objeto do leilão, chama o executor de NPC e emite evento.
 - `NpcRelationshipProcessor` aplica eventos de relação jogador/NPC, atualiza `relationship_with_player`, mantém `relationship_event_memory` e permite que o `GameState` registre rivalidade/parceria por eventos.
@@ -868,8 +869,8 @@ O Módulo 14 será considerado completo quando:
 | Pontuação por classe/demanda/vocação | Parcial funcional |
 | Personalidades documentadas | Parcial funcional |
 | Eficiência por perfil | Parcial funcional |
-| Rivalidade | Parcial/conceitual |
-| Parcerias | Parcial/conceitual |
+| Rivalidade | Parcial funcional |
+| Parcerias | Parcial funcional |
 | Falas públicas | Pendente/parcial |
 | Uso estratégico de crédito | Pendente/parcial |
 | Falência | Pendente |

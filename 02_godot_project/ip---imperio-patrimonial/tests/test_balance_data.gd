@@ -1735,6 +1735,78 @@ func test_npcs_can_cover_public_land_auction_bid():
 	GameState.auctions = original_auctions
 	GameState.npcs = original_npcs
 
+func test_npc_rivalry_prioritizes_covering_player_auction_bid():
+	var partner := Participant.create_npc("npc_partner", "NPC Parceiro", 250000.0, "agressivo_leiloes")
+	partner["relationship_with_player"] = {"score": 80}
+	var rival := Participant.create_npc("npc_rival", "NPC Rival", 250000.0, "agressivo_leiloes")
+	rival["relationship_with_player"] = {"score": -80}
+	var auction := {
+		"id": "auction_relationship_test",
+		"type": "public_land",
+		"status": "active",
+		"highest_bidder_id": "player",
+		"current_bid": 70000.0,
+		"minimum_bid": 70000.0,
+		"minimum_increment": 1000.0
+	}
+	var lot := {
+		"lot_id": "Lot_REL",
+		"price": 100000.0,
+		"market_value": 100000.0,
+		"location_class": "B",
+		"regional_vocation": "residencial_inicial"
+	}
+
+	var bid_plan := NpcDecisionProcessor.select_auction_bid_candidate(
+		[partner, rival],
+		auction,
+		lot,
+		{},
+		{}
+	)
+
+	assert_eq(str(bid_plan.get("participant_id", "")), "npc_rival", "Rival declarado deve priorizar disputa direta contra lance do jogador")
+	assert_true(float(bid_plan.get("score", 0.0)) > 0.0)
+
+func test_npc_partnership_reduces_direct_bid_pressure_against_player():
+	var neutral := Participant.create_npc("npc_neutral", "NPC Neutro", 250000.0, "agressivo_leiloes")
+	var partner := Participant.create_npc("npc_partner", "NPC Parceiro", 250000.0, "agressivo_leiloes")
+	partner["relationship_with_player"] = {"score": 80}
+	var auction := {
+		"id": "auction_relationship_pressure_test",
+		"type": "public_land",
+		"status": "active",
+		"highest_bidder_id": "player",
+		"current_bid": 70000.0,
+		"minimum_bid": 70000.0,
+		"minimum_increment": 1000.0
+	}
+	var lot := {
+		"lot_id": "Lot_REL_PRESSURE",
+		"price": 100000.0,
+		"market_value": 100000.0,
+		"location_class": "B",
+		"regional_vocation": "residencial_inicial"
+	}
+
+	var neutral_plan := NpcDecisionProcessor.select_auction_bid_candidate(
+		[neutral],
+		auction,
+		lot,
+		{},
+		{}
+	)
+	var partner_plan := NpcDecisionProcessor.select_auction_bid_candidate(
+		[partner],
+		auction,
+		lot,
+		{},
+		{}
+	)
+
+	assert_true(float(neutral_plan.get("amount", 0.0)) > float(partner_plan.get("amount", 0.0)), "Parceiro deve cobrir com menos agressividade contra o jogador")
+	assert_true(float(partner_plan.get("amount", 0.0)) >= 71000.0, "Parceria nao pode burlar incremento minimo do leilao")
+
 func test_npcs_do_not_auto_cover_player_bid_at_deadline():
 	var original_player := GameState.player.duplicate(true)
 	var original_day := GameState.current_day
