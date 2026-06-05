@@ -38,6 +38,7 @@
   ],
   "rivalry_increase_events": [
     {"event": "player_wins_important_auction_against_npc", "label": "Jogador vence leilão importante contra NPC", "delta": "-10 to -25"},
+    {"event": "npc_wins_important_auction_against_player", "label": "NPC vence leilão importante contra jogador", "delta": "-8 to -18"},
     {"event": "player_covers_private_offer_from_npc", "label": "Jogador cobre proposta privada do NPC", "delta": "-10"},
     {"event": "player_buys_strategic_asset_wanted_by_npc", "label": "Jogador compra ativo estratégico que o NPC queria", "delta": "-15"},
     {"event": "player_buys_company_control_npc_wanted", "label": "Jogador compra controle de empresa onde NPC tinha interesse", "delta": "-20"},

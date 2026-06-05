@@ -33,8 +33,9 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - `GameState.process_npc_auction_bids(auction_id, max_rounds)` atua como fachada da disputa de NPC: busca o leilão e seu objeto, chama `NpcAuctionExecutor.execute_auction_bid_rounds()` e emite `npc_auction_bids_processed` quando houve lance.
 - `NpcAuctionExecutor` concentra o laço de rodadas, as contagens operacionais ativas e a aplicação dos lances aprovados pelo `NpcDecisionProcessor`.
 - `GameState.finalize_auction(auction_id)` só fecha leilão com `days_remaining <= 0`; antes do prazo retorna bloqueio. Quando o prazo vence, delega liquidação pública, privada ou de concessão ao `AuctionFlowProcessor` e aplica o resultado no mapa/participante.
-- Em `private_sale`, o fim do prazo não transfere automaticamente: o estado muda para `awaiting_seller_decision`, e a liquidação só ocorre em `accept_private_sale_auction()`.
-- `GameState.accept_private_sale_auction()` e `GameState.reject_private_sale_auction()` aplicam a decisão do vendedor via `AuctionFlowProcessor`; aceite transfere caixa, lote/grupo de lotes e assets de terreno/construção.
+- O fechamento diário de prazo não chama cobertura automática de NPC contra leilão liderado pelo jogador. Se o jogador estiver liderando quando o prazo vence, o jogador vence; NPCs ainda podem disputar leilões sem lance do jogador ou já liderados por NPC.
+- Em `private_sale`, o fim do prazo não transfere automaticamente: se não houve aceite dentro do prazo de 1 dia, a venda expira e o ativo permanece com o vendedor.
+- `GameState.accept_private_sale_auction()` e `GameState.reject_private_sale_auction()` aplicam a decisão do vendedor via `AuctionFlowProcessor` apenas durante o prazo ativo; aceite transfere caixa, lote/grupo de lotes e assets de terreno/construção.
 - `NpcDecisionProcessor.find_private_sale_plan()` e `NpcActionExecutor` permitem que NPC com pressão de caixa coloque ativo próprio à venda no mercado secundário.
 - O painel do lote permite abrir leilão e consultar detalhes; lance, disputa e encerramento manual ficam no popup central. Ele não dispara cobertura automática de NPC ao abrir o leilão nem imediatamente após o lance do jogador.
 - O painel do lote também permite colocar ativo próprio à venda e abrir a ficha de proposta quando o ativo privado está em disputa.
@@ -42,7 +43,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - `AuctionDetailDialog` abre um popup central em modo paisagem para lote/imóvel em leilão, venda privada e concessão institucional. A ficha mostra dados do leilão, ativo, preço/lance mínimo, lance atual, próximo lance, prazo, líder/vendedor, custos previstos, bruto mensal, líquido mensal e ROI estimado.
 - Ao abrir uma concessão MVP pelo `AuctionsPanel`, a ficha de detalhes é exibida imediatamente para comparar lance, prazo contratual, receita, custo operacional e lucro estimado do contrato.
 - O `LotInfoPanel` também oferece **Detalhes do Leilão** quando o lote selecionado está em leilão ativo, usando a mesma ficha reutilizável.
-- Leilões públicos simples possuem prazo por classe do lote e encerramento automático pelo avanço diário do Núcleo.
+- Leilões públicos simples possuem prazo fixo de 1 dia e encerramento automático pelo avanço diário do Núcleo.
 - Leilão público imperial usa lance inicial menor que compra direta: no protótipo atual, 70% do valor avaliado do lote. Compra direta continua como atalho MVP de painel, não como regra final do mercado público.
 - Concessões MVP já possuem catálogo inicial no `AuctionProcessor` para energia urbana, água/saneamento, telecom urbana, gás urbano e coleta urbana, com lance mínimo, valor de referência, prazo e receita/custo mensal. Ao vencer, a concessão entra como ativo do participante.
 - NPCs já conseguem abrir leilão público, dar lance, vencer, receber o lote e seguir para construção no ciclo MVP.

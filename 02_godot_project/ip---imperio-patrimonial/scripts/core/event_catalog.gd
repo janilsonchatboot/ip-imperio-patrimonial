@@ -50,6 +50,23 @@ const DAY_STARTED := "day_started"
 #   "is_last_day": bool,
 # }
 
+## O relógio interno do jogo avançou dentro do dia.
+## Emitido por: GameState.advance_time().
+const TIME_ADVANCED := "time_advanced"
+# Payload: {
+#   "date": String,
+#   "time": String,
+#   "day": int,
+#   "month": int,
+#   "year": int,
+#   "hour": int,
+#   "minute": int,
+#   "second": int,
+#   "seconds_advanced": int,
+#   "hours_advanced": int,
+#   "days_completed": int,
+# }
+
 ## Um dia terminou (após todo processamento).
 ## Emitido por: GameState.advance_day() (final)
 const DAY_ENDED := "day_ended"
@@ -248,17 +265,6 @@ const PRIVATE_SALE_AUCTION_STARTED := "private_sale_auction_started"
 #   "duration_days": int,
 # }
 
-## Venda privada chegou ao prazo e aguarda decisão do vendedor.
-## Emitido por: sistema de leilões
-const PRIVATE_SALE_DECISION_REQUIRED := "private_sale_decision_required"
-# Payload: {
-#   "auction_id": String,
-#   "lot_id": String,
-#   "seller_id": String,
-#   "highest_bidder_id": String,
-#   "current_bid": float,
-# }
-
 ## Um lance foi dado em leilão.
 ## Emitido por: sistema de leilões
 const AUCTION_BID_PLACED := "auction_bid_placed"
@@ -315,6 +321,23 @@ const STOCK_SOLD := "stock_sold"
 #   "ticker": String,
 #   "quantity": int,
 #   "amount": float,
+# }
+
+# ═══════════════════════════════════════════════════════════
+# MÓDULO 14 — NPCS, PERSONALIDADES E ESTRATÉGIAS
+# ═══════════════════════════════════════════════════════════
+
+## Relação dinâmica entre jogador e NPC mudou.
+## Emitido por: GameState.apply_npc_relationship_event() e fechamento de leilões.
+const NPC_RELATIONSHIP_UPDATED := "npc_relationship_updated"
+# Payload: {
+#   "npc_id": String,
+#   "event": String,
+#   "delta": int,
+#   "old_score": int,
+#   "new_score": int,
+#   "state": String,
+#   "relationship": Dictionary,
 # }
 
 # ═══════════════════════════════════════════════════════════
@@ -612,6 +635,7 @@ static var ALL_EVENTS: Dictionary = {
 	GAME_STARTED: "Módulo 1 — Núcleo",
 	GAME_LOADED: "Módulo 1 — Núcleo",
 	DAY_STARTED: "Módulo 1 — Núcleo",
+	TIME_ADVANCED: "Módulo 1 — Núcleo",
 	DAY_ENDED: "Módulo 1 — Núcleo",
 	MONTH_PROCESSED: "Módulo 1 — Núcleo",
 	YEAR_STARTED: "Módulo 1 — Núcleo",
@@ -629,13 +653,13 @@ static var ALL_EVENTS: Dictionary = {
 	PUBLIC_LAND_AUCTION_STARTED: "Módulo 13 — Leilões",
 	CONCESSION_AUCTION_STARTED: "Módulo 13 — Leilões",
 	PRIVATE_SALE_AUCTION_STARTED: "Módulo 13 — Leilões",
-	PRIVATE_SALE_DECISION_REQUIRED: "Módulo 13 — Leilões",
 	AUCTION_BID_PLACED: "Módulo 13 — Leilões",
 	NPC_AUCTION_BIDS_PROCESSED: "Módulo 13 — Leilões",
 	AUCTION_DEADLINES_PROCESSED: "Módulo 13 — Leilões",
 	AUCTION_FINALIZED: "Módulo 13 — Leilões",
 	STOCK_PURCHASED: "Módulo 12 — Papéis",
 	STOCK_SOLD: "Módulo 12 — Papéis",
+	NPC_RELATIONSHIP_UPDATED: "Módulo 14 — NPCs",
 	REGIONAL_POPULATION_UPDATED: "Módulo 6 — População",
 	CIVIC_LANDMARK_BUILT: "Módulo 6 — População",
 	STRATEGIC_LANDMARK_PROJECT_STARTED: "Módulo 3 — Mapa",

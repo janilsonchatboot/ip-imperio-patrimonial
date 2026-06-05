@@ -67,6 +67,7 @@ var _neighborhood_context_root: Node3D = null
 var _region_cover_root: Node3D = null
 var _strategic_landmark_root: Node3D = null
 var _region_overlays_dirty: bool = true
+var _region_overlay_visual_mode: String = ""
 var _lot_nodes_by_id: Dictionary = {}
 var _linked_selection_ids: Array[String] = []
 var _region_bounds_cache: Dictionary = {}
@@ -92,6 +93,8 @@ func _ready() -> void:
 	EventBus.subscribe("region_unlock_project_started", _on_region_map_state_changed)
 	EventBus.subscribe("region_unlocked", _on_region_map_state_changed)
 	EventBus.subscribe("regional_infrastructure_updated", _on_region_map_state_changed)
+	EventBus.subscribe(EventCatalog.ASSET_REVENUES_RECALCULATED, _on_valuation_map_state_changed)
+	EventBus.subscribe(EventCatalog.REGIONAL_POPULATION_UPDATED, _on_valuation_map_state_changed)
 	EventBus.subscribe(EventCatalog.CIVIC_LANDMARK_BUILT, _on_civic_landmark_built)
 	EventBus.subscribe(EventCatalog.STRATEGIC_LANDMARK_PROJECT_STARTED, _on_strategic_landmark_changed)
 	EventBus.subscribe(EventCatalog.STRATEGIC_LANDMARK_COMPLETED, _on_strategic_landmark_changed)
@@ -193,6 +196,9 @@ func _make_material(color: Color, emission_energy: float = 0.0) -> StandardMater
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.62
+	if color.a < 0.99:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.no_depth_test = false
 	if emission_energy > 0.0:
 		material.emission_enabled = true
 		material.emission = color
@@ -609,7 +615,7 @@ func _apply_linked_selection(primary_lot: StaticBody3D) -> void:
 
 func set_visual_mode(mode: String) -> void:
 	if current_visual_mode == mode:
-		if _uses_region_overlays() and _region_overlays_dirty:
+		if _uses_region_overlays() and (_region_overlays_dirty or _region_overlay_visual_mode != current_visual_mode):
 			_create_region_overlays()
 		_apply_detail_level_to_blocks()
 		_update_region_overlay_visibility()
@@ -618,7 +624,7 @@ func set_visual_mode(mode: String) -> void:
 	for child in get_children():
 		if child.has_method("set_visual_mode"):
 			child.set_visual_mode(current_visual_mode, child == selected_lot)
-	if _uses_region_overlays() and _region_overlays_dirty:
+	if _uses_region_overlays() and (_region_overlays_dirty or _region_overlay_visual_mode != current_visual_mode):
 		_create_region_overlays()
 	_apply_detail_level_to_blocks()
 	_update_region_overlay_visibility()
@@ -683,6 +689,9 @@ func _on_map_state_changed(data = null) -> void:
 
 func _on_region_map_state_changed(_data = null) -> void:
 	_refresh_lots_from_state()
+
+func _on_valuation_map_state_changed(_data = null) -> void:
+	_mark_region_overlays_dirty()
 
 func _on_civic_landmark_built(_data: Dictionary = {}) -> void:
 	_create_strategic_landmarks()
@@ -848,6 +857,7 @@ func _create_region_overlays() -> void:
 		_add_region_overlay(region_id, bounds)
 
 	_region_overlays_dirty = false
+	_region_overlay_visual_mode = current_visual_mode
 	_update_region_overlay_visibility()
 
 func _invalidate_region_bounds_cache() -> void:
@@ -930,8 +940,23 @@ func _add_region_overlay(region_id: String, bounds: Dictionary) -> void:
 	_add_overlay_band(overlay, "South", Vector3(width, 0.08, 0.10), Vector3(center_x, 0.25, max_z), color)
 	_add_overlay_band(overlay, "West", Vector3(0.10, 0.08, depth), Vector3(min_x, 0.25, center_z), color)
 	_add_overlay_band(overlay, "East", Vector3(0.10, 0.08, depth), Vector3(max_x, 0.25, center_z), color)
+	if current_visual_mode == "valuation":
+		_add_valuation_heatmap_surface(overlay, bounds, Vector3(width, 0.035, depth), Vector3(center_x, 0.16, center_z))
 	if _should_show_region_label(region_id):
 		_add_region_label(overlay, bounds, Vector3(center_x, 0.72, center_z), color)
+
+func _add_valuation_heatmap_surface(parent: Node3D, bounds: Dictionary, size: Vector3, position_value: Vector3) -> void:
+	var valuation_factor := _calculate_region_valuation_factor(bounds)
+	var mesh := BoxMesh.new()
+	mesh.size = size
+
+	var instance := MeshInstance3D.new()
+	instance.name = "ValuationHeatmapSurface"
+	instance.mesh = mesh
+	instance.position = position_value
+	instance.material_override = _make_material(MapVisualPalette.valuation_heat_color(valuation_factor), 0.04)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
 
 func _add_overlay_band(parent: Node3D, band_name: String, size: Vector3, position_value: Vector3, color: Color) -> void:
 	var mesh := BoxMesh.new()
@@ -952,7 +977,7 @@ func _add_region_label(parent: Node3D, bounds: Dictionary, position_value: Vecto
 		str(bounds.get("name", "")),
 		int(bounds.get("available", 0)) + int(bounds.get("owned", 0)),
 		int(bounds.get("total", 0)),
-		_get_region_stage_text(str(bounds.get("region_id", "")))
+		_get_region_label_suffix(str(bounds.get("region_id", "")), bounds)
 	]
 	label.position = position_value
 	label.pixel_size = 0.021
@@ -968,6 +993,8 @@ func _add_region_label(parent: Node3D, bounds: Dictionary, position_value: Vecto
 func _should_show_region_label(region_id: String) -> bool:
 	if region_id.is_empty():
 		return false
+	if current_visual_mode == "valuation":
+		return true
 	if _get_selected_region_id() == region_id:
 		return true
 
@@ -999,6 +1026,8 @@ func _append_region_id(region_ids: Array[String], region_id: String) -> void:
 	region_ids.append(region_id)
 
 func _get_region_overlay_color(region_id: String, bounds: Dictionary) -> Color:
+	if current_visual_mode == "valuation":
+		return MapVisualPalette.valuation_heat_color(_calculate_region_valuation_factor(bounds))
 	var state := GameState.get_region_expansion_visual_state(region_id)
 	match state:
 		"project_active":
@@ -1020,6 +1049,44 @@ func _get_region_overlay_color(region_id: String, bounds: Dictionary) -> Color:
 	if int(bounds.get("available", 0)) + int(bounds.get("owned", 0)) > 0:
 		return MapVisualPalette.SELECTED
 	return MapVisualPalette.REGION_COVER
+
+func _get_region_label_suffix(region_id: String, bounds: Dictionary) -> String:
+	if current_visual_mode == "valuation":
+		return "val. %.2fx" % _calculate_region_valuation_factor(bounds)
+	return _get_region_stage_text(region_id)
+
+func _calculate_region_valuation_factor(bounds: Dictionary) -> float:
+	var region_id := str(bounds.get("region_id", ""))
+	if region_id.is_empty():
+		return 1.0
+	var lots_snapshot: Dictionary = GameState.get_map_lots_snapshot()
+	var factor_sum := 0.0
+	var factor_count := 0
+	for lot_state_value in lots_snapshot.values():
+		if typeof(lot_state_value) != TYPE_DICTIONARY:
+			continue
+		var lot_state: Dictionary = lot_state_value
+		if str(lot_state.get("neighborhood_id", "")) != region_id:
+			continue
+		var current_value := _get_lot_current_market_value(lot_state)
+		var base_value := _get_lot_base_market_value(lot_state)
+		if current_value <= 0.0 or base_value <= 0.0:
+			continue
+		factor_sum += current_value / base_value
+		factor_count += 1
+	if factor_count <= 0:
+		return 1.0
+	return snappedf(clampf(factor_sum / float(factor_count), 0.65, 2.40), 0.01)
+
+func _get_lot_current_market_value(lot_state: Dictionary) -> float:
+	var building_value := float(lot_state.get("building_market_value", 0.0))
+	var land_value := float(lot_state.get("market_value", lot_state.get("price", 0.0)))
+	return maxf(land_value, land_value + building_value)
+
+func _get_lot_base_market_value(lot_state: Dictionary) -> float:
+	var land_base := float(lot_state.get("base_market_value", lot_state.get("price", 0.0)))
+	var building_base := float(lot_state.get("base_building_market_value", lot_state.get("building_cost", 0.0)))
+	return maxf(land_base, land_base + building_base)
 
 func _get_region_stage_text(region_id: String) -> String:
 	match GameState.get_region_expansion_visual_state(region_id):
@@ -1053,4 +1120,4 @@ func _update_region_overlay_visibility() -> void:
 			(label as Node3D).visible = labels_visible
 
 func _uses_region_overlays() -> bool:
-	return current_visual_mode == "region" or current_visual_mode == "expansion"
+	return current_visual_mode == "region" or current_visual_mode == "expansion" or current_visual_mode == "valuation"

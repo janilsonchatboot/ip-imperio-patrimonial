@@ -17,13 +17,18 @@ extends Node
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 
 const DEFAULT_DURATION := 5.0
+const MARKET_VALUE_ALERT_THRESHOLD := 0.12
+const MARKET_DIVIDEND_ALERT_THRESHOLD := 0.10
 
 # ─── Estado Interno ────────────────────────────────────────
 var _notification_history: Array[Dictionary] = []
 var max_history_entries: int = 50
+var _last_market_summary: Dictionary = {}
+var _last_stock_holdings: Dictionary = {}
 
 func _ready() -> void:
 	_connect_events()
+	call_deferred("_seed_market_signal_state")
 
 func _exit_tree() -> void:
 	_disconnect_events()
@@ -87,6 +92,9 @@ func _connect_events() -> void:
 	EventBus.subscribe("loan_paid_off", _on_loan_paid_off)
 	EventBus.subscribe("loan_defaulted", _on_loan_defaulted)
 	EventBus.subscribe("loan_late_fee_applied", _on_loan_late_fee_applied)
+	EventBus.subscribe(EventCatalog.ASSET_REVENUES_RECALCULATED, _on_asset_revenues_recalculated)
+	EventBus.subscribe(EventCatalog.STOCK_PURCHASED, _on_stock_purchased)
+	EventBus.subscribe(EventCatalog.STOCK_SOLD, _on_stock_sold)
 
 func _disconnect_events() -> void:
 	if EventBus == null:
@@ -106,6 +114,15 @@ func _disconnect_events() -> void:
 	EventBus.unsubscribe("loan_paid_off", _on_loan_paid_off)
 	EventBus.unsubscribe("loan_defaulted", _on_loan_defaulted)
 	EventBus.unsubscribe("loan_late_fee_applied", _on_loan_late_fee_applied)
+	EventBus.unsubscribe(EventCatalog.ASSET_REVENUES_RECALCULATED, _on_asset_revenues_recalculated)
+	EventBus.unsubscribe(EventCatalog.STOCK_PURCHASED, _on_stock_purchased)
+	EventBus.unsubscribe(EventCatalog.STOCK_SOLD, _on_stock_sold)
+
+func _seed_market_signal_state() -> void:
+	if GameState == null:
+		return
+	_last_market_summary = _get_current_market_summary()
+	_last_stock_holdings = _get_current_stock_holding_signals()
 
 func _normalize_type(type: String) -> String:
 	match type:
@@ -127,6 +144,112 @@ func _record_notification(notification: Dictionary) -> void:
 	_notification_history.append(notification.duplicate(true))
 	while _notification_history.size() > max_history_entries:
 		_notification_history.pop_front()
+
+func _get_current_market_summary() -> Dictionary:
+	if GameState == null or not GameState.has_method("get_player_stock_market_summary"):
+		return {}
+	return GameState.get_player_stock_market_summary()
+
+func _get_current_stock_holding_signals() -> Dictionary:
+	var result: Dictionary = {}
+	if GameState == null:
+		return result
+	var player_data: Dictionary = GameState.get("player")
+	for asset_data in player_data.get("assets", []):
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data
+		if str(asset.get("type", "")) != "stock":
+			continue
+		var ticker := str(asset.get("ticker", "")).to_upper()
+		if ticker.is_empty():
+			continue
+		result[ticker] = {
+			"name": str(asset.get("name", ticker)),
+			"quantity": int(asset.get("quantity", 0)),
+			"market_value": float(asset.get("market_value", 0.0)),
+			"monthly_dividend": float(asset.get("monthly_dividend", asset.get("monthly_income", 0.0))),
+			"current_price": float(asset.get("current_price", 0.0))
+		}
+	return result
+
+func _build_market_signal_notifications(
+	current_summary: Dictionary,
+	previous_summary: Dictionary,
+	current_holdings: Dictionary,
+	previous_holdings: Dictionary
+) -> Array[Dictionary]:
+	var notifications: Array[Dictionary] = []
+	_append_total_market_signal(notifications, current_summary, previous_summary)
+	_append_total_dividend_signal(notifications, current_summary, previous_summary)
+	_append_holding_market_signals(notifications, current_holdings, previous_holdings)
+	return notifications
+
+func _append_total_market_signal(notifications: Array[Dictionary], current_summary: Dictionary, previous_summary: Dictionary) -> void:
+	var previous_value := float(previous_summary.get("total_market_value", 0.0))
+	var current_value := float(current_summary.get("total_market_value", 0.0))
+	if previous_value <= 0.0 or current_value <= 0.0:
+		return
+	var variation := (current_value - previous_value) / previous_value
+	if absf(variation) < MARKET_VALUE_ALERT_THRESHOLD:
+		return
+	var direction := "subiu"
+	var notif_type := "success"
+	if variation < 0.0:
+		direction = "caiu"
+		notif_type = "warning"
+	notifications.append({
+		"title": "Bolsa Imperial",
+		"message": "Valor da carteira %s %.1f%%." % [direction, absf(variation) * 100.0],
+		"type": notif_type,
+		"duration": 6.0
+	})
+
+func _append_total_dividend_signal(notifications: Array[Dictionary], current_summary: Dictionary, previous_summary: Dictionary) -> void:
+	var previous_dividend := float(previous_summary.get("total_monthly_dividend", 0.0))
+	var current_dividend := float(current_summary.get("total_monthly_dividend", 0.0))
+	if previous_dividend <= 0.0 or current_dividend <= 0.0:
+		return
+	var variation := (current_dividend - previous_dividend) / previous_dividend
+	if absf(variation) < MARKET_DIVIDEND_ALERT_THRESHOLD:
+		return
+	var direction := "subiram"
+	var notif_type := "success"
+	if variation < 0.0:
+		direction = "caíram"
+		notif_type = "warning"
+	notifications.append({
+		"title": "Dividendos",
+		"message": "Dividendos mensais %s %.1f%%." % [direction, absf(variation) * 100.0],
+		"type": notif_type,
+		"duration": 6.0
+	})
+
+func _append_holding_market_signals(notifications: Array[Dictionary], current_holdings: Dictionary, previous_holdings: Dictionary) -> void:
+	for ticker_value in current_holdings.keys():
+		var ticker := str(ticker_value).to_upper()
+		var current: Dictionary = current_holdings.get(ticker_value, {})
+		var previous: Dictionary = previous_holdings.get(ticker, previous_holdings.get(ticker_value, {}))
+		if previous.is_empty():
+			continue
+		var previous_price := float(previous.get("current_price", 0.0))
+		var current_price := float(current.get("current_price", 0.0))
+		if previous_price <= 0.0 or current_price <= 0.0:
+			continue
+		var price_variation := (current_price - previous_price) / previous_price
+		if absf(price_variation) < MARKET_VALUE_ALERT_THRESHOLD:
+			continue
+		var direction := "valorizou"
+		var notif_type := "success"
+		if price_variation < 0.0:
+			direction = "desvalorizou"
+			notif_type = "warning"
+		notifications.append({
+			"title": "%s na Bolsa" % ticker,
+			"message": "%s %s %.1f%%." % [str(current.get("name", ticker)), direction, absf(price_variation) * 100.0],
+			"type": notif_type,
+			"duration": 6.0
+		})
 
 func _get_participant_name(participant_id: String) -> String:
 	if participant_id == "player":
@@ -205,6 +328,53 @@ func _on_month_processed(data = null) -> void:
 		notify_success("Fechamento mensal", "Saldo positivo: R$ %.2f" % monthly)
 	elif monthly < 0.0:
 		notify_warning("Fechamento mensal", "Saldo negativo: R$ %.2f" % abs(monthly))
+
+func _on_asset_revenues_recalculated(data = null) -> void:
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var current_summary := _get_current_market_summary()
+	var current_holdings := _get_current_stock_holding_signals()
+	for notification in _build_market_signal_notifications(current_summary, _last_market_summary, current_holdings, _last_stock_holdings):
+		notify(
+			str(notification.get("title", "")),
+			str(notification.get("message", "")),
+			str(notification.get("type", "info")),
+			float(notification.get("duration", DEFAULT_DURATION))
+		)
+	_last_market_summary = current_summary
+	_last_stock_holdings = current_holdings
+
+func _on_stock_purchased(data = null) -> void:
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	if str(data.get("participant_id", "")) != "player":
+		return
+	notify_success(
+		"Bolsa Imperial",
+		"Compra: %d %s por R$ %.2f." % [
+			int(data.get("quantity", 0)),
+			str(data.get("ticker", "")),
+			float(data.get("amount", 0.0))
+		]
+	)
+	_seed_market_signal_state()
+
+func _on_stock_sold(data = null) -> void:
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	if str(data.get("participant_id", "")) != "player":
+		return
+	notify(
+		"Bolsa Imperial",
+		"Venda: %d %s por R$ %.2f." % [
+			int(data.get("quantity", 0)),
+			str(data.get("ticker", "")),
+			float(data.get("amount", 0.0))
+		],
+		"info",
+		4.0
+	)
+	_seed_market_signal_state()
 
 # ─── Eventos de Crédito (Módulo 11) ───────────────────────
 

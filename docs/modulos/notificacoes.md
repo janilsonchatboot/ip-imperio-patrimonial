@@ -24,7 +24,9 @@ Emitir alertas operacionais, obrigações, oportunidades, riscos, notificações
 - Parcial funcional.
 - `NotificationManager` é autoload e roteia eventos do `EventBus` para o `ToastLayer` oficial da UI 22A.
 - A camada visual não é criada pelo `NotificationManager`; ela é responsabilidade de `UIManager` + `ToastLayer`.
-- Eventos importantes geram toast: Gazeta, compra de lote, construção concluída, leilão aberto/finalizado, contas pagas, fechamento mensal e eventos de crédito.
+- Eventos importantes geram toast: Gazeta, compra de lote, construção concluída, leilão aberto/finalizado, contas pagas, fechamento mensal, eventos de crédito e compra/venda de papéis.
+- Recalculo econômico de ativos gera sinais de Bolsa apenas quando a carteira muda em patamar relevante: valor total acima/abaixo de 12%, dividendos mensais acima/abaixo de 10% ou papel possuído com variação de preço acima/abaixo de 12%.
+- Variações pequenas de papéis/dividendos são ignoradas para evitar ruído durante avanço rápido de dias.
 - `day_started` continua existindo no núcleo, mas não gera toast de "Novo dia" para não poluir a aceleração diária.
 - Notificações longas quebram linha no toast e não devem cortar texto.
 - Há histórico em memória limitado por `max_history_entries`.

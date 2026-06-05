@@ -143,8 +143,6 @@ static func translate_visual_state(visual_state: String) -> String:
 			return "Degradado/abandonado"
 		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
 			return "Em leilão"
-		"em_leilao_privado_aguardando_vendedor":
-			return "Aguardando vendedor"
 		"interditado":
 			return "Interditado"
 		"em_recuperacao":

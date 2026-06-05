@@ -8,6 +8,7 @@ const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
+const NpcRelationshipProcessor := preload("res://scripts/npcs/npc_relationship_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
 var _last_month_event: Dictionary = {}
@@ -35,6 +36,135 @@ func test_calendar_advances_day_month_and_year():
 	assert_true(year_result["year"] == 2)
 	assert_true(year_result["month_changed"])
 	assert_true(year_result["year_changed"])
+	assert_eq(Calendar.format_time(8, 0, 0), "08:00")
+	assert_eq(Calendar.format_date_time(1, 1, 1, 8, 0, 0), "Ano 1, Mês 1, Dia 1 08:00")
+
+func test_game_state_advance_time_moves_clock_and_closes_day():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.npcs.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_auctions := GameState.auctions.duplicate(true)
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_hour := GameState.current_hour
+	var original_minute := GameState.current_minute
+	var original_second := GameState.current_second
+	var original_autosave := GameState.autosave_enabled
+
+	GameState.autosave_enabled = false
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.current_hour = 8
+	GameState.current_minute = 0
+	GameState.current_second = 0
+
+	var second_result := GameState.advance_time_seconds(90)
+	assert_eq(int(second_result.get("hour", 0)), 8)
+	assert_eq(int(second_result.get("minute", 0)), 1)
+	assert_eq(int(second_result.get("second", 0)), 30)
+	assert_eq(GameState.get_game_time_text(), "08:01")
+
+	var hour_result := GameState.advance_time(4)
+	assert_eq(int(hour_result.get("hour", 0)), 12)
+	assert_eq(int(hour_result.get("minute", 0)), 1)
+	assert_eq(int(hour_result.get("second", 0)), 30)
+	assert_eq(GameState.current_day, 1)
+	assert_eq(GameState.get_game_time_text(), "12:01")
+
+	var day_result := GameState.advance_time_seconds((19 * 3600) + (58 * 60) + 30)
+	assert_eq(int(day_result.get("days_completed", 0)), 1)
+	assert_eq(GameState.current_day, 2)
+	assert_eq(GameState.current_hour, 8)
+	assert_eq(GameState.current_minute, 0)
+	assert_eq(GameState.current_second, 0)
+	assert_eq(GameState.get_game_time_text(), "08:00")
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.current_hour = original_hour
+	GameState.current_minute = original_minute
+	GameState.current_second = original_second
+	GameState.autosave_enabled = original_autosave
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	GameState.auctions = original_auctions
+	GameState.regional_population = original_regional_population
+
+func test_realtime_clock_rule_ten_real_minutes_equal_one_game_day():
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_hour := GameState.current_hour
+	var original_minute := GameState.current_minute
+	var original_second := GameState.current_second
+	var original_realtime_enabled := GameState.realtime_clock_enabled
+	var original_autosave := GameState.autosave_enabled
+
+	GameState.realtime_clock_enabled = false
+	GameState.autosave_enabled = false
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.current_hour = 0
+	GameState.current_minute = 0
+	GameState.current_second = 0
+	GameState._realtime_game_seconds_accumulator = 0.0
+
+	GameState._advance_realtime_clock(600.0)
+	assert_eq(GameState.current_day, 2)
+	assert_eq(GameState.current_hour, 0)
+	assert_eq(GameState.current_minute, 0)
+	assert_eq(GameState.get_game_time_text(), "00:00")
+	assert_eq(int(GameState.GAME_SECONDS_PER_REAL_SECOND), 144)
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.current_hour = original_hour
+	GameState.current_minute = original_minute
+	GameState.current_second = original_second
+	GameState.realtime_clock_enabled = original_realtime_enabled
+	GameState.autosave_enabled = original_autosave
+
+func test_npc_relationship_processor_applies_dynamic_event_memory():
+	var rules := NpcRelationshipProcessor.load_relationship_rules("res://data/npcs/relationship_rules.json")
+	var npc := Participant.create_npc("npc_rel", "NPC Relacao", 100000.0, "agressivo_leiloes")
+
+	var rivalry_result := NpcRelationshipProcessor.apply_player_event(
+		npc,
+		"player_wins_important_auction_against_npc",
+		rules,
+		"Ano 1, Mês 1, Dia 1",
+		{"auction_id": "auction_test"}
+	)
+	assert_true(bool(rivalry_result.get("ok", false)))
+	assert_eq(int(rivalry_result.get("delta", 0)), -18)
+
+	var updated_npc: Dictionary = rivalry_result.get("npc", {})
+	var relationship: Dictionary = updated_npc.get("relationship_with_player", {})
+	assert_eq(int(relationship.get("score", 0)), -18)
+	assert_eq(str(relationship.get("state", "")), "neutro")
+	assert_eq((updated_npc.get("relationship_event_memory", []) as Array).size(), 1)
+
+	var partnership_result := NpcRelationshipProcessor.apply_player_event(
+		updated_npc,
+		"player_invests_in_npc_company",
+		rules,
+		"Ano 1, Mês 1, Dia 2",
+		{"ticker": "HOTL3"}
+	)
+	assert_true(bool(partnership_result.get("ok", false)))
+	assert_eq(int(partnership_result.get("delta", 0)), 15)
+
+	var partnered_npc: Dictionary = partnership_result.get("npc", {})
+	var final_relationship: Dictionary = partnered_npc.get("relationship_with_player", {})
+	assert_eq(int(final_relationship.get("score", 0)), -3)
+	assert_eq((partnered_npc.get("relationship_event_memory", []) as Array).size(), 2)
 
 func test_economy_processor_applies_positive_monthly_income():
 	var result := EconomyProcessor.process_monthly_income(1000.0, 250.0)
@@ -747,9 +877,9 @@ func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
 	assert_true(GameState.current_month == 1)
 	assert_true(GameState.current_year == 2)
 	assert_almost_eq(GameState.player_cash, 1300.0, 0.01)
-	assert_true(_last_month_event.get("date") == "Ano 2, Mês 1, Dia 1")
+	assert_true(_last_month_event.get("date") == "Ano 2, Mês 1, Dia 1 00:00")
 	assert_almost_eq(_last_month_event.get("monthly_result"), 300.0, 0.01)
-	assert_true(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1")
+	assert_true(_last_year_event.get("date") == "Ano 2, Mês 1, Dia 1 00:00")
 	assert_true(_last_year_event.get("year") == 2)
 	assert_true(_last_year_event.has("previous_year"))
 	assert_true(_last_year_event.has("player"))

@@ -23,9 +23,10 @@ Mecânica central de oferta e encerramento.
 - NPCs já podem cobrir lances de forma simples em `GameState.process_npc_auction_bids()` para leilão público, venda privada e concessão quando forem elegíveis.
 - A seleção do candidato fica no `NpcDecisionProcessor`; o laço de rodadas e a aplicação via fachada ficam no `NpcAuctionExecutor`, mantendo o `GameState` como orquestrador fino.
 - NPCs também já podem iniciar leilão público imperial no ciclo MVP quando escolhem um lote viável, mas abrir o leilão não gera liderança automática.
-- Antes de um leilão ativo vencer no avanço diário, `GameState` chama a disputa NPC e só executa lances aprovados por `NpcDecisionProcessor`.
+- O fechamento diário de prazo não chama disputa NPC contra leilão liderado pelo jogador; NPC ainda pode disputar leilões sem lance do jogador ou já liderados por NPC.
+- Se o jogador estiver como maior lance no vencimento, o jogador vence. NPC não tem cobertura automática de último instante.
 - NPC vendedor não pode dar lance no próprio ativo. NPC comprador avalia caixa, limite, preço, personalidade, nível e qualidade de análise.
-- Leilões públicos simples têm prazo por classe do lote e são reduzidos no avanço diário do Núcleo.
+- Leilões públicos simples têm prazo fixo de 1 dia e são reduzidos no avanço diário do Núcleo.
 - Leilão comum não exige reputação limpa; concessões e leilões institucionais exigem elegibilidade institucional via participante.
 - Teste direto do `AuctionProcessor` valida criação, lance mínimo, contagem de leilão liderado e fechamento de estado; teste direto do `AuctionFlowProcessor` valida baixa de caixa, criação de ativo, concessão e transferência privada.
 - O `AuctionsPanel` lista leilões ativos, permite abrir concessão MVP e abre o popup central de disputa; lance digitado e finalização não ficam no card lateral.

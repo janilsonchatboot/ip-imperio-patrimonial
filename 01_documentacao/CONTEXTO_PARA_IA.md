@@ -5,7 +5,7 @@ prioridade_documental: 1
 projeto: IP — Império Patrimonial
 documento_normativo: true
 usar_como_fonte_principal_para_ia: true
-ultima_atualizacao: 2026-06-03
+ultima_atualizacao: 2026-06-05
 ---
 
 # Contexto para IA — IP: Império Patrimonial
@@ -25,6 +25,8 @@ Este documento deve ser lido primeiro por qualquer agente de código ou IA de ap
 - [[11_modulos/ORDEM_DE_IMPLEMENTACAO|ORDEM_DE_IMPLEMENTACAO]]
 - [[docs/status_modulos_implementacao|Status dos Módulos]]
 - [[docs/referencias/comparativo_monopoly_tycoon_ip|Comparativo Monopoly Tycoon x IP]]
+- [[docs/referencias/api_dominio_refcounted|API de Domínio RefCounted e Fluxos Técnicos]]
+- [[docs/referencias/pipeline_assets_godot46|Pipeline de Importação de Assets — Godot 4.6]]
 
 ## Fonte principal
 
@@ -67,6 +69,9 @@ Esta é a taxonomia única vigente: **24 módulos oficiais**.
 - [[docs/status_modulos_implementacao|Status dos Módulos]]
 - [[docs/referencias/comparativo_monopoly_tycoon_ip|Comparativo Monopoly Tycoon x IP]]
 - [[docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial|Guia — Refinamento visual do bairro inicial]]
+- [[docs/regras/regras_validacao_testes|Regras de Validação e Testes]]
+- [[docs/referencias/api_dominio_refcounted|API de Domínio RefCounted e Fluxos Técnicos]]
+- [[docs/referencias/pipeline_assets_godot46|Pipeline de Importação de Assets — Godot 4.6]]
 
 ## Regra de prioridade
 
@@ -104,6 +109,22 @@ Não recriar `11_modulos/MVP.md` nem `issues_todo.md` como guias ativos. Eles fo
 - [[01_documentacao/historico/checklists/issues_todo_HISTORICO|issues_todo_HISTORICO]]
 
 Guias de implementação específicos devem permanecer ativos apenas enquanto orientam trabalho atual. Quando concluídos, devem ser movidos para `01_documentacao/historico/guias/` e referenciados em `PAINEL_IP.md`, `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` ou no módulo/submódulo afetado.
+
+---
+
+# Regra operacional vigente — Validação e testes
+
+Para mudanças pontuais, a IA deve executar apenas os testes focados nos arquivos, módulos e fluxos afetados pela alteração.
+
+- Não rodar a suíte GUT completa por padrão.
+- Rodar suíte GUT completa apenas quando o usuário pedir explicitamente, quando houver mudança ampla de arquitetura/contrato transversal, ou quando for necessário atualizar contagens globais em documentos de validação.
+- Ao commitar e enviar para o GitHub, considerar que o GitHub Actions executará a validação completa configurada no CI.
+- Se a mudança altera dados de balanceamento CSV/JSON, rodar também `python3 scripts/tools/csv2json.py --batch --check`.
+- Se a mudança altera scripts Python, contratos de dados ou ferramentas, rodar o recorte Pytest correspondente ou `.venv/bin/python -m pytest -q` quando o escopo exigir.
+- Antes de finalizar alterações locais, rodar `git diff --check`.
+- Não atualizar números globais de testes nos documentos sem uma execução completa feita especificamente para esse fim.
+
+Detalhamento normativo: [[docs/regras/regras_validacao_testes|Regras de Validação e Testes]].
 
 ---
 
@@ -344,7 +365,7 @@ Executar após qualquer ajuste de `UIManager`, `PanelRegistry`, docks, Dashboard
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
 ```
 
-Último estado validado em 2026-06-02:
+Estado histórico validado em 2026-06-02:
 
 - 66/66 testes;
 - 444 asserts;
@@ -505,10 +526,12 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --quit
 
 ## Último estado validado
 
-- 202 testes GUT;
-- 1516 asserts;
-- 20 testes pytest;
+- 282 testes GUT;
+- 2232 asserts;
+- 22 testes pytest;
 - inicialização headless sem erro.
+
+Observação: contagens globais só devem ser atualizadas após execução completa feita especificamente para validação global. Em mudanças pontuais, registrar apenas os testes focados executados.
 
 ## Última atualização registrada
 

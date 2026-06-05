@@ -137,7 +137,7 @@ O Núcleo deve chamar processadores, expor APIs ou emitir eventos para que cada 
 
 | # | Submódulo | Documento | Status | Implementação atual |
 |---:|---|---|---|---|
-| 1 | Calendário e tempo do jogo | [[docs/submodulos/nucleo/01_calendario_tempo|1.1 — Calendário e tempo do jogo]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]] controla dia, mês e ano |
+| 1 | Calendário e tempo do jogo | [[docs/submodulos/nucleo/01_calendario_tempo|1.1 — Calendário e tempo do jogo]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]] controla dia, mês, ano, hora e minuto visíveis; segundos ficam internos para cálculo |
 | 2 | Ciclos mensais | [[docs/submodulos/nucleo/02_ciclos_mensais|1.2 — Ciclos mensais]] | Parcial funcional | [[02_godot_project/ip---imperio-patrimonial/autoload/game_state.gd|GameState.advance_day()]] detecta virada de mês e delega o fechamento financeiro para [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]] |
 | 3 | Ciclos anuais | [[docs/submodulos/nucleo/03_ciclos_anuais|1.3 — Ciclos anuais]] | Parcial funcional | `Calendar.advance_day()` detecta virada de ano, [[02_godot_project/ip---imperio-patrimonial/scripts/core/annual_cycle_processor.gd|AnnualCycleProcessor]] consolida resumo anual e `GameState` emite `year_started` |
 | 4 | Eventos globais | [[docs/submodulos/nucleo/04_eventos_globais|1.4 — Eventos globais]] | Parcial funcional | Eventos como `game_started`, `day_started`, `month_processed`, `year_started` e `game_loaded` |

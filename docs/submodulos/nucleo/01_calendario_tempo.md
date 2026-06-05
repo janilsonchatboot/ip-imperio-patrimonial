@@ -45,11 +45,14 @@ Este submódulo define:
 - dia atual;
 - mês atual;
 - ano atual;
+- hora atual;
+- minuto atual;
 - virada de mês;
 - virada de ano;
 - formatação da data;
+- velocidade automática do relógio;
 - flags temporais usadas pelo Núcleo;
-- base futura para sazonalidade, eventos especiais e velocidade do tempo.
+- base futura para sazonalidade e eventos especiais.
 
 ---
 
@@ -71,14 +74,19 @@ Orquestração atual:
 
 - 1 mês tem **30 dias**.
 - 1 ano tem **12 meses**.
+- 1 dia de jogo equivale a **10 minutos de tempo real**.
+- O relógio visível usa apenas **hora e minuto**.
+- A escala automática é de **144 segundos de jogo por 1 segundo real**.
 - O calendário retorna flags de virada de mês e virada de ano.
 - A formatação atual usa o padrão:
 
 ```text
-Ano X, Mês Y, Dia Z
+Ano X, Mês Y, Dia Z HH:MM
 ```
 
-- `GameState.advance_day()` é a autoridade atual para avançar o relógio do jogo.
+- `GameState.advance_day()` é a autoridade para fechar um dia de jogo completo.
+- `GameState._process(delta)` alimenta o relógio automático e delega avanço para `GameState.advance_time_seconds()`.
+- `GameState.advance_time_seconds()` fecha o ciclo diário ao cruzar meia-noite.
 - Obras em andamento avançam um dia por chamada de `GameState.advance_day()`.
 - Leilões ativos reduzem prazo diário e podem ser finalizados automaticamente quando vencem.
 - Ciclos mensais dependem da flag de virada de mês.
@@ -213,6 +221,23 @@ Relacionado:
 
 # Fluxo esperado
 
+## Relógio automático
+
+O avanço automático deve seguir a lógica geral:
+
+```text
+Delta real do frame
+→ GameState._process(delta)
+→ converte pela escala 10 minutos reais = 1 dia de jogo
+→ GameState.advance_time_seconds()
+→ se cruzar meia-noite, completa o ciclo diário
+→ processadores diários
+→ eventos são emitidos
+→ UI/notificações são atualizadas
+```
+
+O relógio pode manter segundos internamente para cálculo e compatibilidade com prazos, mas a interface principal deve mostrar apenas hora e minuto.
+
 ## Avanço diário
 
 O avanço diário deve seguir a lógica geral:
@@ -264,6 +289,7 @@ O processamento anual completo ainda é pendente/parcial e deve futuramente acio
 Eventos já existentes ou esperados a partir do calendário e do Núcleo:
 
 - `day_started`;
+- `time_advanced`;
 - `day_ended`;
 - `day_advanced`;
 - `month_processed`;
@@ -302,8 +328,7 @@ Relacionado:
   - eventos globais;
   - Gazeta;
   - notificações.
-- Definir velocidade do tempo:
-  - avanço automático;
+- Criar controles avançados de tempo:
   - pausa;
   - aceleração;
   - velocidade configurável.
@@ -348,14 +373,14 @@ O submódulo estará completo quando suportar:
 | Ano de 12 meses | Implementado |
 | Flag de virada de mês | Implementado |
 | Flag de virada de ano | Implementado |
-| Formatação de data | Implementado |
+| Formatação de data e hora | Implementado |
 | Integração com GameState | Implementado |
 | Obras avançando por dia | Implementado |
 | Leilões reduzindo prazo diário | Implementado |
 | Eventos diários | Parcial funcional |
 | Persistência da data | Parcial funcional |
+| Velocidade automática do tempo | Parcial funcional |
 | Calendário sazonal | Pendente |
 | Alta/baixa temporada | Pendente |
 | Datas especiais | Pendente |
-| Velocidade automática do tempo | Pendente |
 | UI avançada de calendário | Pendente |

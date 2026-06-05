@@ -97,7 +97,7 @@ Status: **parcial**.
 - lances;
 - validação de caixa;
 - validação de limite;
-- prazo por classe;
+- prazo fixo de 1 dia para leilões públicos simples;
 - encerramento automático diário;
 - liquidação.
 - NPCs já podem:
@@ -141,7 +141,7 @@ NPCs seguem os mesmos limites do jogador.
 - Terreno público → leilão público imperial.
 - Terreno privado → venda direta, oferta privada ou disputa privada.
 - Oferta abaixo do preço pedido → pode abrir leilão privado.
-- Leilão privado encerrado → melhor oferta aguarda decisão do vendedor.
+- Leilão privado encerrado sem aceite → venda expira sem transferência.
 - Leilão forçado → usado em inadimplência, falência, execução ou penalidade.
 - Concessões → exigem reputação institucional e governança limpa.
 - Jogador e NPCs usam regras-base semelhantes.

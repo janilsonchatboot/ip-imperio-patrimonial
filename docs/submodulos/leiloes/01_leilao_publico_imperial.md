@@ -33,7 +33,7 @@ Venda pública de ativos e terrenos do Império.
 - `GameState.finalize_auction(auction_id)` só fecha o leilão quando `days_remaining <= 0`; antes disso retorna bloqueio. Ao fechar, delega liquidação de caixa, ativo de terreno e extrato ao `AuctionFlowProcessor`, aplica o resultado e emite evento.
 - `LotInfoPanel` permite abrir leilão e consultar detalhes; lance, reação de NPCs, acompanhamento e finalização ficam no popup central.
 - `AuctionsPanel` lista leilões públicos ativos no `RightDock`, usa `GameState.get_auctions_snapshot()` em vez de ler estado bruto, separa filtros de todos/meus lances/sem lances, não mostra leilões fechados como ativos e abre o popup central para disputar ou encerrar quando o prazo permitir.
-- Leilões públicos simples já possuem prazo por classe do lote e encerramento automático no avanço diário do Núcleo.
+- Leilões públicos simples já possuem prazo fixo de 1 dia e encerramento automático no avanço diário do Núcleo.
 - NPCs simples já podem iniciar leilão público imperial, dar lance, vencer e seguir para construção no ciclo MVP.
 - `test_balance_data.gd` cobre o fluxo público via `GameState` e a transição direta do `AuctionProcessor`; `test_auction_flow_processor.gd` cobre a liquidação direta; `test_ui_panels.gd` cobre a listagem ativa do `AuctionsPanel`.
 

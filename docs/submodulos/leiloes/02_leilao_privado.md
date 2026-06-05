@@ -16,14 +16,14 @@ Disputas privadas entre participantes.
 - O comprador que tenta desconto aceita o risco de chamar concorrentes.
 - Relação com NPCs afeta a chance de disputa: rival pode cobrir, parceiro pode evitar conflito ou cooperar.
 - Leilão privado comum não exige reputação limpa, mas continua exigindo caixa, limite operacional e ausência de bloqueio legal severo.
-- Quando o prazo termina, o leilão privado não transfere automaticamente o ativo ao maior ofertante.
-- O leilão privado entra em estado `aguardando_decisao_vendedor`.
-- A maior oferta vira apenas a melhor proposta disponível.
-- A venda só é concluída se o vendedor aceitar explicitamente a proposta.
+- Quando o prazo de 1 dia termina, o leilão privado não transfere automaticamente o ativo ao maior ofertante.
+- Se o vendedor não aceitar dentro do prazo ativo, a venda expira sem transferência.
+- A maior oferta vira apenas a melhor proposta disponível enquanto a venda está ativa.
+- A venda só é concluída se o vendedor aceitar explicitamente a proposta antes do vencimento.
 
 ## Encerramento correto
 
-Quando o prazo de disputa privada termina, o vendedor recebe uma notificação com:
+Durante o prazo de disputa privada, o vendedor avalia:
 
 - maior valor ofertado;
 - comprador interessado;
@@ -52,8 +52,7 @@ Estados previstos:
 |---|---|
 | `aberto` | Disputa criada, ainda recebendo primeiras ofertas. |
 | `em_disputa` | Há concorrência ativa entre compradores. |
-| `tempo_encerrado` | Prazo acabou, sem liquidação automática. |
-| `aguardando_decisao_vendedor` | Vendedor precisa aceitar ou recusar a melhor proposta. |
+| `expirado_sem_aceite` | Prazo acabou sem aceite; ativo permanece com o vendedor. |
 | `aceito` | Vendedor aceitou a proposta. |
 | `recusado` | Vendedor recusou a proposta. |
 | `cancelado` | Disputa foi cancelada antes da venda. |
@@ -62,11 +61,11 @@ Estados previstos:
 ## Estado atual
 
 - MVP funcional implementado em `scripts/core/auction_processor.gd` com tipo `private_sale`.
-- A venda privada usa `GameState.auctions` com estado persistido, preço pedido, lance mínimo, prazo, melhor oferta, vendedor e comprador líder.
+- A venda privada usa `GameState.auctions` com estado persistido, preço pedido, lance mínimo, prazo fixo de 1 dia, melhor oferta, vendedor e comprador líder.
 - `GameState.start_private_sale_auction(lot_id, seller_id, asking_price)` funciona como fachada fina: valida dono, limite operacional de venda e delega a criação ao `AuctionProcessor`.
 - `GameState.place_auction_bid()` bloqueia o vendedor de dar lance no próprio ativo.
-- Quando o prazo termina, `GameState.finalize_auction()` não transfere o ativo; a venda entra em `awaiting_seller_decision` / `aguardando_decisao_vendedor`.
-- `GameState.accept_private_sale_auction()` liquida a venda, transfere caixa, lote/grupo de lotes e ativos de terreno/construção.
+- Quando o prazo termina, `GameState.finalize_auction()` não transfere o ativo; a venda expira sem aceite e o ativo permanece com o vendedor.
+- `GameState.accept_private_sale_auction()` liquida a venda somente dentro do prazo ativo, transferindo caixa, lote/grupo de lotes e ativos de terreno/construção.
 - `GameState.reject_private_sale_auction()` cancela a proposta e devolve o ativo ao vendedor.
 - NPC com pressão de caixa pode iniciar venda privada pelo ciclo simples de ações: `NpcDecisionProcessor.find_private_sale_plan()` planeja e `NpcActionExecutor` executa via `GameState.start_private_sale_auction()`.
 - `LotInfoPanel` permite colocar ativo próprio à venda e aceitar/recusar proposta pendente; ativos vendidos por NPC aparecem para o jogador dar lance.

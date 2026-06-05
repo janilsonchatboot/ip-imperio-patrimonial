@@ -329,7 +329,6 @@ func _refresh() -> void:
 	var has_current_auction: bool = not current_auction.is_empty()
 	var has_active_auction: bool = not auction.is_empty()
 	var is_private_sale: bool = str(current_auction.get("type", "")) == "private_sale"
-	var is_private_sale_waiting_seller: bool = str(current_auction.get("status", "")) == "awaiting_seller_decision"
 	var auction_days_remaining := 0
 	if has_current_auction:
 		var current_bid := float(current_auction.get("current_bid", 0.0))
@@ -337,13 +336,11 @@ func _refresh() -> void:
 		var days_remaining := int(current_auction.get("days_remaining", 0))
 		auction_days_remaining = days_remaining
 		var auction_title := "Venda privada" if is_private_sale else "Leilão"
-		var waiting_text := " | aguardando vendedor" if is_private_sale_waiting_seller else ""
-		auction_label.text = "%s: R$ %.2f | Líder: %s | %d dias%s" % [
+		auction_label.text = "%s: R$ %.2f | Líder: %s | %d dias" % [
 			auction_title,
 			current_bid,
 			_translate_owner(highest_bidder),
-			days_remaining,
-			waiting_text
+			days_remaining
 		]
 	else:
 		auction_label.text = "Leilão: sem leilão ativo"
@@ -426,8 +423,6 @@ func _translate_visual_state(visual_state: String) -> String:
 			return "Degradado/abandonado"
 		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
 			return "Em leilão"
-		"em_leilao_privado_aguardando_vendedor":
-			return "Aguardando vendedor"
 		"interditado":
 			return "Interditado"
 		"em_recuperacao":

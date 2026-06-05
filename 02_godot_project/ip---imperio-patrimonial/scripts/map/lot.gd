@@ -523,8 +523,6 @@ func get_visual_state_text() -> String:
 			return "Degradado/abandonado"
 		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
 			return "Em leilão"
-		"em_leilao_privado_aguardando_vendedor":
-			return "Aguardando vendedor"
 		"interditado":
 			return "Interditado"
 		"em_recuperacao":
@@ -573,8 +571,6 @@ func _get_activity_color() -> Color:
 			return MapVisualPalette.BLOCKED
 		"em_leilao_publico", "em_leilao_privado", "em_leilao_forcado", "em_leilao_concessao":
 			return MapVisualPalette.AUCTION
-		"em_leilao_privado_aguardando_vendedor":
-			return MapVisualPalette.INFO
 		"obra_em_andamento":
 			return MapVisualPalette.CONSTRUCTION
 		"area_anexada":

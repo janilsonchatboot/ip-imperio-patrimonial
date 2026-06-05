@@ -25,6 +25,7 @@ const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
 const NpcAuctionExecutor := preload("res://scripts/npcs/npc_auction_executor.gd")
 const NpcCatalog := preload("res://scripts/npcs/npc_catalog.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
+const NpcRelationshipProcessor := preload("res://scripts/npcs/npc_relationship_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 const PopulationSystem := preload("res://scripts/population/population_system.gd")
 const PopulationNewsConnector := preload("res://scripts/population/population_news_connector.gd")
@@ -52,14 +53,25 @@ const REGION_ADJACENCY_CSV := "res://data/balance/region_adjacency.csv"
 const REGION_UNLOCK_RULES_CSV := "res://data/balance/region_unlock_rules.csv"
 const REGION_UPT_DISTRIBUTION_CSV := "res://data/balance/region_upt_distribution.csv"
 const ROAD_INFRASTRUCTURE_CSV := "res://data/balance/road_infrastructure.csv"
+const NPC_RELATIONSHIP_RULES_JSON := "res://data/npcs/relationship_rules.json"
 const DEFAULT_MAP_GRID_WIDTH := 50
 const DEFAULT_MAP_GRID_DEPTH := 40
 const MAP_REFERENCE_UPT := 11000
+const DEFAULT_GAME_HOUR := 8
+const DEFAULT_GAME_MINUTE := 0
+const DEFAULT_GAME_SECOND := 0
+const REAL_SECONDS_PER_GAME_DAY := 600.0
+const GAME_SECONDS_PER_REAL_SECOND := float(24 * 3600) / REAL_SECONDS_PER_GAME_DAY
+const REALTIME_CLOCK_STEP_SECONDS := 60
 
 var game_name: String = "IP — Império Patrimonial"
 var current_day: int = 1
 var current_month: int = 1
 var current_year: int = 1
+var current_hour: int = DEFAULT_GAME_HOUR
+var current_minute: int = DEFAULT_GAME_MINUTE
+var current_second: int = DEFAULT_GAME_SECOND
+var realtime_clock_enabled: bool = true
 
 var player: Dictionary = {}
 var npcs: Array[Dictionary] = []
@@ -74,6 +86,7 @@ var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
 var _player_monthly_income_fallback: float = 0.0
 var _population_news_connector: PopulationNewsConnector = null
+var _realtime_game_seconds_accumulator: float = 0.0
 
 # Configurações
 var autosave_enabled: bool = true
@@ -134,12 +147,28 @@ var governance_rules: Dictionary = {}
 var professional_types: Dictionary = {}
 var region_adjacency_rows: Array[Dictionary] = []
 var region_unlock_rules: Dictionary = {}
+var npc_relationship_rules: Dictionary = {}
 
 func _ready() -> void:
 	_initialize_participants()
 	load_balance_data()
 	_init_population_news()
 	EventBus.emit(EventCatalog.GAME_STARTED, get_state_snapshot())
+
+func _process(delta: float) -> void:
+	if not realtime_clock_enabled or delta <= 0.0:
+		return
+	if get_tree() != null and get_tree().paused:
+		return
+	_advance_realtime_clock(delta)
+
+func _advance_realtime_clock(delta: float) -> void:
+	_realtime_game_seconds_accumulator += delta * GAME_SECONDS_PER_REAL_SECOND
+	var game_seconds_to_apply := int(floor(_realtime_game_seconds_accumulator / REALTIME_CLOCK_STEP_SECONDS)) * REALTIME_CLOCK_STEP_SECONDS
+	if game_seconds_to_apply <= 0:
+		return
+	_realtime_game_seconds_accumulator -= float(game_seconds_to_apply)
+	advance_time_seconds(game_seconds_to_apply)
 
 func _initialize_participants() -> void:
 	if player.is_empty():
@@ -191,6 +220,7 @@ func load_balance_data() -> void:
 	region_unlock_rules = catalogs.get("region_unlock_rules", {})
 	building_types = catalogs.get("building_types", {})
 	stock_types = catalogs.get("stock_types", {})
+	npc_relationship_rules = NpcRelationshipProcessor.load_relationship_rules(NPC_RELATIONSHIP_RULES_JSON)
 	for error in catalogs.get("errors", []):
 		push_error(str(error))
 
@@ -198,9 +228,70 @@ func load_balance_data() -> void:
 	_sync_strategic_landmark_projects("initial_load")
 
 func get_game_date_text() -> String:
-	return Calendar.format_date(current_day, current_month, current_year)
+	return Calendar.format_date_time(current_day, current_month, current_year, current_hour, current_minute, current_second)
+
+func get_game_time_text() -> String:
+	return Calendar.format_time(current_hour, current_minute, current_second)
 
 func advance_day() -> Dictionary:
+	var time_result := advance_time(24)
+	var day_results: Array = time_result.get("day_results", [])
+	if not day_results.is_empty():
+		return day_results.back()
+	return {
+		"month_changed": false,
+		"year_changed": false,
+		"monthly_result": 0.0,
+		"income_received": 0.0,
+		"expense_paid": 0.0,
+		"completed_constructions": [],
+		"finalized_auctions": [],
+		"completed_region_unlocks": [],
+		"daily_business_income": {},
+		"strategic_landmark_projects_started": [],
+		"strategic_landmark_projects_completed": [],
+		"npc_actions": [],
+		"annual_result": {}
+	}
+
+func advance_time(hours: int = 1) -> Dictionary:
+	return advance_time_seconds(maxi(0, hours) * 3600)
+
+func advance_time_seconds(seconds: int = 1) -> Dictionary:
+	var seconds_to_advance: int = maxi(0, seconds)
+	var day_results: Array = []
+	var remaining_seconds := seconds_to_advance
+	while remaining_seconds > 0:
+		var current_total_seconds := (current_hour * 3600) + (current_minute * 60) + current_second
+		var seconds_until_day_close := (24 * 3600) - current_total_seconds
+		if seconds_until_day_close <= 0:
+			seconds_until_day_close = 24 * 3600
+		var step: int = mini(remaining_seconds, seconds_until_day_close)
+		current_total_seconds += step
+		remaining_seconds -= step
+		if current_total_seconds >= 24 * 3600:
+			current_hour = 0
+			current_minute = 0
+			current_second = 0
+			day_results.append(_complete_day_cycle())
+		else:
+			current_hour = int(current_total_seconds / 3600)
+			current_minute = int((current_total_seconds % 3600) / 60)
+			current_second = current_total_seconds % 60
+	_emit_time_advanced(seconds_to_advance, day_results.size())
+	return {
+		"date": get_game_date_text(),
+		"time": get_game_time_text(),
+		"hour": current_hour,
+		"minute": current_minute,
+		"second": current_second,
+		"seconds_advanced": seconds_to_advance,
+		"hours_advanced": int(seconds_to_advance / 3600),
+		"days_completed": day_results.size(),
+		"day_results": day_results
+	}
+
+func _complete_day_cycle() -> Dictionary:
 	_emit_day_started()
 	var calendar_result := _advance_calendar_day()
 	var month_changed: bool = bool(calendar_result["month_changed"])
@@ -245,12 +336,31 @@ func advance_day() -> Dictionary:
 		"annual_result": annual_cycle_result
 	}
 
+func _emit_time_advanced(seconds_advanced: int, days_completed: int) -> void:
+	EventBus.emit(EventCatalog.TIME_ADVANCED, {
+		"date": get_game_date_text(),
+		"time": get_game_time_text(),
+		"day": current_day,
+		"month": current_month,
+		"year": current_year,
+		"hour": current_hour,
+		"minute": current_minute,
+		"second": current_second,
+		"seconds_advanced": seconds_advanced,
+		"hours_advanced": int(seconds_advanced / 3600),
+		"days_completed": days_completed
+	})
+
 func _emit_day_started() -> void:
 	EventBus.emit(EventCatalog.DAY_STARTED, {
 		"date": get_game_date_text(),
+		"time": get_game_time_text(),
 		"day": current_day,
 		"month": current_month,
-		"year": current_year
+		"year": current_year,
+		"hour": current_hour,
+		"minute": current_minute,
+		"second": current_second
 	})
 
 func _advance_calendar_day() -> Dictionary:
@@ -564,9 +674,13 @@ func _emit_month_processed(monthly_cycle_result: Dictionary) -> void:
 func _emit_day_finished(month_changed: bool, year_changed: bool) -> void:
 	var payload := {
 		"date": get_game_date_text(),
+		"time": get_game_time_text(),
 		"day": current_day,
 		"month": current_month,
 		"year": current_year,
+		"hour": current_hour,
+		"minute": current_minute,
+		"second": current_second,
 		"month_changed": month_changed,
 		"year_changed": year_changed
 	}
@@ -579,6 +693,9 @@ func get_state_snapshot() -> Dictionary:
 		current_day,
 		current_month,
 		current_year,
+		current_hour,
+		current_minute,
+		current_second,
 		player,
 		npcs,
 		map_lots,
@@ -603,6 +720,9 @@ func load_game(path: String = "user://savegame.json") -> bool:
 		current_day,
 		current_month,
 		current_year,
+		current_hour,
+		current_minute,
+		current_second,
 		player_cash,
 		player_monthly_income,
 		player_net_worth
@@ -613,6 +733,9 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	current_day = int(hydrate_result.get("day", current_day))
 	current_month = int(hydrate_result.get("month", current_month))
 	current_year = int(hydrate_result.get("year", current_year))
+	current_hour = int(hydrate_result.get("hour", current_hour))
+	current_minute = int(hydrate_result.get("minute", current_minute))
+	current_second = int(hydrate_result.get("second", current_second))
 	player = hydrate_result.get("player", player)
 	npcs = hydrate_result.get("npcs", npcs)
 	_ensure_participant_visual_identities()
@@ -669,7 +792,7 @@ func process_npc_simple_actions(max_actions: int = 2, lots_override: Dictionary 
 	return actions
 
 func _process_auction_deadlines() -> Array:
-	process_all_npc_auction_bids(1)
+	_process_npc_auction_bids_before_deadline()
 	var auction_result := AuctionProcessor.process_auction_deadlines(auctions)
 	var updated_auctions: Dictionary = auction_result.get("updated_auctions", {})
 	var expired: Array = auction_result.get("expired", [])
@@ -685,6 +808,18 @@ func _process_auction_deadlines() -> Array:
 		if bool(result.get("ok", false)):
 			finalized.append(result)
 	return finalized
+
+func _process_npc_auction_bids_before_deadline() -> void:
+	for auction_id_data in auctions.keys():
+		var auction_id := str(auction_id_data)
+		var auction: Dictionary = get_auction_state(auction_id)
+		if str(auction.get("status", "")) != "active":
+			continue
+		if int(auction.get("days_remaining", 0)) > 1:
+			continue
+		if str(auction.get("highest_bidder_id", "")) == "player":
+			continue
+		process_npc_auction_bids(auction_id, 1)
 
 func _complete_construction_project(lot_id: String) -> Dictionary:
 	var lot := get_lot_state(lot_id)
@@ -1352,6 +1487,7 @@ func finalize_auction(auction_id: String) -> Dictionary:
 		"lot": get_lot_state(lot_id),
 		"winner": _get_participant_by_id(winner_id)
 	}
+	_apply_npc_relationships_from_finalized_auction(result)
 	EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
 
@@ -1393,6 +1529,7 @@ func accept_private_sale_auction(auction_id: String, seller_id: String = "player
 		"seller": _get_participant_by_id(seller_id),
 		"buyer": _get_participant_by_id(buyer_id)
 	}
+	_apply_npc_relationships_from_finalized_auction(result)
 	EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
 
@@ -1413,6 +1550,7 @@ func reject_private_sale_auction(auction_id: String, seller_id: String = "player
 	map_lots[lot_id] = (reject_result.get("lot", lot) as Dictionary).duplicate(true)
 
 	var result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
+	_apply_npc_relationships_from_finalized_auction(result)
 	EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
 
@@ -1428,10 +1566,8 @@ func _finalize_private_sale_auction_deadline(auction_id: String, auction: Dictio
 	auctions = flow_result.get("auctions", auctions)
 	map_lots[lot_id] = (flow_result.get("lot", lot) as Dictionary).duplicate(true)
 	var result := {"ok": true, "auction": get_auction_state(auction_id), "lot": get_lot_state(lot_id)}
-	if str(flow_result.get("event", "")) == "private_sale_decision_required":
-		EventBus.emit(EventCatalog.PRIVATE_SALE_DECISION_REQUIRED, result)
-	else:
-		EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
+	_apply_npc_relationships_from_finalized_auction(result)
+	EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
 
 func _finalize_concession_auction(auction_id: String, auction: Dictionary) -> Dictionary:
@@ -1450,8 +1586,48 @@ func _finalize_concession_auction(auction_id: String, auction: Dictionary) -> Di
 		"concession": close_result.get("concession", {}),
 		"winner": _get_participant_by_id(winner_id)
 	}
+	_apply_npc_relationships_from_finalized_auction(result)
 	EventBus.emit(EventCatalog.AUCTION_FINALIZED, result)
 	return result
+
+func apply_npc_relationship_event(npc_id: String, event_id: String, context: Dictionary = {}) -> Dictionary:
+	var npc := _get_npc_by_id(npc_id)
+	if npc.is_empty():
+		return {"ok": false, "reason": "NPC inexistente.", "npc_id": npc_id, "event": event_id}
+	var event_result := NpcRelationshipProcessor.apply_player_event(
+		npc,
+		event_id,
+		npc_relationship_rules,
+		get_game_date_text(),
+		context
+	)
+	if not bool(event_result.get("ok", false)):
+		event_result["npc_id"] = npc_id
+		return event_result
+	_set_participant_by_id(npc_id, event_result.get("npc", npc))
+	var update := event_result.duplicate(true)
+	update.erase("npc")
+	update["npc_id"] = npc_id
+	update["relationship"] = _get_npc_by_id(npc_id).get("relationship_with_player", {}).duplicate(true)
+	EventBus.emit(EventCatalog.NPC_RELATIONSHIP_UPDATED, update)
+	return update
+
+func _apply_npc_relationships_from_finalized_auction(result: Dictionary) -> void:
+	var relationship_result := NpcRelationshipProcessor.process_auction_finalized(
+		npcs,
+		result,
+		npc_relationship_rules,
+		get_game_date_text()
+	)
+	var updates: Array = relationship_result.get("updates", [])
+	if updates.is_empty():
+		return
+	npcs = relationship_result.get("npcs", npcs)
+	result["relationship_updates"] = updates.duplicate(true)
+	for update in updates:
+		if typeof(update) != TYPE_DICTIONARY:
+			continue
+		EventBus.emit(EventCatalog.NPC_RELATIONSHIP_UPDATED, (update as Dictionary).duplicate(true))
 
 func _create_transaction(
 	category: String,
@@ -1841,16 +2017,40 @@ func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") 
 		updated_npcs.append(updated_npc)
 		updated_npc_assets += int(npc_result.get("updated_assets", 0)) + int(npc_land_result.get("updated_assets", 0))
 	npcs = updated_npcs
+	var updated_map_lands := _recalculate_map_lot_market_values_from_regional_growth()
 	var market_result := recalculate_investment_market_from_city(reason)
 
 	var result := {
 		"reason": reason,
 		"player_updated_assets": int(player_result.get("updated_assets", 0)) + int(player_land_result.get("updated_assets", 0)),
 		"npc_updated_assets": updated_npc_assets,
+		"map_lot_market_values": updated_map_lands,
 		"market_assets": market_result
 	}
 	EventBus.emit(EventCatalog.ASSET_REVENUES_RECALCULATED, result)
 	return result
+
+func _recalculate_map_lot_market_values_from_regional_growth() -> int:
+	var updated_lots := 0
+	for lot_id in map_lots.keys():
+		var lot: Dictionary = map_lots.get(lot_id, {})
+		if lot.is_empty():
+			continue
+		var base_market_value := float(lot.get("base_market_value", lot.get("price", 0.0)))
+		if base_market_value <= 0.0:
+			base_market_value = float(lot.get("market_value", 0.0))
+		if base_market_value <= 0.0:
+			continue
+
+		var valuation_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(lot, {}, regional_population)
+		var adjusted_market_value := _round_to(base_market_value * valuation_factor, 2)
+		var updated_lot := lot.duplicate(true)
+		updated_lot["base_market_value"] = base_market_value
+		updated_lot["market_value"] = adjusted_market_value
+		updated_lot["valuation_factor"] = valuation_factor
+		map_lots[lot_id] = updated_lot
+		updated_lots += 1
+	return updated_lots
 
 func recalculate_investment_market_from_city(reason: String = "manual") -> Dictionary:
 	if regional_population.is_empty():

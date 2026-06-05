@@ -18,7 +18,6 @@ const VALID_STATES: Array[String] = [
 	"degradado_abandonado",
 	"em_leilao_publico",
 	"em_leilao_privado",
-	"em_leilao_privado_aguardando_vendedor",
 	"em_leilao_forcado",
 	"em_leilao_concessao",
 	"interditado",

@@ -125,8 +125,10 @@ Atualmente:
 - `StrategicLandmarkProgressProcessor` controla planejado -> em obra -> concluído para marcos estratégicos/cívicos/governamentais; ao entrar em bairro ativo/desbloqueado, o marco vira obra institucional do Império por 60 a 90 dias e só depois aparece como marco ativo com ambientação conforme propósito;
 - o bairro inicial possui guia ativo em [[docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial|Guia — Refinamento visual do bairro inicial]];
 - o painel de lote exibe dados territoriais;
-- o mapa visual usa modo padrão por propriedade/status e prepara modos separados para vocação, classe, UPT e atividade;
-- o HUD possui seletor de modo visual do mapa: Propriedade, Vocação, Classe, UPT e Obras;
+- o mapa visual usa modo padrão por propriedade/status e prepara modos separados para bairro, vocação, classe, UPT, atividade, expansão e valorização;
+- o HUD possui seletor de modo visual do mapa: Propriedade, Bairro, Obras, Valor e Gestão;
+- o modo Valor renderiza heatmap regional por bairro, calculado a partir de valor de mercado atual contra base/preço dos lotes, com rótulo de fator de valorização;
+- o heatmap regional responde a eventos de população/receita marcando overlays como sujos, sem reconstruir ruas, quadras ou lotes;
 - o mapa exibe guias territoriais iniciais de costa, rio, porto e aeroporto;
 - o mapa desenha `RoadLayer` com ruas locais, avenidas, estrada costeira, ponte/acesso, corredor logístico e via portuária;
 - ruas e calçadas já aparecem visualmente no bairro inicial, com avenidas principais, ruas locais, ruas perimetrais e margens de calçada;

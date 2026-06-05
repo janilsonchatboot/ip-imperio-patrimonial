@@ -533,6 +533,14 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_true(first_lot.get_node("ClassBand").visible, "Modo Bairro deve preservar faixa de classe")
 	assert_true(first_lot.get_node("StatusMarker").visible, "Modo Bairro deve mostrar marcador de disponibilidade/bloqueio")
 
+	map.call("set_visual_mode", "valuation")
+	region_overlays = map.get_node_or_null("RegionOverlays")
+	assert_not_null(region_overlays, "Modo Valor deve manter camada regional para heatmap")
+	assert_eq(map.call("get_visual_mode"), "valuation", "Mapa deve aceitar modo Valor")
+	assert_true(region_overlays.visible, "Modo Valor deve mostrar overlays regionais")
+	assert_true(_count_valuation_heatmap_surfaces(region_overlays) > 0, "Modo Valor deve desenhar superfícies de heatmap por bairro")
+	assert_true(_region_overlay_labels_contain(region_overlays, "val."), "Rótulo do heatmap deve mostrar fator de valorização")
+
 	map.call("set_visual_mode", "upt")
 	assert_false(first_lot.get_node("ClassBand").visible, "Modo UPT não deve mostrar faixa de classe")
 	assert_true(first_lot.get_node("UptMarker").visible, "Modo UPT deve mostrar barra UPT")
@@ -683,6 +691,20 @@ func _count_region_overlay_labels(region_overlays: Node) -> int:
 		if overlay.get_node_or_null("Label") != null:
 			total += 1
 	return total
+
+func _count_valuation_heatmap_surfaces(region_overlays: Node) -> int:
+	var total := 0
+	for overlay in region_overlays.get_children():
+		if overlay.get_node_or_null("ValuationHeatmapSurface") != null:
+			total += 1
+	return total
+
+func _region_overlay_labels_contain(region_overlays: Node, text: String) -> bool:
+	for overlay in region_overlays.get_children():
+		var label: Label3D = overlay.get_node_or_null("Label") as Label3D
+		if label != null and label.text.contains(text):
+			return true
+	return false
 
 
 func _count_lot_nodes(map: Node) -> int:
