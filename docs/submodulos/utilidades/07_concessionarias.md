@@ -9,7 +9,10 @@ Empresas prestadoras e concessões raras.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
+- Parcial funcional como ativo institucional e motor de mercado.
+- As concessões disponíveis por leilão já recebem valor de mercado, lance mínimo, receita, custo e lucro mensal recalculados pelo retrato urbano atual.
+- O cálculo usa prédios ativos, população, demanda comercial, empregos, renda dos ativos e carga separada por serviço. Assim, energia, água/saneamento, telecom, gás e coleta ficam mais valiosas conforme a cidade constrói casas, comércios, serviços e hotéis.
+- Cada concessão dinâmica carrega carga do serviço, estimativa tarifária, custo operacional, margem, risco de falha e pressão de fiscalização. Esses campos ainda são leitura econômica; eventos de falha, multa e cassação ficam para a próxima camada.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
 
 ## Integrações esperadas
@@ -22,8 +25,8 @@ Empresas prestadoras e concessões raras.
 
 ## Pendências
 
-- Criar consumo por prédio, casa, hotel e negócio.
-- Criar concessões, tarifas, fiscalização e falhas de serviço.
+- Criar rede territorial real por concessionária, bairro e lote.
+- Transformar risco de falha e pressão de fiscalização em eventos, multas, exigências de investimento, renovação e cassação.
 - Integrar infraestrutura com governança, leilões e NPC concessionário.
 
 ## Critério de conclusão

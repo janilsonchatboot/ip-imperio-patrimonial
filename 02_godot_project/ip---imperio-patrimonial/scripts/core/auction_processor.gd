@@ -38,12 +38,32 @@ const DEFAULT_CONCESSIONS := {
 	"agua_saneamento": {
 		"id": "agua_saneamento",
 		"name": "Concessao de Agua e Saneamento",
-		"service_type": "saneamento",
+		"service_type": "agua_saneamento",
 		"minimum_bid": 380000.0,
 		"market_value": 760000.0,
 		"term_years": 5,
 		"monthly_revenue": 7200.0,
 		"monthly_cost": 2800.0
+	},
+	"telecom_urbana": {
+		"id": "telecom_urbana",
+		"name": "Concessao de Telecom Urbana",
+		"service_type": "telecom",
+		"minimum_bid": 310000.0,
+		"market_value": 620000.0,
+		"term_years": 4,
+		"monthly_revenue": 6100.0,
+		"monthly_cost": 2300.0
+	},
+	"gas_urbano": {
+		"id": "gas_urbano",
+		"name": "Concessao de Gas Urbano",
+		"service_type": "gas",
+		"minimum_bid": 260000.0,
+		"market_value": 520000.0,
+		"term_years": 4,
+		"monthly_revenue": 5000.0,
+		"monthly_cost": 2100.0
 	},
 	"coleta_urbana": {
 		"id": "coleta_urbana",
@@ -195,9 +215,10 @@ static func start_concession_auction(
 	auctions: Dictionary,
 	concession_id: String,
 	requested_by: String,
-	created_date: String
+	created_date: String,
+	concession_override: Dictionary = {}
 ) -> Dictionary:
-	var concession: Dictionary = get_concession_state(concession_id)
+	var concession: Dictionary = concession_override.duplicate(true) if not concession_override.is_empty() else get_concession_state(concession_id)
 	if concession.is_empty():
 		return {"ok": false, "reason": "Concessao inexistente.", "concession_id": concession_id}
 
@@ -226,6 +247,16 @@ static func start_concession_auction(
 		"minimum_bid": float(concession.get("minimum_bid", 0.0)),
 		"appraisal_value": float(concession.get("market_value", 0.0)),
 		"reserve_price": float(concession.get("minimum_bid", 0.0)),
+		"monthly_revenue": float(concession.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(concession.get("monthly_cost", 0.0)),
+		"market_driver_score": float(concession.get("market_driver_score", 0.0)),
+		"market_driver_summary": str(concession.get("market_driver_summary", "")),
+		"service_load": float(concession.get("service_load", 0.0)),
+		"tariff_revenue_estimate": float(concession.get("tariff_revenue_estimate", 0.0)),
+		"operational_cost_estimate": float(concession.get("operational_cost_estimate", 0.0)),
+		"operational_margin_estimate": float(concession.get("operational_margin_estimate", 0.0)),
+		"failure_risk": float(concession.get("failure_risk", 0.0)),
+		"fiscalization_pressure": float(concession.get("fiscalization_pressure", 0.0)),
 		"minimum_increment": AUCTION_MIN_INCREMENT,
 		"current_bid": 0.0,
 		"highest_bidder_id": "",

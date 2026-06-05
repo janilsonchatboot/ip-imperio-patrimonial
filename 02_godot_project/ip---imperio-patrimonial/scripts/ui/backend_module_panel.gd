@@ -10,6 +10,7 @@ class_name BackendModulePanel
 const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
 const _BaseVM = preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
 const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
+const ProfessionalDetailDialog := preload("res://scripts/ui/professional_detail_dialog.gd")
 
 @export_enum("bank", "professionals", "governance") var module_id: String = "bank"
 
@@ -22,6 +23,7 @@ var _content: VBoxContainer = null
 var _dashboard_button: Button = null
 var _details_button: Button = null
 var _governance_detail_dialog: Window = null
+var _professional_detail_dialog: Window = null
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(430, 560)
@@ -78,7 +80,7 @@ func _build_ui() -> void:
 	margin.add_child(root)
 
 	_title_label = Label.new()
-	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, 16)
+	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, 14)
 	root.add_child(_title_label)
 
 	_summary_label = Label.new()
@@ -169,11 +171,18 @@ func _render_professionals() -> void:
 	var hired: Array = GameState.get_player_professionals()
 	var available: Array[Dictionary] = GameState.get_available_professionals()
 	var limits: Dictionary = GameState.get_player_operational_limits()
-	_summary_label.text = "%d contratado(s) | %d disponiveis | limite leilao %d" % [
+	var total_cost := _get_professional_monthly_cost_total(hired)
+	var requirement_summary := _get_professional_requirement_summary()
+	_summary_label.text = "%d contratado(s) | custo %s/mes | limite leilao %d" % [
 		hired.size(),
-		available.size(),
+		_BaseVM.format_money(total_cost),
 		int(limits.get("active_purchase_auctions", 0))
 	]
+
+	var status := _add_section("Estado da equipe")
+	_add_metric(status, "Disponiveis", "%d" % available.size(), _UIStyle.PARCHMENT)
+	_add_metric(status, "Custo mensal", _BaseVM.format_money(total_cost), _UIStyle.RED if total_cost > 0.0 else _UIStyle.PARCHMENT)
+	_add_metric(status, "Requisitos", str(requirement_summary.get("summary", "Sem exigencia operacional.")), _UIStyle.GREEN if bool(requirement_summary.get("covered", true)) else _UIStyle.RED)
 
 	var hired_section := _add_section("Contratados")
 	if hired.is_empty():
@@ -183,27 +192,227 @@ func _render_professionals() -> void:
 			if typeof(prof_value) != TYPE_DICTIONARY:
 				continue
 			var prof: Dictionary = prof_value
-			_add_note(hired_section, "%s | %s/mes | bonus op. +%d | bonus inv. +%d" % [
-				str(prof.get("name", prof.get("type_id", "Profissional"))),
-				_BaseVM.format_money(float(prof.get("monthly_cost", 0.0))),
-				int(prof.get("operational_bonus", 0)),
-				int(prof.get("investment_bonus", 0)),
-			])
+			_add_hired_professional_row(hired_section, prof)
 
 	var available_section := _add_section("Disponiveis")
+	var hired_ids := _get_hired_professional_ids(hired)
 	for prof in available:
-		_add_note(available_section, "%s | %s/mes | nivel %d | %s" % [
-			str(prof.get("name", prof.get("id", "Profissional"))),
-			_BaseVM.format_money(float(prof.get("monthly_cost", 0.0))),
-			int(prof.get("required_player_level", 1)),
-			str(prof.get("description", "")),
-		])
+		_add_available_professional_row(available_section, prof, hired_ids)
 
 	var impact := _add_section("Impacto nos limites")
 	_add_metric(impact, "Leiloes de compra", "%d" % int(limits.get("active_purchase_auctions", 0)), _UIStyle.PARCHMENT)
 	_add_metric(impact, "Leiloes de venda", "%d" % int(limits.get("active_sale_auctions", 0)), _UIStyle.PARCHMENT)
 	_add_metric(impact, "Papeis", "%d" % int(limits.get("stock_quantity", 0)), _UIStyle.PARCHMENT)
 	_add_metric(impact, "Concessoes", "%d" % int(limits.get("concessions", 0)), _UIStyle.PARCHMENT)
+
+	if not bool(requirement_summary.get("covered", true)):
+		var warnings := _add_section("Alertas operacionais")
+		for warning_text in requirement_summary.get("warnings", []):
+			_add_note(warnings, str(warning_text))
+
+func _add_hired_professional_row(parent: VBoxContainer, prof: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+
+	var label := Label.new()
+	label.text = "%s | %s | %s/mes | op. +%d | inv. +%d" % [
+		str(prof.get("person_name", "Profissional")),
+		str(prof.get("name", prof.get("type_id", "Cargo"))),
+		_BaseVM.format_money(float(prof.get("monthly_cost", 0.0))),
+		int(prof.get("operational_bonus", 0)),
+		int(prof.get("investment_bonus", 0)),
+	]
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UIStyle.style_label(label, _UIStyle.PARCHMENT, 11)
+	row.add_child(label)
+
+	var type_id := str(prof.get("type_id", ""))
+	var details_button := Button.new()
+	details_button.name = "DetailsButton_%s" % type_id
+	details_button.text = "Detalhes"
+	details_button.custom_minimum_size = Vector2(84, 30)
+	details_button.disabled = type_id.is_empty()
+	details_button.pressed.connect(_on_professional_details_pressed.bind(prof.duplicate(true), true))
+	_UIStyle.style_button(details_button, 11)
+	row.add_child(details_button)
+
+	var fire_button := Button.new()
+	fire_button.name = "FireButton_%s" % type_id
+	fire_button.text = "Demitir"
+	fire_button.custom_minimum_size = Vector2(84, 30)
+	fire_button.disabled = type_id.is_empty()
+	fire_button.pressed.connect(_on_fire_professional_pressed.bind(type_id))
+	_UIStyle.style_button(fire_button, 11)
+	row.add_child(fire_button)
+
+func _add_available_professional_row(parent: VBoxContainer, prof: Dictionary, hired_ids: Array[String]) -> void:
+	var row := VBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 3)
+	parent.add_child(row)
+
+	var top := HBoxContainer.new()
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_theme_constant_override("separation", 8)
+	row.add_child(top)
+
+	var type_id := str(prof.get("id", ""))
+	var already_hired := hired_ids.has(type_id)
+	var label := Label.new()
+	label.text = "%s | %s | %s/mes | nivel %d | op. +%d | inv. +%d" % [
+		str(prof.get("person_name", "Profissional")),
+		str(prof.get("name", type_id)),
+		_BaseVM.format_money(float(prof.get("monthly_cost", 0.0))),
+		int(prof.get("required_player_level", 1)),
+		int(prof.get("operational_bonus", 0)),
+		int(prof.get("investment_bonus", 0)),
+	]
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UIStyle.style_label(label, _UIStyle.PARCHMENT, 11)
+	top.add_child(label)
+
+	var hire_button := Button.new()
+	hire_button.name = "HireButton_%s" % type_id
+	hire_button.text = "Contratar" if not already_hired else "Contratado"
+	hire_button.custom_minimum_size = Vector2(96, 30)
+	hire_button.disabled = already_hired or type_id.is_empty()
+	hire_button.pressed.connect(_on_hire_professional_pressed.bind(type_id))
+	_UIStyle.style_button(hire_button, 11)
+	top.add_child(hire_button)
+
+	var details_button := Button.new()
+	details_button.name = "DetailsButton_%s" % type_id
+	details_button.text = "Detalhes"
+	details_button.custom_minimum_size = Vector2(88, 30)
+	details_button.disabled = type_id.is_empty()
+	details_button.pressed.connect(_on_professional_details_pressed.bind(prof.duplicate(true), already_hired))
+	_UIStyle.style_button(details_button, 11)
+	top.add_child(details_button)
+
+	var description := str(prof.get("description", ""))
+	if not description.is_empty():
+		_add_note(row, description)
+
+func _on_hire_professional_pressed(type_id: String) -> void:
+	var result: Dictionary = GameState.hire_professional(type_id, "player")
+	var ok := bool(result.get("ok", false))
+	var hired_professional: Dictionary = result.get("professional", {})
+	_push_professional_toast(
+		"Profissional contratado: %s" % str(hired_professional.get("person_name", hired_professional.get("name", type_id))) if ok else str(result.get("reason", "Contratacao nao permitida.")),
+		"success" if ok else "warning"
+	)
+	refresh()
+
+func _on_fire_professional_pressed(type_id: String) -> void:
+	var result: Dictionary = GameState.fire_professional(type_id, "player")
+	var ok := bool(result.get("ok", false))
+	_push_professional_toast(
+		"Profissional demitido: %s" % str(result.get("professional_name", type_id)) if ok else str(result.get("reason", "Demissao nao permitida.")),
+		"success" if ok else "warning"
+	)
+	refresh()
+
+func _on_professional_details_pressed(professional: Dictionary, is_hired: bool) -> void:
+	if _professional_detail_dialog == null or not is_instance_valid(_professional_detail_dialog):
+		_professional_detail_dialog = ProfessionalDetailDialog.new()
+		add_child(_professional_detail_dialog)
+	var details := _enrich_professional_detail(professional)
+	_professional_detail_dialog.call("show_professional", details, is_hired)
+
+func _enrich_professional_detail(professional: Dictionary) -> Dictionary:
+	var result := professional.duplicate(true)
+	var type_id := str(result.get("id", result.get("type_id", "")))
+	for available in GameState.get_available_professionals():
+		if str(available.get("id", "")) == type_id:
+			var merged: Dictionary = available.duplicate(true)
+			for key in result.keys():
+				merged[key] = result[key]
+			return merged
+	return result
+
+func _push_professional_toast(message: String, toast_type: String) -> void:
+	if UIManager != null and UIManager.has_method("push_toast"):
+		UIManager.push_toast({
+			"message": message,
+			"type": toast_type,
+			"duration": 4.0
+		})
+
+func _get_hired_professional_ids(hired: Array) -> Array[String]:
+	var ids: Array[String] = []
+	for prof_value in hired:
+		if typeof(prof_value) != TYPE_DICTIONARY:
+			continue
+		var type_id := str((prof_value as Dictionary).get("type_id", ""))
+		if not type_id.is_empty():
+			ids.append(type_id)
+	return ids
+
+func _get_professional_monthly_cost_total(hired: Array) -> float:
+	var total := 0.0
+	for prof_value in hired:
+		if typeof(prof_value) != TYPE_DICTIONARY:
+			continue
+		total += float((prof_value as Dictionary).get("monthly_cost", 0.0))
+	return total
+
+func _get_professional_requirement_summary() -> Dictionary:
+	var player: Dictionary = GameState.get_player_participant_snapshot()
+	var assets: Array = player.get("assets", [])
+	var requires_accountant := false
+	var requires_manager := false
+	var required_types: Array[String] = []
+	for asset_value in assets:
+		if typeof(asset_value) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_value
+		if bool(asset.get("requires_accountant", false)):
+			requires_accountant = true
+		if bool(asset.get("requires_manager", false)):
+			requires_manager = true
+		var required_type := str(asset.get("required_professional", ""))
+		if not required_type.is_empty() and not required_types.has(required_type):
+			required_types.append(required_type)
+
+	var hired_categories := _get_hired_professional_categories(player.get("professionals", []))
+	var hired_ids := _get_hired_professional_ids(player.get("professionals", []))
+	var warnings: Array[String] = []
+	if requires_accountant and not hired_categories.has("contador"):
+		warnings.append("Há empreendimento exigindo contador.")
+	if requires_manager and not hired_categories.has("gerente"):
+		warnings.append("Há empreendimento exigindo gerente.")
+	for required_type in required_types:
+		if not hired_ids.has(required_type):
+			warnings.append("Há empreendimento exigindo %s." % required_type)
+
+	var covered := warnings.is_empty()
+	var summary := "Sem exigencia operacional."
+	if not requires_accountant and not requires_manager and required_types.is_empty():
+		summary = "Sem exigencia operacional."
+	elif covered:
+		summary = "Exigencias cobertas."
+	else:
+		summary = "%d pendencia(s)." % warnings.size()
+
+	return {
+		"covered": covered,
+		"summary": summary,
+		"warnings": warnings
+	}
+
+func _get_hired_professional_categories(hired: Array) -> Array[String]:
+	var categories: Array[String] = []
+	for prof_value in hired:
+		if typeof(prof_value) != TYPE_DICTIONARY:
+			continue
+		var category := str((prof_value as Dictionary).get("category", ""))
+		if not category.is_empty() and not categories.has(category):
+			categories.append(category)
+	return categories
 
 func _render_governance() -> void:
 	panel_type = "GOVERNANCA"

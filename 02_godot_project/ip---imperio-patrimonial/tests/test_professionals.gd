@@ -22,6 +22,34 @@ func test_professional_type_has_required_fields():
 	assert_eq(contador.get("level", 0), 1)
 	assert_true(float(contador.get("monthly_cost", 0)) > 0, "Contador deve ter custo mensal > 0")
 
+func test_professional_cost_ladder_matches_market_ranges():
+	var types: Dictionary = ProfessionalProcessor.load_professional_types()
+	var expected_costs := {
+		"contador_n1": 300.0,
+		"contador_n2": 3000.0,
+		"contador_n3": 9000.0,
+		"escritorio_contabilidade": 18000.0,
+		"gerente_n1": 3500.0,
+		"gerente_n2": 7000.0,
+		"gerente_n3": 12000.0,
+		"consultor_leiloes": 3000.0,
+		"gestor_patrimonial": 7000.0,
+		"advogado_n1": 3000.0,
+		"advogado_n2": 9000.0,
+		"auditor": 6000.0,
+		"diretor_executivo": 16000.0,
+		"gestor_investimentos": 9500.0,
+		"especialista_credito": 4500.0,
+		"especialista_tributario": 5500.0,
+	}
+	for professional_id in expected_costs.keys():
+		assert_almost_eq(
+			float(types.get(professional_id, {}).get("monthly_cost", 0.0)),
+			float(expected_costs[professional_id]),
+			0.01,
+			"Custo mensal deve seguir faixa de mercado para %s" % professional_id
+		)
+
 func test_get_professional_type_returns_specific():
 	var types: Dictionary = ProfessionalProcessor.load_professional_types()
 	var ptype: Dictionary = ProfessionalProcessor.get_professional_type(types, "contador_n1")
@@ -109,8 +137,9 @@ func test_create_hired_professional_has_required_fields():
 	
 	assert_eq(hired.get("type_id", ""), "contador_n1")
 	assert_eq(hired.get("name", ""), "Contador Nível 1")
+	assert_false(str(hired.get("person_name", "")).is_empty(), "Profissional contratado deve ter nome pessoal")
 	assert_eq(hired.get("category", ""), "contador")
-	assert_eq(hired.get("monthly_cost", 0.0), 3000.0)
+	assert_eq(hired.get("monthly_cost", 0.0), 300.0)
 	assert_eq(hired.get("operational_bonus", 0), 0)
 	assert_true(hired.get("active", false), "Profissional contratado deve iniciar ativo")
 
@@ -125,8 +154,8 @@ func test_add_professional_updates_participant_costs():
 	var hired: Dictionary = ProfessionalProcessor.create_hired_professional(contador)
 	participant = Participant.add_professional(participant, hired)
 	
-	# Com contador, monthly_costs = 3000
-	assert_almost_eq(float(participant.get("monthly_costs", 0.0)), 3000.0, 0.01, "Custo mensal deve incluir salario do contador")
+	# Com contador, monthly_costs = 300
+	assert_almost_eq(float(participant.get("monthly_costs", 0.0)), 300.0, 0.01, "Custo mensal deve incluir salario do contador")
 
 func test_has_accountant():
 	var types: Dictionary = ProfessionalProcessor.load_professional_types()
@@ -266,7 +295,7 @@ func test_npc_hires_professional_during_process():
 func test_npc_without_cash_does_not_hire():
 	var npc_original: Array[Dictionary] = GameState.npcs.duplicate(true)
 	
-	var npc: Dictionary = Participant.create_npc("npc_test_poor", "NPC Pobre", 1000.0, "conservador")
+	var npc: Dictionary = Participant.create_npc("npc_test_poor", "NPC Pobre", 100.0, "conservador")
 	npc = Participant.add_monthly_income(npc, 200000.0)
 	GameState.npcs = [npc]
 	
@@ -295,7 +324,39 @@ func test_professional_costs_applied_in_monthly_costs():
 	participant = Participant.add_professional(participant, gerente)
 	
 	var costs := Participant.calculate_monthly_costs(participant)
-	assert_almost_eq(costs, 8000.0, 0.01, "Custo mensal = 3000 (contador) + 5000 (gerente) = 8000")
+	assert_almost_eq(costs, 3800.0, 0.01, "Custo mensal = 300 (contador) + 3500 (gerente) = 3800")
+
+func test_professional_cost_generates_monthly_operational_bill():
+	var original_player := GameState.player.duplicate(true)
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+
+	GameState.player = Participant.create_player(100000.0, 0.0, 100000.0)
+	GameState.current_day = 30
+	GameState.current_month = 1
+	GameState.current_year = 1
+
+	var hire_result: Dictionary = GameState.hire_professional("contador_n1", "player")
+	assert_true(bool(hire_result.get("ok", false)), "Contratacao inicial deve funcionar")
+	assert_almost_eq(float(GameState.player.get("monthly_costs", 0.0)), 300.0, 0.01, "Custo mensal do contador deve entrar no participante")
+
+	var day_result: Dictionary = GameState.advance_day()
+	assert_true(bool(day_result.get("month_changed", false)), "Dia 30 deve virar mes")
+
+	var utility_bill := {}
+	for bill in GameState.get_player_pending_bills():
+		if str(bill.get("type", "")) == "utility":
+			utility_bill = bill
+			break
+
+	assert_false(utility_bill.is_empty(), "Fechamento mensal deve gerar boleto operacional da equipe")
+	assert_almost_eq(float(utility_bill.get("amount", 0.0)), 300.0, 0.01, "Boleto operacional deve incluir custo mensal do contador")
+
+	GameState.player = original_player
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
 
 func test_get_hired_categories():
 	var types: Dictionary = ProfessionalProcessor.load_professional_types()

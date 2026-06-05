@@ -44,7 +44,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - O `LotInfoPanel` também oferece **Detalhes do Leilão** quando o lote selecionado está em leilão ativo, usando a mesma ficha reutilizável.
 - Leilões públicos simples possuem prazo por classe do lote e encerramento automático pelo avanço diário do Núcleo.
 - Leilão público imperial usa lance inicial menor que compra direta: no protótipo atual, 70% do valor avaliado do lote. Compra direta continua como atalho MVP de painel, não como regra final do mercado público.
-- Concessões MVP já possuem catálogo inicial estático no `AuctionProcessor` para energia urbana, água/saneamento e coleta urbana, com lance mínimo, valor de referência, prazo e receita/custo mensal. Ao vencer, a concessão entra como ativo do participante.
+- Concessões MVP já possuem catálogo inicial no `AuctionProcessor` para energia urbana, água/saneamento, telecom urbana, gás urbano e coleta urbana, com lance mínimo, valor de referência, prazo e receita/custo mensal. Ao vencer, a concessão entra como ativo do participante.
 - NPCs já conseguem abrir leilão público, dar lance, vencer, receber o lote e seguir para construção no ciclo MVP.
 - NPCs já podem entrar como compradores em venda privada do jogador, e também podem aparecer como vendedores quando o ciclo de ações detecta pressão de caixa.
 - Leilão comum não exige reputação limpa; o bloqueio por reputação fica reservado a concessões, serviços essenciais e leilões institucionais.

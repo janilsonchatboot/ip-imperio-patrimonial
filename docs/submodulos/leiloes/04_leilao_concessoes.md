@@ -23,7 +23,7 @@ Disputa por serviços essenciais e ativos regulados.
 - Parcial funcional em MVP.
 - Limites operacionais e checagem de concessão existem no módulo de participantes.
 - `Participant.can_start_operation(OPERATION_CONCESSION)` bloqueia participantes sem nível/reputação institucional suficiente.
-- `AuctionProcessor.get_concession_catalog()` expõe um catálogo inicial estático com energia urbana, água/saneamento e coleta urbana.
+- `AuctionProcessor.get_concession_catalog()` expõe um catálogo inicial com energia urbana, água/saneamento, telecom urbana, gás urbano e coleta urbana.
 - `AuctionProcessor.start_concession_auction()` cria leilão institucional com prazo de 7 dias, lance mínimo, valor de referência, serviço e prazo contratual.
 - `GameState.start_concession_auction(concession_id, requested_by)` valida elegibilidade do participante e limite operacional antes de abrir o leilão.
 - `GameState.place_auction_bid()` delega ao `AuctionFlowProcessor` a regra de operação de concessão quando o leilão é institucional.

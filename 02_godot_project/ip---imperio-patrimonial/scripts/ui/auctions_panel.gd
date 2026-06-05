@@ -133,7 +133,7 @@ func _build_ui() -> void:
 	_title_label.text = "🔨  Leiloes Ativos"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
-	_title_label.add_theme_font_size_override("font_size", 16)
+	_title_label.add_theme_font_size_override("font_size", 14)
 	_title_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.3))
 	root.add_child(_title_label)
 
@@ -368,7 +368,7 @@ func _create_auction_widget(auction: Dictionary) -> PanelContainer:
 	# Coluna icone de classe
 	var class_label := Label.new()
 	class_label.text = location_class
-	class_label.add_theme_font_size_override("font_size", 16)
+	class_label.add_theme_font_size_override("font_size", 14)
 	class_label.add_theme_color_override("font_color", class_color)
 	class_label.custom_minimum_size = Vector2(28, 0)
 	class_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

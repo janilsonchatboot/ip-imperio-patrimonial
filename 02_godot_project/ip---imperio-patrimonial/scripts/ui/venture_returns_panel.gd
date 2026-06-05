@@ -94,7 +94,7 @@ func _build_ui() -> void:
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, 16)
+	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, 14)
 	root.add_child(_title_label)
 
 	var sep1 := HSeparator.new()

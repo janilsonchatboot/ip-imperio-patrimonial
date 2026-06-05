@@ -273,15 +273,19 @@ func test_map_visual_layers_expose_territorial_state():
 	var original_player := GameState.player.duplicate(true)
 	var original_projects := GameState.get_region_unlock_projects_snapshot()
 	var original_regional_population := GameState.get_regional_population_snapshot()
+	var original_landmark_projects := GameState.get_strategic_landmark_projects_snapshot()
 
 	GameState.map_lots = {}
 	GameState.region_unlock_projects = {}
 	GameState.regional_population = {}
+	GameState.strategic_landmark_projects = {}
 	GameState.player = Participant.create_player(10000000.0, 0.0, 10000000.0)
 	GameState.ensure_map_lots_initialized()
+	GameState.call("_sync_strategic_landmark_projects", "test_map_visual")
 
 	var map: Node3D = MapGenerator.new()
 	add_child_autofree(map)
+	await _wait_for_map_visual_bootstrap(map)
 	assert_eq(map.call("get_visual_mode"), "ownership", "Mapa deve iniciar no modo propriedade/status")
 
 	assert_not_null(map.get_node_or_null("Coast_Guide"), "Mapa deve ter guia visual de costa")
@@ -294,25 +298,39 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(local_government, "Mapa deve ter posto local do Governo Imperial no bairro inicial")
 	assert_true(local_government is StaticBody3D, "Predio institucional deve ser clicavel por raycast")
 	assert_true(local_government.has_meta("governance_landmark"), "Predio institucional deve expor metadado de governanca")
+	assert_eq(str(local_government.get_meta("landmark_phase", "")), "under_construction", "Posto local deve iniciar como obra institucional, nao pronto")
 	assert_false((local_government.get_meta("governance_context", {}) as Dictionary).is_empty(), "Predio institucional deve carregar contexto para popup")
 	assert_not_null(local_government.get_node_or_null("GovernanceClickArea"), "Predio institucional deve ter area fisica de clique")
+	assert_not_null(local_government.get_node_or_null("ImperialCrew"), "Obra institucional deve mostrar equipe do Imperio trabalhando")
+	assert_not_null(local_government.get_node_or_null("ScaffoldX"), "Obra institucional deve mostrar andaime/canteiro")
+	assert_true(_get_child_box_size(local_government, "Base").x <= float(map.get("lot_size")), "Posto local deve caber em um lote visual")
+	assert_true(_get_child_box_size(local_government, "Base").z <= float(map.get("lot_size")), "Posto local nao deve invadir lote vizinho no eixo Z")
+	_assert_landmark_centered_on_single_lot(map, local_government)
 	var community_plaza: Node = landmark_layer.get_node_or_null("Landmark_Praca_Nova_Esperanca")
 	assert_not_null(community_plaza, "Bairro inicial deve ter marco comunitario nao economico")
 	assert_true(community_plaza.has_meta("strategic_landmark"), "Marco comunitario deve abrir popup de leitura territorial")
+	assert_true(community_plaza.visible, "Praca do bairro inicial deve aparecer no foco da Nova Esperanca")
+	assert_eq(str(community_plaza.get_meta("landmark_phase", "")), "under_construction", "Praca deve surgir em obra antes de virar marco ativo")
+	assert_true(_get_child_box_size(community_plaza, "Base").x <= float(map.get("lot_size")) * 0.60, "Praca local deve ser marco compacto, sem ocupar dois lotes")
+	assert_true(_get_child_box_size(community_plaza, "Base").z <= float(map.get("lot_size")) * 0.60, "Praca local deve caber em um lote visual")
+	_assert_landmark_centered_on_single_lot(map, community_plaza)
 	var community_service: Node = landmark_layer.get_node_or_null("Landmark_Servicos_Nova_Esperanca")
 	assert_not_null(community_service, "Bairro inicial deve ter ponto de servicos como marco de bairro")
 	assert_true(community_service.has_meta("strategic_landmark"), "Ponto de servicos deve abrir popup de leitura territorial")
-	assert_not_null(landmark_layer.get_node_or_null("Landmark_Agencia_Tributaria"), "Mapa deve distribuir orgaos institucionais por bairros estrategicos")
-	assert_not_null(landmark_layer.get_node_or_null("Landmark_Tribunal_Patrimonial"), "Mapa deve ter orgao de governanca em bairro nobre/central")
-	assert_not_null(landmark_layer.get_node_or_null("Landmark_Unidade_Distrital_Nova_Redinha"), "Mapa deve representar bairros sem orgao principal com unidade distrital")
+	assert_true(community_service.visible, "Ponto de servicos do bairro inicial deve aparecer no foco da Nova Esperanca")
+	assert_eq(str(community_service.get_meta("landmark_phase", "")), "under_construction", "Ponto de servicos deve respeitar fase intermediaria de obra")
+	assert_true(_get_child_box_size(community_service, "Base").x <= float(map.get("lot_size")), "Ponto de servicos deve caber em um lote visual")
+	assert_true(_get_child_box_size(community_service, "Base").z <= float(map.get("lot_size")), "Ponto de servicos nao deve invadir lote vizinho no eixo Z")
+	_assert_landmark_centered_on_single_lot(map, community_service)
+	assert_null(landmark_layer.get_node_or_null("Landmark_Agencia_Tributaria"), "Orgaos de bairros nao detalhados nao devem ser instanciados no inicio")
+	assert_null(landmark_layer.get_node_or_null("Landmark_Tribunal_Patrimonial"), "Orgaos de bairros nobres fechados nao devem pesar na cena inicial")
+	assert_null(landmark_layer.get_node_or_null("Landmark_Unidade_Distrital_Nova_Redinha"), "Unidades distritais de bairros fechados devem aguardar foco/desbloqueio")
 	var port_landmark: Node = landmark_layer.get_node_or_null("Landmark_Porto_Azul")
-	assert_not_null(port_landmark, "Mapa deve ter marco estrategico de porto")
-	assert_true(port_landmark is StaticBody3D, "Marco estrategico deve ser clicavel por raycast")
-	assert_true(port_landmark.has_meta("strategic_landmark"), "Marco estrategico deve expor metadado de leitura")
-	assert_false((port_landmark.get_meta("landmark_context", {}) as Dictionary).is_empty(), "Marco estrategico deve carregar contexto para popup")
-	assert_not_null(port_landmark.get_node_or_null("LandmarkClickArea"), "Marco estrategico deve ter area fisica de clique")
-	assert_not_null(landmark_layer.get_node_or_null("Landmark_Centro_Imperial"), "Mapa deve ter marco estrategico de centro urbano")
-	assert_not_null(landmark_layer.get_node_or_null("Landmark_Dunas_Do_Sol"), "Mapa deve ter marco estrategico turistico")
+	assert_null(port_landmark, "Porto Azul nao deve ser instanciado como no 3D enquanto o foco esta em Nova Esperanca")
+	var port_governance: Node = landmark_layer.get_node_or_null("Landmark_Agencia_Concessoes")
+	assert_null(port_governance, "Orgao de concessoes do Porto Azul nao deve ser instanciado no bairro inicial")
+	assert_null(landmark_layer.get_node_or_null("Landmark_Centro_Imperial"), "Centro Imperial fechado nao deve ser instanciado na cena inicial")
+	assert_null(landmark_layer.get_node_or_null("Landmark_Dunas_Do_Sol"), "Marco turistico fechado nao deve ser instanciado na cena inicial")
 	var road_layer: Node = map.get_node_or_null("RoadLayer")
 	assert_not_null(road_layer, "Mapa deve ter camada visual de malha viária")
 	var local_road: Node = _find_child_with_prefix(road_layer, "Rua_Local_")
@@ -320,9 +338,16 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(_find_child_with_prefix_and_fragment(road_layer, "Rua_Local_", "Calcada_"), "Ruas locais devem ter calçadas visíveis nas bordas")
 	assert_true(_count_children_with_prefix_and_fragment(road_layer, "Rua_Local_", "_X_") >= 2, "Bairro detalhado deve ter ruas locais verticais suficientes para evitar miolo sem acesso")
 	assert_true(_count_children_with_prefix_and_fragment(road_layer, "Rua_Local_", "_Z_") >= 2, "Bairro detalhado deve ter ruas locais horizontais suficientes para evitar miolo sem acesso")
+	assert_true(
+		_has_irregular_local_road_spacing(road_layer, "nova_esperanca", float(map.get("lot_size")) + float(map.get("lot_gap"))),
+		"Malha local do bairro inicial deve alternar espaçamento 2/3 para quebrar grade visual rígida"
+	)
 	assert_not_null(_find_child_with_prefix(road_layer, "Rua_Perimetral_"), "Bairros detalhados devem ter rua perimetral para lotes de borda")
 	assert_not_null(_find_child_with_prefix_and_fragment(road_layer, "Rua_Perimetral_", "Calcada_"), "Rua perimetral deve ter calçadas visíveis")
 	_assert_region_perimeter_roads_outside_lots(map, road_layer, "nova_esperanca")
+	_assert_landmark_clear_of_local_roads(local_government, road_layer, "nova_esperanca")
+	_assert_landmark_clear_of_local_roads(community_plaza, road_layer, "nova_esperanca")
+	_assert_landmark_clear_of_local_roads(community_service, road_layer, "nova_esperanca")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul"), "Mapa deve ter avenida principal norte-sul")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul_Faixa_Central"), "Avenida principal deve ter faixa central para leitura de hierarquia")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul_Borda_Oeste"), "Avenida principal deve ter borda visual discreta")
@@ -337,6 +362,11 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(_find_child_with_prefix(block_layer, "Calcada_"), "QuadraLayer deve desenhar calçadas leves nas quadras detalhadas")
 	assert_not_null(_find_child_with_prefix(block_layer, "Esquina_"), "QuadraLayer deve marcar esquinas para leitura urbana")
 	assert_true(
+		_count_variable_visual_blocks(block_layer, float(map.get("lot_size")), float(map.get("lot_gap"))) > 0,
+		"QuadraLayer deve variar dimensoes visuais de quadra alem do 2x2 regular"
+	)
+	assert_not_null(_find_child_with_prefix(block_layer, "Recorte_"), "QuadraLayer deve adicionar recortes visuais para quebrar retangulos rigidos")
+	assert_true(
 		_count_block_inner_variants(block_layer) >= 2,
 		"QuadraLayer deve variar miolos de quadra sem criar regra econômica"
 	)
@@ -347,6 +377,7 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(sector_node, "Setor do bairro deve ter nó identificável")
 	assert_not_null(sector_node.get_node_or_null("SectorLabel_Anchor"), "Setor deve ter ponto de ancoragem visual")
 	assert_not_null(sector_node.get_node_or_null("SectorLabel_GuideLine"), "Setor deve ter linha guia ligando rótulo ao local")
+	assert_not_null(sector_node.get_node_or_null("SectorSoftCorner_01"), "Setor deve ter marcadores visuais para suavizar o retangulo")
 	var context_layer: Node = map.get_node_or_null("NeighborhoodContextLayer")
 	assert_not_null(context_layer, "Mapa deve ter camada de contexto do bairro atual")
 	assert_not_null(context_layer.get_node_or_null("CurrentNeighborhoodLabel"), "Bairro atual deve ter rótulo discreto de contexto")
@@ -452,6 +483,32 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_true(absf(residential_door.position.x) <= 0.05, "Porta deve ficar centralizada na fachada de acesso")
 	var residential_access: MeshInstance3D = building_details.get_node("ResidentialAccessPath") as MeshInstance3D
 	assert_true(residential_access.position.z < residential_door.position.z, "Acesso interno deve sair da fachada para a rua/calçada frontal")
+	var variable_frontage_lot_state: Dictionary = _find_lot_on_odd_horizontal_local_road(map, road_layer, "nova_esperanca")
+	assert_false(variable_frontage_lot_state.is_empty(), "Teste deve encontrar lote encostado em rua local 2/3 que quebraria a regra antiga par/impar")
+	if not variable_frontage_lot_state.is_empty():
+		var variable_frontage_lot_id: String = str(variable_frontage_lot_state.get("lot_id", ""))
+		var variable_frontage_lot: Node = map.get_node_or_null(variable_frontage_lot_id)
+		assert_not_null(variable_frontage_lot, "Lote de teste da malha 2/3 deve existir no chunk detalhado")
+		var visual_lot_state: Dictionary = variable_frontage_lot_state.duplicate(true)
+		visual_lot_state["status"] = "owned"
+		visual_lot_state["owner_id"] = "player"
+		visual_lot_state["building_type"] = "casa_simples"
+		visual_lot_state["planned_building_type"] = ""
+		visual_lot_state["visual_state"] = "ativo_concluido"
+		GameState.map_lots[variable_frontage_lot_id] = visual_lot_state
+		variable_frontage_lot.call("apply_lot_state", visual_lot_state)
+		variable_frontage_lot.call("refresh_visual_from_state", false)
+		var variable_building: MeshInstance3D = variable_frontage_lot.find_child("Building_*", true, false) as MeshInstance3D
+		assert_not_null(variable_building, "Lote na malha 2/3 deve criar prédio visual")
+		var variable_details: Node = variable_frontage_lot.get_node_or_null("BuildingDetails")
+		assert_not_null(variable_details, "Prédio na malha 2/3 deve expor detalhes de fachada")
+		if variable_details != null:
+			var variable_door: MeshInstance3D = variable_details.get_node("ResidentialDoor") as MeshInstance3D
+			var variable_access: MeshInstance3D = variable_details.get_node("ResidentialAccessPath") as MeshInstance3D
+			assert_true(variable_door.position.z < 0.0, "Porta deve apontar para a rua local real da malha 2/3, não para a cadência fixa antiga")
+			assert_true(variable_access.position.z < variable_door.position.z, "Acesso deve sair da fachada até a rua local real da malha 2/3")
+		if variable_building != null:
+			assert_true(variable_building.position.z > 0.0, "Prédio deve recuar para dentro do lote a partir da rua local real da malha 2/3")
 	var collision_shape: CollisionShape3D = owned_lot.get_node("Collision") as CollisionShape3D
 	var collision_box := collision_shape.shape as BoxShape3D
 	assert_true(collision_box.size.y > 0.25, "Colisão do lote construído deve subir até o prédio para permitir seleção")
@@ -522,6 +579,57 @@ func test_map_visual_layers_expose_territorial_state():
 	GameState.player = original_player
 	GameState.region_unlock_projects = original_projects
 	GameState.regional_population = original_regional_population
+	GameState.strategic_landmark_projects = original_landmark_projects
+
+
+func test_strategic_landmarks_progress_from_imperial_work_to_active_landmark() -> void:
+	"""Marcos institucionais devem maturar por 60-90 dias antes de ficarem ativos."""
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_landmark_projects := GameState.get_strategic_landmark_projects_snapshot()
+	var original_regional_population := GameState.regional_population.duplicate(true)
+
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.strategic_landmark_projects = {}
+	GameState.ensure_map_lots_initialized()
+	GameState.call("_sync_strategic_landmark_projects", "test_landmark_progress")
+
+	var initial_projects: Dictionary = GameState.get_strategic_landmark_projects_snapshot()
+	var local_project: Dictionary = initial_projects.get("Landmark_Governo_Imperial_Local", {})
+	assert_eq(str(local_project.get("phase", "")), "under_construction", "Orgao local deve entrar como obra institucional ao liberar o bairro")
+	assert_eq(int(local_project.get("duration_days", 0)), 75, "Posto local deve usar prazo intermediario de 60-90 dias")
+	assert_eq(str(local_project.get("crew_id", "")), "imperio_construction_team", "Obra deve ser atribuida a equipe do Imperio")
+
+	for _day in range(75):
+		GameState.advance_day()
+
+	var completed_projects: Dictionary = GameState.get_strategic_landmark_projects_snapshot()
+	var completed_project: Dictionary = completed_projects.get("Landmark_Governo_Imperial_Local", {})
+	assert_eq(str(completed_project.get("phase", "")), "completed", "Marco deve concluir depois do prazo institucional")
+	assert_eq(int(completed_project.get("days_remaining", 1)), 0, "Marco concluido nao deve manter prazo pendente")
+
+	var map: Node3D = MapGenerator.new()
+	add_child_autofree(map)
+	await _wait_for_map_visual_bootstrap(map)
+	var landmark_layer: Node = map.get_node_or_null("StrategicLandmarks")
+	assert_not_null(landmark_layer, "Mapa deve recriar camada de marcos apos conclusao")
+	var local_government: Node = landmark_layer.get_node_or_null("Landmark_Governo_Imperial_Local")
+	assert_not_null(local_government, "Posto local deve continuar visivel apos conclusao")
+	assert_eq(str(local_government.get_meta("landmark_phase", "")), "completed", "Marco concluido deve ficar ativo no visual")
+	assert_not_null(local_government.get_node_or_null("PublicServiceQueue"), "Marco ativo deve ganhar ambientacao conforme funcao")
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+	GameState.strategic_landmark_projects = original_landmark_projects
 
 
 func _mark_initial_region_mature_for_expansion() -> void:
@@ -549,6 +657,17 @@ func _mark_initial_region_mature_for_expansion() -> void:
 		lot["upt_occupied"] = int(lot.get("upt_capacity", 1))
 		GameState.update_lot_state(lot)
 		occupied_upt += int(lot.get("upt_occupied", 0))
+
+
+func _wait_for_map_visual_bootstrap(map: Node) -> void:
+	for _frame in range(30):
+		if map != null and map.has_method("is_visual_bootstrap_complete") and bool(map.call("is_visual_bootstrap_complete")):
+			return
+		await get_tree().process_frame
+	assert_true(
+		map != null and map.has_method("is_visual_bootstrap_complete") and bool(map.call("is_visual_bootstrap_complete")),
+		"Bootstrap visual do mapa deve concluir em poucos frames"
+	)
 
 
 func _find_lot_by_region(map: Node, region_id: String) -> Node:
@@ -638,6 +757,115 @@ func _count_children_with_prefix_and_fragment(parent: Node, prefix: String, frag
 			total += 1
 	return total
 
+func _has_irregular_local_road_spacing(road_layer: Node, region_id: String, lot_step: float) -> bool:
+	if road_layer == null:
+		return false
+	var regular_gap := lot_step * 2.0
+	var vertical_positions: Array[float] = []
+	var horizontal_positions: Array[float] = []
+	for child in road_layer.get_children():
+		var child_name := str(child.name)
+		if child_name.contains("Calcada"):
+			continue
+		if child_name.begins_with("Rua_Local_%s_X_" % region_id):
+			vertical_positions.append(float((child as Node3D).position.x))
+		elif child_name.begins_with("Rua_Local_%s_Z_" % region_id):
+			horizontal_positions.append(float((child as Node3D).position.z))
+	vertical_positions.sort()
+	horizontal_positions.sort()
+	return _has_spacing_larger_than_regular(vertical_positions, regular_gap) or _has_spacing_larger_than_regular(horizontal_positions, regular_gap)
+
+func _has_spacing_larger_than_regular(positions: Array[float], regular_gap: float) -> bool:
+	for index in range(1, positions.size()):
+		if absf(positions[index] - positions[index - 1]) > regular_gap * 1.25:
+			return true
+	return false
+
+func _find_lot_on_odd_horizontal_local_road(map: Node, road_layer: Node, region_id: String) -> Dictionary:
+	if road_layer == null:
+		return {}
+	for child in road_layer.get_children():
+		var child_name := str(child.name)
+		if not child_name.begins_with("Rua_Local_%s_Z_" % region_id):
+			continue
+		if child_name.contains("Calcada"):
+			continue
+		var parts := child_name.split("_")
+		var boundary: int = int(parts[parts.size() - 1])
+		if boundary % 2 == 0:
+			continue
+		for lot_state_value in GameState.get_map_lots_snapshot().values():
+			if typeof(lot_state_value) != TYPE_DICTIONARY:
+				continue
+			var lot_state: Dictionary = lot_state_value
+			if str(lot_state.get("neighborhood_id", "")) != region_id:
+				continue
+			if int(lot_state.get("grid_z", -1)) != boundary:
+				continue
+			var lot_id: String = str(lot_state.get("lot_id", ""))
+			if not lot_id.is_empty() and map.get_node_or_null(lot_id) != null:
+				return lot_state
+	return {}
+
+func _get_child_box_size(parent: Node, child_name: String) -> Vector3:
+	if parent == null:
+		return Vector3.ZERO
+	var child := parent.get_node_or_null(child_name) as MeshInstance3D
+	if child == null:
+		return Vector3.ZERO
+	var box_mesh := child.mesh as BoxMesh
+	if box_mesh == null:
+		return Vector3.ZERO
+	return box_mesh.size
+
+func _assert_landmark_clear_of_local_roads(landmark: Node, road_layer: Node, region_id: String) -> void:
+	assert_not_null(landmark, "Marco deve existir antes de validar assentamento urbano")
+	assert_not_null(road_layer, "RoadLayer deve existir antes de validar assentamento urbano")
+	if landmark == null or road_layer == null:
+		return
+	var landmark_3d := landmark as Node3D
+	assert_not_null(landmark_3d, "Marco deve ser Node3D para validar posicao urbana")
+	if landmark_3d == null:
+		return
+	var conflict_name := ""
+	for child in road_layer.get_children():
+		var child_name := str(child.name)
+		if child_name.contains("Calcada"):
+			continue
+		if not child_name.begins_with("Rua_Local_%s_" % region_id):
+			continue
+		var road := child as MeshInstance3D
+		if road == null:
+			continue
+		var box_mesh := road.mesh as BoxMesh
+		if box_mesh == null:
+			continue
+		if child_name.begins_with("Rua_Local_%s_X_" % region_id):
+			var vertical_clearance := box_mesh.size.x * 0.5 + 0.18
+			if absf(landmark_3d.global_position.x - road.global_position.x) <= vertical_clearance:
+				conflict_name = child_name
+				break
+		elif child_name.begins_with("Rua_Local_%s_Z_" % region_id):
+			var horizontal_clearance := box_mesh.size.z * 0.5 + 0.18
+			if absf(landmark_3d.global_position.z - road.global_position.z) <= horizontal_clearance:
+				conflict_name = child_name
+				break
+	assert_true(conflict_name.is_empty(), "Marco %s deve assentar no miolo de quadra, fora da rua local %s" % [str(landmark.name), conflict_name])
+
+func _assert_landmark_centered_on_single_lot(map: Node, landmark: Node) -> void:
+	assert_not_null(map, "Mapa deve existir antes de validar centro de lote")
+	assert_not_null(landmark, "Marco deve existir antes de validar centro de lote")
+	var landmark_3d := landmark as Node3D
+	if map == null or landmark_3d == null:
+		return
+	var lot_step: float = float(map.get("lot_size")) + float(map.get("lot_gap"))
+	var offset_x: float = (float(map.get("grid_width")) - 1.0) * lot_step / 2.0
+	var offset_z: float = (float(map.get("grid_depth")) - 1.0) * lot_step / 2.0
+	var grid_x: float = (landmark_3d.global_position.x + offset_x) / lot_step
+	var grid_z: float = (landmark_3d.global_position.z + offset_z) / lot_step
+	assert_true(absf(grid_x - roundf(grid_x)) <= 0.02, "Marco %s deve alinhar no centro X de um lote, nao no centro de uma quadra" % str(landmark.name))
+	assert_true(absf(grid_z - roundf(grid_z)) <= 0.02, "Marco %s deve alinhar no centro Z de um lote, nao no centro de uma quadra" % str(landmark.name))
+
 func _count_block_inner_variants(block_layer: Node) -> int:
 	var variants := {}
 	var prefixes: Array[String] = ["MioloVerde_", "MioloPatio_", "MioloTecnico_", "MioloPraca_", "MioloCaminho_"]
@@ -649,6 +877,24 @@ func _count_block_inner_variants(block_layer: Node) -> int:
 			if child_name.begins_with(prefix):
 				variants[prefix] = true
 	return variants.size()
+
+func _count_variable_visual_blocks(block_layer: Node, lot_size: float, lot_gap: float) -> int:
+	var total := 0
+	var regular_size := lot_size * 2.0 + lot_gap
+	if block_layer == null:
+		return total
+	for child in block_layer.get_children():
+		if not str(child.name).begins_with("Quadra_"):
+			continue
+		var mesh_instance := child as MeshInstance3D
+		if mesh_instance == null:
+			continue
+		var box_mesh := mesh_instance.mesh as BoxMesh
+		if box_mesh == null:
+			continue
+		if box_mesh.size.x > regular_size + lot_gap or box_mesh.size.z > regular_size + lot_gap:
+			total += 1
+	return total
 
 
 func test_panel_manager_legacy_removed():

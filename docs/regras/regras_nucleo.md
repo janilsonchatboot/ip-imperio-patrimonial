@@ -36,6 +36,7 @@ O ciclo diário deve:
 
 - avançar data;
 - atualizar obras em andamento;
+- lançar entrada diária de caixa para negócios comerciais de venda diária;
 - reduzir prazos;
 - verificar vencimentos;
 - checar encerramento de leilões;
@@ -54,7 +55,7 @@ Eventos sugeridos:
 
 O ciclo mensal deve processar:
 
-- renda de imóveis e negócios;
+- renda de imóveis e negócios sem recebimento diário;
 - custos fixos;
 - utilidades;
 - salários de profissionais;
@@ -126,6 +127,7 @@ Eventos já usados ou reservados para o MVP:
 - `calendar.gd` usa 30 dias por mês e 12 meses por ano (RefCounted estático).
 - `GameState.advance_day()` é a autoridade atual do avanço temporal (orquestrador).
 - `EconomyProcessor` tem `process_monthly_cycle()` como método principal: aceita `income_sources` e `expense_sources` separados, retorna detalhamento por origem (RefCounted estático).
+- `AssetRevenueProcessor.process_daily_business_revenues()` lança entrada de caixa diária para comércios com `operation_regime` `day_business` ou `essential_business`; o fechamento mensal usa um valor de caixa separado para não duplicar vendas já recebidas diariamente.
 - `EconomyProcessor.generate_monthly_bills()` gera contas de custo de vida, utilidades, IPTU e IR como `pending_bills` (não deduzidas do caixa).
 - `GovernanceProcessor` lança multas de governança como `pending_bills` de tipo `governance_fine`, sem desconto automático direto no caixa.
 - Multas por contas atrasadas respeitam a carência configurada e são lançadas uma vez por conta de origem.

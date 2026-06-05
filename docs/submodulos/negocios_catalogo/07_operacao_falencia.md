@@ -12,6 +12,7 @@ Custos, obrigações, risco de prejuízo e encerramento.
 - Parcial.
 - property_types.csv funciona como catálogo inicial de construções.
 - Negócios com maturação configurada já ajustam receita por maturidade e demanda regional.
+- Comércio com `operation_regime` `day_business` ou `essential_business` já recebe caixa diariamente, em 1/30 da receita mensal recalculada. O ciclo mensal mantém a competência para impostos, custos e relatórios, mas não paga de novo a receita diária.
 - Comércios, hotéis, pousadas e negócios até nível 3 já têm custo operacional agregado: utilidades + IPTU equivalem a 70% da base líquida de 1%, sem aluguel residencial.
 - Ainda não há falência operacional, exigência ativa de profissionais ou operação complexa por estoque/turno.
 
@@ -26,7 +27,7 @@ Custos, obrigações, risco de prejuízo e encerramento.
 ## Pendências
 
 - Expandir catálogo em categorias oficiais.
-- Expandir operação mensal por negócio para custos variáveis, profissionais, estoque simplificado e regime operacional.
+- Expandir operação por negócio para custos variáveis, profissionais, estoque simplificado, turnos e regimes além do comércio diário MVP.
 - Integrar falência operacional com leilões, reputação e Gazeta.
 
 ## Critério de conclusão

@@ -199,7 +199,7 @@ func _build_ui() -> void:
 	_title_label.text = "👥  Oponentes (NPCs)"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
-	_title_label.add_theme_font_size_override("font_size", 16)
+	_title_label.add_theme_font_size_override("font_size", 14)
 	_title_label.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
 	root.add_child(_title_label)
 
@@ -370,7 +370,7 @@ func _create_npc_widget(npc: Dictionary, rank: int) -> PanelContainer:
 	# Coluna avatar
 	var avatar_label := Label.new()
 	avatar_label.text = pers_emoji
-	avatar_label.add_theme_font_size_override("font_size", 18)
+	avatar_label.add_theme_font_size_override("font_size", 14)
 	avatar_label.custom_minimum_size = Vector2(28, 0)
 	avatar_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	inner.add_child(avatar_label)

@@ -13,12 +13,12 @@ const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
 const MODE_OPTIONS: Array[Dictionary] = [
 	{"id": "ownership", "label": "Propriedade"},
 	{"id": "region", "label": "Bairro"},
-	{"id": "vocation", "label": "Vocação"},
-	{"id": "class", "label": "Classe"},
-	{"id": "upt", "label": "UPT"},
 	{"id": "activity", "label": "Obras"},
-	{"id": "expansion", "label": "Expansão"},
 ]
+const ACTION_OPTIONS: Array[Dictionary] = [
+	{"id": "management", "label": "Gestão"},
+]
+const SUPPORTED_MODES: Array[String] = ["ownership", "region", "vocation", "class", "upt", "activity", "expansion"]
 
 var _map: Node = null
 var _current_mode: String = "ownership"
@@ -52,11 +52,11 @@ func _configure_layout() -> void:
 	anchor_right = 0.5
 	anchor_top = 0.0
 	anchor_bottom = 0.0
-	offset_left = -326.0
-	offset_right = 326.0
+	offset_left = -204.0
+	offset_right = 204.0
 	offset_top = 52.0
 	offset_bottom = 88.0
-	custom_minimum_size = Vector2(652.0, 36.0)
+	custom_minimum_size = Vector2(408.0, 36.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _build_controls() -> void:
@@ -86,15 +86,33 @@ func _build_controls() -> void:
 		button.text = str(option.get("label", mode_id))
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(86.0, 26.0)
+		button.custom_minimum_size = Vector2(92.0, 26.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_on_mode_pressed.bind(mode_id))
 		_UIStyle.style_tab_button(button)
 		row.add_child(button)
 		_buttons[mode_id] = button
 
+	for option: Dictionary in ACTION_OPTIONS:
+		var action_id := str(option.get("id", ""))
+		var action_button := Button.new()
+		action_button.name = "%sButton" % action_id.capitalize()
+		action_button.text = str(option.get("label", action_id))
+		action_button.focus_mode = Control.FOCUS_NONE
+		action_button.custom_minimum_size = Vector2(92.0, 26.0)
+		action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		action_button.pressed.connect(_on_action_pressed.bind(action_id))
+		_UIStyle.style_tab_button(action_button)
+		row.add_child(action_button)
+
 func _on_mode_pressed(mode: String) -> void:
 	set_mode(mode)
+
+func _on_action_pressed(action_id: String) -> void:
+	match action_id:
+		"management":
+			if UIManager != null and UIManager.has_method("open_management_center"):
+				UIManager.open_management_center("bills")
 
 func _update_buttons() -> void:
 	for mode: String in _buttons.keys():
@@ -103,7 +121,7 @@ func _update_buttons() -> void:
 			button.button_pressed = mode == _current_mode
 
 func _is_supported_mode(mode: String) -> bool:
-	for option: Dictionary in MODE_OPTIONS:
-		if str(option.get("id", "")) == mode:
+	for supported_mode: String in SUPPORTED_MODES:
+		if supported_mode == mode:
 			return true
 	return false

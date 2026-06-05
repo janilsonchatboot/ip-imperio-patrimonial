@@ -1,57 +1,33 @@
 extends RefCounted
 
 const MapVisualPalette := preload("res://scripts/map/map_visual_palette.gd")
+const RoadLayerBuilder := preload("res://scripts/map/road_layer_builder.gd")
+const StrategicLandmarkProgressProcessor := preload("res://scripts/map/strategic_landmark_progress_processor.gd")
 
 
 static func create(map_generator) -> Node3D:
 	var layer := Node3D.new()
 	layer.name = "StrategicLandmarks"
 
-	var landmarks: Array[Dictionary] = [
-		{"node_name": "Landmark_Governo_Imperial_Local", "region_id": "nova_esperanca", "kind": "governance_local", "anchor_x": 0.74, "anchor_z": 0.34},
-		{"node_name": "Landmark_Praca_Nova_Esperanca", "region_id": "nova_esperanca", "kind": "community_plaza", "anchor_x": 0.30, "anchor_z": 0.58},
-		{"node_name": "Landmark_Servicos_Nova_Esperanca", "region_id": "nova_esperanca", "kind": "community_service", "anchor_x": 0.56, "anchor_z": 0.72},
-		{"node_name": "Landmark_Cartorio_Registro_Imoveis", "region_id": "jardim_das_palmeiras", "kind": "governance_registry", "anchor_x": 0.62, "anchor_z": 0.44},
-		{"node_name": "Landmark_Junta_Regularizacao", "region_id": "vale_verde", "kind": "governance_regularization", "anchor_x": 0.38, "anchor_z": 0.62},
-		{"node_name": "Landmark_Fiscalizacao_Empresarial", "region_id": "centro_imperial", "kind": "governance_inspection", "anchor_x": 0.68, "anchor_z": 0.42},
-		{"node_name": "Landmark_Agencia_Tributaria", "region_id": "lagoa_clara", "kind": "governance_tax", "anchor_x": 0.42, "anchor_z": 0.56},
-		{"node_name": "Landmark_Agencia_Concessoes", "region_id": "porto_azul", "kind": "governance_concessions", "anchor_x": 0.54, "anchor_z": 0.30},
-		{"node_name": "Landmark_Tribunal_Patrimonial", "region_id": "alto_do_farol", "kind": "governance_court", "anchor_x": 0.50, "anchor_z": 0.48},
-		{"node_name": "Landmark_Centro_Mediacao", "region_id": "rio_claro", "kind": "governance_mediation", "anchor_x": 0.46, "anchor_z": 0.58},
-		{"node_name": "Landmark_Camara_Titulos", "region_id": "ponta_dourada", "kind": "governance_titles", "anchor_x": 0.46, "anchor_z": 0.42},
-		{"node_name": "Landmark_Execucao_Leiloes_Forcados", "region_id": "recanto_das_pontes", "kind": "governance_execution", "anchor_x": 0.58, "anchor_z": 0.52},
-		{"node_name": "Landmark_Unidade_Distrital_Nova_Redinha", "region_id": "nova_redinha", "kind": "governance_district", "anchor_x": 0.34, "anchor_z": 0.66},
-		{"node_name": "Landmark_Unidade_Distrital_Dunas_Do_Sol", "region_id": "dunas_do_sol", "kind": "governance_district", "anchor_x": 0.70, "anchor_z": 0.35},
-		{"node_name": "Landmark_Unidade_Distrital_Jardim_Potengi", "region_id": "jardim_potengi", "kind": "governance_district", "anchor_x": 0.34, "anchor_z": 0.38},
-		{"node_name": "Landmark_Unidade_Distrital_Mar_Serena", "region_id": "mar_serena", "kind": "governance_district", "anchor_x": 0.60, "anchor_z": 0.64},
-		{"node_name": "Landmark_Unidade_Distrital_Mirante_Azul", "region_id": "mirante_azul", "kind": "governance_district", "anchor_x": 0.40, "anchor_z": 0.36},
-		{"node_name": "Landmark_Unidade_Distrital_Bela_Enseada", "region_id": "bela_enseada", "kind": "governance_district", "anchor_x": 0.58, "anchor_z": 0.36},
-		{"node_name": "Landmark_Unidade_Distrital_Costa_Clara", "region_id": "costa_clara", "kind": "governance_district", "anchor_x": 0.34, "anchor_z": 0.62},
-		{"node_name": "Landmark_Unidade_Distrital_Praia_Bela", "region_id": "praia_bela", "kind": "governance_district", "anchor_x": 0.62, "anchor_z": 0.42},
-		{"node_name": "Landmark_Unidade_Distrital_Vila_Atlantica", "region_id": "vila_atlantica", "kind": "governance_district", "anchor_x": 0.38, "anchor_z": 0.56},
-		{"node_name": "Landmark_Unidade_Distrital_Morada_Do_Vento", "region_id": "morada_do_vento", "kind": "governance_district", "anchor_x": 0.64, "anchor_z": 0.58},
-		{"node_name": "Landmark_Unidade_Distrital_Parque_Dos_Coqueiros", "region_id": "parque_dos_coqueiros", "kind": "governance_district", "anchor_x": 0.34, "anchor_z": 0.44},
-		{"node_name": "Landmark_Unidade_Distrital_Distrito_Das_Dunas", "region_id": "distrito_das_dunas", "kind": "governance_district", "anchor_x": 0.52, "anchor_z": 0.64},
-		{"node_name": "Landmark_Porto_Azul", "region_id": "porto_azul", "kind": "port"},
-		{"node_name": "Landmark_Centro_Imperial", "region_id": "centro_imperial", "kind": "center"},
-		{"node_name": "Landmark_Lagoa_Clara", "region_id": "lagoa_clara", "kind": "water"},
-		{"node_name": "Landmark_Alto_Do_Farol", "region_id": "alto_do_farol", "kind": "institutional"},
-		{"node_name": "Landmark_Parque_Dos_Coqueiros", "region_id": "parque_dos_coqueiros", "kind": "nature"},
-		{"node_name": "Landmark_Dunas_Do_Sol", "region_id": "dunas_do_sol", "kind": "tourism"},
-		{"node_name": "Landmark_Recanto_Das_Pontes", "region_id": "recanto_das_pontes", "kind": "transport"}
-	]
+	var landmarks: Array[Dictionary] = StrategicLandmarkProgressProcessor.get_base_landmarks()
 	landmarks.append_array(_get_civic_landmarks_for_map())
+	var bounds_by_region: Dictionary = map_generator._collect_region_bounds()
 
 	for landmark: Dictionary in landmarks:
+		var region_id := str(landmark.get("region_id", ""))
+		var bounds: Dictionary = bounds_by_region.get(region_id, {})
+		if bounds.is_empty() or not map_generator._region_has_detailed_lots(bounds):
+			continue
 		_add_strategic_landmark(
 			map_generator,
 			layer,
 			str(landmark.get("node_name", "")),
-			str(landmark.get("region_id", "")),
+			region_id,
 			str(landmark.get("kind", "")),
 			float(landmark.get("anchor_x", 0.5)),
 			float(landmark.get("anchor_z", 0.5)),
-			landmark
+			landmark,
+			bounds
 		)
 	return layer
 
@@ -64,34 +40,108 @@ static func _add_strategic_landmark(
 	kind: String,
 	anchor_x: float = 0.5,
 	anchor_z: float = 0.5,
-	context_overrides: Dictionary = {}
+	context_overrides: Dictionary = {},
+	bounds: Dictionary = {}
 ) -> void:
 	if node_name.is_empty() or region_id.is_empty():
 		return
-	if not map_generator.has_region(region_id):
+	if bounds.is_empty():
 		return
 
-	var region_center: Vector3 = map_generator.get_region_anchor(region_id, anchor_x, anchor_z)
+	var region_center: Vector3 = _get_urban_aligned_landmark_position(map_generator, region_id, anchor_x, anchor_z, bounds)
 	var landmark := StaticBody3D.new()
 	landmark.name = node_name
 	landmark.position = Vector3(region_center.x, 0.28, region_center.z)
+	landmark.set_meta("region_id", region_id)
+	landmark.set_meta("landmark_kind", kind)
 	parent.add_child(landmark)
 
 	var color: Color = _get_landmark_color(kind)
 	var base_size: Vector2 = _get_landmark_base_size(map_generator, kind)
 	var height: float = _get_landmark_height(kind)
+	var project_state: Dictionary = _get_landmark_project_state(node_name)
+	var phase: String = str(project_state.get("phase", StrategicLandmarkProgressProcessor.PHASE_COMPLETED))
+	var progress: float = clampf(float(project_state.get("progress", 1.0)), 0.0, 1.0)
+	landmark.set_meta("landmark_phase", phase)
+	landmark.set_meta("landmark_project", project_state.duplicate(true))
 	landmark.set_meta("strategic_landmark", true)
-	landmark.set_meta("landmark_context", _build_strategic_landmark_context(map_generator, node_name, region_id, kind, context_overrides))
+	landmark.set_meta("landmark_context", _build_strategic_landmark_context(map_generator, node_name, region_id, kind, context_overrides, project_state, bounds))
 	if _is_governance_landmark(kind):
 		landmark.set_meta("governance_landmark", true)
-		landmark.set_meta("governance_context", _build_governance_landmark_context(map_generator, node_name, region_id, kind))
+		landmark.set_meta("governance_context", _build_governance_landmark_context(map_generator, node_name, region_id, kind, project_state, bounds))
 		_add_governance_landmark_collision(landmark, base_size, height)
 	else:
 		_add_strategic_landmark_collision(landmark, base_size, height)
 
 	_add_landmark_part(landmark, "Base", Vector3(base_size.x, 0.12, base_size.y), Vector3.ZERO, color.lerp(MapVisualPalette.SIDEWALK, 0.35), 0.04)
-	_add_landmark_part(landmark, "Volume", Vector3(base_size.x * 0.58, height, base_size.y * 0.58), Vector3(0.0, height * 0.5 + 0.08, 0.0), color, 0.08)
-	_add_landmark_detail(landmark, kind, base_size, height, color)
+	if phase == StrategicLandmarkProgressProcessor.PHASE_PLANNED:
+		_add_landmark_planned_detail(landmark, base_size)
+	elif phase == StrategicLandmarkProgressProcessor.PHASE_UNDER_CONSTRUCTION:
+		var build_height: float = maxf(height * 0.18, height * maxf(progress, 0.18))
+		_add_landmark_part(landmark, "Volume", Vector3(base_size.x * 0.58, build_height, base_size.y * 0.58), Vector3(0.0, build_height * 0.5 + 0.08, 0.0), color.lerp(MapVisualPalette.ROAD_PROJECT, 0.45), 0.05)
+		_add_landmark_construction_detail(landmark, base_size, height, progress)
+	else:
+		_add_landmark_part(landmark, "Volume", Vector3(base_size.x * 0.58, height, base_size.y * 0.58), Vector3(0.0, height * 0.5 + 0.08, 0.0), color, 0.08)
+		_add_landmark_detail(landmark, kind, base_size, height, color)
+		_add_landmark_activity_detail(landmark, kind, base_size, height)
+
+
+static func apply_visibility(map_generator, layer: Node3D) -> void:
+	if layer == null:
+		return
+	var bounds_by_region: Dictionary = map_generator._collect_region_bounds()
+	for child in layer.get_children():
+		if not child is Node3D:
+			continue
+		var region_id: String = str(child.get_meta("region_id", ""))
+		var bounds: Dictionary = bounds_by_region.get(region_id, {})
+		child.visible = not bounds.is_empty() and map_generator._region_has_detailed_lots(bounds)
+
+
+static func _get_urban_aligned_landmark_position(map_generator, region_id: String, anchor_x: float, anchor_z: float, bounds: Dictionary = {}) -> Vector3:
+	if bounds.is_empty():
+		return map_generator.get_region_anchor(region_id, anchor_x, anchor_z)
+
+	var min_grid_x: int = int(bounds.get("min_grid_x", 0))
+	var max_grid_x: int = int(bounds.get("max_grid_x", 0))
+	var min_grid_z: int = int(bounds.get("min_grid_z", 0))
+	var max_grid_z: int = int(bounds.get("max_grid_z", 0))
+	var block_x: Vector2i = _get_preferred_landmark_grid_span(region_id, min_grid_x, max_grid_x, "x", anchor_x)
+	var block_z: Vector2i = _get_preferred_landmark_grid_span(region_id, min_grid_z, max_grid_z, "z", anchor_z)
+	var step: float = map_generator.lot_size + map_generator.lot_gap
+	var offset_x: float = (map_generator.grid_width - 1) * step / 2.0
+	var offset_z: float = (map_generator.grid_depth - 1) * step / 2.0
+	var target_grid_x: float = lerpf(float(min_grid_x), float(max_grid_x), clampf(anchor_x, 0.0, 1.0))
+	var target_grid_z: float = lerpf(float(min_grid_z), float(max_grid_z), clampf(anchor_z, 0.0, 1.0))
+	var lot_grid_x: int = _get_preferred_landmark_lot_grid(block_x, target_grid_x)
+	var lot_grid_z: int = _get_preferred_landmark_lot_grid(block_z, target_grid_z)
+	return Vector3(float(lot_grid_x) * step - offset_x, 0.0, float(lot_grid_z) * step - offset_z)
+
+
+static func _get_preferred_landmark_grid_span(region_id: String, min_grid: int, max_grid: int, axis: String, anchor: float) -> Vector2i:
+	var boundaries: Array[int] = RoadLayerBuilder._get_local_road_boundaries(region_id, min_grid, max_grid, axis)
+	var edges: Array[int] = [min_grid]
+	edges.append_array(boundaries)
+	edges.append(max_grid + 1)
+	var clamped_anchor: float = clampf(anchor, 0.0, 1.0)
+	var target_grid: float = lerpf(float(min_grid), float(max_grid), clamped_anchor)
+	var best_span := Vector2i(min_grid, max_grid)
+	var best_score: float = INF
+	for index in range(edges.size() - 1):
+		var start_grid: int = int(edges[index])
+		var end_grid: int = int(edges[index + 1]) - 1
+		if end_grid < start_grid:
+			continue
+		var center_grid: float = (float(start_grid) + float(end_grid)) * 0.5
+		var score: float = absf(center_grid - target_grid)
+		if score < best_score:
+			best_score = score
+			best_span = Vector2i(start_grid, end_grid)
+	return best_span
+
+
+static func _get_preferred_landmark_lot_grid(span: Vector2i, target_grid: float) -> int:
+	return clampi(int(roundf(target_grid)), span.x, span.y)
 
 
 static func _get_civic_landmarks_for_map() -> Array[Dictionary]:
@@ -132,13 +182,31 @@ static func _is_governance_landmark(kind: String) -> bool:
 	return kind.begins_with("governance_")
 
 
-static func _build_governance_landmark_context(map_generator, node_name: String, region_id: String, kind: String) -> Dictionary:
+static func _get_landmark_project_state(node_name: String) -> Dictionary:
+	if GameState.has_method("get_strategic_landmark_projects_snapshot"):
+		var projects: Dictionary = GameState.get_strategic_landmark_projects_snapshot()
+		return StrategicLandmarkProgressProcessor.get_project_for_landmark(projects, node_name)
+	return {}
+
+
+static func _build_governance_landmark_context(
+	map_generator,
+	node_name: String,
+	region_id: String,
+	kind: String,
+	project_state: Dictionary = {},
+	bounds: Dictionary = {}
+) -> Dictionary:
 	return {
 		"node_name": node_name,
 		"kind": kind,
 		"organ_name": _get_governance_landmark_name(kind),
 		"region_id": region_id,
-		"region_name": _get_region_display_name(map_generator, region_id)
+		"region_name": _get_region_display_name(map_generator, region_id, bounds),
+		"landmark_phase": str(project_state.get("phase", StrategicLandmarkProgressProcessor.PHASE_COMPLETED)),
+		"construction_days_remaining": int(project_state.get("days_remaining", 0)),
+		"construction_progress": float(project_state.get("progress", 1.0)),
+		"construction_team": str(project_state.get("crew_id", ""))
 	}
 
 
@@ -147,14 +215,20 @@ static func _build_strategic_landmark_context(
 	node_name: String,
 	region_id: String,
 	kind: String,
-	context_overrides: Dictionary = {}
+	context_overrides: Dictionary = {},
+	project_state: Dictionary = {},
+	bounds: Dictionary = {}
 ) -> Dictionary:
 	var context := {
 		"node_name": node_name,
 		"kind": kind,
 		"landmark_name": _get_strategic_landmark_name(map_generator, kind, region_id),
 		"region_id": region_id,
-		"region_name": _get_region_display_name(map_generator, region_id)
+		"region_name": _get_region_display_name(map_generator, region_id, bounds),
+		"landmark_phase": str(project_state.get("phase", StrategicLandmarkProgressProcessor.PHASE_COMPLETED)),
+		"construction_days_remaining": int(project_state.get("days_remaining", 0)),
+		"construction_progress": float(project_state.get("progress", 1.0)),
+		"construction_team": str(project_state.get("crew_id", ""))
 	}
 	for key in context_overrides.keys():
 		context[key] = context_overrides[key]
@@ -221,9 +295,7 @@ static func _get_governance_landmark_name(kind: String) -> String:
 	return "Orgao do Governo Imperial"
 
 
-static func _get_region_display_name(map_generator, region_id: String) -> String:
-	var bounds_by_region: Dictionary = map_generator._collect_region_bounds()
-	var bounds: Dictionary = bounds_by_region.get(region_id, {})
+static func _get_region_display_name(map_generator, region_id: String, bounds: Dictionary = {}) -> String:
 	if not bounds.is_empty():
 		return str(bounds.get("name", region_id))
 	return region_id.replace("_", " ").capitalize()
@@ -269,6 +341,20 @@ static func _add_landmark_part(
 	instance.material_override = _make_material(color, emission_energy)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
+
+
+static func _add_landmark_planned_detail(parent: Node3D, base_size: Vector2) -> void:
+	_add_landmark_part(parent, "PlanningPermit", Vector3(base_size.x * 0.36, 0.04, base_size.y * 0.24), Vector3(0.0, 0.15, 0.0), MapVisualPalette.ROAD_PROJECT, 0.08)
+	_add_landmark_part(parent, "PlanningStakeA", Vector3(0.05, 0.18, 0.05), Vector3(-base_size.x * 0.38, 0.22, -base_size.y * 0.34), MapVisualPalette.ROAD_MARKING, 0.05)
+	_add_landmark_part(parent, "PlanningStakeB", Vector3(0.05, 0.18, 0.05), Vector3(base_size.x * 0.38, 0.22, base_size.y * 0.34), MapVisualPalette.ROAD_MARKING, 0.05)
+
+
+static func _add_landmark_construction_detail(parent: Node3D, base_size: Vector2, height: float, progress: float) -> void:
+	var scaffold_height: float = maxf(height * 0.38, height * clampf(progress + 0.20, 0.25, 0.90))
+	_add_landmark_part(parent, "ScaffoldX", Vector3(base_size.x * 0.72, scaffold_height, 0.035), Vector3(0.0, scaffold_height * 0.5 + 0.08, -base_size.y * 0.34), MapVisualPalette.ROAD_MARKING, 0.05)
+	_add_landmark_part(parent, "ScaffoldZ", Vector3(0.035, scaffold_height, base_size.y * 0.72), Vector3(-base_size.x * 0.34, scaffold_height * 0.5 + 0.08, 0.0), MapVisualPalette.ROAD_MARKING, 0.05)
+	_add_landmark_part(parent, "ImperialCrew", Vector3(base_size.x * 0.14, 0.13, base_size.y * 0.14), Vector3(base_size.x * 0.30, 0.19, base_size.y * 0.30), MapVisualPalette.SELECTED, 0.11)
+	_add_landmark_part(parent, "ConstructionMaterial", Vector3(base_size.x * 0.26, 0.08, base_size.y * 0.18), Vector3(-base_size.x * 0.28, 0.16, base_size.y * 0.30), MapVisualPalette.ROAD_PROJECT, 0.06)
 
 
 static func _add_landmark_detail(parent: Node3D, kind: String, base_size: Vector2, height: float, color: Color) -> void:
@@ -319,6 +405,21 @@ static func _add_landmark_detail(parent: Node3D, kind: String, base_size: Vector
 			_add_landmark_part(parent, "OfficeSign", Vector3(base_size.x * 0.28, 0.07, base_size.y * 0.28), Vector3(0.0, height + 0.14, 0.0), MapVisualPalette.SELECTED, 0.12)
 
 
+static func _add_landmark_activity_detail(parent: Node3D, kind: String, base_size: Vector2, height: float) -> void:
+	if kind == "port":
+		_add_landmark_part(parent, "CargoActivity", Vector3(base_size.x * 0.20, 0.11, base_size.y * 0.18), Vector3(base_size.x * 0.32, 0.22, base_size.y * 0.24), MapVisualPalette.ROAD_PORT, 0.12)
+	elif kind == "transport":
+		_add_landmark_part(parent, "TransitPulse", Vector3(base_size.x * 0.18, 0.08, base_size.y * 0.12), Vector3(base_size.x * 0.34, 0.20, 0.0), MapVisualPalette.ROAD_BRIDGE, 0.12)
+	elif kind == "community_plaza" or kind == "nature" or kind == "tourism":
+		_add_landmark_part(parent, "VisitorActivity", Vector3(base_size.x * 0.12, 0.09, base_size.y * 0.12), Vector3(-base_size.x * 0.30, 0.21, -base_size.y * 0.28), MapVisualPalette.COMPLETE, 0.08)
+	elif kind == "water":
+		_add_landmark_part(parent, "WaterMovement", Vector3(base_size.x * 0.60, 0.025, base_size.y * 0.12), Vector3(0.0, 0.18, -base_size.y * 0.18), MapVisualPalette.WATER, 0.12)
+	elif kind == "community_service" or kind.begins_with("governance_") or kind == "imperial_police_station":
+		_add_landmark_part(parent, "PublicServiceQueue", Vector3(base_size.x * 0.44, 0.04, base_size.y * 0.09), Vector3(0.0, 0.18, base_size.y * 0.50), MapVisualPalette.INFO, 0.08)
+	elif kind == "biblical_monument" or kind == "christian_church" or kind == "institutional" or kind == "center":
+		_add_landmark_part(parent, "CivicMovement", Vector3(base_size.x * 0.22, 0.08, base_size.y * 0.12), Vector3(base_size.x * 0.28, height + 0.12, -base_size.y * 0.26), MapVisualPalette.SELECTED, 0.10)
+
+
 static func _get_landmark_color(kind: String) -> Color:
 	if kind.begins_with("governance_"):
 		return MapVisualPalette.LANDMARK_GOVERNANCE
@@ -349,44 +450,48 @@ static func _get_landmark_color(kind: String) -> Color:
 
 
 static func _get_landmark_base_size(map_generator, kind: String) -> Vector2:
+	if kind == "governance_local":
+		return Vector2(map_generator.lot_size * 0.74, map_generator.lot_size * 0.64)
 	if kind == "governance_district":
-		return Vector2(map_generator.lot_size * 0.86, map_generator.lot_size * 0.78)
+		return Vector2(map_generator.lot_size * 0.70, map_generator.lot_size * 0.62)
 	if kind.begins_with("governance_"):
-		return Vector2(map_generator.lot_size * 1.18, map_generator.lot_size * 1.04)
+		return Vector2(map_generator.lot_size * 0.88, map_generator.lot_size * 0.78)
 	match kind:
 		"center":
-			return Vector2(map_generator.lot_size * 1.15, map_generator.lot_size * 1.15)
+			return Vector2(map_generator.lot_size * 0.94, map_generator.lot_size * 0.94)
 		"port", "transport":
-			return Vector2(map_generator.lot_size * 1.35, map_generator.lot_size * 0.92)
+			return Vector2(map_generator.lot_size * 0.92, map_generator.lot_size * 0.58)
 		"water", "nature", "tourism":
-			return Vector2(map_generator.lot_size * 1.25, map_generator.lot_size * 1.00)
+			return Vector2(map_generator.lot_size * 0.86, map_generator.lot_size * 0.70)
 		"community_plaza":
-			return Vector2(map_generator.lot_size * 0.92, map_generator.lot_size * 0.92)
+			return Vector2(map_generator.lot_size * 0.52, map_generator.lot_size * 0.52)
 		"community_service":
-			return Vector2(map_generator.lot_size * 0.82, map_generator.lot_size * 0.72)
+			return Vector2(map_generator.lot_size * 0.50, map_generator.lot_size * 0.44)
 		"biblical_monument":
-			return Vector2(map_generator.lot_size * 0.86, map_generator.lot_size * 0.80)
+			return Vector2(map_generator.lot_size * 0.56, map_generator.lot_size * 0.52)
 		"christian_church":
-			return Vector2(map_generator.lot_size * 1.02, map_generator.lot_size * 0.90)
+			return Vector2(map_generator.lot_size * 0.68, map_generator.lot_size * 0.60)
 		"imperial_police_station":
-			return Vector2(map_generator.lot_size * 0.96, map_generator.lot_size * 0.86)
+			return Vector2(map_generator.lot_size * 0.64, map_generator.lot_size * 0.56)
 	return Vector2(map_generator.lot_size, map_generator.lot_size)
 
 
 static func _get_landmark_height(kind: String) -> float:
+	if kind == "governance_local":
+		return 0.56
 	if kind == "governance_district":
-		return 0.46
+		return 0.38
 	if kind in ["governance_tax", "governance_court", "governance_concessions", "governance_titles"]:
-		return 1.05
+		return 0.74
 	if kind.begins_with("governance_"):
-		return 0.82
+		return 0.60
 	match kind:
 		"center":
-			return 1.55
-		"institutional":
 			return 1.05
+		"institutional":
+			return 0.76
 		"port", "transport":
-			return 0.58
+			return 0.34
 		"water", "nature", "tourism":
 			return 0.36
 		"community_plaza":

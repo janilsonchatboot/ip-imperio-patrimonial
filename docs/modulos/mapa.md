@@ -120,6 +120,9 @@ Atualmente:
 - cada lote possui UPT ocupada;
 - a construção respeita `upt_cost <= upt_capacity`;
 - o mapa visual possui `StrategicLandmarks`, incluindo malha institucional do Governo Imperial: posto local no bairro inicial, órgãos principais em bairros estratégicos e unidades distritais nos demais;
+- `StrategicLandmarkLayerBuilder` assenta marcos em um lote visual dentro do miolo de quadra mais próximo do anchor declarado, evitando praça/prédio sobre ruas locais após a malha 2/3 e impedindo que órgãos compactos ocupem vários lotes;
+- marcos de bairros sem detalhe/foco não são instanciados como nós 3D; marcos locais do bairro inicial usam footprint compacto para não consumir lotes demais;
+- `StrategicLandmarkProgressProcessor` controla planejado -> em obra -> concluído para marcos estratégicos/cívicos/governamentais; ao entrar em bairro ativo/desbloqueado, o marco vira obra institucional do Império por 60 a 90 dias e só depois aparece como marco ativo com ambientação conforme propósito;
 - o bairro inicial possui guia ativo em [[docs/submodulos/mapa/guia_refinamento_visual_bairro_inicial|Guia — Refinamento visual do bairro inicial]];
 - o painel de lote exibe dados territoriais;
 - o mapa visual usa modo padrão por propriedade/status e prepara modos separados para vocação, classe, UPT e atividade;
@@ -127,12 +130,16 @@ Atualmente:
 - o mapa exibe guias territoriais iniciais de costa, rio, porto e aeroporto;
 - o mapa desenha `RoadLayer` com ruas locais, avenidas, estrada costeira, ponte/acesso, corredor logístico e via portuária;
 - ruas e calçadas já aparecem visualmente no bairro inicial, com avenidas principais, ruas locais, ruas perimetrais e margens de calçada;
+- as ruas locais do bairro detalhado alternam espaçamentos 2/3 por bairro/eixo para reduzir a grade visual rígida;
 - o mapa desenha `QuadraLayer` para leitura visual de quadras, sem alterar domínio de lotes ou UPT;
-- a leitura atual de quadra usa agrupamento visual 2x2 alinhado à cadência das ruas locais, reduzindo lotes visualmente presos;
+- a leitura atual de quadra alterna agrupamentos visuais 2x2, 3x2 e 2x3 dentro do mesmo bairro, com recortes e miolos deslocados para reduzir retângulos rígidos;
+- `QuadraLayer` instancia quadras apenas em bairros detalhados/liberados/focados; bairros totalmente bloqueados ficam como `RegionCovers`;
+- `NeighborhoodSectorLayer` usa setores visuais assimétricos para liberado, próxima abertura e bloqueado;
 - construções usam recuo dentro do lote para não invadir rua/calçada, com área de implantação menor em lotes simples e em lotes mesclados;
-- fachadas básicas possuem portas, vitrines, janelas e acesso/calçada interna; a orientação usa a frente visual do lote/conjunto calculada pela cadência da malha viária local;
+- fachadas básicas possuem portas, vitrines, janelas e acesso/calçada interna; a orientação usa a frente visual do lote/conjunto calculada pelos mesmos limites locais 2/3 de `RoadLayerBuilder`;
 - o mapa aplica LOD visual por distância de câmera: distante para cidade/quadras, médio para quadras/lotes e próximo para lote/construção/marcadores;
 - o mapa usa carregamento visual por bairro/chunk: bairro desbloqueado/focado recebe detalhe, bairros bloqueados permanecem simplificados/congelados;
+- `MapGenerator` faz bootstrap visual em fases: cria o necessário para a primeira leitura do bairro/lotes e distribui `RoadLayer`, setores, quadras, capas, contexto, marcos e overlays pelos frames seguintes;
 - cada bairro possui dados iniciais de malha viária por `road_infrastructure.csv`;
 - cada lote recebe `road_access`, `street_quality`, `main_access`, `local_road_type`, `main_road_type`, `unlock_road_type`, `logistics_access` e fatores derivados de valor/demanda/logística;
 - o mapa possui navegação operacional de câmera: pan, zoom, rotação, foco no lote selecionado, foco em bairro via painel regional e retorno ao centro;
@@ -528,6 +535,7 @@ Estado atual:
 - barra visual de ocupação UPT aparece somente no modo `upt`;
 - guias territoriais iniciais de costa, rio, porto e aeroporto;
 - camada `StrategicLandmarks` para marcos visuais simples de porto, centro, lagoa, instituição/farol, parque, turismo, transporte e órgãos do Governo Imperial;
+- `StrategicLandmarks` lê `map.strategic_landmark_projects` para desenhar cada marco como planejado, canteiro de obra institucional ou marco concluído;
 - marcos estratégicos não governamentais são clicáveis e abrem `StrategicLandmarkDetailDialog`, com leitura territorial do que o bloco representa e como ele deve evoluir no mapa;
 - atualização visual por eventos de compra, construção, leilão e mudança de estado;
 - `MapGenerator` como coordenador visual: materiais, composição de camadas, eventos e LOD;
@@ -621,7 +629,10 @@ Eventos atuais ou esperados relacionados ao mapa:
 - `auction_bid_placed`;
 - `auction_finalized`;
 - `regional_population_updated`;
-- `asset_revenues_recalculated`.
+- `asset_revenues_recalculated`;
+- `strategic_landmark_project_started`;
+- `strategic_landmark_progress_updated`;
+- `strategic_landmark_completed`.
 
 Eventos futuros:
 

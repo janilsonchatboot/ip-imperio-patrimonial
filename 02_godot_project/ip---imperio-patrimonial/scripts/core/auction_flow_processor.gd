@@ -288,8 +288,8 @@ static func _create_concession_asset(auction: Dictionary) -> Dictionary:
 	var concession_id: String = str(auction.get("concession_id", ""))
 	var concession: Dictionary = AuctionProcessor.get_concession_state(concession_id)
 	var final_price: float = float(auction.get("final_price", auction.get("current_bid", 0.0)))
-	var monthly_revenue: float = float(concession.get("monthly_revenue", 0.0))
-	var monthly_cost: float = float(concession.get("monthly_cost", 0.0))
+	var monthly_revenue: float = float(auction.get("monthly_revenue", concession.get("monthly_revenue", 0.0)))
+	var monthly_cost: float = float(auction.get("monthly_cost", concession.get("monthly_cost", 0.0)))
 	return {
 		"id": "concession_%s_%s" % [concession_id, str(auction.get("id", ""))],
 		"type": "concession",
@@ -298,11 +298,19 @@ static func _create_concession_asset(auction: Dictionary) -> Dictionary:
 		"concession_id": concession_id,
 		"name": str(concession.get("name", auction.get("concession_name", concession_id))),
 		"service_type": str(concession.get("service_type", auction.get("service_type", ""))),
-		"market_value": max(final_price, float(concession.get("market_value", 0.0))),
+		"market_value": max(final_price, float(auction.get("appraisal_value", concession.get("market_value", 0.0)))),
 		"purchase_price": final_price,
 		"monthly_revenue": monthly_revenue,
 		"monthly_cost": monthly_cost,
 		"monthly_income": monthly_revenue - monthly_cost,
+		"market_driver_score": float(auction.get("market_driver_score", 0.0)),
+		"market_driver_summary": str(auction.get("market_driver_summary", "")),
+		"service_load": float(auction.get("service_load", 0.0)),
+		"tariff_revenue_estimate": float(auction.get("tariff_revenue_estimate", 0.0)),
+		"operational_cost_estimate": float(auction.get("operational_cost_estimate", 0.0)),
+		"operational_margin_estimate": float(auction.get("operational_margin_estimate", 0.0)),
+		"failure_risk": float(auction.get("failure_risk", 0.0)),
+		"fiscalization_pressure": float(auction.get("fiscalization_pressure", 0.0)),
 		"term_years": int(auction.get("term_years", concession.get("term_years", 5))),
 		"remaining_months": int(auction.get("term_years", concession.get("term_years", 5))) * 12,
 		"source_module": "auction",

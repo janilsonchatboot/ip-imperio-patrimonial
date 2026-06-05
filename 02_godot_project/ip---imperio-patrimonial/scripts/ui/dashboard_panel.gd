@@ -76,7 +76,7 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "Dashboard Patrimonial"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_UIStyle.style_label(title, _UIStyle.GOLD_LIGHT, 18)
+	_UIStyle.style_label(title, _UIStyle.GOLD_LIGHT, 14)
 	root.add_child(title)
 
 	_summary_label = Label.new()

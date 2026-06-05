@@ -9,11 +9,12 @@ Operação, custos e expansão.
 
 ## Estado atual
 
-- **MVP implementado.** Catálogo com 2 níveis de gerente (N1, N2) no CSV.
-- Gerente N1 (R$ 5.000/mês) disponível a partir do nível Bronze (2).
-- Gerente N2 (R$ 12.000/mês) disponível a partir do nível Prata (3).
-- **Gestor Patrimonial** (R$ 6.000/mês, bônus operacional +2) disponível a partir do nível Prata (3).
-- **Gestor de Investimentos** (R$ 8.000/mês, bônus de investimento +1) disponível a partir do nível Prata (3).
+- **MVP implementado.** Catálogo com 3 níveis de gerente (N1, N2, N3), gestor patrimonial e gestor de investimentos no CSV.
+- Gerente N1 (R$ 3.500/mês) disponível a partir do nível Bronze (2).
+- Gerente N2 (R$ 7.000/mês) disponível a partir do nível Prata (3).
+- Gerente N3 (R$ 12.000/mês) disponível a partir do nível Prata (3), para operação estratégica maior.
+- **Gestor Patrimonial** (R$ 7.000/mês, bônus operacional +2) disponível a partir do nível Prata (3).
+- **Gestor de Investimentos** (R$ 9.500/mês, bônus de investimento +1) disponível a partir do nível Prata (3).
 - Custo mensal integrado ao `monthly_costs` do participante.
 - Profissional obrigatório para governança apenas quando algum ativo construído declara `requires_manager=true` no catálogo.
 - NPCs contratam gerente automaticamente ao atingir nível Prata.
@@ -29,14 +30,13 @@ Operação, custos e expansão.
 - ✅ Bônus operacional de gestor (+2 leilões) integrado a `Participant.get_operational_limits()`.
 - ✅ Bônus de investimento (+1 ações) integrado.
 - Pendente: Notificações e Gazeta.
-- Pendente: UI de contratação/demissão.
+- ✅ UI de contratação/demissão via aba **Equipe** da Central de Gestão.
 
 ## Pendências
 
-- UI de contratação/demissão.
 - Notificações toast.
-- Custos debitados automaticamente no ciclo mensal.
+- Dicas e oportunidades geradas pelos gestores.
 
 ## Critério de conclusão
 
-Parcial. Catálogo, contratação, bônus, governança e NPCs implementados. Falta UI e notificações.
+Parcial. Catálogo, contratação, bônus, governança, UI de Equipe e NPCs implementados. Faltam dicas/oportunidades e notificações específicas.

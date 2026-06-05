@@ -5,8 +5,8 @@ const _BaseVM = preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
 
 const POPUP_SIZE := Vector2i(1040, 620)
 const SECTION_MIN_WIDTH := 300
-const TITLE_FONT_SIZE := 20
-const SECTION_TITLE_FONT_SIZE := 15
+const TITLE_FONT_SIZE := 14
+const SECTION_TITLE_FONT_SIZE := 13
 const BODY_FONT_SIZE := 14
 
 var _built := false
@@ -228,12 +228,17 @@ func _ensure_ui() -> void:
 	title = "Governanca Imperial"
 
 	var root_panel := PanelContainer.new()
+	root_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_panel.custom_minimum_size = Vector2.ZERO
 	root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_panel.add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.95))
 	add_child(root_panel)
 
 	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_theme_constant_override("margin_left", 18)
 	margin.add_theme_constant_override("margin_top", 16)
 	margin.add_theme_constant_override("margin_right", 18)

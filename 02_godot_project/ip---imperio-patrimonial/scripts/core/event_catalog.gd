@@ -345,6 +345,37 @@ const CIVIC_LANDMARK_BUILT := "civic_landmark_built"
 #   "population_at_creation": int,
 # }
 
+## Obra institucional de marco/órgão iniciada pelo Império.
+## Emitido por: GameState via StrategicLandmarkProgressProcessor
+const STRATEGIC_LANDMARK_PROJECT_STARTED := "strategic_landmark_project_started"
+# Payload: {
+#   "id": String,
+#   "node_name": String,
+#   "region_id": String,
+#   "kind": String,
+#   "duration_days": int,
+#   "crew_id": String,
+# }
+
+## Obra institucional de marco/órgão avançou no ciclo diário.
+## Emitido por: GameState via StrategicLandmarkProgressProcessor
+const STRATEGIC_LANDMARK_PROGRESS_UPDATED := "strategic_landmark_progress_updated"
+# Payload: {
+#   "date": String,
+#   "updated": Array,
+# }
+
+## Marco/órgão institucional concluído e ativado no mapa.
+## Emitido por: GameState via StrategicLandmarkProgressProcessor
+const STRATEGIC_LANDMARK_COMPLETED := "strategic_landmark_completed"
+# Payload: {
+#   "id": String,
+#   "node_name": String,
+#   "region_id": String,
+#   "kind": String,
+#   "completed_date": String,
+# }
+
 ## Receitas de ativos recalculadas com base na demanda.
 ## Emitido por: GameState (ciclo mensal)
 const ASSET_REVENUES_RECALCULATED := "asset_revenues_recalculated"
@@ -607,6 +638,9 @@ static var ALL_EVENTS: Dictionary = {
 	STOCK_SOLD: "Módulo 12 — Papéis",
 	REGIONAL_POPULATION_UPDATED: "Módulo 6 — População",
 	CIVIC_LANDMARK_BUILT: "Módulo 6 — População",
+	STRATEGIC_LANDMARK_PROJECT_STARTED: "Módulo 3 — Mapa",
+	STRATEGIC_LANDMARK_PROGRESS_UPDATED: "Módulo 3 — Mapa",
+	STRATEGIC_LANDMARK_COMPLETED: "Módulo 3 — Mapa",
 	ASSET_REVENUES_RECALCULATED: "Módulo 6 — População",
 	REGION_UNLOCK_PROJECT_STARTED: "Módulo 3 — Mapa",
 	REGION_UNLOCKED: "Módulo 3 — Mapa",

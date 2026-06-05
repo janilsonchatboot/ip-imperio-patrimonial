@@ -14,6 +14,7 @@ Distribuição de lucro e renda passiva.
 - Ao comprar ações, o ativo `stock` registra `market_value`, `monthly_revenue`, `monthly_income` e `monthly_dividend`.
 - `Participant.refresh_financials()` passa a considerar esses ativos no agregado de receita/renda mensal do participante.
 - A aba `Carteira` e o popup **Bolsa Imperial** exibem dividendos atuais da posição e dividendos simulados para a ordem escolhida.
+- O resumo superior da **Bolsa Imperial** lista todos os papéis possuídos pelo jogador em tabela rolável, com dividendo mensal individual por empresa e soma mensal da carteira.
 - O crédito mensal ainda é MVP indireto via renda mensal do ativo; não há calendário específico de proventos, data-com, data-ex, retenção ou variação por lucro real.
 
 ## Integrações esperadas

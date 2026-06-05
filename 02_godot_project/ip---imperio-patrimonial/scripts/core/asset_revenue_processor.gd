@@ -16,6 +16,9 @@ extends RefCounted
 #   advance_asset_maturity() — interno
 
 const Participant := preload("res://scripts/participants/participant.gd")
+const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
+const DEFAULT_DAYS_PER_MONTH := 30.0
+const DAILY_BUSINESS_REGIMES := ["day_business", "essential_business"]
 
 # ═══════════════════════════════════════════════════════════
 # API Pública
@@ -39,7 +42,8 @@ static func recalculate_participant_asset_revenues(
 	participant: Dictionary,
 	building_types: Dictionary,
 	regional_population: Dictionary,
-	demand_rules: Dictionary
+	demand_rules: Dictionary,
+	rent_rules: Dictionary = {}
 ) -> Dictionary:
 	var updated := participant.duplicate(true)
 	var assets: Array = updated.get("assets", [])
@@ -59,15 +63,18 @@ static func recalculate_participant_asset_revenues(
 		if building_data.is_empty():
 			continue
 
-		var monthly_cost := float(asset.get("monthly_cost", building_data.get("monthly_cost", 0.0)))
-		var monthly_property_tax := float(asset.get("monthly_property_tax", building_data.get("monthly_property_tax", 0.0)))
-		var base_cash_rent := float(asset.get(
-			"base_monthly_cash_rent",
-			building_data.get("base_monthly_cash_rent", asset.get("base_monthly_revenue", building_data.get("monthly_revenue", 0.0)))
-		))
+		var valuation_data := RealEstateValuationProcessor.calculate_building_valuation(
+			asset, building_data, regional_population, rent_rules
+		)
+		var base_market_value: float = valuation_data["base_market_value"]
+		var valuation_factor: float = valuation_data["valuation_factor"]
+		var adjusted_market_value: float = valuation_data["market_value"]
+		var base_cash_rent: float = valuation_data["base_monthly_cash_rent"]
 		var demand_factor := _calculate_asset_revenue_demand_factor(asset, building_data, regional_population, demand_rules)
 		var maturity_factor := _calculate_asset_maturity_revenue_factor(asset)
 		var adjusted_cash_rent := _round_to(base_cash_rent * demand_factor * maturity_factor, 2)
+		var monthly_cost: float = valuation_data["monthly_cost"]
+		var monthly_property_tax: float = valuation_data["monthly_property_tax"]
 		var property_costs := _calculate_property_monthly_costs(adjusted_cash_rent, monthly_cost, monthly_property_tax, asset, building_data)
 		monthly_cost = property_costs["monthly_cost"]
 		monthly_property_tax = property_costs["monthly_property_tax"]
@@ -75,6 +82,9 @@ static func recalculate_participant_asset_revenues(
 		var cost_model: String = property_costs["cost_model"]
 		var adjusted_revenue := _round_to(adjusted_cash_rent + monthly_cost + monthly_property_tax, 2)
 
+		asset["base_market_value"] = base_market_value
+		asset["market_value"] = adjusted_market_value
+		asset["valuation_factor"] = valuation_factor
 		asset["base_monthly_cash_rent"] = base_cash_rent
 		asset["base_monthly_revenue"] = base_cash_rent
 		asset["pass_through_cap_rate"] = pass_through_cap_rate
@@ -93,12 +103,14 @@ static func recalculate_participant_asset_revenues(
 		var lot_id := str(asset.get("landplot_id", ""))
 		if not lot_id.is_empty():
 			lot_updates[lot_id] = {
+				"building_market_value": adjusted_market_value,
 				"monthly_revenue": adjusted_revenue,
 				"monthly_cost": monthly_cost,
 				"monthly_property_tax": monthly_property_tax,
 				"pass_through_cap_rate": pass_through_cap_rate,
 				"cost_model": cost_model,
 				"monthly_income": adjusted_cash_rent,
+				"valuation_factor": valuation_factor,
 				"demand_revenue_factor": demand_factor,
 				"maturity_revenue_factor": maturity_factor,
 				"business_maturity": float(asset.get("business_maturity", 100.0))
@@ -112,6 +124,82 @@ static func recalculate_participant_asset_revenues(
 		"updated_assets": updated_assets,
 		"lot_updates": lot_updates
 	}
+
+static func calculate_daily_business_monthly_revenue(
+	participant: Dictionary,
+	building_types: Dictionary
+) -> float:
+	var total := 0.0
+	for asset_data in participant.get("assets", []):
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data
+		var building_data := _get_asset_building_data(asset, building_types)
+		if not is_daily_cash_business_asset(asset, building_data):
+			continue
+		total += float(asset.get("monthly_revenue", building_data.get("monthly_revenue", 0.0)))
+	return _round_to(total, 2)
+
+static func process_daily_business_revenues(
+	participant: Dictionary,
+	building_types: Dictionary,
+	transaction_date: String,
+	days_per_month: float = DEFAULT_DAYS_PER_MONTH
+) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var daily_total := 0.0
+	var details: Array[Dictionary] = []
+	var safe_days: float = max(days_per_month, 1.0)
+
+	for asset_data in updated.get("assets", []):
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data
+		var building_data := _get_asset_building_data(asset, building_types)
+		if not is_daily_cash_business_asset(asset, building_data):
+			continue
+		var monthly_revenue := float(asset.get("monthly_revenue", building_data.get("monthly_revenue", 0.0)))
+		if monthly_revenue <= 0.0:
+			continue
+		var daily_revenue := _round_to(monthly_revenue / safe_days, 2)
+		if daily_revenue <= 0.0:
+			continue
+		daily_total += daily_revenue
+		details.append({
+			"asset_id": str(asset.get("id", asset.get("asset_id", ""))),
+			"asset_name": str(asset.get("name", building_data.get("name", ""))),
+			"building_type": str(asset.get("building_type", "")),
+			"landplot_id": str(asset.get("landplot_id", "")),
+			"operation_regime": str(asset.get("operation_regime", building_data.get("operation_regime", ""))),
+			"monthly_revenue": monthly_revenue,
+			"daily_revenue": daily_revenue
+		})
+
+	daily_total = _round_to(daily_total, 2)
+	if daily_total > 0.0:
+		updated = Participant.add_cash(updated, daily_total)
+		updated = Participant.record_transaction(updated, {
+			"date": transaction_date,
+			"category": "daily_business_revenue",
+			"amount": daily_total,
+			"description": "Receita diaria de vendas comerciais",
+			"flow_type": "income",
+			"source_module": "asset_revenue",
+			"asset_id": "daily_business"
+		})
+		updated = Participant.refresh_financials(updated)
+
+	return {
+		"participant": updated,
+		"income_received": daily_total,
+		"asset_count": details.size(),
+		"details": details
+	}
+
+static func is_daily_cash_business_asset(asset: Dictionary, building_data: Dictionary) -> bool:
+	var category := str(asset.get("category", building_data.get("category", "")))
+	var operation_regime := str(asset.get("operation_regime", building_data.get("operation_regime", "")))
+	return category == "commercial" and operation_regime in DAILY_BUSINESS_REGIMES
 
 ## Calcula o fator de demanda para um ativo comercial.
 ## Para ativos não-comerciais, retorna 1.0.
@@ -160,6 +248,12 @@ static func _calculate_asset_revenue_demand_factor(
 	var min_factor: float = _get_rule_value(demand_rules, "empty_region_min_revenue_factor", 0.15)
 	var max_factor: float = _get_rule_value(demand_rules, "full_demand_max_revenue_factor", 1.25)
 	return _round_to(clamp(demand_index / required_demand, min_factor, max_factor), 3)
+
+static func _get_asset_building_data(asset: Dictionary, building_types: Dictionary) -> Dictionary:
+	var building_id := str(asset.get("building_type", ""))
+	if building_id.is_empty():
+		return {}
+	return building_types.get(building_id, {})
 
 ## Calcula o fator de maturidade da receita.
 static func _calculate_asset_maturity_revenue_factor(asset: Dictionary) -> float:

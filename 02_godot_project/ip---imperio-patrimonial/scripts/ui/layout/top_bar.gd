@@ -34,6 +34,7 @@ const TEXT_COLOR_VALUE: Color = _UIStyle.PARCHMENT
 const TEXT_COLOR_LABEL: Color = _UIStyle.PARCHMENT_DIM
 const TEXT_COLOR_POSITIVE: Color = _UIStyle.GREEN
 const TEXT_COLOR_NEGATIVE: Color = _UIStyle.RED
+const MAX_QUEUED_DAY_ADVANCES := 90
 
 # ═══════════════════════════════════════════
 # @onready
@@ -45,6 +46,10 @@ const TEXT_COLOR_NEGATIVE: Color = _UIStyle.RED
 @onready var _assets_label: Label = $ReputationValue
 @onready var _date_label: Label = $DateValue
 @onready var _advance_day_button: Button = $AdvanceDayButton
+
+var _pending_day_advances := 0
+var _advance_loop_active := false
+var _advance_button_default_text := "Avançar Dia"
 
 # ═══════════════════════════════════════════
 # Lifecycle
@@ -65,6 +70,7 @@ func _setup_label_style() -> void:
 ## Aplica estilo e conecta comandos de ciclo do Núcleo.
 func _setup_controls() -> void:
 	_UIStyle.style_button(_advance_day_button, 13)
+	_advance_button_default_text = _advance_day_button.text
 	if not _advance_day_button.pressed.is_connected(_on_advance_day_pressed):
 		_advance_day_button.pressed.connect(_on_advance_day_pressed)
 
@@ -227,5 +233,28 @@ func _on_day_ended(data: Variant) -> void:
 func _on_advance_day_pressed() -> void:
 	if not GameState:
 		return
-	GameState.advance_day()
-	_refresh_from_game_state()
+	_pending_day_advances = mini(_pending_day_advances + 1, MAX_QUEUED_DAY_ADVANCES)
+	_update_advance_button_state()
+	if not _advance_loop_active:
+		call_deferred("_process_pending_day_advances")
+
+func _process_pending_day_advances() -> void:
+	if _advance_loop_active:
+		return
+	_advance_loop_active = true
+	while _pending_day_advances > 0:
+		_pending_day_advances -= 1
+		_update_advance_button_state()
+		GameState.advance_day()
+		_refresh_from_game_state()
+		await get_tree().process_frame
+	_advance_loop_active = false
+	_update_advance_button_state()
+
+func _update_advance_button_state() -> void:
+	if _advance_day_button == null:
+		return
+	if _pending_day_advances > 0:
+		_advance_day_button.text = "Avançando %d" % _pending_day_advances
+	else:
+		_advance_day_button.text = _advance_button_default_text

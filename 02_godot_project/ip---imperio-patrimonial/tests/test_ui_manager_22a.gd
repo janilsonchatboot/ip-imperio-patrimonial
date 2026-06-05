@@ -281,10 +281,11 @@ func test_open_lot_panel_uses_registry_instance_without_panel_manager_bridge() -
 func test_main_scene_runtime_uses_new_ui_without_legacy_panel_manager() -> void:
 	var main: Node = MainScene.instantiate()
 	add_child_autofree(main)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	assert_not_null(main.get_node_or_null("StartupLoadingLayer"), "Main deve mostrar imagem de carregamento antes do bootstrap visual")
+	await _wait_for_main_startup_bootstrap(main)
 
 	assert_not_null(main.get_node_or_null("NewUI"), "Main deve criar a camada NewUI")
+	assert_null(main.get_node_or_null("StartupLoadingLayer"), "Tela de carregamento deve sair quando o mapa assumir")
 	assert_null(main.get_node_or_null("UI/PanelManager"), "Main não deve instanciar PanelManager legado")
 	assert_null(main.get_node_or_null("UI/MainHUD"), "Main não deve instanciar MainHUD legado")
 
@@ -302,19 +303,19 @@ func test_main_scene_runtime_uses_new_ui_without_legacy_panel_manager() -> void:
 	var selector: Control = new_ui.get_node("MapModeSelector") as Control
 	assert_not_null(map, "Main deve criar o mapa")
 	assert_eq(map.call("get_visual_mode"), "ownership", "Mapa deve iniciar em Propriedade")
+	assert_null(selector.find_child("ExpansionButton", true, false), "Barra principal não deve expor Expansão como filtro técnico pesado")
 
-	var class_button: Button = selector.find_child("ClassButton", true, false) as Button
-	assert_not_null(class_button, "Seletor deve expor botão Classe")
-	class_button.emit_signal("pressed")
+	var activity_button: Button = selector.find_child("ActivityButton", true, false) as Button
+	assert_not_null(activity_button, "Seletor deve expor botão Obras")
+	activity_button.emit_signal("pressed")
 	await get_tree().process_frame
 
-	assert_eq(map.call("get_visual_mode"), "class", "Botão Classe deve mudar modo visual do mapa")
+	assert_eq(map.call("get_visual_mode"), "activity", "Botão Obras deve mudar modo visual do mapa")
 
 func test_main_scene_map_navigation_changes_camera_state() -> void:
 	var main: Node = MainScene.instantiate()
 	add_child_autofree(main)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _wait_for_main_startup_bootstrap(main)
 
 	assert_true(main.has_method("get_map_navigation_state"), "Main deve expor estado de navegação do mapa")
 	assert_true(main.has_method("pan_map_navigation"), "Main deve permitir pan programático do mapa")
@@ -425,6 +426,15 @@ func test_top_bar_exposes_core_day_cycle_control() -> void:
 	assert_eq(GameState.current_day, 2, "Botão Avancar Dia deve chamar GameState.advance_day()")
 	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 2", "TopBar deve atualizar pela data pós-processamento")
 
+	for i in range(10):
+		advance_button.emit_signal("pressed")
+	for i in range(12):
+		await get_tree().process_frame
+
+	assert_eq(GameState.current_day, 12, "Cliques repetidos devem ser enfileirados sem travar o frame atual")
+	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 12", "TopBar deve refletir a última data processada na fila")
+	assert_eq(advance_button.text, "Avançar Dia", "Botão deve voltar ao texto normal após consumir a fila")
+
 func test_bottom_status_bar_uses_readable_status_labels() -> void:
 	var bottom_bar: Control = BottomStatusBarScene.instantiate()
 	add_child_autofree(bottom_bar)
@@ -455,21 +465,24 @@ func test_map_mode_selector_changes_visual_mode() -> void:
 	assert_eq(selector.call("get_mode"), "ownership", "Seletor deve iniciar em Propriedade")
 	assert_eq(fake_map.get("visual_mode"), "ownership", "Set_map deve aplicar modo inicial no mapa")
 
-	var upt_button: Button = selector.find_child("UptButton", true, false) as Button
-	assert_not_null(upt_button, "Seletor deve expor botão UPT")
-	upt_button.emit_signal("pressed")
+	var activity_button: Button = selector.find_child("ActivityButton", true, false) as Button
+	assert_not_null(activity_button, "Seletor deve expor botão Obras")
+	activity_button.emit_signal("pressed")
 	await get_tree().process_frame
 
-	assert_eq(selector.call("get_mode"), "upt", "Botão UPT deve atualizar modo ativo do seletor")
-	assert_eq(fake_map.get("visual_mode"), "upt", "Botão UPT deve chamar set_visual_mode no mapa")
+	assert_eq(selector.call("get_mode"), "activity", "Botão Obras deve atualizar modo ativo do seletor")
+	assert_eq(fake_map.get("visual_mode"), "activity", "Botão Obras deve chamar set_visual_mode no mapa")
+	assert_null(selector.find_child("ExpansionButton", true, false), "Seletor não deve expor Expansão na barra principal")
+	assert_null(selector.find_child("UptButton", true, false), "Seletor não deve expor UPT na barra principal")
 
-	var expansion_button: Button = selector.find_child("ExpansionButton", true, false) as Button
-	assert_not_null(expansion_button, "Seletor deve expor botão Expansão")
-	expansion_button.emit_signal("pressed")
+	var management_button: Button = selector.find_child("ManagementButton", true, false) as Button
+	assert_not_null(management_button, "Seletor deve expor botão Gestão")
+	management_button.emit_signal("pressed")
 	await get_tree().process_frame
 
-	assert_eq(selector.call("get_mode"), "expansion", "Botão Expansão deve atualizar modo ativo do seletor")
-	assert_eq(fake_map.get("visual_mode"), "expansion", "Botão Expansão deve chamar set_visual_mode no mapa")
+	assert_eq(selector.call("get_mode"), "activity", "Botão Gestão não deve trocar o modo visual ativo")
+	assert_eq(fake_map.get("visual_mode"), "activity", "Botão Gestão não deve chamar set_visual_mode")
+	assert_not_null(UIManager.get("_management_center_dialog"), "Botão Gestão deve abrir a Central de Gestão em popup")
 
 func test_toast_layer_expands_long_construction_notification() -> void:
 	var toast_layer: CanvasLayer = ToastLayerScene.instantiate()
@@ -499,7 +512,9 @@ func _reset_ui_manager() -> void:
 		dock_manager.clear_all()
 	var management_dialog: Variant = UIManager.get("_management_center_dialog")
 	if is_instance_valid(management_dialog) and management_dialog is Node:
-		management_dialog.queue_free()
+		if management_dialog.has_method("dispose_page_cache"):
+			management_dialog.call("dispose_page_cache")
+		management_dialog.free()
 	UIManager.set("_management_center_dialog", null)
 	var auction_dialog: Variant = UIManager.get("_auction_detail_dialog")
 	if is_instance_valid(auction_dialog) and auction_dialog is Node:
@@ -523,6 +538,16 @@ func _restore_game_clock() -> void:
 	GameState.current_year = _saved_current_year
 	GameState.autosave_enabled = _saved_autosave_enabled
 	_saved_current_day = -1
+
+func _wait_for_main_startup_bootstrap(main: Node) -> void:
+	for _frame in range(90):
+		if main != null and main.has_method("is_startup_bootstrap_complete") and bool(main.call("is_startup_bootstrap_complete")):
+			return
+		await get_tree().process_frame
+	assert_true(
+		main != null and main.has_method("is_startup_bootstrap_complete") and bool(main.call("is_startup_bootstrap_complete")),
+		"Main deve concluir bootstrap de UI/mapa em poucos frames"
+	)
 
 func _create_test_lot() -> Node:
 	var script := GDScript.new()

@@ -10,7 +10,7 @@ const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
 const NPCPanel := preload("res://scripts/ui/npc_panel.gd")
 
 const POPUP_SIZE := Vector2i(1120, 720)
-const TITLE_FONT_SIZE := 20
+const TITLE_FONT_SIZE := 14
 const BODY_FONT_SIZE := 14
 
 const PAGES := [
@@ -40,6 +40,9 @@ func _ready() -> void:
 	close_requested.connect(hide)
 	hide()
 
+func _exit_tree() -> void:
+	dispose_page_cache()
+
 func show_management(page_id: String = "bills") -> void:
 	_ensure_ui()
 	_show_page(page_id)
@@ -47,6 +50,18 @@ func show_management(page_id: String = "bills") -> void:
 
 func get_active_page_id() -> String:
 	return _active_page_id
+
+func get_page_instance(page_id: String) -> Control:
+	return _page_instances.get(page_id, null)
+
+func dispose_page_cache() -> void:
+	for page_value in _page_instances.values():
+		if page_value is Node and is_instance_valid(page_value):
+			var page_node: Node = page_value
+			if page_node.get_parent() != null:
+				page_node.get_parent().remove_child(page_node)
+			page_node.free()
+	_page_instances.clear()
 
 func _ensure_ui() -> void:
 	if _built:
@@ -58,12 +73,14 @@ func _ensure_ui() -> void:
 	title = "Central de Gestão"
 
 	var root_panel := PanelContainer.new()
+	root_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_panel.add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.97))
 	add_child(root_panel)
 
 	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 18)
 	margin.add_theme_constant_override("margin_top", 16)
 	margin.add_theme_constant_override("margin_right", 18)
@@ -129,7 +146,15 @@ func _show_page(page_id: String) -> void:
 		return
 	if content.get_parent() != _content_box:
 		_content_box.add_child(content)
+	content.custom_minimum_size = Vector2.ZERO
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.visible = true
+	call_deferred("_refresh_page_content", content)
+
+func _refresh_page_content(content: Control) -> void:
+	if content == null or not is_instance_valid(content) or not content.visible:
+		return
 	if content.has_method("refresh"):
 		content.call("refresh")
 	elif content.has_method("show_panel"):
@@ -169,6 +194,8 @@ func _get_or_create_page_instance(page: Dictionary) -> Control:
 			var script_ref: Script = page.get("script", null)
 			if script_ref != null:
 				instance = script_ref.new()
+	if instance != null:
+		instance.name = "ManagementPage_%s" % page_id
 	_page_instances[page_id] = instance
 	return instance
 

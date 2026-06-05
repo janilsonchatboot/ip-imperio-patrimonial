@@ -283,6 +283,8 @@ static func _create_building_asset(asset_id: String, lot: Dictionary, building_d
 		"business_size": str(building_data.get("business_size", "pequeno")),
 		"asset_level": int(building_data.get("asset_level", 1)),
 		"requires_accountant": bool(building_data.get("requires_accountant", false)),
+		"requires_manager": str(building_data.get("required_professional", "")) in ["gerente_n1", "gerente_n2", "gerente_n3"],
+		"required_professional": str(building_data.get("required_professional", "")),
 		"maturity_months": int(building_data.get("maturity_months", 0)),
 		"business_maturity": float(building_data.get("initial_maturity", 100.0)),
 		"base_failure_risk": float(building_data.get("base_failure_risk", 0.0)),

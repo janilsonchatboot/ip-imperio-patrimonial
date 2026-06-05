@@ -5,9 +5,9 @@ projeto: IP — Império Patrimonial
 frameworks:
 - GUT
 - Pytest
-ultima_validacao: 2026-06-04
-gut_testes: 242
-gut_asserts: 1778
+ultima_validacao: 2026-06-05
+gut_testes: 267
+gut_asserts: 2117
 pytest_testes: 20
 
 ---
@@ -36,6 +36,7 @@ Este documento registra como executar os testes automatizados do projeto **IP �
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_flow_processor.gd|auction_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/npcs/npc_auction_executor.gd|npc_auction_executor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/investment_processor.gd|investment_processor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/core/real_estate_valuation_processor.gd|real_estate_valuation_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/economy_processor.gd|economy_processor.gd]]
@@ -81,10 +82,10 @@ Os arquivos de teste devem estender `GutTest`.
 
 # Estado validado
 
-Estado validado em **2026-06-04**:
+Estado validado em **2026-06-05**:
 
-- **242 testes GUT**
-- **1778 asserts**
+- **267 testes GUT**
+- **2117 asserts**
 - todos passando
 - **20 testes Python**
 - Godot headless inicializa sem erro
@@ -96,18 +97,21 @@ A cobertura atual inclui:
 - núcleo;
 - `BalanceCatalogLoader` como ponto único de carga dos CSVs de balanceamento usados pelo `GameState`;
 - `MonthlyCycleProcessor` como domínio do fechamento mensal do jogador e NPCs;
+- vendas diárias de comércios (`day_business`/`essential_business`) entrando no caixa pelo ciclo diário e excluídas do pagamento mensal duplicado;
 - `AnnualCycleProcessor` como domínio do resumo anual estrutural, ranking básico de NPCs, auditoria anual, sazonalidade turística anual e payload de `year_started`;
 - save/load com snapshot/hidratação extraídos para `GameStateSnapshotProcessor`;
 - eventos;
 - participantes;
 - custo de vida mensal por nível e IPTU calculado apenas sobre ativos imobiliários tributáveis;
 - aluguel-caixa residencial em 1% do custo de construção/aquisição, com bruto residencial somando utilidades e IPTU;
+- `RealEstateValuationProcessor` como domínio da valorização dinâmica de terrenos e imóveis físicos por crescimento local, população, ocupação, demanda, empregos, degradação e classe do bairro, com aluguel-base acompanhando a valorização pela regra de aluguel já existente;
 - custo operacional de comércios/hotéis/negócios até nível 3 com utilidades + IPTU fixos em 70% da base líquida de 1%, sem aluguel residencial;
 - leilões;
 - `AuctionProcessor` como domínio do Módulo 13 para criação, lance, prazo e fechamento de leilão público;
 - `AuctionFlowProcessor` como domínio do Módulo 13 para validação de lance com caixa/limites e liquidação de leilão público, concessão e venda privada;
 - `NpcAuctionExecutor` como executor de rodadas de lances NPC em leilões via fachada pública do `GameState`;
-- `InvestmentProcessor` como domínio do Módulo 12 para compra, venda, consolidação de posição, valor de mercado e dividendos mensais de ações;
+- `InvestmentProcessor` como domínio do Módulo 12 para compra, venda, consolidação de posição, valor de mercado, dividendos mensais de ações e precificação dinâmica por desempenho urbano;
+- mercado de papéis e concessões respondendo a prédios ativos, população, demanda comercial, empregos, renda dos ativos e carga separada por energia, água, saneamento, telecom, gás e coleta, com papéis iniciais para todas as concessões essenciais implementadas;
 - `TerrainProcessor` como domínio do Módulo 4 para compra de lote, ativo de terreno, construção instantânea e início de obra;
 - mapa, lotes, UPT e desbloqueios do Módulo 3, incluindo UPT v0.3 com 11.000 UPT, 1.990 lotes planejados, início pelo bairro mais barato, liberação de 25% da UPT do bairro por rodada, validação dos CSVs de distribuição/adjacência/projetos, `RegionUnlockProcessor` e `RegionUnlockFlowProcessor`;
 - mapa visual 50x40 com modo padrão por propriedade/status, API de modos visuais, seletor no HUD, modo Expansão para leitura de estágios territoriais por bairro e `RoadLayer` com ruas locais/avenidas/acessos especiais;
@@ -123,19 +127,22 @@ A cobertura atual inclui:
 - `BillsPanel` como resumo leve de contas pendentes no `RightDock`, com botão para abrir a gestão completa;
 - `BillsManagementDialog` como popup central de contas a pagar, com pagamento unitário, pagamento total, scroll de contas e configuração de pagamento automático por tipo;
 - `ManagementCenterDialog` e `ManagementLauncherPanel` como Central de Gestão para abrir Contas, Leilões, Banco, Carteira, Empreendimentos, Equipe, Governo, Região e NPCs em popup central;
-- aba `Região` ordenada pela sequência de início e expansão territorial, com bairro inicial em primeiro lugar;
-- aba `NPCs` com botão de detalhes por oponente e popup dedicado de ficha econômica/estratégica;
+- popups centrais com conteúdo ancorado no tamanho total da janela para Central, Gestão de Contas, Bolsa Imperial, Governo Imperial, Marco Estratégico e Detalhes de Leilão;
+- aba `Equipe` da Central de Gestão abrindo detalhes, contratando/demitindo profissionais, exibindo custo mensal, bônus e alerta de requisito operacional;
+- `ProfessionalDetailDialog` com nome civil, retrato, função, capacidade, cobertura e efeitos de cada profissional;
+- aba `Região` ordenada pela sequência de início e expansão territorial, com bairro inicial em primeiro lugar e botão `Ver` abrindo janela de detalhes regionais; a média salarial estimada parte de R$ 1.621,00, reajusta 8% ao ano para renda mínima e 4% ao ano para rendas maiores;
+- aba `NPCs` com botão de detalhes por oponente e popup dedicado de ficha econômica/estratégica com retrato;
 - pagamento total priorizando contas mais antigas e menores quando o caixa é limitado;
 - `FinancialStatementPanel`;
 - `PortfolioPanel`;
 - `PortfolioPanel`/aba `Carteira`, focada em papéis, ações e dividendos;
-- popup `Bolsa Imperial`, aberto pela aba `Carteira`, com análise do papel, posição atual, simulação de ordem, compra e venda de ações;
+- popup `Bolsa Imperial`, aberto pela aba `Carteira`, com resumo superior em tabela rolável listando todos os papéis do jogador, valor/dividendo mensal individual, somas de valor/dividendos, análise do papel, preço atual, preço médio comprado quando há posição, posição atual, simulação de ordem, compra e venda de ações;
 - `VentureReturnsPanel`/aba `Empreendimentos`, com bruto, custo total mensal (utilidades + IPTU) e líquido por empreendimento construído;
 - `LotInfoPanel` e `LotPanelViewModel` exibindo dados financeiros do ativo atual quando o lote já possui construção, sem contaminar a leitura pelo item selecionado no dropdown de nova obra;
 - `NotificationManager`;
 - governança, incluindo multas como `pending_bills`, carência de atraso, teto de 2% para multa por atraso, teto de 10% do imóvel para falta de profissional e ausência de desconto automático direto no caixa;
 - banco/crédito, incluindo `BankProcessor.build_collection_events()` para manter eventos de cobrança fora do `GameState`;
-- profissionais, incluindo `ProfessionalFlowProcessor` para contratação/demissão sem regra detalhada no `GameState`.
+- profissionais, incluindo `ProfessionalFlowProcessor` para contratação/demissão sem regra detalhada no `GameState` e custo mensal validado no fechamento mensal.
 - marcos cívicos informativos criados pelo Imperio para bairros com 5.000 habitantes ou mais, persistidos no snapshot e renderizados pelo mapa sem regra visual no `GameState`.
 
 ---
@@ -148,19 +155,19 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_advanced.gd|test_balance_advanced.gd]] | 6/6 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_annual_cycle.gd|test_annual_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_auction_flow_processor.gd|test_auction_flow_processor.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 46/46 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 48/48 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 25/25 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 25/25 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 13/13 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_investment_processor.gd|test_investment_processor.gd]] | 6/6 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 29/29 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 14/14 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_investment_processor.gd|test_investment_processor.gd]] | 13/13 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_npc_auction_executor.gd|test_npc_auction_executor.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_participants.gd|test_participants.gd]] | 12/12 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 24/24 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 26/26 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 62/62 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 71/71 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 15/15 |
-| **Total** | **242/242** |
+| **Total** | **267/267** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -170,9 +177,10 @@ Use esta suíte durante ajustes de interface, docks, painéis do `RightDock`, Da
 godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gtest=res://tests/test_ui_panels.gd -gtest=res://tests/test_ui_manager_22a.gd -gexit
 ```
 
-Estado validado em **2026-06-04**:
+Estado validado em **2026-06-05**:
 
-- `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **77/77 testes**, **485 asserts**, todos passando.
+- `test_ui_panels.gd`: **71/71 testes**, **435 asserts**, todos passando.
+- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **110/110 testes**, **737 asserts**, todos passando.
 - A contagem oficial consolidada fica na seção **Estado validado** deste README.
 
 Essa suíte cobre:
@@ -182,8 +190,8 @@ Essa suíte cobre:
 - `BillsManagementDialog` com pagamento individual sem quitar todas as pendências;
 - `BillsManagementDialog` com listas longas de contas pendentes, resumo atualizado e pagamento total;
 - configuração de pagamento automático por categoria no popup de contas;
-- Central de Gestão abrindo páginas internas e lançador no `RightDock`;
-- aba `Região` usando a ordem de início/expansão para leitura territorial;
+- Central de Gestão abrindo páginas internas, lançador no `RightDock`, conteúdo ancorado na popup inteira e percurso integrado por Contas, Leilões, Banco, Carteira, Empreendimentos, Equipe, Governo, Região e NPCs;
+- aba `Região` usando a ordem de início/expansão para leitura territorial e popup `Ver` com população, ocupação, média salarial estimada por salário mínimo/reajuste anual, empregos, demanda, UPT, lotes e risco;
 - aba `NPCs` com popup de detalhes por oponente;
 - `NotificationManager` não gera toast de `day_started`/Novo dia durante aceleração;
 - `NotificationManager` ignora notícias da Gazeta marcadas como `toast_visible=false`, evitando toast duplicado de construção;
@@ -195,7 +203,7 @@ Essa suíte cobre:
 - `LotInfoPanel` com blocos de leitura e ação sugerida;
 - `LotInfoPanel` mostrando bruto, custo total e líquido do ativo já construído;
 - aba `Carteira` no `RightDock`, listando papéis/ações possuídos, dividendos mensais e catálogo disponível;
-- popup `Bolsa Imperial` da aba `Carteira`, com análise, simulação, compra e venda de ações;
+- popup `Bolsa Imperial` da aba `Carteira`, com resumo em tabela rolável por papel possuído, totais, análise, simulação, compra e venda de ações;
 - aba `Empreendimentos` no `RightDock`, listando bruto, utilidades + IPTU e líquido mensal por empreendimento;
 - ausência de legenda fixa do mapa quando ela não corresponde claramente ao visual real;
 - seletor de modo visual do mapa ligado ao mapa real;

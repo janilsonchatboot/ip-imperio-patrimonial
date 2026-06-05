@@ -18,13 +18,16 @@ static func process_player_monthly_cycle(
 	tax_rules: Dictionary,
 	current_month: int,
 	current_year: int,
-	transaction_date: String
+	transaction_date: String,
+	cash_revenue_override: float = -1.0
 ) -> Dictionary:
 	var income_sources: Dictionary = {}
 	var expense_sources: Dictionary = {}
 
 	if gross_revenue > 0.0:
-		income_sources["gross_rental_revenue"] = gross_revenue
+		var cash_revenue := cash_revenue_override if cash_revenue_override >= 0.0 else gross_revenue
+		if cash_revenue > 0.0:
+			income_sources["gross_collected_revenue"] = cash_revenue
 	elif gross_revenue < 0.0:
 		expense_sources["negative_asset_revenue"] = abs(gross_revenue)
 
@@ -79,7 +82,8 @@ static func process_npc_monthly_cycle(
 	tax_rules: Dictionary,
 	current_month: int,
 	current_year: int,
-	transaction_date: String
+	transaction_date: String,
+	cash_revenue_overrides: Dictionary = {}
 ) -> Dictionary:
 	var updated_npcs: Array[Dictionary] = []
 	var npc_results: Array[Dictionary] = []
@@ -90,7 +94,8 @@ static func process_npc_monthly_cycle(
 			tax_rules,
 			current_month,
 			current_year,
-			transaction_date
+			transaction_date,
+			float(cash_revenue_overrides.get(str(npc.get("id", "")), -1.0))
 		)
 		var updated_npc: Dictionary = result.get("participant", npc)
 		updated_npcs.append(updated_npc)
@@ -106,7 +111,8 @@ static func process_single_npc_monthly_cycle(
 	tax_rules: Dictionary,
 	current_month: int,
 	current_year: int,
-	transaction_date: String
+	transaction_date: String,
+	cash_revenue_override: float = -1.0
 ) -> Dictionary:
 	var gross_revenue: float = float(npc.get("gross_monthly_revenue", 0.0))
 	var monthly_costs: float = float(npc.get("monthly_costs", 0.0))
@@ -114,7 +120,7 @@ static func process_single_npc_monthly_cycle(
 
 	var economy_result := EconomyProcessor.process_monthly_cash_flow(
 		float(npc.get("cash", 0.0)),
-		gross_revenue
+		cash_revenue_override if cash_revenue_override >= 0.0 else gross_revenue
 	)
 	var monthly_result: float = float(economy_result.get("monthly_result", 0.0))
 	var updated_npc := Participant.add_cash(npc, monthly_result)

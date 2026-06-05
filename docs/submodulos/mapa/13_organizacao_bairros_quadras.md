@@ -72,11 +72,11 @@ Fontes principais:
 
 Unidade visual e operacional intermediária entre bairro e lote.
 
-No estado atual, a quadra é uma leitura visual em `QuadraLayer`, agrupando blocos de 2x2 lotes. Ela ainda não é um domínio econômico persistido.
+No estado atual, a quadra é uma leitura visual em `QuadraLayer`, alternando blocos 2x2, 3x2 e 2x3 quando o recorte permanece dentro do mesmo bairro. Ela ainda não é um domínio econômico persistido.
 
 `QuadraLayer` também aplica material por vocação/uso dominante da área: residencial, comercial/serviços, turismo, institucional, verde/ambiental ou misto. Nos modos `Bairro`/`region` e `Expansão`, a camada permanece visível mesmo em zoom próximo para orientar setor, quadra e desbloqueio territorial.
 
-Importante: quadra 2x2 é leitura visual, não autorização para criar domínio econômico novo. A malha de ruas locais também abre acesso a cada 2 lotes; portanto a quadra visual acompanha a cadência viária e evita a leitura de miolo preso sem frente.
+Importante: esses agrupamentos são leitura visual, não autorização para criar domínio econômico novo. A malha de ruas locais do bairro detalhado alterna intervalos 2/3 no desenho visual para quebrar a grade rígida, mantendo leitura de acesso, ruas perimetrais e calçadas. Quadras 3x2/2x3 só agrupam a camada de leitura urbana quando continuam dentro do mesmo bairro, preservando lotes individuais, UPT e clique.
 
 Além da malha interna, todo bairro detalhado/focado deve receber uma rua perimetral externa com calçadas para evitar que lotes de borda pareçam presos fora da malha urbana. Essa via de contorno não pode ocupar a área útil dos lotes nem ficar sob construções.
 
@@ -112,6 +112,7 @@ Responsabilidades:
 - `RegionUnlockProcessor` concentra projetos e estados de expansão territorial.
 - `MapGenerator` coordena as camadas visuais: lotes, ruas, quadras, overlays de região e guias geográficos.
 - Lógicas visuais especializadas devem ficar em builders próprios do Módulo 3. Hoje `RoadLayerBuilder` desenha malha viária, `QuadraLayerBuilder` desenha leitura de quadras, `NeighborhoodSectorLayerBuilder` desenha setores de liberação do bairro focado, `NeighborhoodContextLayerBuilder` desenha o rótulo/contexto do bairro atual, `RegionCoverBuilder` desenha coberturas de bairros e `StrategicLandmarkLayerBuilder` desenha marcos territoriais/cívicos/governamentais.
+- O ciclo de marcos fica fora do builder visual: `StrategicLandmarkProgressProcessor` controla planejado -> obra institucional do Império -> concluído, persistido em `map.strategic_landmark_projects`.
 - Builders visuais recebem fachadas simples do `MapGenerator` e não devem depender diretamente de `GameState` quando o coordenador visual puder fornecer os dados necessários.
 - `Lot` renderiza o estado do lote e obedece modos visuais/LOD.
 - Quadras visuais não devem criar regras econômicas duplicadas.
@@ -122,9 +123,9 @@ Responsabilidades:
 
 Status: implementado inicial avançado.
 
-- `QuadraLayer` agrupa lotes em blocos de 2x2, alinhados à malha de ruas locais.
+- `QuadraLayer` agrupa visualmente lotes em blocos 2x2, 3x2 e 2x3, limitados ao mesmo bairro.
 - `QuadraLayer` usa cor/material por vocação dominante.
-- `QuadraLayer` desenha calçadas, marcações de esquina e miolo visual de quadra, sem criar domínio econômico novo.
+- `QuadraLayer` desenha calçadas, marcações de esquina, recortes visuais e miolo visual de quadra, sem criar domínio econômico novo.
 - Miolos de quadra podem variar proceduralmente entre área verde, pátio, área técnica, praça pequena e caminho interno; essa variação é apenas visual.
 - A malha de ruas e calçadas deve manter todo lote jogável com leitura de acesso.
 - Prédios procedurais usam footprint com recuo para não invadir rua ou calçada.
@@ -139,10 +140,10 @@ Status: implementado inicial avançado.
 Status: parcial funcional.
 
 - Bairros passaram a ser distribuídos em blocos retangulares/bandas compactas, em vez de faixas lineares compridas.
-- `NeighborhoodSectorLayer` divide o bairro focado em setores visuais de liberado, próxima abertura e bloqueado.
+- `NeighborhoodSectorLayer` divide o bairro focado em setores visuais assimétricos de liberado, próxima abertura e bloqueado.
 - `NeighborhoodContextLayer` exibe o bairro atual/focado e percentual liberado.
-- Ajustar quadras para respeitarem melhor limites de bairro.
-- Evitar que uma quadra atravesse visualmente dois bairros quando a leitura ficar ruim.
+- Quadras visuais já respeitam limite de bairro ao escolher recortes maiores; se não couberem, voltam ao bloco 2x2.
+- Evitar que uma quadra atravesse visualmente dois bairros continua sendo regra de regressão.
 - Usar cor/material discreto por estágio territorial do bairro.
 
 ### Fase 3 — Quadra funcional leve

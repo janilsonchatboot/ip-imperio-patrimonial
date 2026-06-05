@@ -13,12 +13,18 @@ const ModalLayerScene: PackedScene = preload("res://scenes/ui/layout/modal_layer
 const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dialog.gd")
 const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
 
+const STARTUP_LOADING_IMAGE_PATHS: Array[String] = [
+	"res://resources/images/startup_city_333.png",
+	"res://resources/images/startup_city_111.png"
+]
+
 var map: Node3D
 var camera: Camera3D
 var map_mode_selector: Control = null
 var selected_lot: Node = null
 var governance_detail_dialog: Window = null
 var strategic_landmark_detail_dialog: Window = null
+var startup_loading_layer: CanvasLayer = null
 
 var camera_focus: Vector3 = Vector3.ZERO
 var camera_distance: float = 56.0
@@ -34,6 +40,7 @@ var camera_focus_bounds: float = 48.0
 var camera_navigation_mode: String = "strategic"
 var _is_panning_map: bool = false
 var _is_rotating_map: bool = false
+var _startup_bootstrap_complete: bool = false
 
 const STRATEGIC_CAMERA_PITCH := -36.0
 const NEIGHBORHOOD_CAMERA_PITCH := -25.0
@@ -49,13 +56,86 @@ func _ready() -> void:
 	print("Caixa inicial do jogador: %s" % GameState.get_cash_text())
 
 	EventBus.subscribe("region_navigation_requested", _on_region_navigation_requested)
+	_show_startup_loading_screen()
+	call_deferred("_start_runtime_bootstrap")
+
+func _start_runtime_bootstrap() -> void:
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	_setup_new_ui()
 	_setup_world()
 	if UIManager != null:
 		UIManager.open_left_panel("dashboard")
+	await _wait_for_map_visual_bootstrap()
+	_hide_startup_loading_screen()
+	_startup_bootstrap_complete = true
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe("region_navigation_requested", _on_region_navigation_requested)
+
+func is_startup_bootstrap_complete() -> bool:
+	return _startup_bootstrap_complete
+
+func _show_startup_loading_screen() -> void:
+	if startup_loading_layer != null and is_instance_valid(startup_loading_layer):
+		return
+	startup_loading_layer = CanvasLayer.new()
+	startup_loading_layer.name = "StartupLoadingLayer"
+	startup_loading_layer.layer = 100
+	add_child(startup_loading_layer)
+
+	var overlay := Control.new()
+	overlay.name = "StartupLoadingOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	startup_loading_layer.add_child(overlay)
+
+	var background := ColorRect.new()
+	background.name = "Background"
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	background.color = Color(0.04, 0.04, 0.035, 1.0)
+	overlay.add_child(background)
+
+	var texture := _load_startup_loading_texture()
+	if texture == null:
+		return
+
+	var image_rect := TextureRect.new()
+	image_rect.name = "CityPreview"
+	image_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	image_rect.texture = texture
+	image_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	overlay.add_child(image_rect)
+
+	var shade := ColorRect.new()
+	shade.name = "Shade"
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.0, 0.0, 0.0, 0.18)
+	overlay.add_child(shade)
+
+func _load_startup_loading_texture() -> Texture2D:
+	for path in STARTUP_LOADING_IMAGE_PATHS:
+		var image := Image.new()
+		if image.load(path) != OK:
+			continue
+		return ImageTexture.create_from_image(image)
+	return null
+
+func _wait_for_map_visual_bootstrap() -> void:
+	if map == null or not is_instance_valid(map):
+		return
+	if map.has_method("is_visual_bootstrap_complete") and bool(map.call("is_visual_bootstrap_complete")):
+		return
+	if map.has_signal("visual_bootstrap_completed"):
+		await map.visual_bootstrap_completed
+
+func _hide_startup_loading_screen() -> void:
+	if startup_loading_layer == null or not is_instance_valid(startup_loading_layer):
+		return
+	startup_loading_layer.queue_free()
+	startup_loading_layer = null
 
 func _setup_world() -> void:
 	_setup_environment()

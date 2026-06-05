@@ -23,15 +23,17 @@ Controlar energia, água, saneamento, internet/telecom, gás, coleta, concession
 ## Implementação atual
 
 - Parcial como regra financeira agregada.
-- Ainda não existe rede ativa de energia/água/saneamento/telecom por concessionária, mas utilidades já entram no ciclo econômico mensal dos ativos.
+- Ainda não existe rede territorial ativa por concessionária, mas utilidades já entram no ciclo econômico mensal dos ativos.
 - Em residenciais, utilidades + IPTU ficam limitados a 55% do aluguel-caixa líquido.
 - Em comércios, hotéis, pousadas e negócios até nível 3, utilidades + IPTU formam custo fixo mensal equivalente a 70% da base líquida de 1% do custo de construção/aquisição, sem tratar comércio como aluguel residencial.
+- O consumo urbano agora é separado por serviço para alimentar papéis e concessões: mais prédios, moradores, negócios, empregos e demanda elevam valor, receita e dividendos de energia, água/saneamento, telecom e serviços correlatos.
+- A camada de mercado já estima carga, tarifa, custo, margem, risco de falha e pressão de fiscalização para energia, água, saneamento, telecom, gás e coleta.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
 
 ## Pendências principais
 
-- Separar o agregado atual de utilidades em consumo por energia, água, saneamento, telecom, gás e coleta.
-- Criar concessões, tarifas, fiscalização e falhas de serviço.
+- Criar rede territorial real de energia, água, saneamento, telecom, gás e coleta por bairro/lote/concessionária.
+- Transformar risco de falha e pressão de fiscalização em eventos, multa, cassação/renovação e notícias.
 - Integrar infraestrutura com governança, leilões e NPC concessionário.
 
 ## Critério para considerar completo

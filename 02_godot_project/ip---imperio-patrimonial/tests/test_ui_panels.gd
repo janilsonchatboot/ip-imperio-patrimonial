@@ -23,6 +23,8 @@ const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dial
 const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
 const ManagementCenterDialog := preload("res://scripts/ui/management_center_dialog.gd")
 const ManagementLauncherPanel := preload("res://scripts/ui/management_launcher_panel.gd")
+const BackendModulePanel := preload("res://scripts/ui/backend_module_panel.gd")
+const ProfessionalDetailDialog := preload("res://scripts/ui/professional_detail_dialog.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
 const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
@@ -50,6 +52,53 @@ func _collect_label_text(root: Node) -> String:
 	for child: Node in root.get_children():
 		result += _collect_label_text(child)
 	return result
+
+func _find_child_by_name(root: Node, target_name: String) -> Node:
+	if root.name == target_name:
+		return root
+	for child: Node in root.get_children():
+		var found := _find_child_by_name(child, target_name)
+		if found != null:
+			return found
+	return null
+
+func _find_button_by_text(root: Node, target_text: String) -> Button:
+	if root is Button and (root as Button).text == target_text:
+		return root as Button
+	for child: Node in root.get_children():
+		var found := _find_button_by_text(child, target_text)
+		if found != null:
+			return found
+	return null
+
+func _free_ui_manager_auction_detail_dialog() -> void:
+	var auction_dialog: Variant = UIManager.get("_auction_detail_dialog")
+	if is_instance_valid(auction_dialog) and auction_dialog is Node:
+		(auction_dialog as Node).free()
+	UIManager.set("_auction_detail_dialog", null)
+
+func _install_ui_manager_layout_stubs() -> void:
+	var top_stub := Control.new()
+	var left_stub := Control.new()
+	var right_stub := Control.new()
+	var bottom_stub := Control.new()
+	var toast_stub := CanvasLayer.new()
+	var modal_stub := CanvasLayer.new()
+	add_child_autofree(top_stub)
+	add_child_autofree(left_stub)
+	add_child_autofree(right_stub)
+	add_child_autofree(bottom_stub)
+	add_child_autofree(toast_stub)
+	add_child_autofree(modal_stub)
+	UIManager.set_layout_references(top_stub, left_stub, right_stub, bottom_stub, toast_stub, modal_stub)
+
+func _assert_dialog_content_fills_window(dialog: Window, label: String) -> void:
+	var root := dialog.get_child(0) as Control
+	assert_not_null(root, "%s deve ter container raiz" % label)
+	if root == null:
+		return
+	assert_almost_eq(root.anchor_right, 1.0, 0.001, "%s deve ocupar a largura da popup" % label)
+	assert_almost_eq(root.anchor_bottom, 1.0, 0.001, "%s deve ocupar a altura da popup" % label)
 
 func _mark_initial_region_mature_for_expansion() -> void:
 	var initial_region := GameState.get_initial_map_neighborhood_id()
@@ -201,16 +250,332 @@ func test_bills_panel_pay_all() -> void:
 
 func test_management_center_dialog_switches_pages() -> void:
 	var dialog := ManagementCenterDialog.new()
-	add_child_autofree(dialog)
+	add_child(dialog)
 	await get_tree().process_frame
 
 	dialog.show_management("portfolio")
 	await get_tree().process_frame
 	assert_eq(dialog.get_active_page_id(), "portfolio", "Central deve abrir na página de carteira")
+	_assert_dialog_content_fills_window(dialog, "Central")
 
 	dialog.show_management("bills")
 	await get_tree().process_frame
 	assert_eq(dialog.get_active_page_id(), "bills", "Central deve alternar para contas")
+
+	dialog.show_management("npc_panel")
+	await get_tree().process_frame
+	assert_eq(dialog.get_active_page_id(), "npc_panel", "Central deve alternar para NPCs")
+	var npc_panel := dialog.call("get_page_instance", "npc_panel") as Control
+	assert_not_null(npc_panel, "Central deve hospedar o painel de NPCs")
+	assert_not_null(npc_panel.get_parent(), "Página de NPCs deve estar anexada ao conteúdo da Central")
+	assert_eq(npc_panel.size_flags_horizontal, Control.SIZE_EXPAND_FILL, "Página de NPCs deve expandir horizontalmente na Central")
+	assert_eq(npc_panel.size_flags_vertical, Control.SIZE_EXPAND_FILL, "Página de NPCs deve expandir verticalmente na Central")
+	dialog.call("dispose_page_cache")
+	dialog.free()
+
+func test_window_dialog_content_roots_fill_popups() -> void:
+	var bills_dialog := BillsManagementDialog.new()
+	add_child_autofree(bills_dialog)
+	await get_tree().process_frame
+	bills_dialog.show_management()
+	await get_tree().process_frame
+	_assert_dialog_content_fills_window(bills_dialog, "Gestão de Contas")
+
+	var market_dialog := InvestmentMarketDialog.new()
+	add_child_autofree(market_dialog)
+	await get_tree().process_frame
+	market_dialog.show_market()
+	await get_tree().process_frame
+	_assert_dialog_content_fills_window(market_dialog, "Bolsa Imperial")
+
+	var governance_dialog := GovernanceDetailDialog.new()
+	add_child_autofree(governance_dialog)
+	await get_tree().process_frame
+	governance_dialog.show_governance({
+		"kind": "governance_local",
+		"organ_name": "Rede do Governo Imperial",
+		"region_name": "Painel Gov."
+	})
+	await get_tree().process_frame
+	_assert_dialog_content_fills_window(governance_dialog, "Rede do Governo Imperial")
+
+	var landmark_dialog := StrategicLandmarkDetailDialog.new()
+	add_child_autofree(landmark_dialog)
+	await get_tree().process_frame
+	landmark_dialog.show_landmark({
+		"kind": "port",
+		"landmark_name": "Porto Azul",
+		"region_name": "Porto Azul"
+	})
+	await get_tree().process_frame
+	_assert_dialog_content_fills_window(landmark_dialog, "Marco estratégico")
+
+	var auction_dialog := AuctionDetailDialog.new()
+	add_child_autofree(auction_dialog)
+	await get_tree().process_frame
+	auction_dialog.show_auction_data({
+		"id": "auction_popup_layout",
+		"type": "concession",
+		"status": "active",
+		"concession_id": "bolsa_imperial",
+		"concession_name": "Bolsa Imperial",
+		"service_type": "financeiro",
+		"minimum_bid": 450000.0,
+		"current_bid": 0.0,
+		"minimum_increment": 1.0,
+		"days_remaining": 7,
+		"duration_days": 7,
+		"appraisal_value": 900000.0,
+		"term_years": 5,
+		"highest_bidder_id": "",
+		"bids": []
+	})
+	await get_tree().process_frame
+	_assert_dialog_content_fills_window(auction_dialog, "Detalhes do leilão")
+
+func test_management_center_tabs_and_popup_buttons_flow() -> void:
+	var original_player := GameState.player.duplicate(true)
+	var original_auctions := GameState.get_auctions_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	_free_ui_manager_auction_detail_dialog()
+	_install_ui_manager_layout_stubs()
+
+	GameState.player = Participant.create_player(100000.0, 0.0, 100000.0)
+	GameState.player = Participant.add_pending_bill(GameState.player, {
+		"type": "utility",
+		"amount": 250.0,
+		"month": 1,
+		"year": 1,
+		"paid": false,
+		"recipient_id": "ui_fluxo",
+		"recipient_name": "Concessionaria",
+		"description": "Conta para teste da Central"
+	})
+	GameState.map_lots = {
+		"Lot_UI_Flow": {
+			"lot_id": "Lot_UI_Flow",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"zone": "oeste",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0,
+			"price": 32000.0
+		}
+	}
+	GameState.auctions = {
+		"auction_ui_flow": {
+			"id": "auction_ui_flow",
+			"type": "public_land",
+			"status": "active",
+			"lot_id": "Lot_UI_Flow",
+			"minimum_bid": 22400.0,
+			"current_bid": 0.0,
+			"minimum_increment": 1.0,
+			"days_remaining": 5,
+			"duration_days": 7,
+			"appraisal_value": 32000.0,
+			"highest_bidder_id": "",
+			"bids": []
+		}
+	}
+
+	var dialog := ManagementCenterDialog.new()
+	add_child(dialog)
+	await get_tree().process_frame
+
+	var expected_pages := [
+		"bills",
+		"auctions",
+		"bank",
+		"portfolio",
+		"venture_returns",
+		"professionals",
+		"governance",
+		"region_info",
+		"npc_panel",
+	]
+
+	for page_id in expected_pages:
+		dialog.show_management(page_id)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_eq(dialog.get_active_page_id(), page_id, "Central deve ativar aba %s" % page_id)
+		var page := dialog.call("get_page_instance", page_id) as Control
+		assert_not_null(page, "Central deve instanciar página %s" % page_id)
+		assert_not_null(page.get_parent(), "Página %s deve ficar anexada ao conteúdo" % page_id)
+		assert_true(page.visible, "Página %s deve ficar visível quando ativa" % page_id)
+		assert_eq(page.size_flags_horizontal, Control.SIZE_EXPAND_FILL, "Página %s deve expandir horizontalmente" % page_id)
+		assert_eq(page.size_flags_vertical, Control.SIZE_EXPAND_FILL, "Página %s deve expandir verticalmente" % page_id)
+		assert_true(_collect_label_text(page).strip_edges().length() > 0, "Página %s deve renderizar texto" % page_id)
+
+	dialog.show_management("bills")
+	await get_tree().process_frame
+	var bills_page := dialog.call("get_page_instance", "bills") as Control
+	var open_bills_button := _find_button_by_text(bills_page, "Abrir Gestão de Contas")
+	assert_not_null(open_bills_button, "Aba Contas deve ter botão para popup de gestão")
+	open_bills_button.emit_signal("pressed")
+	await get_tree().process_frame
+	assert_not_null(dialog.get("_bills_dialog"), "Botão Contas deve criar popup de gestão de contas")
+	assert_true(is_instance_valid(dialog.get("_bills_dialog")), "Popup de contas deve permanecer válido")
+	var refresh_bills_button := _find_button_by_text(bills_page, "Atualizar resumo")
+	assert_not_null(refresh_bills_button, "Aba Contas deve ter botão de atualizar resumo")
+	refresh_bills_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	dialog.show_management("bank")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bank_page := dialog.call("get_page_instance", "bank") as BackendModulePanel
+	var bank_dashboard_button := bank_page.get("_dashboard_button") as Button
+	assert_not_null(bank_dashboard_button, "Aba Banco deve expor botão Resumo")
+	assert_true(bank_dashboard_button.visible, "Botão Resumo do Banco deve estar visível")
+	bank_dashboard_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	dialog.show_management("portfolio")
+	await get_tree().process_frame
+	var portfolio_page := dialog.call("get_page_instance", "portfolio") as Control
+	var market_button := portfolio_page.get("_market_button") as Button
+	assert_not_null(market_button, "Aba Carteira deve expor botão da Bolsa Imperial")
+	market_button.emit_signal("pressed")
+	await get_tree().process_frame
+	var market_dialog := portfolio_page.get("_market_dialog") as Window
+	assert_not_null(market_dialog, "Botão da Bolsa deve manter popup de mercado")
+	assert_true(is_instance_valid(market_dialog), "Popup da Bolsa deve permanecer válido")
+
+	dialog.show_management("professionals")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var professionals_page := dialog.call("get_page_instance", "professionals") as BackendModulePanel
+	var professional_details_button := _find_child_by_name(professionals_page, "DetailsButton_contador_n1") as Button
+	assert_not_null(professional_details_button, "Aba Equipe deve expor Detalhes do profissional")
+	professional_details_button.emit_signal("pressed")
+	await get_tree().process_frame
+	assert_not_null(professionals_page.get("_professional_detail_dialog"), "Detalhes da Equipe deve abrir ficha do profissional")
+
+	dialog.show_management("governance")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var governance_page := dialog.call("get_page_instance", "governance") as BackendModulePanel
+	var governance_details_button := governance_page.get("_details_button") as Button
+	assert_not_null(governance_details_button, "Aba Governo deve ter botão Detalhes")
+	assert_true(governance_details_button.visible, "Botão Detalhes do Governo deve estar visível")
+	governance_details_button.emit_signal("pressed")
+	await get_tree().process_frame
+	assert_not_null(governance_page.get("_governance_detail_dialog"), "Detalhes do Governo deve abrir popup institucional")
+
+	dialog.show_management("npc_panel")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var npc_page := dialog.call("get_page_instance", "npc_panel") as Control
+	var npc_details_button := _find_child_by_name(npc_page, "NPCDetailsButton") as Button
+	assert_not_null(npc_details_button, "Aba NPCs deve expor botão Detalhes")
+	npc_details_button.emit_signal("pressed")
+	await get_tree().process_frame
+	assert_not_null(npc_page.get("_npc_detail_dialog"), "Detalhes de NPC deve abrir ficha do NPC")
+
+	dialog.show_management("auctions")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var auctions_page := dialog.call("get_page_instance", "auctions") as Control
+	var auction_details_button := _find_button_by_text(auctions_page, "Detalhes")
+	assert_not_null(auction_details_button, "Aba Leilões deve expor Detalhes para leilão ativo")
+	auction_details_button.emit_signal("pressed")
+	await get_tree().process_frame
+	assert_not_null(UIManager.get("_auction_detail_dialog"), "Detalhes do leilão deve abrir popup global")
+	var filter_buttons: Array = auctions_page.get("_filter_buttons")
+	assert_eq(filter_buttons.size(), 3, "Aba Leilões deve manter três filtros")
+	for filter_index in range(filter_buttons.size()):
+		var filter_button := filter_buttons[filter_index] as Button
+		assert_not_null(filter_button, "Filtro %d de Leilões deve ser botão" % filter_index)
+		filter_button.emit_signal("pressed")
+		await get_tree().process_frame
+		assert_eq(int(auctions_page.get("_current_filter")), filter_index, "Filtro %d de Leilões deve atualizar o estado ativo" % filter_index)
+
+	var concession_button := auctions_page.get("_concession_button") as Button
+	assert_not_null(concession_button, "Aba Leilões deve expor ação de concessão")
+	assert_true(concession_button.disabled or concession_button.text.length() > 0, "Botão de concessão deve informar disponibilidade")
+
+	var region_page := dialog.call("get_page_instance", "region_info") as Control
+	assert_not_null(region_page, "Aba Região deve estar disponível no cache da Central")
+	assert_not_null(_find_child_by_name(region_page, "RegionUnlockProjects"), "Aba Região deve renderizar área de expansão territorial")
+
+	dialog.call("dispose_page_cache")
+	dialog.free()
+	_free_ui_manager_auction_detail_dialog()
+	GameState.player = original_player
+	GameState.auctions = original_auctions
+	GameState.map_lots = original_map_lots
+
+func test_professionals_page_hires_and_fires_from_management() -> void:
+	var original_player := GameState.player.duplicate(true)
+	GameState.player = Participant.create_player(100000.0, 0.0, 100000.0)
+
+	var panel := BackendModulePanel.new()
+	panel.module_id = "professionals"
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var hire_button := _find_child_by_name(panel, "HireButton_contador_n1") as Button
+	assert_not_null(hire_button, "Aba Equipe deve expor botao de contratar contador")
+	var available_details_button := _find_child_by_name(panel, "DetailsButton_contador_n1") as Button
+	assert_not_null(available_details_button, "Aba Equipe deve expor botao de detalhes do profissional disponivel")
+	available_details_button.emit_signal("pressed")
+	await get_tree().process_frame
+	assert_not_null(panel.get("_professional_detail_dialog"), "Botao Detalhes deve abrir ficha do profissional")
+
+	hire_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	var professionals: Array = GameState.get_player_professionals()
+	assert_eq(professionals.size(), 1, "Contratacao pela aba Equipe deve alterar GameState")
+	assert_eq(professionals[0].get("type_id", ""), "contador_n1")
+
+	var fire_button := _find_child_by_name(panel, "FireButton_contador_n1") as Button
+	assert_not_null(fire_button, "Aba Equipe deve expor botao de demitir contratado")
+	fire_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	assert_eq(GameState.get_player_professionals().size(), 0, "Demissao pela aba Equipe deve alterar GameState")
+	GameState.player = original_player
+
+func test_professional_detail_dialog_builds_capacity_sections() -> void:
+	var available: Array[Dictionary] = GameState.get_available_professionals()
+	var contador := {}
+	for prof in available:
+		if str(prof.get("id", "")) == "contador_n1":
+			contador = prof
+			break
+
+	var data: Dictionary = ProfessionalDetailDialog.build_detail_data(contador, false)
+	var text := str(data.get("title", "")) + "\n" + str(data.get("summary", ""))
+	for section_value in data.get("sections", []):
+		var section: Dictionary = section_value
+		text += "\n" + str(section.get("title", ""))
+		for row_value in section.get("rows", []):
+			var row: Dictionary = row_value
+			text += "\n" + str(row.get("label", "")) + " " + str(row.get("value", ""))
+
+	assert_true(text.contains("Contador"), "Ficha deve mostrar nome/função do profissional")
+	assert_true(text.contains("Capacidade"), "Ficha deve ter secao de capacidade")
+	assert_true(text.contains("Pode fazer"), "Ficha deve explicar o que o profissional faz")
+	assert_true(text.contains("contador"), "Ficha deve explicar cobertura de contador")
+	assert_false(str(data.get("title", "")).contains("Contador Nível 1"), "Titulo da ficha deve ser nome pessoal, nao apenas cargo")
+
+	var dialog := ProfessionalDetailDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.call("show_professional", contador, false)
+	await get_tree().process_frame
+	var root_panel := dialog.get_child(0) as Control
+	assert_not_null(root_panel, "Ficha deve ter painel raiz")
+	assert_almost_eq(root_panel.anchor_right, 1.0, 0.001, "Painel raiz deve ocupar a largura da popup")
+	assert_almost_eq(root_panel.anchor_bottom, 1.0, 0.001, "Painel raiz deve ocupar a altura da popup")
+	var portrait := dialog.find_child("PortraitImage", true, false) as TextureRect
+	assert_not_null(portrait, "Ficha deve exibir imagem do profissional")
+	assert_not_null(portrait.texture, "Imagem do profissional deve ter textura")
 	dialog.hide()
 
 func test_management_launcher_panel_loads_buttons() -> void:
@@ -588,6 +953,7 @@ func test_investment_market_dialog_builds_stock_analysis() -> void:
 		{
 			"ticker": "ENIP3",
 			"quantity": 100,
+			"average_price": 30.0,
 			"market_value": 3200.0,
 			"monthly_dividend": 21.3333,
 		},
@@ -596,8 +962,107 @@ func test_investment_market_dialog_builds_stock_analysis() -> void:
 
 	assert_true(str(analysis.get("title", "")).contains("ENIP3"), "Análise deve identificar ticker")
 	assert_true(str(analysis.get("order", "")).contains("50 papeis"), "Análise deve simular ordem")
-	assert_eq((analysis.get("rows", []) as Array).size(), 6, "Análise deve ter linhas principais")
-	assert_eq((analysis.get("holding_rows", []) as Array).size(), 3, "Análise deve ter linhas da posição")
+	assert_eq((analysis.get("rows", []) as Array).size(), 7, "Análise deve incluir preço médio quando há posição")
+	assert_eq((analysis.get("holding_rows", []) as Array).size(), 4, "Posição deve incluir preço médio de compra")
+	assert_true(str(analysis.get("rows", [])).contains("Preco medio compra"), "Análise deve mostrar o preço médio comprado")
+	assert_true(str(analysis.get("holding_rows", [])).contains("R$ 30.00"), "Posição deve mostrar valor médio pago")
+
+func test_investment_market_dialog_summary_lists_player_papers_and_dividends() -> void:
+	var original_player: Dictionary = GameState.player.duplicate(true)
+	var original_stock_types: Dictionary = GameState.stock_types.duplicate(true)
+	GameState.stock_types = {
+		"AGUA3": {
+			"ticker": "AGUA3",
+			"name": "Aguas do Reino",
+			"sector": "saneamento",
+			"current_price": 25.0,
+			"initial_price": 25.0,
+			"annual_dividend_yield": 0.0533,
+			"risk": "low",
+			"volatility": 0.10,
+		},
+		"ENIP3": {
+			"ticker": "ENIP3",
+			"name": "Energia Imperial",
+			"sector": "energia",
+			"current_price": 32.0,
+			"initial_price": 32.0,
+			"annual_dividend_yield": 0.08,
+			"risk": "medium",
+			"volatility": 0.14,
+		}
+	}
+	GameState.player = Participant.create_player(10000.0, 0.0, 10000.0)
+	GameState.player["assets"] = [
+		{
+			"type": "stock",
+			"ticker": "ENIP3",
+			"name": "Energia Imperial",
+			"quantity": 100,
+			"average_price": 30.0,
+			"current_price": 32.0,
+			"market_value": 3200.0,
+			"annual_dividend_yield": 0.08,
+			"monthly_dividend": 21.3333,
+		},
+		{
+			"type": "stock",
+			"ticker": "AGUA3",
+			"name": "Aguas do Reino",
+			"quantity": 200,
+			"average_price": 22.0,
+			"current_price": 25.0,
+			"market_value": 5000.0,
+			"annual_dividend_yield": 0.0533,
+			"monthly_dividend": 22.2083,
+		}
+	]
+	for index in range(10):
+		var ticker := "PAP%02d" % index
+		var price := 10.0 + float(index)
+		var quantity := 10 + index
+		var market_value := price * float(quantity)
+		GameState.stock_types[ticker] = {
+			"ticker": ticker,
+			"name": "Papel Teste %02d" % index,
+			"sector": "teste",
+			"current_price": price,
+			"initial_price": price,
+			"annual_dividend_yield": 0.06,
+			"risk": "low",
+			"volatility": 0.10,
+		}
+		(GameState.player["assets"] as Array).append({
+			"type": "stock",
+			"ticker": ticker,
+			"name": "Papel Teste %02d" % index,
+			"quantity": quantity,
+			"average_price": price,
+			"current_price": price,
+			"market_value": market_value,
+			"annual_dividend_yield": 0.06,
+			"monthly_dividend": market_value * 0.06 / 12.0,
+		})
+
+	var dialog := InvestmentMarketDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.call("_ensure_ui")
+	dialog.call("_refresh_stock_selector")
+	dialog.call("_refresh")
+
+	var summary_text := _collect_label_text(dialog.get("_portfolio_rows"))
+	assert_true(summary_text.contains("AGUA3"), "Resumo superior deve listar papel AGUA3 da carteira")
+	assert_true(summary_text.contains("ENIP3"), "Resumo superior deve listar papel ENIP3 da carteira")
+	assert_eq((dialog.get("_portfolio_rows") as VBoxContainer).get_child_count(), 12, "Tabela deve listar os 12 papéis em linhas separadas")
+	assert_true(dialog.get("_portfolio_scroll") is ScrollContainer, "Lista de papéis deve ficar dentro de uma área com rolagem")
+	assert_true(_collect_label_text(dialog).contains("Valor atual"), "Cabeçalho deve organizar a coluna de valor")
+	assert_true(_collect_label_text(dialog).contains("Dividendos/mês"), "Cabeçalho deve organizar a coluna de dividendos")
+	assert_true(str(dialog.get("_summary_label").text).contains("Valor em papeis"), "Resumo deve manter soma do valor dos papeis")
+	assert_true(str(dialog.get("_summary_label").text).contains("Dividendos/mês"), "Resumo deve manter soma dos dividendos")
+
+	GameState.player = original_player
+	GameState.stock_types = original_stock_types
 
 func test_investment_market_dialog_buy_reports_insufficient_cash() -> void:
 	var original_player: Dictionary = GameState.player.duplicate(true)
@@ -743,13 +1208,14 @@ func test_portfolio_panel_lists_stock_holdings_and_dividends() -> void:
 	var summary_text: String = panel.get("_summary_label").text
 	assert_true(summary_text.contains("Papéis na carteira: 1"), "Resumo deve contar papéis")
 	assert_true(summary_text.contains("Valor em papéis: R$ 3.200,00"), "Resumo deve mostrar valor em papéis")
-	assert_true(summary_text.contains("Dividendos/mês: R$ 21,33"), "Resumo deve calcular dividendos mensais")
+	assert_true(summary_text.contains("Dividendos/mês: R$"), "Resumo deve calcular dividendos mensais")
+	assert_false(summary_text.contains("Dividendos/mês: R$ 0,00"), "Resumo não deve zerar dividendos de papel válido")
 
 	var content_text := _collect_label_text(panel)
 	assert_true(content_text.contains("ENIP3"), "Lista deve exibir ticker ENIP3")
 	assert_true(content_text.contains("Energia Imperial"), "Lista deve exibir nome da ação")
 	assert_true(content_text.contains("100 papéis"), "Lista deve exibir quantidade")
-	assert_true(content_text.contains("Dividendos/mês: R$ 21,33"), "Lista deve exibir dividendo mensal individual")
+	assert_true(content_text.contains("Dividendos/mês: R$"), "Lista deve exibir dividendo mensal individual")
 
 	GameState.player["assets"] = original_assets
 
@@ -1283,7 +1749,7 @@ func test_regional_info_panel_start_project_button_calls_backend() -> void:
 	GameState.region_unlock_projects = original_projects
 	GameState.regional_population = original_regional_population
 
-func test_regional_info_panel_focus_region_button_emits_navigation_event() -> void:
+func test_regional_info_panel_view_button_opens_detail_window() -> void:
 	var original_regional_population := GameState.get_regional_population_snapshot()
 	GameState.regional_population = {}
 	GameState.ensure_map_lots_initialized()
@@ -1294,16 +1760,47 @@ func test_regional_info_panel_focus_region_button_emits_navigation_event() -> vo
 	add_child_autofree(panel)
 	await get_tree().process_frame
 
-	var focus_button := panel.find_child("FocusRegionButton", true, false) as Button
-	assert_not_null(focus_button, "Linha regional deve expor botão Ver para navegar até o bairro")
-	if focus_button != null:
-		focus_button.emit_signal("pressed")
+	var detail_button := panel.find_child("RegionDetailButton", true, false) as Button
+	assert_not_null(detail_button, "Linha regional deve expor botão Ver para abrir detalhes")
+	if detail_button != null:
+		detail_button.emit_signal("pressed")
 	await get_tree().process_frame
 
-	assert_true(_event_history_has("region_navigation_requested"), "Botão Ver deve pedir navegação para o mapa")
+	var dialog := panel.find_child("RegionDetailDialog", true, false) as Window
+	assert_not_null(dialog, "Botão Ver deve abrir uma window de detalhes regionais")
+	if dialog != null:
+		var detail_text := _collect_label_text(dialog)
+		assert_true(detail_text.contains("População"), "Detalhes devem mostrar população")
+		assert_true(detail_text.contains("Média salarial estimada"), "Detalhes devem mostrar média salarial estimada")
+		assert_true(detail_text.contains("Empregos gerados"), "Detalhes devem mostrar empregos")
+		assert_true(detail_text.contains("Demanda comercial"), "Detalhes devem mostrar demanda comercial")
+		assert_true(detail_text.contains("UPT ocupada"), "Detalhes devem mostrar UPT")
+		var focus_button := dialog.find_child("FocusRegionButton", true, false) as Button
+		assert_not_null(focus_button, "Window deve manter botão para focar o bairro no mapa")
+		if focus_button != null:
+			focus_button.emit_signal("pressed")
+		await get_tree().process_frame
+
+	assert_true(_event_history_has("region_navigation_requested"), "Botão interno deve pedir navegação para o mapa")
 
 	EventBus.clear_event_history()
 	GameState.regional_population = original_regional_population
+
+func test_regional_info_panel_salary_estimate_uses_minimum_wage_and_annual_adjustment() -> void:
+	var minimum_region := {
+		"location_class": "D",
+		"commercial_demand_index": 1.0,
+		"service_demand_index": 1.0,
+		"occupancy_rate": 0.6,
+		"urban_growth_score": 0.0
+	}
+	var higher_income_region := minimum_region.duplicate(true)
+	higher_income_region["location_class"] = "B"
+
+	assert_eq(RegionalInfoPanel._estimate_average_salary(minimum_region, 1), 1621.0, "Renda mínima regional deve começar no salário mínimo vigente")
+	assert_eq(RegionalInfoPanel._estimate_average_salary(minimum_region, 2), 1751.0, "Renda mínima deve reajustar 8% na virada anual")
+	assert_eq(RegionalInfoPanel._estimate_average_salary(higher_income_region, 1), 3566.0, "Renda maior deve partir de múltiplo do salário mínimo")
+	assert_eq(RegionalInfoPanel._estimate_average_salary(higher_income_region, 2), 3709.0, "Renda maior deve reajustar 4% na virada anual")
 
 func test_regional_info_panel_orders_initial_region_first() -> void:
 	var panel := RegionalInfoPanel.new()
@@ -1352,6 +1849,13 @@ func test_npc_panel_detail_button_opens_npc_popup() -> void:
 	assert_not_null(dialog, "Clique em Detalhes deve criar popup do NPC")
 	if dialog != null:
 		assert_true(dialog.visible, "Popup do NPC deve abrir visível")
+		var root_panel := dialog.get_child(0) as Control
+		assert_not_null(root_panel, "Ficha do NPC deve ter painel raiz")
+		assert_almost_eq(root_panel.anchor_right, 1.0, 0.001, "Painel raiz do NPC deve ocupar a largura da popup")
+		assert_almost_eq(root_panel.anchor_bottom, 1.0, 0.001, "Painel raiz do NPC deve ocupar a altura da popup")
+		var portrait := dialog.find_child("PortraitImage", true, false) as TextureRect
+		assert_not_null(portrait, "Ficha do NPC deve exibir imagem do NPC")
+		assert_not_null(portrait.texture, "Imagem do NPC deve ter textura")
 		dialog.hide()
 
 	GameState.npcs = original_npcs

@@ -41,7 +41,7 @@ No código atual, esse resumo fica em `GameState.regional_population`.
 
 Ativos degradados, interditados ou bloqueados não contam como população ativa.
 
-`GameState.recalculate_asset_revenues_from_regional_demand()` ajusta a receita mensal de negócios comerciais comuns usando o índice de demanda comercial do bairro. Residenciais continuam usando aluguel base e turismo será calibrado no módulo próprio.
+`GameState.recalculate_asset_revenues_from_regional_demand()` ajusta a receita mensal equivalente de negócios comerciais comuns usando o índice de demanda comercial do bairro. Para comércios com venda diária, essa receita equivalente é a base de cálculo, mas a entrada de caixa ocorre diariamente em `GameState.advance_day()` via `AssetRevenueProcessor`. Residenciais continuam usando aluguel base e turismo será calibrado no módulo próprio.
 
 O snapshot salva `map.regional_population`.
 

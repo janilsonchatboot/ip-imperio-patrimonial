@@ -1,10 +1,11 @@
 extends StaticBody3D
 
 const MapVisualPalette := preload("res://scripts/map/map_visual_palette.gd")
+const RoadLayerBuilder := preload("res://scripts/map/road_layer_builder.gd")
 const SINGLE_LOT_BUILDING_RATIO := 0.54
 const MERGED_LOT_BUILDING_RATIO := 0.62
 const ANNEX_BUILDING_RATIO := 0.48
-const LOCAL_STREET_INTERVAL := 2
+const FALLBACK_LOCAL_STREET_INTERVAL := 2
 const FRONTAGE_SETBACK_RATIO := 0.08
 
 var grid_x: int = 0
@@ -1294,13 +1295,13 @@ func _get_frontage_side_for_bounds(bounds: Dictionary) -> String:
 			return "north"
 		if _has_south_frontage(max_z):
 			return "south"
-		return _get_horizontal_fallback_frontage(min_z)
+		return _get_horizontal_fallback_frontage(min_z, max_z)
 	if span_z > span_x:
 		if _has_west_frontage(min_x):
 			return "west"
 		if _has_east_frontage(max_x):
 			return "east"
-		return _get_vertical_fallback_frontage(min_x)
+		return _get_vertical_fallback_frontage(min_x, max_x)
 	if _has_north_frontage(min_z):
 		return "north"
 	if _has_west_frontage(min_x):
@@ -1313,31 +1314,136 @@ func _get_frontage_side_for_bounds(bounds: Dictionary) -> String:
 
 
 func _has_north_frontage(min_z: int) -> bool:
-	return min_z == 0 or min_z % LOCAL_STREET_INTERVAL == 0
+	var bounds: Dictionary = _get_region_grid_bounds()
+	if bounds.is_empty():
+		return min_z == 0 or min_z % FALLBACK_LOCAL_STREET_INTERVAL == 0
+	return min_z <= int(bounds.get("min_grid_z", min_z)) or _is_local_road_boundary(min_z, "z", bounds)
 
 
 func _has_south_frontage(max_z: int) -> bool:
-	return (max_z + 1) % LOCAL_STREET_INTERVAL == 0
+	var bounds: Dictionary = _get_region_grid_bounds()
+	if bounds.is_empty():
+		return (max_z + 1) % FALLBACK_LOCAL_STREET_INTERVAL == 0
+	return max_z >= int(bounds.get("max_grid_z", max_z)) or _is_local_road_boundary(max_z + 1, "z", bounds)
 
 
 func _has_west_frontage(min_x: int) -> bool:
-	return min_x == 0 or min_x % LOCAL_STREET_INTERVAL == 0
+	var bounds: Dictionary = _get_region_grid_bounds()
+	if bounds.is_empty():
+		return min_x == 0 or min_x % FALLBACK_LOCAL_STREET_INTERVAL == 0
+	return min_x <= int(bounds.get("min_grid_x", min_x)) or _is_local_road_boundary(min_x, "x", bounds)
 
 
 func _has_east_frontage(max_x: int) -> bool:
-	return (max_x + 1) % LOCAL_STREET_INTERVAL == 0
+	var bounds: Dictionary = _get_region_grid_bounds()
+	if bounds.is_empty():
+		return (max_x + 1) % FALLBACK_LOCAL_STREET_INTERVAL == 0
+	return max_x >= int(bounds.get("max_grid_x", max_x)) or _is_local_road_boundary(max_x + 1, "x", bounds)
 
 
-func _get_horizontal_fallback_frontage(min_z: int) -> String:
-	if min_z % LOCAL_STREET_INTERVAL == 0:
+func _get_horizontal_fallback_frontage(min_z: int, max_z: int) -> String:
+	var bounds: Dictionary = _get_region_grid_bounds()
+	if bounds.is_empty():
+		if min_z % FALLBACK_LOCAL_STREET_INTERVAL == 0:
+			return "north"
+		return "south"
+	var north_distance: int = _get_distance_to_previous_road_boundary(min_z, "z", bounds)
+	var south_distance: int = _get_distance_to_next_road_boundary(max_z + 1, "z", bounds)
+	if north_distance <= south_distance:
 		return "north"
 	return "south"
 
 
-func _get_vertical_fallback_frontage(min_x: int) -> String:
-	if min_x % LOCAL_STREET_INTERVAL == 0:
+func _get_vertical_fallback_frontage(min_x: int, max_x: int) -> String:
+	var bounds: Dictionary = _get_region_grid_bounds()
+	if bounds.is_empty():
+		if min_x % FALLBACK_LOCAL_STREET_INTERVAL == 0:
+			return "west"
+		return "east"
+	var west_distance: int = _get_distance_to_previous_road_boundary(min_x, "x", bounds)
+	var east_distance: int = _get_distance_to_next_road_boundary(max_x + 1, "x", bounds)
+	if west_distance <= east_distance:
 		return "west"
 	return "east"
+
+
+func _get_region_grid_bounds() -> Dictionary:
+	if neighborhood_id.is_empty():
+		return {}
+	var result: Dictionary = {}
+	var lots_snapshot: Dictionary = GameState.get_map_lots_snapshot()
+	for lot_state_value in lots_snapshot.values():
+		if typeof(lot_state_value) != TYPE_DICTIONARY:
+			continue
+		var lot_state: Dictionary = lot_state_value
+		if str(lot_state.get("neighborhood_id", "")) != neighborhood_id:
+			continue
+		var lot_grid_x: int = int(lot_state.get("grid_x", grid_x))
+		var lot_grid_z: int = int(lot_state.get("grid_z", grid_z))
+		if result.is_empty():
+			result = {
+				"min_grid_x": lot_grid_x,
+				"max_grid_x": lot_grid_x,
+				"min_grid_z": lot_grid_z,
+				"max_grid_z": lot_grid_z
+			}
+			continue
+		result["min_grid_x"] = mini(int(result.get("min_grid_x", lot_grid_x)), lot_grid_x)
+		result["max_grid_x"] = maxi(int(result.get("max_grid_x", lot_grid_x)), lot_grid_x)
+		result["min_grid_z"] = mini(int(result.get("min_grid_z", lot_grid_z)), lot_grid_z)
+		result["max_grid_z"] = maxi(int(result.get("max_grid_z", lot_grid_z)), lot_grid_z)
+	return result
+
+
+func _is_local_road_boundary(boundary: int, axis: String, bounds: Dictionary) -> bool:
+	return _get_local_road_boundaries(axis, bounds).has(boundary)
+
+
+func _get_distance_to_previous_road_boundary(edge: int, axis: String, bounds: Dictionary) -> int:
+	var best_distance: int = 999999
+	for boundary in _get_road_and_perimeter_boundaries(axis, bounds):
+		var typed_boundary: int = int(boundary)
+		if typed_boundary <= edge:
+			best_distance = mini(best_distance, edge - typed_boundary)
+	return best_distance
+
+
+func _get_distance_to_next_road_boundary(edge: int, axis: String, bounds: Dictionary) -> int:
+	var best_distance: int = 999999
+	for boundary in _get_road_and_perimeter_boundaries(axis, bounds):
+		var typed_boundary: int = int(boundary)
+		if typed_boundary >= edge:
+			best_distance = mini(best_distance, typed_boundary - edge)
+	return best_distance
+
+
+func _get_road_and_perimeter_boundaries(axis: String, bounds: Dictionary) -> Array[int]:
+	var boundaries: Array[int] = []
+	if axis == "x":
+		boundaries.append(int(bounds.get("min_grid_x", grid_x)))
+		boundaries.append_array(_get_local_road_boundaries(axis, bounds))
+		boundaries.append(int(bounds.get("max_grid_x", grid_x)) + 1)
+	else:
+		boundaries.append(int(bounds.get("min_grid_z", grid_z)))
+		boundaries.append_array(_get_local_road_boundaries(axis, bounds))
+		boundaries.append(int(bounds.get("max_grid_z", grid_z)) + 1)
+	return boundaries
+
+
+func _get_local_road_boundaries(axis: String, bounds: Dictionary) -> Array[int]:
+	if axis == "x":
+		return RoadLayerBuilder._get_local_road_boundaries(
+			neighborhood_id,
+			int(bounds.get("min_grid_x", grid_x)),
+			int(bounds.get("max_grid_x", grid_x)),
+			axis
+		)
+	return RoadLayerBuilder._get_local_road_boundaries(
+		neighborhood_id,
+		int(bounds.get("min_grid_z", grid_z)),
+		int(bounds.get("max_grid_z", grid_z)),
+		axis
+	)
 
 
 func _get_facade_width(facade_side: String, footprint_x: float, footprint_z: float) -> float:

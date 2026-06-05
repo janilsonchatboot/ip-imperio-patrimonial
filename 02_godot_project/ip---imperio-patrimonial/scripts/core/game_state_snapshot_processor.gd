@@ -19,6 +19,7 @@ static func build_snapshot(
 	regional_population: Dictionary,
 	region_unlock_projects: Dictionary,
 	civic_landmarks: Dictionary,
+	strategic_landmark_projects: Dictionary,
 	auctions: Dictionary,
 	gazeta_news: Array
 ) -> Dictionary:
@@ -38,7 +39,8 @@ static func build_snapshot(
 			"lots": map_lots.duplicate(true),
 			"regional_population": regional_population.duplicate(true),
 			"region_unlock_projects": region_unlock_projects.duplicate(true),
-			"civic_landmarks": civic_landmarks.duplicate(true)
+			"civic_landmarks": civic_landmarks.duplicate(true),
+			"strategic_landmark_projects": strategic_landmark_projects.duplicate(true)
 		},
 		"auctions": auctions.duplicate(true),
 		"participants": {
@@ -80,6 +82,7 @@ static func hydrate_snapshot(
 		"regional_population": map_data.get("regional_population", {}),
 		"region_unlock_projects": map_data.get("region_unlock_projects", {}),
 		"civic_landmarks": map_data.get("civic_landmarks", {}),
+		"strategic_landmark_projects": map_data.get("strategic_landmark_projects", {}),
 		"auctions": _hydrate_dictionary(data.get("auctions", {})),
 		"gazeta_news": _hydrate_gazeta_news(data)
 	}
@@ -115,7 +118,8 @@ static func _hydrate_map_data(data: Dictionary) -> Dictionary:
 			"lots": {},
 			"regional_population": {},
 			"region_unlock_projects": {},
-			"civic_landmarks": {}
+			"civic_landmarks": {},
+			"strategic_landmark_projects": {}
 		}
 
 	var map_dict: Dictionary = map_data
@@ -123,7 +127,8 @@ static func _hydrate_map_data(data: Dictionary) -> Dictionary:
 		"lots": _hydrate_dictionary(map_dict.get("lots", {})),
 		"regional_population": _hydrate_dictionary(map_dict.get("regional_population", {})),
 		"region_unlock_projects": _hydrate_dictionary(map_dict.get("region_unlock_projects", {})),
-		"civic_landmarks": _hydrate_dictionary(map_dict.get("civic_landmarks", {}))
+		"civic_landmarks": _hydrate_dictionary(map_dict.get("civic_landmarks", {})),
+		"strategic_landmark_projects": _hydrate_dictionary(map_dict.get("strategic_landmark_projects", {}))
 	}
 
 static func _hydrate_gazeta_news(data: Dictionary) -> Array:

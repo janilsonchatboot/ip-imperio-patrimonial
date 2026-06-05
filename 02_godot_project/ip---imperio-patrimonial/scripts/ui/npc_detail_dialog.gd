@@ -1,15 +1,17 @@
 extends Window
 
 const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
+const PortraitFactory := preload("res://scripts/ui/portrait_factory.gd")
 
 const POPUP_SIZE := Vector2i(900, 560)
-const TITLE_FONT_SIZE := 20
-const SECTION_FONT_SIZE := 15
+const TITLE_FONT_SIZE := 14
+const SECTION_FONT_SIZE := 13
 const BODY_FONT_SIZE := 14
 
 var _built := false
 var _title_label: Label = null
 var _summary_label: Label = null
+var _portrait_rect: TextureRect = null
 var _content: VBoxContainer = null
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func show_npc(npc: Dictionary, rank: int = 0, personality_focus: String = "") ->
 	var data := build_detail_data(npc, rank, personality_focus)
 	_title_label.text = str(data.get("title", "NPC"))
 	_summary_label.text = str(data.get("summary", ""))
+	_portrait_rect.texture = PortraitFactory.make_portrait_texture(str(data.get("portrait_seed", _title_label.text)), 128)
 	_clear_content()
 	for section_value in data.get("sections", []):
 		if typeof(section_value) != TYPE_DICTIONARY:
@@ -53,6 +56,7 @@ static func build_detail_data(npc: Dictionary, rank: int = 0, personality_focus:
 	return {
 		"title": "%s | %s" % [npc_name, rank_text],
 		"summary": "NPC %s | nível %d | perfil %s" % [npc_id, level, _humanize_id(personality_id)],
+		"portrait_seed": "%s:%s" % [npc_id, npc_name],
 		"sections": [
 			{
 				"title": "Identidade e estratégia",
@@ -95,12 +99,14 @@ func _ensure_ui() -> void:
 	title = "Ficha do NPC"
 
 	var root_panel := PanelContainer.new()
+	root_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_panel.add_theme_stylebox_override("panel", _UIStyle.make_panel_style(0.96))
 	add_child(root_panel)
 
 	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 18)
 	margin.add_theme_constant_override("margin_top", 16)
 	margin.add_theme_constant_override("margin_right", 18)
@@ -113,14 +119,43 @@ func _ensure_ui() -> void:
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
+	var header := HBoxContainer.new()
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_theme_constant_override("separation", 14)
+	root.add_child(header)
+
+	var header_text := VBoxContainer.new()
+	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_text.add_theme_constant_override("separation", 5)
+	header.add_child(header_text)
+
 	_title_label = Label.new()
 	_UIStyle.style_label(_title_label, _UIStyle.GOLD_LIGHT, TITLE_FONT_SIZE)
-	root.add_child(_title_label)
+	header_text.add_child(_title_label)
 
 	_summary_label = Label.new()
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UIStyle.style_label(_summary_label, _UIStyle.PARCHMENT, BODY_FONT_SIZE)
-	root.add_child(_summary_label)
+	header_text.add_child(_summary_label)
+
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.name = "PortraitFrame"
+	portrait_frame.custom_minimum_size = Vector2(140, 140)
+	portrait_frame.size_flags_horizontal = Control.SIZE_SHRINK_END
+	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	portrait_frame.add_theme_stylebox_override("panel", _UIStyle.make_inner_panel_style(0.86))
+	header.add_child(portrait_frame)
+
+	var portrait_margin := MarginContainer.new()
+	portrait_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	portrait_margin.add_theme_constant_override("margin_left", 6)
+	portrait_margin.add_theme_constant_override("margin_top", 6)
+	portrait_margin.add_theme_constant_override("margin_right", 6)
+	portrait_margin.add_theme_constant_override("margin_bottom", 6)
+	portrait_frame.add_child(portrait_margin)
+
+	_portrait_rect = PortraitFactory.make_portrait_card("npc", 128)
+	portrait_margin.add_child(_portrait_rect)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

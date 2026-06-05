@@ -1,6 +1,7 @@
 extends Node3D
 
 signal lot_selected(lot: Node)
+signal visual_bootstrap_completed()
 
 const Lot := preload("res://scripts/map/lot.gd")
 const MapVisualPalette := preload("res://scripts/map/map_visual_palette.gd")
@@ -68,20 +69,17 @@ var _strategic_landmark_root: Node3D = null
 var _region_overlays_dirty: bool = true
 var _lot_nodes_by_id: Dictionary = {}
 var _linked_selection_ids: Array[String] = []
+var _region_bounds_cache: Dictionary = {}
+var _region_bounds_cache_dirty: bool = true
+var _visual_bootstrap_started: bool = false
+var _visual_bootstrap_complete: bool = false
 
 func _ready() -> void:
 	_create_materials()
 	focused_region_id = GameState.get_initial_map_neighborhood_id()
 	_create_ground()
 	_create_geography_guides()
-	_create_strategic_landmarks()
 	_create_lots()
-	_create_road_layer()
-	_create_neighborhood_sector_layer()
-	_create_block_layer()
-	_create_neighborhood_context_layer()
-	_create_region_covers()
-	_create_region_overlays()
 	EventBus.subscribe("game_loaded", _on_game_loaded)
 	EventBus.subscribe("construction_progress_updated", _on_construction_progress_updated)
 	EventBus.subscribe("lot_purchased", _on_map_state_changed)
@@ -95,7 +93,64 @@ func _ready() -> void:
 	EventBus.subscribe("region_unlocked", _on_region_map_state_changed)
 	EventBus.subscribe("regional_infrastructure_updated", _on_region_map_state_changed)
 	EventBus.subscribe(EventCatalog.CIVIC_LANDMARK_BUILT, _on_civic_landmark_built)
+	EventBus.subscribe(EventCatalog.STRATEGIC_LANDMARK_PROJECT_STARTED, _on_strategic_landmark_changed)
+	EventBus.subscribe(EventCatalog.STRATEGIC_LANDMARK_COMPLETED, _on_strategic_landmark_changed)
+	_schedule_visual_bootstrap()
 	print("Mapa base criado: %dx%d lotes." % [grid_width, grid_depth])
+
+func _schedule_visual_bootstrap() -> void:
+	if _visual_bootstrap_started:
+		return
+	_visual_bootstrap_started = true
+	call_deferred("_run_visual_bootstrap")
+
+func _run_visual_bootstrap() -> void:
+	if _visual_bootstrap_complete:
+		return
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _road_layer_root == null or not is_instance_valid(_road_layer_root):
+		_create_road_layer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _sector_layer_root == null or not is_instance_valid(_sector_layer_root):
+		_create_neighborhood_sector_layer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _block_layer_root == null or not is_instance_valid(_block_layer_root):
+		_create_block_layer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _region_cover_root == null or not is_instance_valid(_region_cover_root):
+		_create_region_covers()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _neighborhood_context_root == null or not is_instance_valid(_neighborhood_context_root):
+		_create_neighborhood_context_layer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _strategic_landmark_root == null or not is_instance_valid(_strategic_landmark_root):
+		_create_strategic_landmarks()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _region_overlay_root == null or not is_instance_valid(_region_overlay_root):
+		_create_region_overlays()
+	_visual_bootstrap_complete = true
+	visual_bootstrap_completed.emit()
+
+func is_visual_bootstrap_complete() -> bool:
+	return _visual_bootstrap_complete
+
+func wait_for_visual_bootstrap() -> void:
+	while not _visual_bootstrap_complete:
+		await visual_bootstrap_completed
 
 func _create_materials() -> void:
 	ground_material = _make_material(MapVisualPalette.GROUND, 0.00)
@@ -221,6 +276,7 @@ func _create_strategic_landmarks() -> void:
 
 	_strategic_landmark_root = StrategicLandmarkLayerBuilder.create(self)
 	add_child(_strategic_landmark_root)
+	_apply_landmark_visibility()
 
 func _create_lots() -> void:
 	_lot_nodes_by_id.clear()
@@ -438,6 +494,7 @@ func _apply_detail_level() -> void:
 	_apply_detail_level_to_sectors()
 	_apply_detail_level_to_blocks()
 	_apply_detail_level_to_context()
+	_apply_landmark_visibility()
 	_update_region_overlay_visibility()
 
 func _apply_detail_level_to_roads() -> void:
@@ -478,6 +535,11 @@ func _apply_detail_level_to_context() -> void:
 	if _neighborhood_context_root == null:
 		return
 	_neighborhood_context_root.visible = current_detail_level != "near"
+
+func _apply_landmark_visibility() -> void:
+	if _strategic_landmark_root == null:
+		return
+	StrategicLandmarkLayerBuilder.apply_visibility(self, _strategic_landmark_root)
 
 func select_lot(lot: StaticBody3D) -> void:
 	lot = _resolve_primary_lot_node(lot)
@@ -568,10 +630,12 @@ func set_focused_region(region_id: String) -> void:
 	if focused_region_id == region_id:
 		return
 	focused_region_id = region_id
+	_invalidate_region_bounds_cache()
 	_reconcile_detail_lot_nodes()
 	_create_neighborhood_sector_layer()
 	_create_region_covers()
 	_create_neighborhood_context_layer()
+	_create_strategic_landmarks()
 	if _uses_region_overlays():
 		_create_region_overlays()
 	else:
@@ -622,20 +686,28 @@ func _on_region_map_state_changed(_data = null) -> void:
 
 func _on_civic_landmark_built(_data: Dictionary = {}) -> void:
 	_create_strategic_landmarks()
+	_apply_landmark_visibility()
+
+func _on_strategic_landmark_changed(_data: Dictionary = {}) -> void:
+	_create_strategic_landmarks()
+	_apply_landmark_visibility()
 
 func _refresh_lots_from_state() -> void:
+	_invalidate_region_bounds_cache()
 	_reconcile_detail_lot_nodes()
 	_create_road_layer()
 	_create_neighborhood_sector_layer()
 	_create_block_layer()
 	_create_neighborhood_context_layer()
 	_create_region_covers()
+	_create_strategic_landmarks()
 	if _uses_region_overlays():
 		_create_region_overlays()
 	else:
 		_region_overlays_dirty = true
 
 func _refresh_lots_from_event(data = null) -> void:
+	_invalidate_region_bounds_cache()
 	var lot_ids := _collect_lot_ids_from_event(data)
 	if lot_ids.is_empty():
 		_refresh_lots_from_state()
@@ -778,7 +850,13 @@ func _create_region_overlays() -> void:
 	_region_overlays_dirty = false
 	_update_region_overlay_visibility()
 
+func _invalidate_region_bounds_cache() -> void:
+	_region_bounds_cache.clear()
+	_region_bounds_cache_dirty = true
+
 func _collect_region_bounds() -> Dictionary:
+	if not _region_bounds_cache_dirty and not _region_bounds_cache.is_empty():
+		return _region_bounds_cache
 	var bounds_by_region: Dictionary = {}
 	var lots_snapshot: Dictionary = GameState.get_map_lots_snapshot()
 	for lot_state_value in lots_snapshot.values():
@@ -829,7 +907,9 @@ func _collect_region_bounds() -> Dictionary:
 				bounds["blocked"] = int(bounds["blocked"]) + 1
 
 		bounds_by_region[region_id] = bounds
-	return bounds_by_region
+	_region_bounds_cache = bounds_by_region
+	_region_bounds_cache_dirty = false
+	return _region_bounds_cache
 
 func _add_region_overlay(region_id: String, bounds: Dictionary) -> void:
 	var min_x := float(bounds.get("min_x", 0.0)) - lot_size * 0.54
@@ -964,7 +1044,13 @@ func _get_region_stage_text(region_id: String) -> String:
 func _update_region_overlay_visibility() -> void:
 	if _region_overlay_root == null:
 		return
-	_region_overlay_root.visible = _uses_region_overlays()
+	var overlays_visible := _uses_region_overlays()
+	_region_overlay_root.visible = overlays_visible
+	var labels_visible := overlays_visible and current_detail_level != "near"
+	for overlay in _region_overlay_root.get_children():
+		var label: Node = overlay.get_node_or_null("Label")
+		if label is Node3D:
+			(label as Node3D).visible = labels_visible
 
 func _uses_region_overlays() -> bool:
 	return current_visual_mode == "region" or current_visual_mode == "expansion"

@@ -140,6 +140,6 @@ O Núcleo já reduz o prazo no avanço diário e finaliza automaticamente quando
 
 NPCs também já conseguem iniciar leilão público, disputar leilões de jogador/Império/outros NPCs, avaliar venda privada, vencer a disputa, receber o lote e seguir para construção no ciclo MVP. Quando um NPC inicia leilão público, ele não vira líder automaticamente; o lance só entra se o processador de decisão aprovar caixa, limite, score de oportunidade, personalidade e capacidade de análise.
 
-Concessões MVP já funcionam com catálogo inicial estático em `AuctionProcessor`: energia urbana, água/saneamento e coleta urbana. Ao vencer uma concessão, o participante recebe um ativo institucional com valor, prazo, receita e custo mensal.
+Concessões MVP já funcionam com catálogo inicial em `AuctionProcessor`: energia urbana, água/saneamento, telecom urbana, gás urbano e coleta urbana. Ao vencer uma concessão, o participante recebe um ativo institucional com valor, prazo, receita, custo mensal, carga do serviço, estimativa tarifária, risco e pressão de fiscalização.
 
 Ainda falta rivalidade/parceria real nos lances de NPCs, leilão forçado, renovação/cassação de concessões, catálogo de concessões por dados, notificações/Gazeta específicas e integração mais profunda com governança.

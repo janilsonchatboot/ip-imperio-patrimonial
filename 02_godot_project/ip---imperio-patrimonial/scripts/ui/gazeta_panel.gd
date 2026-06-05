@@ -118,7 +118,7 @@ func _build_ui() -> void:
 	_title_label.text = "📰  Gazeta Patrimonial"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
-	_title_label.add_theme_font_size_override("font_size", 16)
+	_title_label.add_theme_font_size_override("font_size", 14)
 	_title_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.4))
 	root.add_child(_title_label)
 

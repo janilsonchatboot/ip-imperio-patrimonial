@@ -421,7 +421,7 @@ Deve aplicar:
 | [[docs/modulos/participantes|Módulo 2 — Participantes]] | Caixa, patrimônio, contas e transações |
 | [[docs/modulos/terrenos|Módulo 4 — Terrenos]] | Custos, manutenção e valorização futura |
 | [[docs/modulos/populacao_demanda|Módulo 6 — População e Demanda]] | Demanda regional influencia receita |
-| [[docs/modulos/negocios_catalogo|Módulo 8 — Negócios e Catálogo]] | Receita de ativos e maturidade |
+| [[docs/modulos/negocios_catalogo|Módulo 8 — Negócios e Catálogo]] | Receita de ativos, vendas diárias e maturidade |
 | [[docs/modulos/turismo|Módulo 9 — Turismo]] | Receita sazonal futura |
 | [[docs/modulos/utilidades|Módulo 10 — Utilidades]] | Contas mensais |
 | [[docs/modulos/bancos_credito|Módulo 11 — Bancos e Crédito]] | Cobrança processada por BankProcessor |

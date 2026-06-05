@@ -2,6 +2,7 @@ extends GutTest
 
 const Calendar := preload("res://scripts/core/calendar.gd")
 const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
+const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
@@ -50,6 +51,39 @@ func test_economy_processor_applies_negative_monthly_cash_flow():
 	assert_true(result["monthly_result"] == -125.0)
 	assert_true(result["income_received"] == 0.0)
 	assert_true(result["expense_paid"] == 125.0)
+
+func test_asset_revenue_processor_pays_daily_commercial_sales():
+	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
+	participant["assets"] = [{
+		"id": "asset_loja",
+		"type": "business",
+		"name": "Loja Pequena",
+		"building_type": "loja_pequena",
+		"category": "commercial",
+		"operation_regime": "day_business",
+		"monthly_revenue": 900.0,
+		"monthly_income": 630.0
+	}]
+	var building_types := {
+		"loja_pequena": {
+			"name": "Loja Pequena",
+			"category": "commercial",
+			"operation_regime": "day_business",
+			"monthly_revenue": 900.0
+		}
+	}
+
+	var result := AssetRevenueProcessor.process_daily_business_revenues(
+		participant,
+		building_types,
+		"Ano 1, Mês 1, Dia 1"
+	)
+	var updated: Dictionary = result.get("participant", {})
+
+	assert_almost_eq(float(result.get("income_received", 0.0)), 30.0, 0.01)
+	assert_eq(int(result.get("asset_count", 0)), 1)
+	assert_almost_eq(float(updated.get("cash", 0.0)), 1030.0, 0.01)
+	assert_eq(str((updated.get("financial_ledger", []) as Array).back().get("category", "")), "daily_business_revenue")
 
 func test_economy_processor_generates_monthly_bills():
 	var tax_rules := {
@@ -300,6 +334,32 @@ func test_monthly_cycle_processor_player_generates_pending_bills_and_income():
 	assert_almost_eq(float(updated_participant.get("cash", 0.0)), 1250.0, 0.01)
 	assert_eq(result.get("new_bills", []).size(), 1, "1 conta gerada (custo de vida)")
 	assert_almost_eq(float(result.get("pending_total", 0.0)), 1621.0, 0.01)
+
+func test_monthly_cycle_can_exclude_daily_sales_from_monthly_cash_entry():
+	var participant := Participant.create_player(1000.0, 900.0, 1000.0)
+	var tax_rules := {
+		"property_tax_rate": {"id": "property_tax_rate", "description": "IPTU mensal", "value": 0.0003},
+		"income_tax_rate": {"id": "income_tax_rate", "description": "IR", "value": 0.10},
+		"tax_free_threshold": {"id": "tax_free_threshold", "description": "Limite isencao", "value": 5000.0}
+	}
+
+	var result := MonthlyCycleProcessor.process_player_monthly_cycle(
+		participant,
+		900.0,
+		0.0,
+		1000.0,
+		tax_rules,
+		2,
+		1,
+		"Ano 1, Mês 2, Dia 1",
+		0.0
+	)
+	var updated_participant: Dictionary = result.get("participant", {})
+
+	assert_almost_eq(float(result.get("monthly_result", 0.0)), 0.0, 0.01)
+	assert_almost_eq(float(result.get("income_received", 0.0)), 0.0, 0.01)
+	assert_almost_eq(float(updated_participant.get("cash", 0.0)), 1000.0, 0.01)
+	assert_eq(result.get("new_bills", []).size(), 1, "Ainda gera custo de vida no fechamento")
 
 func test_governance_fines_become_pending_bills_without_auto_cash_discount():
 	var participant := Participant.create_player(10000.0, 0.0, 10000.0)

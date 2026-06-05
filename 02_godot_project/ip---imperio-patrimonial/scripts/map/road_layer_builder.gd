@@ -37,7 +37,8 @@ static func _add_local_street_grid(map_generator, parent: Node3D) -> void:
 
 		_add_region_perimeter_roads(map_generator, parent, region_id, min_x, max_x, min_z, max_z, road_width)
 
-		for x in range(min_grid_x + LOCAL_STREET_INTERVAL, max_grid_x + 1, LOCAL_STREET_INTERVAL):
+		var vertical_boundaries: Array[int] = _get_local_road_boundaries(region_id, min_grid_x, max_grid_x, "x")
+		for x: int in vertical_boundaries:
 			var pos_x: float = (float(x) - 0.5) * step - offset_x
 			_add_local_road_with_sidewalks(
 				map_generator,
@@ -48,7 +49,8 @@ static func _add_local_street_grid(map_generator, parent: Node3D) -> void:
 				false
 			)
 
-		for z in range(min_grid_z + LOCAL_STREET_INTERVAL, max_grid_z + 1, LOCAL_STREET_INTERVAL):
+		var horizontal_boundaries: Array[int] = _get_local_road_boundaries(region_id, min_grid_z, max_grid_z, "z")
+		for z: int in horizontal_boundaries:
 			var pos_z: float = (float(z) - 0.5) * step - offset_z
 			_add_local_road_with_sidewalks(
 				map_generator,
@@ -58,6 +60,37 @@ static func _add_local_street_grid(map_generator, parent: Node3D) -> void:
 				Vector3(center_x, 0.24, pos_z),
 				true
 			)
+
+static func _get_local_road_boundaries(region_id: String, min_grid: int, max_grid: int, axis: String) -> Array[int]:
+	var result: Array[int] = []
+	var span: int = max_grid - min_grid + 1
+	if span <= LOCAL_STREET_INTERVAL:
+		return result
+	var pattern: Array[int] = _get_local_road_interval_pattern(region_id, axis)
+	var boundary: int = min_grid + LOCAL_STREET_INTERVAL
+	var pattern_index: int = 0
+	while boundary <= max_grid:
+		result.append(boundary)
+		var interval: int = pattern[pattern_index % pattern.size()]
+		boundary += interval
+		pattern_index += 1
+	return result
+
+static func _get_local_road_interval_pattern(region_id: String, axis: String) -> Array[int]:
+	var roll: int = absi(("%s:%s" % [region_id, axis]).hash()) % 3
+	if axis == "x":
+		match roll:
+			0:
+				return [3, 2, 2]
+			1:
+				return [2, 3, 2]
+		return [2, 2, 3]
+	match roll:
+		0:
+			return [2, 3, 2]
+		1:
+			return [3, 2, 2]
+	return [2, 2, 3]
 
 static func _add_region_perimeter_roads(
 	map_generator,

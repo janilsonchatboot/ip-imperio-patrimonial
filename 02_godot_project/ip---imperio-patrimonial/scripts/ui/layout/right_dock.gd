@@ -26,7 +26,6 @@ signal tab_changed(panel_id: String)
 const SUPPORTED_PANELS: Array[String] = [
 	"lot_info",
 	"bills",
-	"management_center",
 	"financial_stmt",
 	"portfolio",
 	"venture_returns",

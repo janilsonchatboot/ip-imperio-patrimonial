@@ -33,13 +33,15 @@ static func _build_sectors(bounds: Dictionary) -> Array[Dictionary]:
 	var max_grid_x: int = int(bounds.get("max_grid_x", 0))
 	var min_grid_z: int = int(bounds.get("min_grid_z", 0))
 	var max_grid_z: int = int(bounds.get("max_grid_z", 0))
-	var mid_grid_x: int = int(floor(float(min_grid_x + max_grid_x) * 0.5))
-	var mid_grid_z: int = int(floor(float(min_grid_z + max_grid_z) * 0.5))
+	var span_x: int = max_grid_x - min_grid_x + 1
+	var span_z: int = max_grid_z - min_grid_z + 1
+	var split_grid_x: int = clampi(min_grid_x + int(floor(float(span_x) * 0.56)) - 1, min_grid_x, max_grid_x)
+	var split_grid_z: int = clampi(min_grid_z + int(floor(float(span_z) * 0.44)) - 1, min_grid_z, max_grid_z)
 	return [
-		{"name": "Setor_Noroeste", "min_x": min_grid_x, "max_x": mid_grid_x, "min_z": min_grid_z, "max_z": mid_grid_z},
-		{"name": "Setor_Nordeste", "min_x": mid_grid_x + 1, "max_x": max_grid_x, "min_z": min_grid_z, "max_z": mid_grid_z},
-		{"name": "Setor_Sudoeste", "min_x": min_grid_x, "max_x": mid_grid_x, "min_z": mid_grid_z + 1, "max_z": max_grid_z},
-		{"name": "Setor_Sudeste", "min_x": mid_grid_x + 1, "max_x": max_grid_x, "min_z": mid_grid_z + 1, "max_z": max_grid_z}
+		{"name": "Setor_Noroeste", "min_x": min_grid_x, "max_x": split_grid_x, "min_z": min_grid_z, "max_z": split_grid_z},
+		{"name": "Setor_Nordeste", "min_x": split_grid_x + 1, "max_x": max_grid_x, "min_z": min_grid_z, "max_z": split_grid_z},
+		{"name": "Setor_Sudoeste", "min_x": min_grid_x, "max_x": split_grid_x, "min_z": split_grid_z + 1, "max_z": max_grid_z},
+		{"name": "Setor_Sudeste", "min_x": split_grid_x + 1, "max_x": max_grid_x, "min_z": split_grid_z + 1, "max_z": max_grid_z}
 	]
 
 
@@ -137,6 +139,7 @@ static func _add_neighborhood_sector(
 	if sector_state == "released":
 		frame_material = map_generator.road_avenue_material
 	_add_sector_frame(map_generator, sector_root, width, depth, Vector3(center_x, 0.19, center_z), frame_material)
+	_add_sector_corner_plazas(map_generator, sector_root, str(sector.get("name", "Setor")), width, depth, Vector3(center_x, 0.215, center_z), frame_material)
 	_add_sector_label(map_generator, sector_root, stats, sector_state, Vector3(center_x, 1.08, center_z))
 
 
@@ -162,6 +165,34 @@ static func _add_sector_frame(
 	map_generator._add_road_segment(parent, "Frame_South", Vector3(width, 0.035, frame_thickness), center + Vector3(0.0, 0.0, depth * 0.5), material)
 	map_generator._add_road_segment(parent, "Frame_West", Vector3(frame_thickness, 0.035, depth), center + Vector3(-width * 0.5, 0.0, 0.0), material)
 	map_generator._add_road_segment(parent, "Frame_East", Vector3(frame_thickness, 0.035, depth), center + Vector3(width * 0.5, 0.0, 0.0), material)
+
+
+static func _add_sector_corner_plazas(
+	map_generator,
+	parent: Node3D,
+	sector_name: String,
+	width: float,
+	depth: float,
+	center: Vector3,
+	material: StandardMaterial3D
+) -> void:
+	var marker_size: float = 0.34
+	var roll: int = absi(sector_name.hash()) % 4
+	var offsets: Array[Vector3] = [
+		Vector3(-width * 0.43, 0.0, -depth * 0.43),
+		Vector3(width * 0.43, 0.0, -depth * 0.43),
+		Vector3(-width * 0.43, 0.0, depth * 0.43),
+		Vector3(width * 0.43, 0.0, depth * 0.43)
+	]
+	for index in range(2):
+		var offset: Vector3 = offsets[(roll + index * 2) % offsets.size()]
+		map_generator._add_road_segment(
+			parent,
+			"SectorSoftCorner_%02d" % [index + 1],
+			Vector3(marker_size, 0.032, marker_size),
+			center + offset,
+			material
+		)
 
 
 static func _add_sector_label(

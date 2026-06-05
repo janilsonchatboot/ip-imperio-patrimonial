@@ -17,6 +17,40 @@ extends RefCounted
 const Participant := preload("res://scripts/participants/participant.gd")
 const PARTICIPANTS_CSV := "res://data/balance/professional_types.csv"
 
+const PERSON_FIRST_NAMES := [
+	"Helena",
+	"Otavio",
+	"Livia",
+	"Marcos",
+	"Clara",
+	"Rafael",
+	"Beatriz",
+	"Ana",
+	"Camila",
+	"Renato",
+	"Isadora",
+	"Mateus",
+	"Laura",
+	"Vitor",
+	"Sofia",
+	"Caio",
+]
+
+const PERSON_LAST_NAMES := [
+	"Monteiro",
+	"Vasconcelos",
+	"Alencar",
+	"Duarte",
+	"Figueiredo",
+	"Barros",
+	"Cavalcanti",
+	"Nogueira",
+	"Medeiros",
+	"Siqueira",
+	"Valenca",
+	"Tavares",
+]
+
 # ═══════════════════════════════════════════════════════════
 # API Pública
 # ═══════════════════════════════════════════════════════════
@@ -52,6 +86,7 @@ static func load_professional_types() -> Dictionary:
 			"requires_accountant": bool(int(line[8])) if line.size() > 8 else false,
 			"description": str(line[9]).strip_edges().trim_prefix("\"").trim_suffix("\"") if line.size() > 9 else ""
 		}
+		entry["person_name"] = build_person_name(str(entry["id"]))
 		types[entry["id"]] = entry
 
 	file.close()
@@ -156,6 +191,7 @@ static func create_hired_professional(professional_type: Dictionary) -> Dictiona
 	return {
 		"type_id": str(professional_type.get("id", "")),
 		"name": str(professional_type.get("name", "")),
+		"person_name": str(professional_type.get("person_name", build_person_name(str(professional_type.get("id", ""))))),
 		"category": str(professional_type.get("category", "")),
 		"level": int(professional_type.get("level", 1)),
 		"monthly_cost": float(professional_type.get("monthly_cost", 0.0)),
@@ -164,6 +200,14 @@ static func create_hired_professional(professional_type: Dictionary) -> Dictiona
 		"hired_date": "",
 		"active": true
 	}
+
+static func build_person_name(type_id: String) -> String:
+	var seed := int(type_id.hash())
+	if seed < 0:
+		seed = -seed
+	var first: String = str(PERSON_FIRST_NAMES[seed % PERSON_FIRST_NAMES.size()])
+	var last: String = str(PERSON_LAST_NAMES[int(seed / PERSON_FIRST_NAMES.size()) % PERSON_LAST_NAMES.size()])
+	return "%s %s" % [first, last]
 
 ## Aplica contratação de profissional em um participante.
 ## Retorna participante atualizado e metadados para GameState persistir/emitir evento.
@@ -196,7 +240,7 @@ static func hire_professional_for_participant(
 		"ok": true,
 		"participant": updated,
 		"professional_type": str(professional_type.get("id", "")),
-		"professional_name": str(professional_type.get("name", "")),
+		"professional_name": str(hired.get("person_name", professional_type.get("name", ""))),
 		"professional": hired,
 		"monthly_cost": monthly_cost
 	}
@@ -218,7 +262,7 @@ static func fire_professional_from_participant(participant: Dictionary, type_id:
 			continue
 		if str(prof.get("type_id", "")) == type_id:
 			removed_cost = float(prof.get("monthly_cost", 0.0))
-			removed_name = str(prof.get("name", type_id))
+			removed_name = str(prof.get("person_name", prof.get("name", type_id)))
 			professionals.remove_at(i)
 			removed = true
 			break

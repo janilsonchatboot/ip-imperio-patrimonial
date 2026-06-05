@@ -34,7 +34,7 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "▤  Central de Gestão"
-	_UIStyle.style_label(title, _UIStyle.GOLD_LIGHT, 16)
+	_UIStyle.style_label(title, _UIStyle.GOLD_LIGHT, 14)
 	root.add_child(title)
 
 	var description := Label.new()

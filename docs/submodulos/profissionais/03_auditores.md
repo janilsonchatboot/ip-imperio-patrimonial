@@ -9,9 +9,9 @@ Risco, conformidade e governança.
 
 ## Estado atual
 
-- **Catálogo presente no CSV** (`professional_types.csv`) com 2 níveis de auditor (N1, N2).
-- Ainda sem ativação: não é possível contratar auditores via `GameState`.
-- Participantes possuem campo `professionals` funcional, mas auditores não estão no fluxo de contratação.
+- **Catálogo presente no CSV** (`professional_types.csv`) com Auditor por R$ 6.000/mês.
+- Contratação/demissão já passa pelo fluxo genérico de profissionais via `GameState` e pela aba **Equipe** da Central de Gestão.
+- O efeito profundo de auditoria ainda depende da expansão de fiscalização, defesa e redução de risco institucional.
 
 ## Integrações esperadas
 
@@ -23,9 +23,8 @@ Risco, conformidade e governança.
 
 ## Pendências
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
 - Integrar limites, eficiência, governança, leilões e dicas.
+- Implementar efeitos específicos em auditoria anual, fiscalização, achados e redução de multa.
 
 ## Critério de conclusão
 

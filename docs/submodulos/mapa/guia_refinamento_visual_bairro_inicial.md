@@ -48,7 +48,8 @@ Implementado nesta fase:
 - avenidas e conectores principais com borda e faixa central discretas;
 - calçadas usando a paleta oficial do mapa.
 - ruas locais aumentadas para aparecerem como pistas entre quadras, com calçadas laterais próprias.
-- a malha local abre rua a cada 2 lotes para evitar miolo sem acesso; a quadra visual também usa cadência 2x2 para acompanhar a rua local.
+- a malha local do bairro detalhado alterna limites visuais 2/3 por bairro/eixo, evitando a cadência fixa sem criar miolo ilegível.
+- a quadra visual acompanha essa leitura com blocos 2x2, 3x2 e 2x3 quando o recorte permanece dentro do mesmo bairro.
 - cada bairro detalhado/focado recebe rua perimetral com calçadas, garantindo leitura de acesso para lotes nas bordas.
 - a rua perimetral deve ficar fora do retângulo útil dos lotes, sem invadir base, construção ou área clicável do terreno.
 
@@ -58,7 +59,7 @@ Pendência real:
 
 ### 2. Quadras com miolo urbano
 
-Status: implementado inicial.
+Status: implementado funcional.
 
 Objetivo:
 
@@ -74,17 +75,20 @@ Implementado nesta fase:
 
 - miolos de quadra variam entre verde, pátio, área técnica, praça pequena e caminho interno;
 - a variação é determinística por quadra e vocação dominante;
+- `QuadraLayerBuilder` não usa mais apenas quadras visuais fixas 2x2: ele alterna leitura 2x2, 3x2 e 2x3 quando o recorte permanece dentro do mesmo bairro;
+- quadras maiores recebem recortes visuais e miolos levemente deslocados para reduzir aparência de retângulo rígido;
+- a variação considera bairro, vocação dominante e estado visível/focado, sem criar domínio econômico novo;
 - a quadra continua sendo camada visual, sem criar domínio econômico ou persistência própria.
 
 ### 3. Marcos locais integrados
 
-Status: implementado inicial.
+Status: implementado funcional.
 
 Objetivo:
 
 - praça, ponto de serviços e posto do Governo Imperial precisam parecer parte da malha, não blocos soltos;
 - marcos devem ficar próximos de ruas e áreas públicas;
-- popup dos marcos continua sendo a explicação textual.
+- popup dos marcos complementa a leitura visual com contexto territorial e institucional.
 
 Critério:
 
@@ -97,10 +101,18 @@ Implementado nesta fase:
 - `Landmark_Servicos_Nova_Esperanca` existe como ponto de serviços e abre popup informativo;
 - marcos estratégicos e órgãos do Governo Imperial foram distribuídos em bairros específicos;
 - marcos cívicos dinâmicos por população entram via processador cívico, incluindo monumento bíblico cristão, igreja cristã com cruz vazia e delegacia imperial quando a regra de população permite.
+- `StrategicLandmarkLayerBuilder` usa `anchor_x`/`anchor_z` como intenção de localização e assenta cada marco em uma célula/lote visual dentro do miolo de quadra mais próximo, alinhado à malha local 2/3;
+- Praça, Ponto de Serviços e Posto do Governo Imperial em Nova Esperança ficam fora das ruas locais e continuam separados em pontos diferentes do bairro;
+- Praça, Ponto de Serviços e Posto do Governo Imperial usam footprint compacto e centro de lote único para não ocupar dois lotes nem bloquear metade visual de terrenos próximos;
+- `StrategicLandmarkProgressProcessor` faz os marcos de bairro passarem por planejado -> em obra -> concluído; em Nova Esperança, Praça, Ponto de Serviços e Posto do Governo Imperial começam como obra institucional do Império, com equipe/canteiro, antes de virarem marcos ativos;
+- marcos de outros bairros, como Porto Azul e seus órgãos, existem para contexto/popup, mas não aparecem como prédios soltos enquanto o bairro não estiver detalhado/focado;
+- marcos não governamentais expõem `strategic_landmark`/`landmark_context` e abrem `StrategicLandmarkDetailDialog`;
+- órgãos `governance_*` expõem `governance_landmark`/`governance_context`, abrem `GovernanceDetailDialog` e também atualizam o painel de Governança;
+- os popups já mostram leitura territorial, bairro, tipo, papel, efeito atual e fase futura; marcos cívicos mostram história, motivo de surgimento, função urbana, efeito no bairro e evento relacionado.
 
-Pendência real:
+Próximo refinamento:
 
-- melhorar a implantação urbana dos marcos para parecerem conectados por praça, calçada ou frente de rua, sem depender só de bloco/volume procedural.
+- evoluir os volumes procedurais dos marcos para composição urbana mais orgânica ou assets do 22B, preservando anchors como intenção de localização, metadados, colisão e popups atuais.
 
 ### 4. Construções por porte
 
@@ -120,14 +132,15 @@ Implementado nesta fase:
 
 - construções em lote simples usam footprint menor, mantendo recuo visual para rua e calçada;
 - portas, vitrines e janelas existem como detalhes de fachada;
-- a fachada usa heurística procedural por posição do lote/conjunto anexado, portanto nem sempre coincide com a rua visual mais próxima;
-- quando a fachada não coincide com a rua, a construção deve expor calçada/acesso interno para não parecer isolada;
+- a fachada usa `_get_primary_facade_side()` e `_get_frontage_side_for_bounds()` em `Lot.gd`, considerando lote simples ou conjunto anexado;
+- a frente visual usa os mesmos limites locais 2/3 de `RoadLayerBuilder` e recebe recuo por `_get_frontage_setback_offset()`;
+- residenciais e comerciais criam porta/vitrine/janelas e caminho de acesso na fachada escolhida;
 - construções multi-lote também deixam margem no conjunto anexado, sem mudar UPT, custo, renda ou regra econômica;
 - áreas anexadas visuais foram reduzidas para não parecerem ocupar a frente inteira do lote.
 
-Pendência real:
+Próximo refinamento:
 
-- evoluir a escolha da fachada para usar dados reais de acesso viário (`road_access`, rua local, avenida, rua perimetral ou calçada interna), em vez de depender apenas da paridade do lote.
+- validar visualmente casos extremos de construção anexada e, se necessário, evoluir para dados viários persistidos por lote; a fachada básica já acompanha a malha local 2/3.
 
 ### 5. Rótulos e leitura territorial
 
@@ -171,7 +184,7 @@ Status: contínuo.
 
 Testes mínimos:
 
-- `test_full_screen_functions.gd` mantém `NeighborhoodSectorLayer`, `NeighborhoodContextLayer`, `QuadraLayer`, `RoadLayer` e marcos clicáveis;
+- `test_full_screen_functions.gd` mantém `NeighborhoodSectorLayer`, `NeighborhoodContextLayer`, `QuadraLayer`, `RoadLayer`, marcos clicáveis e ciclo de obra institucional dos marcos;
 - modo Bairro mantém quadras visíveis em zoom próximo;
 - modo normal próximo continua priorizando lote/construção;
 - construções residenciais exibem detalhes mínimos de categoria.

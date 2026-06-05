@@ -82,7 +82,7 @@ func _setup_panel_style() -> void:
 		_UIStyle.style_label(label, _UIStyle.PARCHMENT, 13)
 
 	var title_label: Label = $MarginContainer/ScrollContainer/VBoxContainer/TitleLabel
-	_UIStyle.style_label(title_label, _UIStyle.GOLD_LIGHT, 15)
+	_UIStyle.style_label(title_label, _UIStyle.GOLD_LIGHT, 14)
 	var section_labels: Array[Label] = [
 		$MarginContainer/ScrollContainer/VBoxContainer/SectionIdentityLabel,
 		$MarginContainer/ScrollContainer/VBoxContainer/SectionSituationLabel,

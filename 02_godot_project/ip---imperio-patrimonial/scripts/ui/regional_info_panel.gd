@@ -20,6 +20,10 @@ const PANEL_HEIGHT := 560
 const TITLE_HEIGHT := 32
 const HEADER_HEIGHT := 24
 const ROW_HEIGHT := 22
+const DETAIL_POPUP_SIZE := Vector2i(820, 520)
+const MINIMUM_SALARY_BASE := 1621.0
+const MINIMUM_SALARY_ANNUAL_GROWTH := 0.08
+const HIGHER_INCOME_ANNUAL_GROWTH := 0.04
 
 @onready var _title_label: Label = _create_title_label()
 @onready var _projects_container: VBoxContainer = _create_projects_container()
@@ -32,6 +36,7 @@ var panel_title: String = "Resumo"
 
 var _header_title: Label
 var _header_grid: GridContainer
+var _detail_dialog: Window
 var _visible_regions: Dictionary = {}
 
 func _init() -> void:
@@ -123,7 +128,7 @@ func _create_title_label() -> Label:
 	label.text = "📊 Informações Regionais"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", Color(0.72, 0.74, 0.80))
 	return label
 
@@ -346,14 +351,14 @@ func _add_region_row(region: Dictionary) -> void:
 
 	_add_row_label(main_line, name_text, 0, Color(0.78, 0.78, 0.84), true)
 	_add_row_label(main_line, "Classe %s" % class_text, 76, _class_color(class_text), false)
-	var focus_button := Button.new()
-	focus_button.name = "FocusRegionButton"
-	focus_button.text = "Ver"
-	focus_button.custom_minimum_size = Vector2(44, 24)
-	focus_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	focus_button.add_theme_font_size_override("font_size", 11)
-	focus_button.pressed.connect(_on_focus_region_pressed.bind(str(region.get("neighborhood_id", ""))))
-	main_line.add_child(focus_button)
+	var view_button := Button.new()
+	view_button.name = "RegionDetailButton"
+	view_button.text = "Ver"
+	view_button.custom_minimum_size = Vector2(44, 24)
+	view_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	view_button.add_theme_font_size_override("font_size", 11)
+	view_button.pressed.connect(_on_view_region_pressed.bind(region.duplicate(true)))
+	main_line.add_child(view_button)
 
 	var metrics_grid := GridContainer.new()
 	metrics_grid.columns = 7
@@ -511,6 +516,185 @@ func _get_region_expansion_order() -> Dictionary:
 			next_index += 1
 	return order
 
+func _on_view_region_pressed(region: Dictionary) -> void:
+	_show_region_detail(region)
+
+func _show_region_detail(region: Dictionary) -> void:
+	_ensure_region_detail_dialog()
+	for child in _detail_dialog.get_children():
+		_detail_dialog.remove_child(child)
+		child.queue_free()
+
+	var region_id := str(region.get("neighborhood_id", ""))
+	var region_name := str(region.get("name", region_id))
+	var region_upt := GameState.get_region_upt_summary(region_id)
+	_detail_dialog.title = "%s — detalhes regionais" % region_name
+
+	var root := PanelContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_color_override("panel", Color(0.06, 0.06, 0.08, 0.98))
+	_detail_dialog.add_child(root)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	root.add_child(margin)
+
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	margin.add_child(body)
+
+	var title_label := Label.new()
+	title_label.text = region_name
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.add_theme_font_size_override("font_size", 14)
+	title_label.add_theme_color_override("font_color", Color(0.88, 0.75, 0.38))
+	body.add_child(title_label)
+
+	var subtitle := Label.new()
+	subtitle.text = "Classe %s | %s | %s" % [
+		str(region.get("location_class", region_upt.get("location_class", ""))),
+		_humanize(str(region_upt.get("regional_vocation", "vocacao_nao_definida"))),
+		_humanize(str(region_upt.get("zone", "zona_nao_definida")))
+	]
+	subtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", Color(0.68, 0.70, 0.78))
+	body.add_child(subtitle)
+
+	var columns := HBoxContainer.new()
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 10)
+	body.add_child(columns)
+
+	columns.add_child(_create_detail_section("População e renda", [
+		{"label": "População", "value": "%d moradores" % int(region.get("population", 0))},
+		{"label": "Capacidade", "value": "%d moradores" % int(region.get("population_capacity", 0))},
+		{"label": "Ocupação", "value": _percent(float(region.get("occupancy_rate", 0.0)))},
+		{"label": "Média salarial estimada", "value": _money(_estimate_average_salary(region, GameState.current_year))},
+		{"label": "Faixa econômica", "value": _salary_band(_estimate_average_salary(region, GameState.current_year))}
+	]))
+
+	columns.add_child(_create_detail_section("Trabalho e demanda", [
+		{"label": "Empregos gerados", "value": "%d" % int(region.get("jobs_generated", 0))},
+		{"label": "Empregos consumidos", "value": "%d" % int(region.get("jobs_consumed", 0))},
+		{"label": "Saldo de empregos", "value": "%+d" % int(region.get("jobs_balance", 0))},
+		{"label": "Demanda comercial", "value": "%.2f" % float(region.get("commercial_demand_index", 0.0))},
+		{"label": "Demanda serviços", "value": "%.2f" % float(region.get("service_demand_index", 0.0))}
+	]))
+
+	columns.add_child(_create_detail_section("Território e risco", [
+		{"label": "UPT ocupada", "value": "%d / %d" % [int(region_upt.get("upt_occupied", 0)), int(region_upt.get("upt_total", 0))]},
+		{"label": "Lotes", "value": "%d total | %d livres | %d bloqueados" % [
+			int(region_upt.get("lot_count", 0)),
+			int(region_upt.get("available_lots", 0)),
+			int(region_upt.get("blocked_lots", 0))
+		]},
+		{"label": "Lotes do jogador", "value": "%d" % int(region_upt.get("owned_lots", 0))},
+		{"label": "Crescimento", "value": "%.2f" % float(region.get("urban_growth_score", 0.0))},
+		{"label": "Degradação", "value": _percent(float(region.get("decay_score", 0.0)))},
+		{"label": "Acesso viário", "value": "%s | rua %d" % [_humanize(str(region_upt.get("road_access", ""))), int(region_upt.get("street_quality", 0))]}
+	]))
+
+	var footer := HBoxContainer.new()
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_theme_constant_override("separation", 8)
+	body.add_child(footer)
+
+	var note := Label.new()
+	note.text = "A média salarial é estimada por classe, ocupação, demanda e crescimento enquanto o jogo ainda não possui salários individuais por morador."
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.add_theme_font_size_override("font_size", 11)
+	note.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	footer.add_child(note)
+
+	var focus_button := Button.new()
+	focus_button.name = "FocusRegionButton"
+	focus_button.text = "Focar no mapa"
+	focus_button.custom_minimum_size = Vector2(118, 28)
+	focus_button.add_theme_font_size_override("font_size", 11)
+	focus_button.pressed.connect(_on_focus_region_pressed.bind(region_id))
+	footer.add_child(focus_button)
+
+	var close_button := Button.new()
+	close_button.text = "Fechar"
+	close_button.custom_minimum_size = Vector2(80, 28)
+	close_button.add_theme_font_size_override("font_size", 11)
+	close_button.pressed.connect(Callable(_detail_dialog, "hide"))
+	footer.add_child(close_button)
+
+	_detail_dialog.popup_centered(DETAIL_POPUP_SIZE)
+
+func _ensure_region_detail_dialog() -> void:
+	if is_instance_valid(_detail_dialog):
+		return
+	_detail_dialog = Window.new()
+	_detail_dialog.name = "RegionDetailDialog"
+	_detail_dialog.title = "Detalhes regionais"
+	_detail_dialog.min_size = DETAIL_POPUP_SIZE
+	_detail_dialog.close_requested.connect(Callable(_detail_dialog, "hide"))
+	add_child(_detail_dialog)
+
+func _create_detail_section(section_title: String, rows: Array) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size = Vector2(0, 260)
+	panel.add_theme_color_override("panel", Color(0.09, 0.09, 0.12, 0.88))
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	panel.add_child(margin)
+
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 7)
+	margin.add_child(body)
+
+	var title := Label.new()
+	title.text = section_title
+	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_color_override("font_color", Color(0.88, 0.75, 0.38))
+	body.add_child(title)
+
+	for row_data in rows:
+		if typeof(row_data) != TYPE_DICTIONARY:
+			continue
+		_add_detail_row(body, row_data)
+	return panel
+
+func _add_detail_row(parent: VBoxContainer, row: Dictionary) -> void:
+	var line := HBoxContainer.new()
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_theme_constant_override("separation", 8)
+	parent.add_child(line)
+
+	var label := Label.new()
+	label.text = str(row.get("label", ""))
+	label.custom_minimum_size = Vector2(116, 0)
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color(0.66, 0.64, 0.52))
+	label.clip_text = true
+	line.add_child(label)
+
+	var value := Label.new()
+	value.text = str(row.get("value", ""))
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.add_theme_font_size_override("font_size", 12)
+	value.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90))
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_child(value)
+
 func _on_focus_region_pressed(region_id: String) -> void:
 	if region_id.is_empty():
 		return
@@ -518,6 +702,47 @@ func _on_focus_region_pressed(region_id: String) -> void:
 		"region_id": region_id,
 		"source": "regional_info_panel"
 	})
+
+static func _estimate_average_salary(region: Dictionary, current_year: int = 1) -> float:
+	var class_text := str(region.get("location_class", "D"))
+	var year_index: int = max(0, current_year - 1)
+	var minimum_salary := MINIMUM_SALARY_BASE * pow(1.0 + MINIMUM_SALARY_ANNUAL_GROWTH, year_index)
+	var class_multiplier := 1.0
+	match class_text:
+		"S": class_multiplier = 4.40
+		"A": class_multiplier = 3.20
+		"B": class_multiplier = 2.20
+		"C": class_multiplier = 1.55
+		"D": class_multiplier = 1.0
+	var base_salary := minimum_salary
+	if class_multiplier > 1.0:
+		base_salary = max(
+			minimum_salary,
+			MINIMUM_SALARY_BASE * class_multiplier * pow(1.0 + HIGHER_INCOME_ANNUAL_GROWTH, year_index)
+		)
+	var demand_average := (float(region.get("commercial_demand_index", 0.0)) + float(region.get("service_demand_index", 0.0))) / 2.0
+	var demand_factor := clampf(demand_average, 0.65, 1.35)
+	var occupancy_factor := clampf(0.85 + (float(region.get("occupancy_rate", 0.0)) * 0.25), 0.85, 1.12)
+	var growth_factor := clampf(1.0 + (float(region.get("urban_growth_score", 0.0)) * 0.35), 0.95, 1.30)
+	return round(max(minimum_salary, base_salary * demand_factor * occupancy_factor * growth_factor))
+
+static func _salary_band(salary: float) -> String:
+	if salary >= 6500.0:
+		return "Alta"
+	if salary >= 4200.0:
+		return "Media alta"
+	if salary >= 2600.0:
+		return "Media"
+	return "Inicial"
+
+static func _money(value: float) -> String:
+	return "R$ %.2f" % value
+
+static func _percent(value: float) -> String:
+	return "%.1f%%" % (value * 100.0)
+
+static func _humanize(value: String) -> String:
+	return value.replace("_", " ").capitalize()
 
 static func _class_color(class_text: String) -> Color:
 	match class_text:

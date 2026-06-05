@@ -13,6 +13,7 @@ Cálculo de conta, auditoria e sanções.
 - Utilidades já entram nas contas mensais dos ativos junto com IPTU.
 - Residenciais têm utilidades + IPTU limitados a 55% do aluguel-caixa líquido.
 - Comércios, hotéis, pousadas e negócios até nível 3 têm utilidades + IPTU como custo fixo mensal de 70% da base líquida de 1%, sem aluguel residencial.
+- A leitura de mercado já separa carga econômica por energia, água, saneamento, telecom, gás e coleta, com estimativa de tarifa, custo, margem, risco de falha e pressão de fiscalização para papéis e concessões.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
 
 ## Integrações esperadas
@@ -25,9 +26,9 @@ Cálculo de conta, auditoria e sanções.
 
 ## Pendências
 
-- Separar o agregado atual em tarifas por energia, água, saneamento, telecom, gás e coleta.
-- Criar consumo por prédio, casa, hotel e negócio.
-- Criar concessões, tarifas, fiscalização e falhas de serviço.
+- Aplicar as tarifas separadas no boleto operacional real de cada ativo, não apenas na leitura de mercado.
+- Criar consumo persistido por prédio, casa, hotel e negócio.
+- Transformar fiscalização e falhas de serviço em eventos econômicos, multa, melhoria obrigatória, renovação e cassação.
 - Integrar infraestrutura com governança, leilões e NPC concessionário.
 
 ## Critério de conclusão

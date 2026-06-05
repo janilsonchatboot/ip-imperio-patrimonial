@@ -177,7 +177,7 @@ func _build_ui() -> void:
 	_title_label.text = "💰  Extrato Financeiro"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.custom_minimum_size = Vector2(0, TITLE_HEIGHT)
-	_title_label.add_theme_font_size_override("font_size", 16)
+	_title_label.add_theme_font_size_override("font_size", 14)
 	_title_label.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
 	root.add_child(_title_label)
 

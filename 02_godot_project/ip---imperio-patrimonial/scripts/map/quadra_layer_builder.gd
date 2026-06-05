@@ -6,15 +6,21 @@ static func create(map_generator) -> Node3D:
 	var layer: Node3D = Node3D.new()
 	layer.name = "QuadraLayer"
 
-	var block_size: int = VISUAL_BLOCK_LOT_SPAN
 	var step: float = map_generator.lot_size + map_generator.lot_gap
 	var offset_x: float = (map_generator.grid_width - 1) * step / 2.0
 	var offset_z: float = (map_generator.grid_depth - 1) * step / 2.0
+	var lot_index: Dictionary = _build_lot_index(map_generator)
+	var consumed: Dictionary = {}
 
-	for x in range(0, map_generator.grid_width, block_size):
-		for z in range(0, map_generator.grid_depth, block_size):
-			var last_x: int = mini(x + block_size - 1, map_generator.grid_width - 1)
-			var last_z: int = mini(z + block_size - 1, map_generator.grid_depth - 1)
+	for z in range(0, map_generator.grid_depth):
+		for x in range(0, map_generator.grid_width):
+			var key := "%d:%d" % [x, z]
+			if consumed.has(key):
+				continue
+			var block_cells: Vector2i = _get_visual_block_cells(map_generator, lot_index, x, z)
+			var last_x: int = mini(x + block_cells.x - 1, map_generator.grid_width - 1)
+			var last_z: int = mini(z + block_cells.y - 1, map_generator.grid_depth - 1)
+			_mark_consumed_cells(consumed, x, last_x, z, last_z)
 			var min_x: float = float(x) * step - offset_x - map_generator.lot_size * 0.5
 			var max_x: float = float(last_x) * step - offset_x + map_generator.lot_size * 0.5
 			var min_z: float = float(z) * step - offset_z - map_generator.lot_size * 0.5
@@ -23,8 +29,12 @@ static func create(map_generator) -> Node3D:
 			var center_z: float = (min_z + max_z) * 0.5
 			var width: float = max_x - min_x
 			var depth: float = max_z - min_z
-			var block_name: String = "Quadra_%02d_%02d" % [int(x / block_size), int(z / block_size)]
+			var block_name: String = "Quadra_%02d_%02d" % [int(x / VISUAL_BLOCK_LOT_SPAN), int(z / VISUAL_BLOCK_LOT_SPAN)]
 			var stats: Dictionary = _collect_block_stats(map_generator, x, last_x, z, last_z)
+			stats["cells_x"] = block_cells.x
+			stats["cells_z"] = block_cells.y
+			if int(stats.get("released", 0)) <= 0 and int(stats.get("focused", 0)) <= 0:
+				continue
 
 			map_generator._add_road_segment(
 				layer,
@@ -35,6 +45,58 @@ static func create(map_generator) -> Node3D:
 			)
 			_add_block_urban_details(map_generator, layer, block_name, Vector3(center_x, 0.26, center_z), width, depth, stats)
 	return layer
+
+static func _build_lot_index(map_generator) -> Dictionary:
+	var index: Dictionary = {}
+	var lots_snapshot: Dictionary = map_generator.get_map_lots_snapshot()
+	for lot_state_value in lots_snapshot.values():
+		if typeof(lot_state_value) != TYPE_DICTIONARY:
+			continue
+		var lot_state: Dictionary = lot_state_value
+		var grid_x_value: int = int(lot_state.get("grid_x", 0))
+		var grid_z_value: int = int(lot_state.get("grid_z", 0))
+		index["%d:%d" % [grid_x_value, grid_z_value]] = lot_state
+	return index
+
+static func _mark_consumed_cells(consumed: Dictionary, min_grid_x: int, max_grid_x: int, min_grid_z: int, max_grid_z: int) -> void:
+	for x in range(min_grid_x, max_grid_x + 1):
+		for z in range(min_grid_z, max_grid_z + 1):
+			consumed["%d:%d" % [x, z]] = true
+
+static func _get_visual_block_cells(map_generator, lot_index: Dictionary, grid_x: int, grid_z: int) -> Vector2i:
+	var default_size := Vector2i(VISUAL_BLOCK_LOT_SPAN, VISUAL_BLOCK_LOT_SPAN)
+	var lot_state: Dictionary = lot_index.get("%d:%d" % [grid_x, grid_z], {})
+	if lot_state.is_empty():
+		return default_size
+	var region_id: String = str(lot_state.get("neighborhood_id", ""))
+	var is_visible_region: bool = str(lot_state.get("status", "")) != "blocked" or region_id == map_generator.focused_region_id
+	if not is_visible_region:
+		return default_size
+
+	var vocation: String = str(lot_state.get("regional_vocation", "")).to_lower()
+	var roll: int = absi(("%s:%d:%d" % [region_id, grid_x, grid_z]).hash()) % 4
+	var candidates: Array[Vector2i] = []
+	if vocation.contains("comercial") or vocation.contains("logistica"):
+		candidates = [Vector2i(3, 2), Vector2i(2, 2), Vector2i(2, 3)]
+	elif vocation.contains("turismo") or vocation.contains("verde") or vocation.contains("ambiental"):
+		candidates = [Vector2i(2, 3), Vector2i(3, 2), Vector2i(2, 2)]
+	else:
+		candidates = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3)]
+	for offset in range(candidates.size()):
+		var candidate: Vector2i = candidates[(roll + offset) % candidates.size()]
+		if _candidate_stays_inside_region(map_generator, lot_index, grid_x, grid_z, candidate, region_id):
+			return candidate
+	return default_size
+
+static func _candidate_stays_inside_region(map_generator, lot_index: Dictionary, grid_x: int, grid_z: int, cells: Vector2i, region_id: String) -> bool:
+	if grid_x + cells.x > map_generator.grid_width or grid_z + cells.y > map_generator.grid_depth:
+		return false
+	for x in range(grid_x, grid_x + cells.x):
+		for z in range(grid_z, grid_z + cells.y):
+			var lot_state: Dictionary = lot_index.get("%d:%d" % [x, z], {})
+			if lot_state.is_empty() or str(lot_state.get("neighborhood_id", "")) != region_id:
+				return false
+	return true
 
 static func _get_block_material_for_stats(map_generator, stats: Dictionary) -> StandardMaterial3D:
 	if int(stats.get("released", 0)) <= 0 and int(stats.get("focused", 0)) <= 0:
@@ -67,13 +129,63 @@ static func _add_block_urban_details(
 	var corner_size: float = 0.24
 	var inner_width: float = maxf(0.36, width * 0.38)
 	var inner_depth: float = maxf(0.30, depth * 0.30)
+	var detail_offset: Vector3 = _get_block_detail_offset(block_name, width, depth, stats)
 
 	map_generator._add_road_segment(layer, "Calcada_%s_Norte" % block_name, Vector3(width * 0.86, 0.026, sidewalk_width), center + Vector3(0.0, 0.035, -depth * 0.36), map_generator.block_sidewalk_material)
 	map_generator._add_road_segment(layer, "Calcada_%s_Sul" % block_name, Vector3(width * 0.86, 0.026, sidewalk_width), center + Vector3(0.0, 0.035, depth * 0.36), map_generator.block_sidewalk_material)
 	map_generator._add_road_segment(layer, "Calcada_%s_Oeste" % block_name, Vector3(sidewalk_width, 0.026, depth * 0.72), center + Vector3(-width * 0.36, 0.035, 0.0), map_generator.block_sidewalk_material)
 	map_generator._add_road_segment(layer, "Calcada_%s_Leste" % block_name, Vector3(sidewalk_width, 0.026, depth * 0.72), center + Vector3(width * 0.36, 0.035, 0.0), map_generator.block_sidewalk_material)
 	_add_block_corner_markers(map_generator, layer, block_name, center, width, depth, corner_size)
-	_add_block_inner_variation(map_generator, layer, block_name, center, inner_width, inner_depth, stats)
+	_add_block_edge_breaks(map_generator, layer, block_name, center, width, depth, stats)
+	_add_block_inner_variation(map_generator, layer, block_name, center + detail_offset, inner_width, inner_depth, stats)
+
+static func _get_block_detail_offset(block_name: String, width: float, depth: float, stats: Dictionary) -> Vector3:
+	var cells_x: int = int(stats.get("cells_x", VISUAL_BLOCK_LOT_SPAN))
+	var cells_z: int = int(stats.get("cells_z", VISUAL_BLOCK_LOT_SPAN))
+	if cells_x == VISUAL_BLOCK_LOT_SPAN and cells_z == VISUAL_BLOCK_LOT_SPAN:
+		return Vector3.ZERO
+	var roll: int = absi(block_name.hash()) % 4
+	var offset_x: float = width * 0.055
+	var offset_z: float = depth * 0.055
+	match roll:
+		0:
+			return Vector3(offset_x, 0.0, 0.0)
+		1:
+			return Vector3(-offset_x, 0.0, offset_z)
+		2:
+			return Vector3(0.0, 0.0, -offset_z)
+	return Vector3(offset_x, 0.0, offset_z)
+
+static func _add_block_edge_breaks(
+	map_generator,
+	layer: Node3D,
+	block_name: String,
+	center: Vector3,
+	width: float,
+	depth: float,
+	stats: Dictionary
+) -> void:
+	var cells_x: int = int(stats.get("cells_x", VISUAL_BLOCK_LOT_SPAN))
+	var cells_z: int = int(stats.get("cells_z", VISUAL_BLOCK_LOT_SPAN))
+	if cells_x == VISUAL_BLOCK_LOT_SPAN and cells_z == VISUAL_BLOCK_LOT_SPAN:
+		return
+	var cut_size: float = 0.28
+	var roll: int = absi(block_name.hash()) % 4
+	var offsets: Array[Vector3] = [
+		Vector3(-width * 0.39, 0.066, -depth * 0.39),
+		Vector3(width * 0.39, 0.066, -depth * 0.39),
+		Vector3(-width * 0.39, 0.066, depth * 0.39),
+		Vector3(width * 0.39, 0.066, depth * 0.39)
+	]
+	for index in range(2):
+		var offset: Vector3 = offsets[(roll + index * 2) % offsets.size()]
+		map_generator._add_road_segment(
+			layer,
+			"Recorte_%s_%02d" % [block_name, index + 1],
+			Vector3(cut_size, 0.032, cut_size),
+			center + offset,
+			map_generator.block_sidewalk_material
+		)
 
 static func _add_block_corner_markers(
 	map_generator,

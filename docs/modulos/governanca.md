@@ -31,6 +31,7 @@ Controlar órgãos físicos no mapa, fiscalização, notificações instituciona
 - A regularização remove restrições derivadas do estado legal e zera `governance_infraction_count`, mas não recupera reputação perdida; estados `bloqueado`/`falido` continuam exigindo fluxo institucional futuro.
 - A interface já possui painel genérico de Governança no `RightDock`, via `BackendModulePanel`, exibindo estado legal, restrições, reputação e contas pendentes, com atalho `Detalhes do Império`.
 - O mapa visual já possui malha institucional inicial em `StrategicLandmarks`: posto local do Governo Imperial em `nova_esperanca`, órgãos principais distribuídos por bairros estratégicos e unidades distritais nos demais bairros.
+- A presença física desses órgãos não nasce pronta: `StrategicLandmarkProgressProcessor` coloca cada órgão elegível como obra institucional do Império por 75 a 90 dias, conforme porte, antes de virar órgão ativo no mapa.
 - Órgãos `governance_*` são clicáveis no mapa e abrem `GovernanceDetailDialog`, popup institucional com dados do órgão, bairro, estado legal, reputação, contas pendentes e funções relacionadas ao Império.
 
 ## Pendências principais

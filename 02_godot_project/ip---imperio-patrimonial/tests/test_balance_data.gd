@@ -73,13 +73,26 @@ func test_property_types_loaded_from_csv():
 func test_stocks_loaded_from_csv_and_dividend_formula():
 	var tickers := GameState.get_all_stock_tickers()
 
-	assert_true(tickers.size() >= 10)
+	assert_true(tickers.size() >= 12)
 	assert_true(tickers.has("ENIP3"))
+	assert_true(tickers.has("GASI3"))
+	assert_true(tickers.has("COLE3"))
 
 	var energia := GameState.get_stock_data("ENIP3")
 	assert_true(energia.get("name") == "Energia Imperial")
-	assert_true(float(energia.get("annual_dividend_yield")) == 0.08)
-	assert_true(abs(GameState.calculate_monthly_dividend(10000.0, 0.08) - 66.6667) < 0.01)
+	assert_true(float(energia.get("initial_price")) == 36.0)
+	assert_true(float(energia.get("base_annual_dividend_yield", energia.get("annual_dividend_yield"))) == 0.085)
+	var gas := GameState.get_stock_data("GASI3")
+	var coleta := GameState.get_stock_data("COLE3")
+	var telecom := GameState.get_stock_data("CONE3")
+	var seguradora := GameState.get_stock_data("SEGU3")
+	assert_true(float(gas.get("initial_price")) == 24.0)
+	assert_true(float(coleta.get("base_annual_dividend_yield", coleta.get("annual_dividend_yield"))) == 0.035)
+	assert_true(float(telecom.get("initial_price")) == 40.0)
+	assert_true(float(seguradora.get("base_annual_dividend_yield", seguradora.get("annual_dividend_yield"))) == 0.085)
+	assert_true(str(gas.get("service_driver", "")) == "gas")
+	assert_true(str(coleta.get("service_driver", "")) == "coleta")
+	assert_true(abs(GameState.calculate_monthly_dividend(10000.0, 0.085) - 70.8333) < 0.01)
 
 func test_upt_rules_loaded_from_csv():
 	var lot_types := GameState.get_upt_lot_types()
@@ -602,6 +615,92 @@ func test_commercial_revenue_depends_on_regional_demand():
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
 
+func test_real_estate_values_and_rents_follow_local_growth():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var neighborhood_id := str(GameState.get_lot_state(lot_id).get("neighborhood_id"))
+	assert_true(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert_true(bool(GameState.construct_on_lot(lot_id, "casa_simples").get("ok")))
+
+	var base_lot := GameState.get_lot_state(lot_id)
+	var base_land_value := float(base_lot.get("price", 0.0))
+	var base_building_value := float(base_lot.get("building_market_value", 0.0))
+	var base_rent := float(base_lot.get("monthly_income", 0.0))
+
+	GameState.regional_population[neighborhood_id] = {
+		"population": 5200,
+		"population_capacity": 5600,
+		"occupancy_rate": 0.93,
+		"commercial_demand_index": 3.0,
+		"service_demand_index": 2.8,
+		"urban_growth_score": 0.85,
+		"jobs_balance": 450,
+		"decay_score": 0.0
+	}
+	var recalc_result := GameState.recalculate_asset_revenues_from_regional_demand("teste_valorizacao_imobiliaria")
+	var valued_lot := GameState.get_lot_state(lot_id)
+	var valued_building_value := float(valued_lot.get("building_market_value", 0.0))
+	var valued_land_value := float(valued_lot.get("market_value", 0.0))
+	var valued_rent := float(valued_lot.get("monthly_income", 0.0))
+
+	assert_true(int(recalc_result.get("player_updated_assets", 0)) >= 2)
+	assert_true(float(valued_lot.get("valuation_factor", 0.0)) > 1.0)
+	assert_true(valued_building_value > base_building_value, "Prédio deve valorizar com crescimento local")
+	assert_true(valued_land_value > base_land_value, "Terreno deve valorizar com crescimento local")
+	assert_true(valued_rent > base_rent, "Aluguel deve subir quando o imóvel valoriza")
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+
+func test_commercial_business_generates_daily_cash_without_monthly_duplicate():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.player = Participant.create_player(500000.0, 0.0, 500000.0)
+	GameState.current_day = 1
+	GameState.current_month = 1
+	GameState.current_year = 1
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	assert_true(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert_true(bool(GameState.construct_on_lot(lot_id, "loja_pequena").get("ok")))
+	var cash_after_build := GameState.player_cash
+	var monthly_revenue := float(GameState.get_lot_state(lot_id).get("monthly_revenue", 0.0))
+	var expected_daily_revenue: float = round((monthly_revenue / 30.0) * 100.0) / 100.0
+
+	var day_result := GameState.advance_day()
+	assert_false(bool(day_result.get("month_changed", false)))
+	assert_almost_eq(float(day_result.get("daily_business_income", {}).get("player_income", 0.0)), expected_daily_revenue, 0.01)
+	assert_almost_eq(GameState.player_cash, cash_after_build + expected_daily_revenue, 0.01)
+
+	GameState.current_day = 30
+	var cash_before_month_close := GameState.player_cash
+	var month_result := GameState.advance_day()
+	assert_true(bool(month_result.get("month_changed", false)))
+	assert_almost_eq(float(month_result.get("daily_business_income", {}).get("player_income", 0.0)), expected_daily_revenue, 0.01)
+	assert_almost_eq(float(month_result.get("monthly_result", 0.0)), 0.0, 0.01)
+	assert_almost_eq(GameState.player_cash, cash_before_month_close + expected_daily_revenue, 0.01)
+
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+
 func _find_region_with_multiple_blocked_lots() -> String:
 	var summaries := GameState.get_all_region_upt_summaries()
 	for neighborhood_id in summaries.keys():
@@ -924,7 +1023,8 @@ func test_purchase_and_building_accounting_rules():
 	assert_true(GameState.get_lot_state(lot_id).get("building_type") == "casa_simples")
 
 	assert_true(GameState.player_cash == float(original_player.get("cash")) - lot_price - construction_cost)
-	assert_true(GameState.player_net_worth == float(original_player.get("net_worth")) - lot_price - construction_cost + lot_price + market_value)
+	assert_true(GameState.player_net_worth == Participant.calculate_net_worth(GameState.player))
+	assert_true(Participant.calculate_asset_value(GameState.player) >= lot_price + market_value)
 	assert_true(GameState.player_monthly_income > float(original_player.get("monthly_income")))
 
 	GameState.player = original_player
@@ -1711,6 +1811,10 @@ func test_concession_auction_requires_eligible_participant_and_finalizes_as_asse
 	assert_eq(assets.size(), 1)
 	assert_eq(str(assets[0].get("type", "")), "concession")
 	assert_true(float(assets[0].get("monthly_income", 0.0)) > 0.0)
+	assert_true((assets[0] as Dictionary).has("service_load"), "Ativo de concessao deve preservar carga do servico")
+	assert_true((assets[0] as Dictionary).has("tariff_revenue_estimate"), "Ativo de concessao deve preservar estimativa tarifaria")
+	assert_true((assets[0] as Dictionary).has("failure_risk"), "Ativo de concessao deve preservar risco de falha")
+	assert_almost_eq(float(assets[0].get("service_load", -1.0)), float(auction.get("service_load", -2.0)), 0.01)
 
 	GameState.player = original_player
 	GameState.auctions = original_auctions

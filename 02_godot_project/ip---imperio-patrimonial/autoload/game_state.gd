@@ -16,8 +16,10 @@ const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 const GameStateSnapshotProcessor := preload("res://scripts/core/game_state_snapshot_processor.gd")
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
+const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
 const MapState := preload("res://scripts/map/map_state.gd")
 const CivicLandmarkProcessor := preload("res://scripts/map/civic_landmark_processor.gd")
+const StrategicLandmarkProgressProcessor := preload("res://scripts/map/strategic_landmark_progress_processor.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
 const NpcAuctionExecutor := preload("res://scripts/npcs/npc_auction_executor.gd")
@@ -66,6 +68,7 @@ var auctions: Dictionary = {}
 var regional_population: Dictionary = {}
 var region_unlock_projects: Dictionary = {}
 var civic_landmarks_built: Dictionary = {}
+var strategic_landmark_projects: Dictionary = {}
 
 var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
@@ -192,6 +195,7 @@ func load_balance_data() -> void:
 		push_error(str(error))
 
 	ensure_map_lots_initialized()
+	_sync_strategic_landmark_projects("initial_load")
 
 func get_game_date_text() -> String:
 	return Calendar.format_date(current_day, current_month, current_year)
@@ -206,7 +210,10 @@ func advance_day() -> Dictionary:
 	var completed_constructions: Array = construction_progress_result.get("completed", [])
 	var finalized_auctions := _process_auction_deadlines()
 	var completed_region_unlocks := _process_region_unlock_projects()
-	_emit_daily_domain_events(construction_progress_result, finalized_auctions)
+	var landmark_sync_result := _sync_strategic_landmark_projects("daily")
+	var landmark_progress_result := _process_strategic_landmark_progress()
+	_emit_daily_domain_events(construction_progress_result, finalized_auctions, landmark_sync_result, landmark_progress_result)
+	var daily_business_result := _process_daily_business_revenues()
 
 	var monthly_cycle_result := _empty_monthly_cycle_result()
 	if month_changed:
@@ -231,6 +238,9 @@ func advance_day() -> Dictionary:
 		"completed_constructions": completed_constructions,
 		"finalized_auctions": finalized_auctions,
 		"completed_region_unlocks": completed_region_unlocks,
+		"daily_business_income": daily_business_result,
+		"strategic_landmark_projects_started": landmark_sync_result.get("started", []),
+		"strategic_landmark_projects_completed": landmark_progress_result.get("completed", []),
 		"npc_actions": monthly_cycle_result.get("npc_actions", []),
 		"annual_result": annual_cycle_result
 	}
@@ -311,7 +321,12 @@ func _finalize_linked_lots_for_completed_construction(primary_lot_id: String, pr
 		linked_lot["visual_state"] = "area_anexada_concluida"
 		map_lots[linked_lot_id] = linked_lot
 
-func _emit_daily_domain_events(construction_progress_result: Dictionary, finalized_auctions: Array) -> void:
+func _emit_daily_domain_events(
+	construction_progress_result: Dictionary,
+	finalized_auctions: Array,
+	landmark_sync_result: Dictionary = {},
+	landmark_progress_result: Dictionary = {}
+) -> void:
 	var updated_lots: Dictionary = construction_progress_result.get("updated_lots", {})
 	var completed_constructions: Array = construction_progress_result.get("completed", [])
 	if not updated_lots.is_empty() or not completed_constructions.is_empty():
@@ -326,6 +341,18 @@ func _emit_daily_domain_events(construction_progress_result: Dictionary, finaliz
 			"date": get_game_date_text(),
 			"finalized": finalized_auctions
 		})
+	for started_value in landmark_sync_result.get("started", []):
+		if typeof(started_value) == TYPE_DICTIONARY:
+			EventBus.emit(EventCatalog.STRATEGIC_LANDMARK_PROJECT_STARTED, (started_value as Dictionary).duplicate(true))
+	var landmark_updates: Array = landmark_progress_result.get("updated", [])
+	if not landmark_updates.is_empty():
+		EventBus.emit(EventCatalog.STRATEGIC_LANDMARK_PROGRESS_UPDATED, {
+			"date": get_game_date_text(),
+			"updated": landmark_updates
+		})
+	for completed_value in landmark_progress_result.get("completed", []):
+		if typeof(completed_value) == TYPE_DICTIONARY:
+			EventBus.emit(EventCatalog.STRATEGIC_LANDMARK_COMPLETED, (completed_value as Dictionary).duplicate(true))
 
 func _empty_monthly_cycle_result() -> Dictionary:
 	return {
@@ -339,6 +366,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 	var monthly_lots: Dictionary = get_monthly_active_map_lots()
 	var regional_result := recalculate_regional_population_demand("monthly_cycle", monthly_lots)
 	var revenue_result := recalculate_asset_revenues_from_regional_demand("monthly_cycle")
+	var market_result: Dictionary = revenue_result.get("market_assets", {})
 	var player_monthly_result := _process_player_monthly_finances()
 	_emit_pending_bills_generated(player_monthly_result)
 
@@ -359,6 +387,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 		"pending_total": float(player_monthly_result.get("pending_total", 0.0)),
 		"regional_population": regional_result,
 		"asset_revenues": revenue_result,
+		"investment_market": market_result,
 		"npc_actions": npc_actions
 	}
 	_emit_month_processed(result)
@@ -385,7 +414,9 @@ func _process_annual_game_cycle(
 	return result
 
 func _process_player_monthly_finances() -> Dictionary:
+	player = Participant.refresh_financials(player)
 	var gross_revenue := float(player.get("gross_monthly_revenue", player_monthly_income))
+	var monthly_cash_revenue := _calculate_monthly_cash_revenue_after_daily_sales(player, gross_revenue)
 	var monthly_costs := float(player.get("monthly_costs", 0.0))
 	var player_monthly_result := MonthlyCycleProcessor.process_player_monthly_cycle(
 		player,
@@ -395,7 +426,8 @@ func _process_player_monthly_finances() -> Dictionary:
 		tax_rules,
 		current_month,
 		current_year,
-		get_game_date_text()
+		get_game_date_text(),
+		monthly_cash_revenue
 	)
 	player = player_monthly_result.get("participant", player)
 	var auto_payment_result := _apply_player_auto_bill_payment()
@@ -428,6 +460,52 @@ func _emit_pending_bills_generated(player_monthly_result: Dictionary) -> void:
 		"month": current_month,
 		"year": current_year
 	})
+
+func _process_daily_business_revenues() -> Dictionary:
+	var player_result := AssetRevenueProcessor.process_daily_business_revenues(
+		player,
+		building_types,
+		get_game_date_text()
+	)
+	player = player_result.get("participant", player)
+
+	var updated_npcs: Array[Dictionary] = []
+	var npc_results: Array[Dictionary] = []
+	var npc_income := 0.0
+	for npc in npcs:
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+		var npc_result := AssetRevenueProcessor.process_daily_business_revenues(
+			npc,
+			building_types,
+			get_game_date_text()
+		)
+		updated_npcs.append(npc_result.get("participant", npc))
+		npc_income += float(npc_result.get("income_received", 0.0))
+		if float(npc_result.get("income_received", 0.0)) > 0.0:
+			npc_results.append({
+				"participant_id": str(npc.get("id", "")),
+				"income_received": float(npc_result.get("income_received", 0.0)),
+				"asset_count": int(npc_result.get("asset_count", 0))
+			})
+	npcs = updated_npcs
+
+	return {
+		"player_income": float(player_result.get("income_received", 0.0)),
+		"player_asset_count": int(player_result.get("asset_count", 0)),
+		"player_details": player_result.get("details", []),
+		"npc_income": npc_income,
+		"npc_results": npc_results
+	}
+
+func _calculate_monthly_cash_revenue_after_daily_sales(participant: Dictionary, gross_revenue: float) -> float:
+	if gross_revenue <= 0.0:
+		return gross_revenue
+	var daily_business_monthly_revenue := AssetRevenueProcessor.calculate_daily_business_monthly_revenue(
+		participant,
+		building_types
+	)
+	return max(0.0, gross_revenue - daily_business_monthly_revenue)
 
 func _apply_monthly_governance() -> void:
 	var governance_result: Dictionary = GovernanceProcessor.process_monthly_governance(
@@ -507,6 +585,7 @@ func get_state_snapshot() -> Dictionary:
 		regional_population,
 		region_unlock_projects,
 		civic_landmarks_built,
+		strategic_landmark_projects,
 		auctions,
 		_get_gazeta_news_snapshot()
 	)
@@ -541,6 +620,8 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	regional_population = hydrate_result.get("regional_population", regional_population)
 	region_unlock_projects = hydrate_result.get("region_unlock_projects", region_unlock_projects)
 	civic_landmarks_built = hydrate_result.get("civic_landmarks", civic_landmarks_built)
+	strategic_landmark_projects = hydrate_result.get("strategic_landmark_projects", strategic_landmark_projects)
+	_sync_strategic_landmark_projects("load_game")
 	auctions = hydrate_result.get("auctions", auctions)
 
 	var news_data: Array = hydrate_result.get("gazeta_news", [])
@@ -551,12 +632,20 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	return true
 
 func _process_npc_monthly_income() -> void:
+	var cash_revenue_overrides: Dictionary = {}
+	for npc in npcs:
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+		var npc_id := str(npc.get("id", ""))
+		var gross_revenue := float(npc.get("gross_monthly_revenue", 0.0))
+		cash_revenue_overrides[npc_id] = _calculate_monthly_cash_revenue_after_daily_sales(npc, gross_revenue)
 	var npc_monthly_result := MonthlyCycleProcessor.process_npc_monthly_cycle(
 		npcs,
 		tax_rules,
 		current_month,
 		current_year,
-		get_game_date_text()
+		get_game_date_text(),
+		cash_revenue_overrides
 	)
 	npcs = npc_monthly_result.get("npcs", npcs)
 
@@ -806,10 +895,10 @@ func get_private_sale_asking_price(lot_id: String) -> float:
 	return AuctionProcessor.get_private_sale_asking_price(get_lot_state(_get_primary_building_lot_id(lot_id)))
 
 func get_concession_catalog() -> Dictionary:
-	return AuctionProcessor.get_concession_catalog()
+	return _get_dynamic_concession_catalog()
 
 func get_concession_state(concession_id: String) -> Dictionary:
-	return AuctionProcessor.get_concession_state(concession_id)
+	return _get_dynamic_concession_catalog().get(concession_id, {})
 
 func purchase_lot(lot_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1091,7 +1180,8 @@ func start_concession_auction(concession_id: String, requested_by: String = "pla
 		auctions,
 		concession_id,
 		requested_by,
-		get_game_date_text()
+		get_game_date_text(),
+		get_concession_state(concession_id)
 	)
 	if not bool(auction_result.get("ok", false)):
 		return auction_result
@@ -1426,16 +1516,16 @@ func get_all_building_ids() -> PackedStringArray:
 	return PackedStringArray(building_types.keys())
 
 func get_stock_types() -> Dictionary:
-	return stock_types.duplicate()
+	return _get_dynamic_stock_catalog()
 
 func get_stock_data(ticker: String) -> Dictionary:
-	return stock_types.get(ticker, {})
+	return _get_dynamic_stock_catalog().get(ticker.to_upper(), {})
 
 func get_all_stock_tickers() -> PackedStringArray:
 	return PackedStringArray(stock_types.keys())
 
 func get_player_stock_market_summary() -> Dictionary:
-	return InvestmentProcessor.build_market_summary(player, stock_types)
+	return InvestmentProcessor.build_market_summary(player, _get_dynamic_stock_catalog())
 
 func buy_player_stock(ticker: String, quantity: int) -> Dictionary:
 	var stock_data := get_stock_data(ticker.to_upper())
@@ -1630,6 +1720,28 @@ func get_regional_population_summary(neighborhood_id: String) -> Dictionary:
 func get_civic_landmarks_snapshot() -> Dictionary:
 	return civic_landmarks_built.duplicate(true)
 
+func get_strategic_landmark_catalog() -> Array[Dictionary]:
+	var landmarks: Array[Dictionary] = StrategicLandmarkProgressProcessor.get_base_landmarks()
+	for region_value in civic_landmarks_built.values():
+		if typeof(region_value) != TYPE_DICTIONARY:
+			continue
+		var region_landmarks: Dictionary = region_value
+		for landmark_value in region_landmarks.values():
+			if typeof(landmark_value) != TYPE_DICTIONARY:
+				continue
+			var landmark: Dictionary = landmark_value
+			landmarks.append({
+				"node_name": str(landmark.get("node_name", landmark.get("id", ""))),
+				"region_id": str(landmark.get("region_id", "")),
+				"kind": str(landmark.get("kind", "")),
+				"anchor_x": float(landmark.get("anchor_x", 0.5)),
+				"anchor_z": float(landmark.get("anchor_z", 0.5))
+			})
+	return landmarks
+
+func get_strategic_landmark_projects_snapshot() -> Dictionary:
+	return strategic_landmark_projects.duplicate(true)
+
 func recalculate_regional_population_demand(reason: String = "manual", lots_override: Dictionary = {}) -> Dictionary:
 	ensure_map_lots_initialized()
 	var source_lots: Dictionary = lots_override if not lots_override.is_empty() else map_lots
@@ -1664,22 +1776,54 @@ func _sync_civic_landmarks_from_population(reason: String = "manual") -> Diction
 		current_year
 	)
 	civic_landmarks_built = sync_result.get("landmarks", civic_landmarks_built)
+	var landmark_sync_result := _sync_strategic_landmark_projects("%s_civic_landmark" % reason)
 	for created_value in sync_result.get("created", []):
 		if typeof(created_value) != TYPE_DICTIONARY:
 			continue
 		var created: Dictionary = created_value
 		EventBus.emit(EventCatalog.CIVIC_LANDMARK_BUILT, created.duplicate(true))
+	for started_value in landmark_sync_result.get("started", []):
+		if typeof(started_value) == TYPE_DICTIONARY:
+			EventBus.emit(EventCatalog.STRATEGIC_LANDMARK_PROJECT_STARTED, (started_value as Dictionary).duplicate(true))
 	return sync_result
+
+func _sync_strategic_landmark_projects(reason: String = "manual") -> Dictionary:
+	ensure_map_lots_initialized()
+	var sync_result: Dictionary = StrategicLandmarkProgressProcessor.sync_projects(
+		map_lots,
+		strategic_landmark_projects,
+		get_strategic_landmark_catalog(),
+		get_game_date_text(),
+		current_day,
+		current_month,
+		current_year,
+		reason
+	)
+	strategic_landmark_projects = sync_result.get("projects", strategic_landmark_projects)
+	return sync_result
+
+func _process_strategic_landmark_progress() -> Dictionary:
+	if strategic_landmark_projects.is_empty():
+		return {"projects": strategic_landmark_projects, "updated": [], "completed": []}
+	var progress_result: Dictionary = StrategicLandmarkProgressProcessor.process_daily(
+		strategic_landmark_projects,
+		get_game_date_text()
+	)
+	strategic_landmark_projects = progress_result.get("projects", strategic_landmark_projects)
+	return progress_result
 
 func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") -> Dictionary:
 	if regional_population.is_empty():
 		recalculate_regional_population_demand("asset_revenue")
 
 	var player_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-		player, building_types, regional_population, demand_rules
+		player, building_types, regional_population, demand_rules, rent_rules
 	)
 	player = player_result.get("participant", player)
 	_apply_lot_updates(player_result.get("lot_updates", {}))
+	var player_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(player, regional_population)
+	player = player_land_result.get("participant", player)
+	_apply_lot_updates(player_land_result.get("lot_updates", {}))
 
 	var updated_npcs: Array[Dictionary] = []
 	var updated_npc_assets := 0
@@ -1687,20 +1831,79 @@ func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") 
 		if typeof(npc) != TYPE_DICTIONARY:
 			continue
 		var npc_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-			npc, building_types, regional_population, demand_rules
+			npc, building_types, regional_population, demand_rules, rent_rules
 		)
-		updated_npcs.append(npc_result.get("participant", npc))
-		updated_npc_assets += int(npc_result.get("updated_assets", 0))
+		var updated_npc: Dictionary = npc_result.get("participant", npc)
 		_apply_lot_updates(npc_result.get("lot_updates", {}))
+		var npc_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(updated_npc, regional_population)
+		updated_npc = npc_land_result.get("participant", updated_npc)
+		_apply_lot_updates(npc_land_result.get("lot_updates", {}))
+		updated_npcs.append(updated_npc)
+		updated_npc_assets += int(npc_result.get("updated_assets", 0)) + int(npc_land_result.get("updated_assets", 0))
 	npcs = updated_npcs
+	var market_result := recalculate_investment_market_from_city(reason)
 
 	var result := {
 		"reason": reason,
-		"player_updated_assets": int(player_result.get("updated_assets", 0)),
-		"npc_updated_assets": updated_npc_assets
+		"player_updated_assets": int(player_result.get("updated_assets", 0)) + int(player_land_result.get("updated_assets", 0)),
+		"npc_updated_assets": updated_npc_assets,
+		"market_assets": market_result
 	}
 	EventBus.emit(EventCatalog.ASSET_REVENUES_RECALCULATED, result)
 	return result
+
+func recalculate_investment_market_from_city(reason: String = "manual") -> Dictionary:
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("investment_market")
+	var dynamic_stocks := _get_dynamic_stock_catalog()
+	var dynamic_concessions := _get_dynamic_concession_catalog()
+
+	var player_result := InvestmentProcessor.recalculate_participant_market_assets(
+		player,
+		dynamic_stocks,
+		dynamic_concessions
+	)
+	player = player_result.get("participant", player)
+
+	var updated_npcs: Array[Dictionary] = []
+	var npc_updated_assets := 0
+	for npc in npcs:
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+		var npc_result := InvestmentProcessor.recalculate_participant_market_assets(
+			npc,
+			dynamic_stocks,
+			dynamic_concessions
+		)
+		updated_npcs.append(npc_result.get("participant", npc))
+		npc_updated_assets += int(npc_result.get("updated_assets", 0))
+	npcs = updated_npcs
+
+	return {
+		"reason": reason,
+		"player_updated_assets": int(player_result.get("updated_assets", 0)),
+		"npc_updated_assets": npc_updated_assets
+	}
+
+func _get_dynamic_stock_catalog() -> Dictionary:
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("stock_catalog")
+	return InvestmentProcessor.build_dynamic_stock_catalog(
+		stock_types,
+		map_lots,
+		building_types,
+		regional_population
+	)
+
+func _get_dynamic_concession_catalog() -> Dictionary:
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("concession_catalog")
+	return InvestmentProcessor.build_dynamic_concession_catalog(
+		AuctionProcessor.get_concession_catalog(),
+		map_lots,
+		building_types,
+		regional_population
+	)
 
 func get_region_upt_summary(neighborhood_id: String) -> Dictionary:
 	ensure_map_lots_initialized()

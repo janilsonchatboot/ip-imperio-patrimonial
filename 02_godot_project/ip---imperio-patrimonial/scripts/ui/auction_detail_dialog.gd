@@ -4,8 +4,8 @@ const _UIStyle = preload("res://scripts/ui/core/ui_style.gd")
 
 const POPUP_SIZE := Vector2i(1120, 640)
 const SECTION_MIN_WIDTH := 335
-const TITLE_FONT_SIZE := 20
-const SECTION_TITLE_FONT_SIZE := 15
+const TITLE_FONT_SIZE := 14
+const SECTION_TITLE_FONT_SIZE := 13
 const BODY_FONT_SIZE := 14
 const SUMMARY_FONT_SIZE := 14
 const PREFERRED_BUILDINGS := [
@@ -301,6 +301,8 @@ func _ensure_ui() -> void:
 	title = "Detalhes do leilao"
 
 	var root := MarginContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.custom_minimum_size = Vector2.ZERO
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_theme_constant_override("margin_left", 22)

@@ -9,9 +9,9 @@ Gestão avançada de conglomerados.
 
 ## Estado atual
 
-- **Catálogo presente no CSV** (`professional_types.csv`) com 2 cargos de diretoria executiva.
-- Ainda sem ativação: não é possível contratar diretoria via `GameState`.
-- Participantes possuem campo `professionals` funcional, mas diretoria não está no fluxo de contratação.
+- **Catálogo presente no CSV** (`professional_types.csv`) com Diretor Executivo por R$ 16.000/mês.
+- Contratação/demissão já passa pelo fluxo genérico de profissionais via `GameState` e pela aba **Equipe** da Central de Gestão.
+- O efeito profundo de diretoria ainda depende da expansão de conglomerados, falência, delegação operacional e continuidade durante bloqueios/prisão.
 
 ## Integrações esperadas
 
@@ -23,9 +23,8 @@ Gestão avançada de conglomerados.
 
 ## Pendências
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
 - Integrar limites, eficiência, governança, leilões e dicas.
+- Implementar efeitos específicos para conglomerados, sucessão, delegação e proteção operacional.
 
 ## Critério de conclusão
 

@@ -9,9 +9,10 @@ Processos, acordos, prisão e concessões.
 
 ## Estado atual
 
-- **Catálogo presente no CSV** (`professional_types.csv`) com 2 níveis de advogado (N1, N2).
-- Ainda sem ativação: não é possível contratar advogados via `GameState`.
-- Participantes possuem campo `professionals` funcional, mas advogados não estão no fluxo de contratação.
+- **Catálogo presente no CSV** (`professional_types.csv`) com 2 níveis de advogado.
+- Advogado N1 custa R$ 3.000/mês e Advogado N2 custa R$ 9.000/mês, alinhados à régua de retainer jurídico por porte.
+- Contratação/demissão já passa pelo fluxo genérico de profissionais via `GameState` e pela aba **Equipe** da Central de Gestão.
+- Efeitos jurídicos profundos ainda dependem da expansão de processos, acordos e concessões.
 
 ## Integrações esperadas
 
@@ -23,9 +24,8 @@ Processos, acordos, prisão e concessões.
 
 ## Pendências
 
-- Criar catálogo de profissionais.
-- Criar contratação, salário, nível, bônus e demissão.
 - Integrar limites, eficiência, governança, leilões e dicas.
+- Implementar efeitos específicos em processos, acordos, bloqueios e perda/defesa de concessões.
 
 ## Critério de conclusão
 

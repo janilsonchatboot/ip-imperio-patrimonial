@@ -44,13 +44,13 @@ static func hire_professional(
 		"participant_id": participant_id,
 		"professional_type": type_id,
 		"professional": hire_result.get("professional", {}),
-		"professional_name": str(ptype.get("name", "")),
+		"professional_name": str(hire_result.get("professional", {}).get("person_name", ptype.get("name", ""))),
 		"monthly_cost": monthly_cost,
 		"participant": hire_result.get("participant", participant),
 		"event": {
 			"participant_id": participant_id,
 			"professional_type": type_id,
-			"professional_name": str(ptype.get("name", "")),
+			"professional_name": str(hire_result.get("professional", {}).get("person_name", ptype.get("name", ""))),
 			"monthly_cost": monthly_cost
 		}
 	}

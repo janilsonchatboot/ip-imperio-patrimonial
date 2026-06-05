@@ -25,6 +25,7 @@ const OUTLINE_SIZE: int = 1
 const PANEL_RADIUS: int = 2
 const PANEL_BORDER_WIDTH: int = 1
 const MIN_READABLE_FONT_SIZE: int = 11
+const MAX_READABLE_FONT_SIZE: int = 14
 
 static func make_panel_style(alpha: float = PANEL_BG_ALPHA) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -46,7 +47,7 @@ static func make_inner_panel_style(alpha: float = INNER_BG_ALPHA) -> StyleBoxFla
 static func style_label(label: Label, color: Color = PARCHMENT, font_size: int = 13) -> void:
 	if label == null:
 		return
-	var readable_font_size := maxi(MIN_READABLE_FONT_SIZE, font_size)
+	var readable_font_size := clampi(font_size, MIN_READABLE_FONT_SIZE, MAX_READABLE_FONT_SIZE)
 	label.self_modulate = Color.WHITE
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", OUTLINE)
@@ -56,7 +57,7 @@ static func style_label(label: Label, color: Color = PARCHMENT, font_size: int =
 static func style_button(button: Button, font_size: int = 12) -> void:
 	if button == null:
 		return
-	var readable_font_size := maxi(MIN_READABLE_FONT_SIZE, font_size)
+	var readable_font_size := clampi(font_size, MIN_READABLE_FONT_SIZE, MAX_READABLE_FONT_SIZE)
 	button.self_modulate = Color.WHITE
 	button.add_theme_color_override("font_color", PARCHMENT)
 	button.add_theme_color_override("font_hover_color", GOLD_LIGHT)
@@ -81,7 +82,7 @@ static func style_tab_button(button: Button) -> void:
 static func style_option_button(option_button: OptionButton, font_size: int = 12) -> void:
 	if option_button == null:
 		return
-	var readable_font_size := maxi(MIN_READABLE_FONT_SIZE, font_size)
+	var readable_font_size := clampi(font_size, MIN_READABLE_FONT_SIZE, MAX_READABLE_FONT_SIZE)
 	option_button.self_modulate = Color.WHITE
 	option_button.add_theme_color_override("font_color", PARCHMENT)
 	option_button.add_theme_color_override("font_hover_color", GOLD_LIGHT)
