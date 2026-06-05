@@ -216,6 +216,8 @@ func _force_initial_region_ready_for_expansion() -> void:
 		var lot: Dictionary = GameState.map_lots[lot_id].duplicate(true)
 		if str(lot.get("neighborhood_id", "")) != initial_region_id:
 			continue
+		if str(lot.get("status", "")) == "under_construction":
+			continue
 		var capacity := maxi(1, int(lot.get("upt_capacity", 1)))
 		lot["status"] = "owned"
 		lot["owner_id"] = "player"

@@ -22,9 +22,15 @@ var _modal_layer: CanvasLayer = null
 var _saved_current_day: int = -1
 var _saved_current_month: int = 1
 var _saved_current_year: int = 1
+var _saved_current_hour: int = 8
+var _saved_current_minute: int = 0
+var _saved_current_second: int = 0
 var _saved_autosave_enabled: bool = true
+var _saved_realtime_clock_enabled: bool = true
 
 func before_each() -> void:
+	_snapshot_game_clock()
+	GameState.realtime_clock_enabled = false
 	_reset_ui_manager()
 
 	_ui_root = CanvasLayer.new()
@@ -150,8 +156,8 @@ func test_ui_manager_reuses_global_auction_detail_popup() -> void:
 			"minimum_bid": 22400.0,
 			"current_bid": 0.0,
 			"minimum_increment": 1.0,
-			"days_remaining": 5,
-			"duration_days": 7,
+			"days_remaining": 1,
+			"duration_days": 1,
 			"appraisal_value": 32000.0,
 			"highest_bidder_id": "",
 			"bids": []
@@ -164,8 +170,8 @@ func test_ui_manager_reuses_global_auction_detail_popup() -> void:
 			"minimum_bid": 23100.0,
 			"current_bid": 0.0,
 			"minimum_increment": 1.0,
-			"days_remaining": 5,
-			"duration_days": 7,
+			"days_remaining": 1,
+			"duration_days": 1,
 			"appraisal_value": 33000.0,
 			"highest_bidder_id": "",
 			"bids": []
@@ -308,6 +314,13 @@ func test_main_scene_runtime_uses_new_ui_without_legacy_panel_manager() -> void:
 	assert_eq(map.call("get_visual_mode"), "ownership", "Mapa deve iniciar em Propriedade")
 	assert_null(selector.find_child("ExpansionButton", true, false), "Barra principal não deve expor Expansão como filtro técnico pesado")
 
+	var valuation_button: Button = selector.find_child("ValuationButton", true, false) as Button
+	assert_not_null(valuation_button, "Seletor deve expor botão Valor")
+	valuation_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	assert_eq(map.call("get_visual_mode"), "valuation", "Botão Valor deve mudar mapa para heatmap de valorização")
+
 	var activity_button: Button = selector.find_child("ActivityButton", true, false) as Button
 	assert_not_null(activity_button, "Seletor deve expor botão Obras")
 	activity_button.emit_signal("pressed")
@@ -399,7 +412,11 @@ func test_top_bar_exposes_core_day_cycle_control() -> void:
 	GameState.current_day = 1
 	GameState.current_month = 1
 	GameState.current_year = 1
+	GameState.current_hour = 8
+	GameState.current_minute = 0
+	GameState.current_second = 0
 	GameState.autosave_enabled = false
+	GameState.realtime_clock_enabled = false
 
 	var top_bar: Control = TopBarScene.instantiate()
 	add_child_autofree(top_bar)
@@ -411,31 +428,40 @@ func test_top_bar_exposes_core_day_cycle_control() -> void:
 	var income_label: Label = top_bar.get_node_or_null("IncomeValue") as Label
 	var assets_label: Label = top_bar.get_node_or_null("ReputationValue") as Label
 	var date_label: Label = top_bar.get_node_or_null("DateValue") as Label
+	var clock_label: Label = top_bar.get_node_or_null("ClockValue") as Label
 	assert_not_null(advance_button, "TopBar deve expor o comando Avancar Dia do Núcleo")
-	assert_not_null(date_label, "TopBar deve expor data completa do jogo")
+	assert_not_null(date_label, "TopBar deve expor calendário do jogo")
+	assert_not_null(clock_label, "TopBar deve expor relógio do jogo")
 	assert_not_null(cash_label, "TopBar deve expor caixa")
 	assert_not_null(net_worth_label, "TopBar deve expor patrimônio")
 	assert_not_null(income_label, "TopBar deve expor renda")
 	assert_not_null(assets_label, "TopBar deve expor ativos")
-	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 1", "TopBar deve mostrar dia, mês e ano")
+	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 1", "TopBar deve mostrar ano, mês e dia com ícone de calendário")
+	assert_eq(clock_label.text, "🕒 08:00", "TopBar deve mostrar só hora e minuto com ícone de relógio")
 	assert_true(cash_label.text.begins_with("💰 R$"), "TopBar deve compactar caixa com ícone")
 	assert_true(net_worth_label.text.begins_with("🏛 R$"), "TopBar deve compactar patrimônio com ícone")
 	assert_true(income_label.text.begins_with("📈 R$"), "TopBar deve compactar renda com ícone")
 	assert_true(assets_label.text.begins_with("📦"), "TopBar deve mostrar ativos no lugar de métrica opaca")
 
 	advance_button.emit_signal("pressed")
-	await get_tree().process_frame
+	for _i in range(2):
+		await get_tree().process_frame
+	assert_true(GameState.current_hour != 8 or GameState.current_day != 1, "Relógio deve avançar por horas durante o processamento do dia")
 
+	for _i in range(8):
+		await get_tree().process_frame
 	assert_eq(GameState.current_day, 2, "Botão Avancar Dia deve chamar GameState.advance_day()")
-	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 2", "TopBar deve atualizar pela data pós-processamento")
+	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 2", "TopBar deve atualizar calendário pela data pós-processamento")
+	assert_eq(clock_label.text, "🕒 08:00", "TopBar deve manter o relógio separado do calendário")
 
 	for i in range(10):
 		advance_button.emit_signal("pressed")
-	for i in range(12):
+	for i in range(70):
 		await get_tree().process_frame
 
 	assert_eq(GameState.current_day, 12, "Cliques repetidos devem ser enfileirados sem travar o frame atual")
 	assert_eq(date_label.text, "📅 Ano 1, Mês 1, Dia 12", "TopBar deve refletir a última data processada na fila")
+	assert_eq(clock_label.text, "🕒 08:00", "TopBar deve refletir a hora final separada")
 	assert_eq(advance_button.text, "Avançar Dia", "Botão deve voltar ao texto normal após consumir a fila")
 
 func test_bottom_status_bar_uses_readable_status_labels() -> void:
@@ -467,6 +493,14 @@ func test_map_mode_selector_changes_visual_mode() -> void:
 	selector.call("set_map", fake_map)
 	assert_eq(selector.call("get_mode"), "ownership", "Seletor deve iniciar em Propriedade")
 	assert_eq(fake_map.get("visual_mode"), "ownership", "Set_map deve aplicar modo inicial no mapa")
+
+	var valuation_button: Button = selector.find_child("ValuationButton", true, false) as Button
+	assert_not_null(valuation_button, "Seletor deve expor botão Valor")
+	valuation_button.emit_signal("pressed")
+	await get_tree().process_frame
+
+	assert_eq(selector.call("get_mode"), "valuation", "Botão Valor deve ativar heatmap de valorização")
+	assert_eq(fake_map.get("visual_mode"), "valuation", "Botão Valor deve chamar set_visual_mode no mapa")
 
 	var activity_button: Button = selector.find_child("ActivityButton", true, false) as Button
 	assert_not_null(activity_button, "Seletor deve expor botão Obras")
@@ -531,7 +565,11 @@ func _snapshot_game_clock() -> void:
 	_saved_current_day = GameState.current_day
 	_saved_current_month = GameState.current_month
 	_saved_current_year = GameState.current_year
+	_saved_current_hour = GameState.current_hour
+	_saved_current_minute = GameState.current_minute
+	_saved_current_second = GameState.current_second
 	_saved_autosave_enabled = GameState.autosave_enabled
+	_saved_realtime_clock_enabled = GameState.realtime_clock_enabled
 
 func _restore_game_clock() -> void:
 	if _saved_current_day == -1:
@@ -539,7 +577,11 @@ func _restore_game_clock() -> void:
 	GameState.current_day = _saved_current_day
 	GameState.current_month = _saved_current_month
 	GameState.current_year = _saved_current_year
+	GameState.current_hour = _saved_current_hour
+	GameState.current_minute = _saved_current_minute
+	GameState.current_second = _saved_current_second
 	GameState.autosave_enabled = _saved_autosave_enabled
+	GameState.realtime_clock_enabled = _saved_realtime_clock_enabled
 	_saved_current_day = -1
 
 func _wait_for_main_startup_bootstrap(main: Node) -> void:

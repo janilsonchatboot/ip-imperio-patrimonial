@@ -1,10 +1,10 @@
 ## TopBar — Barra Superior do HUD
 ##
 ## Exibe informações essenciais do jogador: caixa, patrimônio, renda,
-## ativos e data do jogo. Atualiza via EventBus.
+## ativos, calendário e relógio do jogo. Atualiza via EventBus.
 ##
 ## Layout:
-##   [Caixa] [Patrimônio] [Renda] [Ativos] [Data] [Avançar Dia]
+##   [Caixa] [Patrimônio] [Renda] [Ativos]     [Relógio] [Calendário] [Avançar Dia]
 ##
 ## Estilo:
 ##   Texto claro (bege/parchment) sobre fundo escuro semi-transparente.
@@ -35,6 +35,8 @@ const TEXT_COLOR_LABEL: Color = _UIStyle.PARCHMENT_DIM
 const TEXT_COLOR_POSITIVE: Color = _UIStyle.GREEN
 const TEXT_COLOR_NEGATIVE: Color = _UIStyle.RED
 const MAX_QUEUED_DAY_ADVANCES := 90
+const HOURS_PER_DAY_ADVANCE := 24
+const HOURS_PER_ADVANCE_FRAME := 4
 
 # ═══════════════════════════════════════════
 # @onready
@@ -45,6 +47,7 @@ const MAX_QUEUED_DAY_ADVANCES := 90
 @onready var _income_label: Label = $IncomeValue
 @onready var _assets_label: Label = $ReputationValue
 @onready var _date_label: Label = $DateValue
+@onready var _clock_label: Label = $ClockValue
 @onready var _advance_day_button: Button = $AdvanceDayButton
 
 var _pending_day_advances := 0
@@ -63,7 +66,7 @@ func _ready() -> void:
 
 ## Aplica estilo de texto claro a todos os labels.
 func _setup_label_style() -> void:
-	var labels: Array[Label] = [_cash_label, _net_worth_label, _income_label, _assets_label, _date_label]
+	var labels: Array[Label] = [_cash_label, _net_worth_label, _income_label, _assets_label, _date_label, _clock_label]
 	for label: Label in labels:
 		_UIStyle.style_label(label, TEXT_COLOR_VALUE, 14)
 
@@ -99,6 +102,7 @@ func _subscribe_events() -> void:
 
 	# Evento de data pós-processamento
 	EventBus.subscribe(EventCatalog.DAY_ENDED, _on_day_ended)
+	EventBus.subscribe(EventCatalog.TIME_ADVANCED, _on_time_advanced)
 
 ## Remove todas as subscrições.
 func _unsubscribe_events() -> void:
@@ -114,6 +118,7 @@ func _unsubscribe_events() -> void:
 	EventBus.unsubscribe(EventCatalog.GOVERNANCE_FINE_APPLIED, _on_refresh_event)
 	EventBus.unsubscribe(EventCatalog.ASSET_REVENUES_RECALCULATED, _on_refresh_event)
 	EventBus.unsubscribe(EventCatalog.DAY_ENDED, _on_day_ended)
+	EventBus.unsubscribe(EventCatalog.TIME_ADVANCED, _on_time_advanced)
 
 ## Solicita dados iniciais do GameState.
 func _request_initial_data() -> void:
@@ -124,7 +129,7 @@ func _request_initial_data() -> void:
 	_update_net_worth(float(GameState.player.get("net_worth", 0.0)))
 	_update_income(float(GameState.player.get("monthly_income", 0.0)))
 	_update_assets_count(_get_assets_count())
-	_update_date(GameState.current_day, GameState.current_month, GameState.current_year)
+	_update_date(GameState.current_day, GameState.current_month, GameState.current_year, GameState.current_hour, GameState.current_minute, GameState.current_second)
 
 ## Lê do GameState e atualiza todos os valores.
 func _refresh_from_game_state() -> void:
@@ -134,7 +139,7 @@ func _refresh_from_game_state() -> void:
 	_update_net_worth(float(GameState.player.get("net_worth", 0.0)))
 	_update_income(float(GameState.player.get("monthly_income", 0.0)))
 	_update_assets_count(_get_assets_count())
-	_update_date(GameState.current_day, GameState.current_month, GameState.current_year)
+	_update_date(GameState.current_day, GameState.current_month, GameState.current_year, GameState.current_hour, GameState.current_minute, GameState.current_second)
 
 # ═══════════════════════════════════════════
 # Public API
@@ -168,10 +173,12 @@ func _update_assets_count(value: int) -> void:
 	if _assets_label != null:
 		_assets_label.text = "📦 %d ativos" % value
 
-## Atualiza o label de data.
-func _update_date(day: int, month: int, year: int) -> void:
+## Atualiza labels de calendário e relógio.
+func _update_date(day: int, month: int, year: int, hour: int = 8, minute: int = 0, second: int = 0) -> void:
 	if _date_label != null:
 		_date_label.text = "📅 Ano %d, Mês %d, Dia %d" % [year, month, day]
+	if _clock_label != null:
+		_clock_label.text = "🕒 %02d:%02d" % [clampi(hour, 0, 23), clampi(minute, 0, 59)]
 
 ## Calcula total de ativos do jogador.
 func _get_assets_count() -> int:
@@ -227,7 +234,20 @@ func _on_day_ended(data: Variant) -> void:
 	var day: int = int(data_dict.get("day", GameState.current_day if GameState else 1))
 	var month: int = int(data_dict.get("month", GameState.current_month if GameState else 1))
 	var year: int = int(data_dict.get("year", GameState.current_year if GameState else 1))
-	_update_date(day, month, year)
+	var hour: int = int(data_dict.get("hour", GameState.current_hour if GameState else 8))
+	var minute: int = int(data_dict.get("minute", GameState.current_minute if GameState else 0))
+	var second: int = int(data_dict.get("second", GameState.current_second if GameState else 0))
+	_update_date(day, month, year, hour, minute, second)
+
+func _on_time_advanced(data: Variant) -> void:
+	var data_dict: Dictionary = data if data is Dictionary else {}
+	var day: int = int(data_dict.get("day", GameState.current_day if GameState else 1))
+	var month: int = int(data_dict.get("month", GameState.current_month if GameState else 1))
+	var year: int = int(data_dict.get("year", GameState.current_year if GameState else 1))
+	var hour: int = int(data_dict.get("hour", GameState.current_hour if GameState else 8))
+	var minute: int = int(data_dict.get("minute", GameState.current_minute if GameState else 0))
+	var second: int = int(data_dict.get("second", GameState.current_second if GameState else 0))
+	_update_date(day, month, year, hour, minute, second)
 
 ## Comando explícito do HUD para acionar o ciclo diário do Núcleo.
 func _on_advance_day_pressed() -> void:
@@ -245,9 +265,13 @@ func _process_pending_day_advances() -> void:
 	while _pending_day_advances > 0:
 		_pending_day_advances -= 1
 		_update_advance_button_state()
-		GameState.advance_day()
-		_refresh_from_game_state()
-		await get_tree().process_frame
+		var remaining_hours := HOURS_PER_DAY_ADVANCE
+		while remaining_hours > 0:
+			var hour_step: int = mini(HOURS_PER_ADVANCE_FRAME, remaining_hours)
+			remaining_hours -= hour_step
+			GameState.advance_time(hour_step)
+			_refresh_from_game_state()
+			await get_tree().process_frame
 	_advance_loop_active = false
 	_update_advance_button_state()
 

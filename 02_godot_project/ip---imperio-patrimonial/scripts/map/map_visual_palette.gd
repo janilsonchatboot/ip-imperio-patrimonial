@@ -87,3 +87,14 @@ static func upt_color(fill_ratio: float) -> Color:
 	if fill_ratio > 0.0:
 		return COMPLETE
 	return Color(0.34, 0.38, 0.36, 1.0)
+
+static func valuation_heat_color(factor: float) -> Color:
+	if factor >= 1.45:
+		return Color(0.89, 0.49, 0.20, 0.42)
+	if factor >= 1.20:
+		return Color(0.91, 0.74, 0.26, 0.38)
+	if factor >= 1.02:
+		return Color(0.36, 0.70, 0.48, 0.34)
+	if factor >= 0.90:
+		return Color(0.30, 0.48, 0.79, 0.32)
+	return Color(0.79, 0.30, 0.30, 0.34)

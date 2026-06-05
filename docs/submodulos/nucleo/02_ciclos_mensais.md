@@ -329,6 +329,7 @@ Responsabilidades atuais:
 Relacionado:
 
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/monthly_cycle_processor.gd|monthly_cycle_processor.gd]]
+- [[docs/referencias/api_dominio_refcounted|API de Domínio RefCounted e Fluxos Técnicos]]
 
 ## BankProcessor
 

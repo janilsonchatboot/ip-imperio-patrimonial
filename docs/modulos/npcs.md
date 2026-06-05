@@ -72,8 +72,11 @@ Eles devem funcionar como agentes econômicos com:
 
 - `NpcDecisionProcessor` concentra decisões de NPC: compra/construção, entrada em leilão, cobertura de lances, aceleração paga de obras, pagamento de contas e contratação estratégica.
 - A cobertura de lances em leilões usa `NpcDecisionProcessor.select_auction_bid_candidate()`, considerando caixa, teto de lance por personalidade, classe/vocação do lote e limite operacional; ela não é disparada automaticamente pelo painel do lote quando o jogador apenas abre ou lança em um leilão.
+- Rivalidade e parceria já entram na decisão de cobertura de lance: rival declarado/competitivo recebe mais prioridade e mais pressão de lance quando cobre lance direto do jogador; parceiro/aliado reduz agressividade contra o jogador, mas ainda respeita incremento mínimo, caixa, limite operacional e teto econômico.
 - `NpcAuctionExecutor.execute_auction_bid_rounds()` executa as rodadas de disputa por NPC via fachada pública do `GameState`, sem alterar diretamente o estado interno.
 - `GameState.process_npc_auction_bids()` permanece como fachada: consulta estado, resolve o objeto do leilão, chama o executor de NPC e emite evento.
+- `NpcRelationshipProcessor` aplica eventos de relação jogador/NPC, atualiza `relationship_with_player`, mantém `relationship_event_memory` e permite que o `GameState` registre rivalidade/parceria por eventos.
+- Fechamentos de leilões disputados entre jogador e NPC já atualizam relação e emitem `npc_relationship_updated`.
 
 ---
 
@@ -174,12 +177,15 @@ Atualmente:
   - aderência entre personalidade e categoria da construção;
 - NPCs participam do ciclo econômico básico;
 - NPCs podem ser processados em cobrança bancária;
+- NPCs já registram memória relacional inicial quando disputam leilões contra o jogador;
 - NPCs ainda usam rotina de MVP, não IA completa.
 
 Ainda pendente:
 
-- rivalidade dinâmica completa;
-- parcerias;
+- uso estratégico da rivalidade nas decisões;
+- parcerias operacionais;
+- consórcios para leilões grandes, concessões e projetos de alto custo;
+- memória estratégica de eventos consumida por decisões de NPC;
 - falas públicas;
 - uso estratégico de crédito;
 - falência;
@@ -190,6 +196,18 @@ Ainda pendente:
 - reputação dinâmica;
 - reação complexa a eventos;
 - estratégia avançada por personalidade.
+
+## Nota normativa sobre consórcios
+
+O conceito de consórcio aparece como evolução possível de parcerias, mas não está implementado como regra de jogo ativa.
+
+Até existir contrato/processador próprio, consórcio não deve criar copropriedade automática de lote, hotel, empresa ou concessão. A regra segura para IA e desenvolvimento é:
+
+- parceria = estado relacional positivo;
+- negócio compartilhado = participação por investimento, papéis ou vínculo documentado;
+- consórcio = pendência pós-MVP que precisa de proposta, aceite, percentuais, divisão de caixa/receita, saída, rompimento e testes.
+
+Casos como jogador comprar papéis de hotel do NPC, NPC comprar papéis de negócio do jogador, ou ambos participarem de vários negócios devem alimentar relação, rivalidade/parceria e Gazeta, mas ainda não transferem controle operacional sem regra específica. Esses casos já podem ser registrados pela API de relação; os gatilhos automáticos para papéis e negócios compartilhados ainda são pendentes.
 
 ---
 
@@ -750,7 +768,7 @@ Eventos atuais ou esperados relacionados a NPCs:
 
 Eventos futuros:
 
-- `npc_relationship_changed`;
+- `npc_relationship_updated`;
 - `npc_rivalry_started`;
 - `npc_partnership_started`;
 - `npc_bankrupted`;
@@ -851,8 +869,8 @@ O Módulo 14 será considerado completo quando:
 | Pontuação por classe/demanda/vocação | Parcial funcional |
 | Personalidades documentadas | Parcial funcional |
 | Eficiência por perfil | Parcial funcional |
-| Rivalidade | Parcial/conceitual |
-| Parcerias | Parcial/conceitual |
+| Rivalidade | Parcial funcional |
+| Parcerias | Parcial funcional |
 | Falas públicas | Pendente/parcial |
 | Uso estratégico de crédito | Pendente/parcial |
 | Falência | Pendente |

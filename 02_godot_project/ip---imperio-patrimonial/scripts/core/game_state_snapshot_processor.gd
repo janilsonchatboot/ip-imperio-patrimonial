@@ -13,6 +13,9 @@ static func build_snapshot(
 	current_day: int,
 	current_month: int,
 	current_year: int,
+	current_hour: int,
+	current_minute: int,
+	current_second: int,
 	player: Dictionary,
 	npcs: Array[Dictionary],
 	map_lots: Dictionary,
@@ -30,6 +33,9 @@ static func build_snapshot(
 		"day": current_day,
 		"month": current_month,
 		"year": current_year,
+		"hour": current_hour,
+		"minute": current_minute,
+		"second": current_second,
 		"player_cash": float(refreshed_player.get("cash", 0.0)),
 		"player_net_worth": float(refreshed_player.get("net_worth", 0.0)),
 		"player_monthly_income": float(refreshed_player.get("monthly_income", 0.0)),
@@ -57,6 +63,9 @@ static func hydrate_snapshot(
 	current_day: int,
 	current_month: int,
 	current_year: int,
+	current_hour: int,
+	current_minute: int,
+	current_second: int,
 	fallback_cash: float,
 	fallback_monthly_income: float,
 	fallback_net_worth: float
@@ -67,6 +76,9 @@ static func hydrate_snapshot(
 	var loaded_day: int = int(data.get("day", current_day))
 	var loaded_month: int = int(data.get("month", current_month))
 	var loaded_year: int = int(data.get("year", current_year))
+	var loaded_hour: int = int(data.get("hour", current_hour))
+	var loaded_minute: int = int(data.get("minute", current_minute))
+	var loaded_second: int = int(data.get("second", current_second))
 	var loaded_player: Dictionary = _hydrate_player(data, fallback_cash, fallback_monthly_income, fallback_net_worth)
 	var loaded_npcs: Array[Dictionary] = _hydrate_npcs(data, int(loaded_player.get("level", 1)))
 	var map_data: Dictionary = _hydrate_map_data(data)
@@ -76,6 +88,9 @@ static func hydrate_snapshot(
 		"day": loaded_day,
 		"month": loaded_month,
 		"year": loaded_year,
+		"hour": loaded_hour,
+		"minute": loaded_minute,
+		"second": loaded_second,
 		"player": loaded_player,
 		"npcs": loaded_npcs,
 		"map_lots": map_data.get("lots", {}),

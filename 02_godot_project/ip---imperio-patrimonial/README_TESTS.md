@@ -6,8 +6,8 @@ frameworks:
 - GUT
 - Pytest
 ultima_validacao: 2026-06-05
-gut_testes: 275
-gut_asserts: 2163
+gut_testes: 282
+gut_asserts: 2232
 pytest_testes: 22
 
 ---
@@ -36,6 +36,7 @@ Este documento registra como executar os testes automatizados do projeto **IP �
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_processor.gd|auction_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/auction_flow_processor.gd|auction_flow_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/npcs/npc_auction_executor.gd|npc_auction_executor.gd]]
+- [[02_godot_project/ip---imperio-patrimonial/scripts/npcs/npc_relationship_processor.gd|npc_relationship_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/investment_processor.gd|investment_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/real_estate_valuation_processor.gd|real_estate_valuation_processor.gd]]
 - [[02_godot_project/ip---imperio-patrimonial/scripts/core/calendar.gd|calendar.gd]]
@@ -85,8 +86,8 @@ Os arquivos de teste devem estender `GutTest`.
 
 Estado validado em **2026-06-05**:
 
-- **275 testes GUT**
-- **2163 asserts**
+- **282 testes GUT**
+- **2232 asserts**
 - todos passando
 - **22 testes Python**
 - Godot headless inicializa sem erro
@@ -97,6 +98,7 @@ Estado validado em **2026-06-05**:
 A cobertura atual inclui:
 
 - núcleo;
+- calendário do jogo com dia, mês, ano, hora, minuto e segundo persistidos em snapshot/save-load, `GameState.advance_time()`/`GameState.advance_time_seconds()` para avanço intradiário, evento `time_advanced` e propagação nos ciclos diários/mensais/anuais;
 - `BalanceCatalogLoader` como ponto único de carga dos CSVs de balanceamento usados pelo `GameState`;
 - contrato de dados de balanceamento: `data/balance/*.csv` como fonte canônica, `data/balance/json/*.json` como artefato gerado por `scripts/tools/csv2json.py`, schemas mínimos de CSV validados por pytest e checagem de JSON desatualizado via `csv2json.py --batch --check`;
 - `MonthlyCycleProcessor` como domínio do fechamento mensal do jogador e NPCs;
@@ -113,11 +115,14 @@ A cobertura atual inclui:
 - `RealEstateValuationProcessor` como domínio da valorização dinâmica de terrenos e imóveis físicos por crescimento local, população, ocupação, demanda, empregos, degradação e classe do bairro, com aluguel-base acompanhando a valorização pela regra de aluguel já existente;
 - custo operacional de comércios/hotéis/negócios até nível 3 com utilidades + IPTU fixos em 70% da base líquida de 1%, sem aluguel residencial;
 - leilões;
-- `AuctionProcessor` como domínio do Módulo 13 para criação, lance, prazo e fechamento de leilão público;
+- `AuctionProcessor` como domínio do Módulo 13 para criação, lance, prazo fixo de 1 dia e fechamento de leilão público/concessão;
 - `AuctionFlowProcessor` como domínio do Módulo 13 para validação de lance com caixa/limites e liquidação de leilão público, concessão e venda privada;
-- popup de detalhes de leilão/venda privada com contador regressivo, botão `Aceitar lance` e `Recusar venda` para o vendedor jogador, respeitando a regra de aguardar `awaiting_seller_decision` após o prazo;
+- popup de detalhes de leilão/venda privada com contador regressivo em horas/minutos/segundos, botão `Aceitar lance` e `Recusar venda` para o vendedor jogador durante o prazo ativo, e expiração sem transferência se não houver aceite;
 - `NpcAuctionExecutor` como executor de rodadas de lances NPC em leilões via fachada pública do `GameState`;
+- `NpcRelationshipProcessor` como domínio de relação jogador/NPC, com escala, delta por evento, memória relacional e integração inicial com fechamento de leilões disputados;
 - `InvestmentProcessor` como domínio do Módulo 12 para compra, venda, consolidação de posição, valor de mercado, dividendos mensais de ações e precificação dinâmica por desempenho urbano;
+- `NotificationManager` emitindo sinais econômicos quando a carteira de papéis ou dividendos muda em patamar relevante, sem gerar ruído para variações pequenas;
+- `MapModeSelector` expondo modo **Valor** e `MapGenerator` renderizando heatmap regional de valorização por bairro;
 - mercado de papéis e concessões respondendo a prédios ativos, população, demanda comercial, empregos, renda dos ativos e carga separada por energia, água, saneamento, telecom, gás e coleta, com papéis iniciais para todas as concessões essenciais implementadas;
 - `TerrainProcessor` como domínio do Módulo 4 para compra de lote, ativo de terreno, construção instantânea e início de obra;
 - mapa, lotes, UPT e desbloqueios do Módulo 3, incluindo UPT v0.3 com 11.000 UPT, 1.990 lotes planejados, início pelo bairro mais barato, liberação de 25% da UPT do bairro por rodada, validação dos CSVs de distribuição/adjacência/projetos, `RegionUnlockProcessor` e `RegionUnlockFlowProcessor`;
@@ -163,9 +168,9 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_advanced.gd|test_balance_advanced.gd]] | 6/6 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_annual_cycle.gd|test_annual_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_auction_flow_processor.gd|test_auction_flow_processor.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 48/48 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_balance_data.gd|test_balance_data.gd]] | 51/51 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_bank_processor.gd|test_bank_processor.gd]] | 25/25 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 30/30 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_core_systems.gd|test_core_systems.gd]] | 33/33 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_full_screen_functions.gd|test_full_screen_functions.gd]] | 14/14 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_investment_processor.gd|test_investment_processor.gd]] | 13/13 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_npc_auction_executor.gd|test_npc_auction_executor.gd]] | 1/1 |
@@ -173,9 +178,9 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 28/28 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 74/74 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 75/75 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 15/15 |
-| **Total** | **275/275** |
+| **Total** | **282/282** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -187,7 +192,7 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 
 Estado validado em **2026-06-05**:
 
-- `test_ui_panels.gd`: **74/74 testes**, **448 asserts**, todos passando.
+- `test_ui_panels.gd`: **75/75 testes**, **453 asserts**, todos passando.
 - `test_professionals.gd`: **28/28 testes**, **97 asserts**, todos passando.
 - `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **117/117 testes**, **781 asserts**, todos passando.
 - A contagem oficial consolidada fica na seção **Estado validado** deste README.
@@ -200,7 +205,7 @@ Essa suíte cobre:
 - `BillsManagementDialog` com listas longas de contas pendentes, resumo atualizado e pagamento total;
 - configuração de pagamento automático por categoria no popup de contas;
 - Central de Gestão abrindo páginas internas, lançador no `RightDock`, conteúdo ancorado na popup inteira e percurso integrado por Contas, Leilões, Banco, Carteira, Empreendimentos, Equipe, Governo, Região e NPCs;
-- detalhes de venda privada com contador regressivo e botões de decisão do vendedor visíveis durante o prazo, mas habilitados apenas quando a venda entra em `awaiting_seller_decision`;
+- detalhes de venda privada com contador regressivo e botões de decisão do vendedor habilitados durante o prazo ativo de 1 dia;
 - aba `Região` usando a ordem de início/expansão para leitura territorial e popup `Ver` com população, ocupação, média salarial estimada por salário mínimo/reajuste anual, empregos, demanda, UPT, lotes e risco;
 - aba `NPCs` com popup de detalhes por oponente;
 - `NotificationManager` não gera toast de `day_started`/Novo dia durante aceleração;
@@ -259,6 +264,14 @@ Estado validado em **2026-06-05**:
 
 # Comandos rápidos
 
+## Regra operacional
+
+Por padrão, mudanças pontuais devem rodar apenas testes focados nos módulos/fluxos afetados. A suíte GUT completa fica para o GitHub Actions após commit/push ou Pull Request.
+
+Rodar a suíte completa localmente apenas quando o usuário pedir, quando houver mudança transversal, quando o CI exigir investigação, ou quando for necessário atualizar contagens globais nos documentos.
+
+Regra normativa: [[docs/regras/regras_validacao_testes|Regras de Validação e Testes]].
+
 ## GUT
 
 ```bash
@@ -295,7 +308,7 @@ O workflow em `.github/workflows/ci.yml` roda em `push` para `main` e em `pull_r
 
 - `python3 scripts/tools/csv2json.py --batch --check`
 - `python3 -m pytest -q`
-- `godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+- `godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addons/gut/gut_cmdln.gd -gdir=res://tests -gexit` — 282 testes, 2232 asserts.
 - checkout com Git LFS no job Godot para baixar imagens e demais assets binários antes do import.
 
 Para impedir integração com CI quebrado, proteja a branch `main` no GitHub e marque como obrigatórios os checks:

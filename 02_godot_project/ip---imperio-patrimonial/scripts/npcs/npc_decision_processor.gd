@@ -34,6 +34,7 @@ const LOCATION_CLASS_FACTORS := {
 	"D": 0.65
 }
 const PUBLIC_LAND_START_BID_FACTOR := 0.70
+const PLAYER_ID := "player"
 
 # ─── API Pública ───────────────────────────────────────────
 
@@ -474,6 +475,7 @@ static func select_auction_bid_candidate(
 			float(auction.get("appraisal_value", 0.0))
 		)
 		var pressure_factor := _get_bid_pressure_factor(npc, auction_type)
+		pressure_factor *= _get_relationship_bid_pressure_multiplier(npc, auction)
 		var bid_pressure: float = min(max(subject_value * pressure_factor, 50.0), bid_limit - required_bid)
 		var proposed_bid: float = min(bid_limit, required_bid + max(0.0, bid_pressure))
 		if opportunity_score > best_score or (is_equal_approx(opportunity_score, best_score) and proposed_bid > best_bid):
@@ -514,6 +516,7 @@ static func score_auction_opportunity(
 	var headroom_score: float = (bid_limit - required_bid) / max(required_bid, 1.0)
 	var personality_score: float = _get_auction_personality_factor(str(npc.get("personality_id", "")), auction_type)
 	var class_score: float = get_location_class_factor(str(auction_subject.get("location_class", "C"))) * 0.08
+	var relationship_score: float = _get_relationship_auction_score(npc, auction)
 
 	if auction_type == "concession":
 		var monthly_net: float = (
@@ -522,14 +525,14 @@ static func score_auction_opportunity(
 		)
 		var payback_months: float = required_bid / max(monthly_net, 1.0)
 		var payback_score: float = clamp((96.0 - payback_months) / 96.0, -0.5, 0.8)
-		return value_gap_score + headroom_score + personality_score + payback_score + analysis_quality * 0.25
+		return value_gap_score + headroom_score + personality_score + payback_score + relationship_score + analysis_quality * 0.25
 
 	if auction_type == "private_sale":
 		var asking_price: float = float(auction.get("asking_price", subject_value))
 		var discount_score: float = (asking_price - required_bid) / max(asking_price, 1.0)
-		return value_gap_score + headroom_score + discount_score + personality_score + class_score + analysis_quality * 0.18
+		return value_gap_score + headroom_score + discount_score + personality_score + class_score + relationship_score + analysis_quality * 0.18
 
-	return value_gap_score + headroom_score + personality_score + class_score + analysis_quality * 0.18
+	return value_gap_score + headroom_score + personality_score + class_score + relationship_score + analysis_quality * 0.18
 
 static func get_analysis_quality(npc: Dictionary) -> float:
 	var level := int(npc.get("level", Participant.LEVEL_APPRENTICE))
@@ -605,17 +608,64 @@ static func _get_auction_personality_factor(personality_id: String, auction_type
 
 static func _get_bid_pressure_factor(npc: Dictionary, auction_type: String) -> float:
 	var personality_id := str(npc.get("personality_id", ""))
+	var base_factor := 0.010
 	if auction_type == "concession":
-		return 0.018 if personality_id == "concessionario_infraestrutura" else 0.010
+		base_factor = 0.018 if personality_id == "concessionario_infraestrutura" else 0.010
+		return base_factor
 	match personality_id:
 		"agressivo_leiloes":
-			return 0.020
+			base_factor = 0.020
 		"especulador":
-			return 0.014
+			base_factor = 0.014
 		"conservador":
-			return 0.006
-		_:
-			return 0.010
+			base_factor = 0.006
+	return base_factor
+
+static func _get_relationship_auction_score(npc: Dictionary, auction: Dictionary) -> float:
+	var relationship_score := _get_relationship_score(npc)
+	var highest_bidder_id := str(auction.get("highest_bidder_id", ""))
+	var seller_id := str(auction.get("seller_id", ""))
+
+	if highest_bidder_id == PLAYER_ID:
+		if relationship_score <= -70:
+			return 0.40
+		if relationship_score <= -30:
+			return 0.22
+		if relationship_score >= 70:
+			return -0.45
+		if relationship_score >= 30:
+			return -0.28
+		return 0.0
+
+	if seller_id == PLAYER_ID:
+		if relationship_score >= 70:
+			return 0.14
+		if relationship_score >= 30:
+			return 0.08
+		if relationship_score <= -70:
+			return -0.12
+		if relationship_score <= -30:
+			return -0.06
+
+	return 0.0
+
+static func _get_relationship_bid_pressure_multiplier(npc: Dictionary, auction: Dictionary) -> float:
+	if str(auction.get("highest_bidder_id", "")) != PLAYER_ID:
+		return 1.0
+	var relationship_score := _get_relationship_score(npc)
+	if relationship_score <= -70:
+		return 1.35
+	if relationship_score <= -30:
+		return 1.18
+	if relationship_score >= 70:
+		return 0.60
+	if relationship_score >= 30:
+		return 0.75
+	return 1.0
+
+static func _get_relationship_score(npc: Dictionary) -> int:
+	var relationship: Dictionary = npc.get("relationship_with_player", {})
+	return clampi(int(relationship.get("score", 0)), -100, 100)
 
 ## Retorna os IDs de construção preferidos para uma personalidade de NPC.
 ## Ordenados do mais preferido ao menos preferido.

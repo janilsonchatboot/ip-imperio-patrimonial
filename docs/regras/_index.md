@@ -44,6 +44,7 @@ As regras aqui documentadas não criam novos módulos oficiais. Elas organizam r
 | 10 | Terrenos, imóveis, construções, UPT e ativos físicos | [[docs/regras/regras_terrenos|Regras de Terrenos]] | [[docs/modulos/terrenos|Terrenos]], [[docs/modulos/mapa|Mapa]], [[docs/modulos/leiloes|Leilões]] |
 | 11 | Estados visuais persistidos e leitura visual no mapa | [[docs/regras/regras_estados_visuais|Regras de Estados Visuais]] | [[docs/modulos/estados_visuais|Estados Visuais]], [[docs/modulos/terrenos|Terrenos]], [[docs/modulos/interface|Interface]] |
 | 12 | População regional, ocupação, demanda e crescimento urbano | [[docs/regras/regras_populacao_demanda|Regras de População e Demanda]] | [[docs/modulos/populacao_demanda|População e Demanda]], [[docs/modulos/vocacao_localizacao|Vocação]], [[docs/modulos/negocios_catalogo|Negócios]] |
+| 13 | Validação local, testes focados, suíte completa e CI | [[docs/regras/regras_validacao_testes|Regras de Validação e Testes]] | [[docs/modulos/nucleo|Núcleo]], [[docs/modulos/interface|Interface]], dados e CI |
 
 ## Módulos oficiais relacionados
 

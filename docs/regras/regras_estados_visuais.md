@@ -19,7 +19,7 @@ Todo lote ou ativo físico deve possuir `visual_state` persistido. Esse estado d
 | Abandonado / fechado / degradado | `degradado_abandonado` | Ativo mal cuidado, com perda de valor, renda e atratividade. |
 | Em leilão público | `em_leilao_publico` | Ativo em disputa pública imperial. |
 | Em leilão privado | `em_leilao_privado` | Ativo privado em disputa entre interessados. |
-| Privado aguardando vendedor | `em_leilao_privado_aguardando_vendedor` | Disputa privada encerrada, aguardando aceite ou recusa do vendedor. |
+| Venda privada expirada | `terreno_vazio` / `ativo_concluido` | Prazo privado venceu sem aceite; ativo volta ao estado normal do vendedor. |
 | Em leilão forçado | `em_leilao_forcado` | Ativo em execução por dívida, multa, falência ou penalidade. |
 | Em leilão de concessão | `em_leilao_concessao` | Ativo estratégico/concessão em disputa regulada. |
 | Interditado | `interditado` | Ativo bloqueado por fiscalização, licença, risco ou penalidade. |
@@ -55,7 +55,7 @@ Todo lote ou ativo físico deve possuir `visual_state` persistido. Esse estado d
 - `GameState.set_lot_visual_state(lot_id, visual_state, reason)` valida a transição manual e emite `lot_visual_state_changed`.
 - `Lot.gd` aplica uma convenção visual procedural por cor para estados principais.
 - Estados ativos no MVP: `terreno_vazio`, `obra_em_andamento`, `ativo_concluido`, `em_leilao_publico` e `bloqueado`.
-- Estados reservados para próximos módulos: `premium_reformado`, `degradado_abandonado`, `em_leilao_privado`, `em_leilao_privado_aguardando_vendedor`, `em_leilao_forcado`, `em_leilao_concessao`, `interditado` e `em_recuperacao`.
+- Estados reservados para próximos módulos: `premium_reformado`, `degradado_abandonado`, `em_leilao_privado`, `em_leilao_forcado`, `em_leilao_concessao`, `interditado` e `em_recuperacao`.
 
 ## Pendências
 

@@ -33,4 +33,4 @@ O Módulo 5 representa visualmente estados definidos pelo Módulo 4. Ele não su
 
 - Melhorar obra em andamento e ativo concluído por tipo.
 - Implementar regras econômicas e visuais para premium, degradado, abandonado, interdição e recuperação.
-- Expandir leilão visual para privado, privado aguardando vendedor, forçado e concessão.
+- Expandir leilão visual para privado, venda privada expirada, forçado e concessão.

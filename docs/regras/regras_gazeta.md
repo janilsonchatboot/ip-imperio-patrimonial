@@ -91,6 +91,7 @@ Eventos mínimos do MVP:
 - `Gazeta.publish_news()` cria `NewsItem` com os campos mínimos.
 - A fila entra no snapshot/save-load em `GameState.gazeta.news_items`.
 - Eventos já conectados: leilão público aberto, leilão finalizado, compra direta de lote e construção concluída.
+- Notícias ainda não alteram estratégia de NPCs; memória estratégica e reação a manchetes ficam como evolução do Módulo 14. A memória relacional inicial dos NPCs já existe, mas é alimentada por eventos de relação, não por leitura automática da Gazeta.
 
 Ainda faltam UI, notificações para publicações importantes, templates por evento, filtro de repetição e gatilhos de falência, títulos, multas, turismo, concessões, parceria e escândalos.
 

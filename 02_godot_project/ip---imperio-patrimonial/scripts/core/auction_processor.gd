@@ -18,10 +18,11 @@ extends RefCounted
 
 # Constantes
 const AUCTION_MIN_INCREMENT := 1.0
-const AUCTION_BID_EXTENSION_DAYS := 2
+const AUCTION_BID_EXTENSION_DAYS := 1
 const PUBLIC_LAND_START_BID_FACTOR := 0.70
-const CONCESSION_AUCTION_DURATION_DAYS := 7
-const PRIVATE_SALE_DURATION_DAYS := 2
+const PUBLIC_LAND_AUCTION_DURATION_DAYS := 1
+const CONCESSION_AUCTION_DURATION_DAYS := 1
+const PRIVATE_SALE_DURATION_DAYS := 1
 const PRIVATE_SALE_MIN_BID_FACTOR := 0.80
 
 const DEFAULT_CONCESSIONS := {
@@ -110,7 +111,7 @@ static func get_current_auction_for_lot(auctions: Dictionary, lot_id: String) ->
 			continue
 		if str(auction.get("lot_id", "")) != lot_id:
 			continue
-		if str(auction.get("status", "")) in ["active", "awaiting_seller_decision"]:
+		if str(auction.get("status", "")) == "active":
 			return auction.duplicate(true)
 	return {}
 
@@ -146,7 +147,7 @@ static func get_active_sale_auction_count(auctions: Dictionary, participant_id: 
 	for auction in auctions.values():
 		if typeof(auction) != TYPE_DICTIONARY:
 			continue
-		if not (str(auction.get("status", "")) in ["active", "awaiting_seller_decision"]):
+		if str(auction.get("status", "")) != "active":
 			continue
 		if str(auction.get("type", "")) != "private_sale":
 			continue
@@ -512,8 +513,8 @@ static func close_private_sale_without_bids(auctions: Dictionary, auction_id: St
 		return {"ok": false, "reason": "Leilao inexistente.", "auction_id": auction_id}
 	if str(auction.get("type", "")) != "private_sale":
 		return {"ok": false, "reason": "Leilao nao e venda privada.", "auction_id": auction_id}
-	if not (str(auction.get("status", "")) in ["active", "awaiting_seller_decision"]):
-		return {"ok": false, "reason": "Venda privada nao esta aberta.", "auction_id": auction_id}
+		if str(auction.get("status", "")) != "active":
+			return {"ok": false, "reason": "Venda privada nao esta aberta.", "auction_id": auction_id}
 
 	auction["status"] = "closed_no_bids"
 	auction["private_status"] = "cancelado"
@@ -529,7 +530,7 @@ static func close_private_sale_without_bids(auctions: Dictionary, auction_id: St
 		"lot": updated_lot
 	}
 
-static func mark_private_sale_waiting_seller_decision(auctions: Dictionary, auction_id: String, lot: Dictionary) -> Dictionary:
+static func expire_private_sale(auctions: Dictionary, auction_id: String, lot: Dictionary) -> Dictionary:
 	var auction: Dictionary = get_auction_state(auctions, auction_id)
 	if auction.is_empty():
 		return {"ok": false, "reason": "Leilao inexistente.", "auction_id": auction_id}
@@ -537,19 +538,14 @@ static func mark_private_sale_waiting_seller_decision(auctions: Dictionary, auct
 		return {"ok": false, "reason": "Leilao nao e venda privada.", "auction_id": auction_id}
 	if str(auction.get("status", "")) != "active":
 		return {"ok": false, "reason": "Venda privada nao esta ativa.", "auction_id": auction_id}
-	if str(auction.get("highest_bidder_id", "")).is_empty():
-		return close_private_sale_without_bids(auctions, auction_id, lot)
 
-	auction["status"] = "awaiting_seller_decision"
-	auction["private_status"] = "aguardando_decisao_vendedor"
-	auction["winner_id"] = str(auction.get("highest_bidder_id", ""))
-	auction["final_price"] = float(auction.get("current_bid", 0.0))
+	auction["status"] = "expired"
+	auction["private_status"] = "expirado_sem_aceite"
 	auction["days_remaining"] = 0
+	auction["winner_id"] = ""
+	auction["final_price"] = 0.0
 
-	var updated_lot: Dictionary = lot.duplicate(true)
-	updated_lot["status"] = "in_auction"
-	updated_lot["visual_state"] = "em_leilao_privado_aguardando_vendedor"
-
+	var updated_lot: Dictionary = _restore_private_sale_lot_state(lot, str(auction.get("seller_id", "")))
 	var updated_auctions: Dictionary = auctions.duplicate(true)
 	updated_auctions[auction_id] = auction.duplicate(true)
 
@@ -570,8 +566,10 @@ static func accept_private_sale(auctions: Dictionary, auction_id: String, lot: D
 		return {"ok": false, "reason": "Somente o vendedor pode aceitar a proposta.", "auction_id": auction_id}
 	if str(auction.get("highest_bidder_id", "")).is_empty():
 		return {"ok": false, "reason": "Venda privada sem proposta para aceitar.", "auction_id": auction_id}
-	if not (str(auction.get("status", "")) in ["active", "awaiting_seller_decision"]):
+	if str(auction.get("status", "")) != "active":
 		return {"ok": false, "reason": "Venda privada nao esta aberta.", "auction_id": auction_id}
+	if int(auction.get("days_remaining", 0)) <= 0:
+		return {"ok": false, "reason": "Prazo da venda privada encerrado.", "auction_id": auction_id}
 
 	var buyer_id: String = str(auction.get("highest_bidder_id", ""))
 	var final_price: float = float(auction.get("current_bid", 0.0))
@@ -604,8 +602,10 @@ static func reject_private_sale(auctions: Dictionary, auction_id: String, lot: D
 		return {"ok": false, "reason": "Leilao nao e venda privada.", "auction_id": auction_id}
 	if str(auction.get("seller_id", "")) != seller_id:
 		return {"ok": false, "reason": "Somente o vendedor pode recusar a proposta.", "auction_id": auction_id}
-	if not (str(auction.get("status", "")) in ["active", "awaiting_seller_decision"]):
+	if str(auction.get("status", "")) != "active":
 		return {"ok": false, "reason": "Venda privada nao esta aberta.", "auction_id": auction_id}
+	if int(auction.get("days_remaining", 0)) <= 0:
+		return {"ok": false, "reason": "Prazo da venda privada encerrado.", "auction_id": auction_id}
 
 	auction["status"] = "rejected"
 	auction["private_status"] = "recusado"
@@ -645,7 +645,7 @@ static func process_auction_deadlines(auctions: Dictionary) -> Dictionary:
 			continue
 
 		var updated: Dictionary = auction.duplicate(true)
-		var days_remaining: int = int(updated.get("days_remaining", updated.get("duration_days", 3)))
+		var days_remaining: int = int(updated.get("days_remaining", updated.get("duration_days", 1)))
 		days_remaining = max(0, days_remaining - 1)
 		updated["days_remaining"] = days_remaining
 
@@ -659,17 +659,9 @@ static func process_auction_deadlines(auctions: Dictionary) -> Dictionary:
 		"expired": expired
 	}
 
-## Retorna a duração em dias de um leilão público baseado na classe
-## de localização do lote.
-static func get_public_land_auction_duration_days(lot: Dictionary) -> int:
-	var location_class: String = str(lot.get("location_class", "C"))
-	match location_class:
-		"S":
-			return 3
-		"A":
-			return 2
-		_:
-			return 1
+## Retorna a duração em dias de um leilão público.
+static func get_public_land_auction_duration_days(_lot: Dictionary) -> int:
+	return PUBLIC_LAND_AUCTION_DURATION_DAYS
 
 ## Cria um ID único para um leilão baseado no lote e contagem atual.
 static func create_auction_id(lot_id: String, current_auction_count: int) -> String:

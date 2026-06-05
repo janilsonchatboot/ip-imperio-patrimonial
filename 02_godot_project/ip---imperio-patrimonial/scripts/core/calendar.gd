@@ -30,3 +30,9 @@ static func advance_day(day: int, month: int, year: int) -> Dictionary:
 
 static func format_date(day: int, month: int, year: int) -> String:
 	return "Ano %d, Mês %d, Dia %d" % [year, month, day]
+
+static func format_time(hour: int, minute: int = 0, second: int = 0) -> String:
+	return "%02d:%02d" % [clampi(hour, 0, 23), clampi(minute, 0, 59)]
+
+static func format_date_time(day: int, month: int, year: int, hour: int, minute: int = 0, second: int = 0) -> String:
+	return "%s %s" % [format_date(day, month, year), format_time(hour, minute, second)]

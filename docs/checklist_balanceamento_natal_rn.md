@@ -31,7 +31,7 @@ Referência para calibrar o MVP do IP — Império Patrimonial com mapa inspirad
 - [x] Validar NPC entrando em leilão, vencendo, construindo e recebendo renda.
 
 ## Validação atual
-- GUT: **275 testes, 2163 asserts** (todos passando na suíte completa mais recente).
+- GUT: **282 testes, 2232 asserts** (todos passando na suíte completa mais recente).
 - Recorte GUT de dados/governança/profissionais/participantes: **120 testes, 1029 asserts**.
 - Pytest: **22 testes**.
 - JSONs de balanceamento validados por `python3 scripts/tools/csv2json.py --batch --check`.

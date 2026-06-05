@@ -324,8 +324,8 @@ func test_window_dialog_content_roots_fill_popups() -> void:
 		"minimum_bid": 450000.0,
 		"current_bid": 0.0,
 		"minimum_increment": 1.0,
-		"days_remaining": 7,
-		"duration_days": 7,
+		"days_remaining": 1,
+		"duration_days": 1,
 		"appraisal_value": 900000.0,
 		"term_years": 5,
 		"highest_bidder_id": "",
@@ -374,8 +374,8 @@ func test_management_center_tabs_and_popup_buttons_flow() -> void:
 			"minimum_bid": 22400.0,
 			"current_bid": 0.0,
 			"minimum_increment": 1.0,
-			"days_remaining": 5,
-			"duration_days": 7,
+			"days_remaining": 1,
+			"duration_days": 1,
 			"appraisal_value": 32000.0,
 			"highest_bidder_id": "",
 			"bids": []
@@ -1397,6 +1397,12 @@ func test_auctions_panel_lists_only_active_auctions() -> void:
 
 func test_auction_detail_dialog_builds_land_projection() -> void:
 	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_hour := GameState.current_hour
+	var original_minute := GameState.current_minute
+	var original_second := GameState.current_second
+	GameState.current_hour = 8
+	GameState.current_minute = 0
+	GameState.current_second = 0
 	GameState.map_lots = {
 		"Lot_Detail": {
 			"lot_id": "Lot_Detail",
@@ -1418,8 +1424,8 @@ func test_auction_detail_dialog_builds_land_projection() -> void:
 		"minimum_bid": 22400.0,
 		"current_bid": 0.0,
 		"minimum_increment": 1.0,
-		"days_remaining": 5,
-		"duration_days": 7,
+		"days_remaining": 1,
+		"duration_days": 1,
 		"appraisal_value": 32000.0,
 		"highest_bidder_id": "",
 		"bids": []
@@ -1427,18 +1433,31 @@ func test_auction_detail_dialog_builds_land_projection() -> void:
 
 	var detail: Dictionary = AuctionDetailDialog.build_detail_data(auction)
 	var detail_text := str(detail.get("title", "")) + "\n"
+	for row: Dictionary in detail.get("auction_rows", []):
+		detail_text += str(row.get("label", "")) + " " + str(row.get("value", "")) + "\n"
 	for row: Dictionary in detail.get("financial_rows", []):
 		detail_text += str(row.get("label", "")) + " " + str(row.get("value", "")) + "\n"
 
 	assert_true(str(detail.get("subtitle", "")).contains("Lot_Detail"), "Popup deve identificar o lote")
+	assert_true(detail_text.contains("Contador"), "Leilao publico deve mostrar contador regressivo")
+	assert_true(detail_text.contains("Encerra em 16h 00min 00s"), "Contador deve mostrar horas, minutos e segundos restantes do leilao publico")
 	assert_true(detail_text.contains("Lucro bruto mensal"), "Popup deve calcular bruto mensal projetado")
 	assert_true(detail_text.contains("Lucro liquido mensal"), "Popup deve calcular liquido mensal projetado")
 	assert_true(detail_text.contains("Investimento inicial"), "Popup deve mostrar entrada total estimada")
 
 	GameState.map_lots = original_map_lots
+	GameState.current_hour = original_hour
+	GameState.current_minute = original_minute
+	GameState.current_second = original_second
 
 func test_auction_detail_dialog_private_sale_shows_countdown_and_seller_decision_buttons() -> void:
 	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_hour := GameState.current_hour
+	var original_minute := GameState.current_minute
+	var original_second := GameState.current_second
+	GameState.current_hour = 8
+	GameState.current_minute = 0
+	GameState.current_second = 0
 	GameState.map_lots = {
 		"Lot_Private_Detail": {
 			"lot_id": "Lot_Private_Detail",
@@ -1469,7 +1488,7 @@ func test_auction_detail_dialog_private_sale_shows_countdown_and_seller_decision
 		"minimum_increment": 1.0,
 		"highest_bidder_id": "npc_002",
 		"days_remaining": 1,
-		"duration_days": 2,
+		"duration_days": 1,
 		"appraisal_value": 33000.0,
 		"bids": []
 	}
@@ -1480,25 +1499,34 @@ func test_auction_detail_dialog_private_sale_shows_countdown_and_seller_decision
 	dialog.show_auction_data(active_auction)
 
 	assert_true(_collect_label_text(dialog).contains("Contador"), "Venda privada deve mostrar contador regressivo")
-	assert_true(_collect_label_text(dialog).contains("1 dia(s) para decisao"), "Contador deve mostrar dias restantes")
+	assert_true(_collect_label_text(dialog).contains("16h 00min 00s para aceitar ou recusar"), "Contador deve mostrar prazo de decisao em horas, minutos e segundos")
 	var accept_button: Button = dialog.get("_accept_private_sale_button")
 	var reject_button: Button = dialog.get("_reject_private_sale_button")
 	assert_true(accept_button.visible, "Vendedor deve ver a ação de aceitar lance")
-	assert_true(accept_button.disabled, "Aceite deve aguardar fim do prazo definido pela regra")
+	assert_false(accept_button.disabled, "Aceite deve ficar disponivel antes do prazo vencer")
 	assert_true(reject_button.visible, "Vendedor deve ver a ação de recusar venda")
-	assert_true(reject_button.disabled, "Recusa deve aguardar fim do prazo definido pela regra")
+	assert_false(reject_button.disabled, "Recusa deve ficar disponivel antes do prazo vencer")
 
-	var waiting_auction := active_auction.duplicate(true)
-	waiting_auction["status"] = "awaiting_seller_decision"
-	waiting_auction["days_remaining"] = 0
-	dialog.show_auction_data(waiting_auction)
-	assert_false(accept_button.disabled, "Aceite deve liberar quando a venda aguarda decisão do vendedor")
-	assert_false(reject_button.disabled, "Recusa deve liberar quando a venda aguarda decisão do vendedor")
-	assert_true(_collect_label_text(dialog).contains("aceitar ou recusar lance"), "Contador deve orientar decisão final")
+	var expired_auction := active_auction.duplicate(true)
+	expired_auction["status"] = "expired"
+	expired_auction["days_remaining"] = 0
+	dialog.show_auction_data(expired_auction)
+	assert_false(accept_button.visible, "Aceite nao deve ficar disponivel depois do prazo")
+	assert_false(reject_button.visible, "Recusa nao deve ficar disponivel depois do prazo")
+	assert_true(_collect_label_text(dialog).contains("Prazo encerrado sem venda"), "Contador deve mostrar expiracao sem transferencia")
 
 	GameState.map_lots = original_map_lots
+	GameState.current_hour = original_hour
+	GameState.current_minute = original_minute
+	GameState.current_second = original_second
 
 func test_auction_detail_dialog_builds_concession_projection() -> void:
+	var original_hour := GameState.current_hour
+	var original_minute := GameState.current_minute
+	var original_second := GameState.current_second
+	GameState.current_hour = 8
+	GameState.current_minute = 0
+	GameState.current_second = 0
 	var auction := {
 		"id": "auction_detail_concession",
 		"type": "concession",
@@ -1509,8 +1537,8 @@ func test_auction_detail_dialog_builds_concession_projection() -> void:
 		"minimum_bid": 450000.0,
 		"current_bid": 0.0,
 		"minimum_increment": 1.0,
-		"days_remaining": 7,
-		"duration_days": 7,
+		"days_remaining": 1,
+		"duration_days": 1,
 		"appraisal_value": 900000.0,
 		"term_years": 5,
 		"highest_bidder_id": "",
@@ -1519,13 +1547,20 @@ func test_auction_detail_dialog_builds_concession_projection() -> void:
 
 	var detail: Dictionary = AuctionDetailDialog.build_detail_data(auction)
 	var detail_text := str(detail.get("subtitle", "")) + "\n"
+	for row: Dictionary in detail.get("auction_rows", []):
+		detail_text += str(row.get("label", "")) + " " + str(row.get("value", "")) + "\n"
 	for row: Dictionary in detail.get("financial_rows", []):
 		detail_text += str(row.get("label", "")) + " " + str(row.get("value", "")) + "\n"
 
 	assert_true(str(detail.get("title", "")).contains("concessao"), "Popup deve diferenciar concessao")
+	assert_true(detail_text.contains("Contador"), "Leilao de concessao deve mostrar contador regressivo")
+	assert_true(detail_text.contains("Encerra em 16h 00min 00s"), "Contador deve mostrar horas, minutos e segundos restantes da concessao")
 	assert_true(detail_text.contains("Lucro liquido mensal"), "Concessao deve mostrar liquido mensal")
 	assert_true(detail_text.contains("Lucro no contrato"), "Concessao deve mostrar resultado do contrato")
 	assert_true(detail_text.contains("R$ 450000.00"), "Concessao deve exibir entrada por lance")
+	GameState.current_hour = original_hour
+	GameState.current_minute = original_minute
+	GameState.current_second = original_second
 
 func test_governance_detail_dialog_builds_institutional_context() -> void:
 	var detail: Dictionary = GovernanceDetailDialog.build_detail_data({
@@ -1681,11 +1716,57 @@ func test_notification_manager_event_connections() -> void:
 	EventBus.emit("auction_finalized", {"auction": {"lot_id": "Lot_00_00", "winner_id": "player"}})
 	EventBus.emit("bills_paid", {"total_paid": 500.0})
 	EventBus.emit("month_processed", {"monthly_result": 1000.0})
+	EventBus.emit("stock_purchased", {"participant_id": "player", "ticker": "AGUA3", "quantity": 100, "amount": 2500.0})
+	EventBus.emit("stock_sold", {"participant_id": "player", "ticker": "AGUA3", "quantity": 50, "amount": 1300.0})
 	await get_tree().process_frame
 
 	# Se chegou aqui sem erro, as conexões funcionam
-	assert_true(true, "7 event connections ativas sem erro")
+	assert_true(true, "9 event connections ativas sem erro")
 	assert_true(nm.get_notification_history().size() > 0, "Eventos devem virar notificações roteadas")
+
+func test_notification_manager_builds_market_signal_notifications() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+
+	var notifications: Array[Dictionary] = nm._build_market_signal_notifications(
+		{
+			"total_market_value": 13000.0,
+			"total_monthly_dividend": 660.0
+		},
+		{
+			"total_market_value": 10000.0,
+			"total_monthly_dividend": 500.0
+		},
+		{
+			"AGUA3": {
+				"name": "Aguas do Reino",
+				"current_price": 13.0
+			}
+		},
+		{
+			"AGUA3": {
+				"name": "Aguas do Reino",
+				"current_price": 10.0
+			}
+		}
+	)
+
+	assert_true(notifications.size() >= 3, "Variação forte deve gerar sinais de valor, dividendos e papel")
+	var joined := ""
+	for notification in notifications:
+		joined += str(notification.get("title", "")) + " " + str(notification.get("message", "")) + "\n"
+	assert_true(joined.contains("Bolsa Imperial"), "Sinal deve incluir resumo de carteira")
+	assert_true(joined.contains("Dividendos"), "Sinal deve incluir dividendos")
+	assert_true(joined.contains("AGUA3"), "Sinal deve incluir papel individual")
+
+	var quiet_notifications: Array[Dictionary] = nm._build_market_signal_notifications(
+		{"total_market_value": 10400.0, "total_monthly_dividend": 520.0},
+		{"total_market_value": 10000.0, "total_monthly_dividend": 500.0},
+		{"AGUA3": {"name": "Aguas do Reino", "current_price": 10.4}},
+		{"AGUA3": {"name": "Aguas do Reino", "current_price": 10.0}}
+	)
+	assert_eq(quiet_notifications.size(), 0, "Variações pequenas não devem gerar ruído de toast")
 
 func test_notification_manager_does_not_toast_day_started() -> void:
 	var nm := NotificationManager.new()

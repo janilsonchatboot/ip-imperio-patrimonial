@@ -108,16 +108,14 @@ static func finalize_private_sale_deadline(auctions: Dictionary, auction_id: Str
 	if lot.is_empty():
 		return {"ok": false, "reason": "Lote inexistente.", "auction_id": auction_id}
 
+	var result: Dictionary
 	if str(auction.get("highest_bidder_id", "")).is_empty():
-		var empty_result: Dictionary = AuctionProcessor.close_private_sale_without_bids(auctions, auction_id, lot)
-		if bool(empty_result.get("ok", false)):
-			empty_result["event"] = "auction_finalized"
-		return empty_result
-
-	var waiting_result: Dictionary = AuctionProcessor.mark_private_sale_waiting_seller_decision(auctions, auction_id, lot)
-	if bool(waiting_result.get("ok", false)):
-		waiting_result["event"] = "private_sale_decision_required"
-	return waiting_result
+		result = AuctionProcessor.close_private_sale_without_bids(auctions, auction_id, lot)
+	else:
+		result = AuctionProcessor.expire_private_sale(auctions, auction_id, lot)
+	if bool(result.get("ok", false)):
+		result["event"] = "auction_finalized"
+	return result
 
 static func accept_private_sale(
 	auctions: Dictionary,
