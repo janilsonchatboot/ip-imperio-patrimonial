@@ -47,6 +47,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
@@ -57,6 +59,9 @@ jobs:
 
       - name: Show Godot version
         run: godot --version
+
+      - name: Fetch Git LFS assets
+        run: git lfs pull
 
       - name: Import Godot project
         run: godot --headless --path 02_godot_project/ip---imperio-patrimonial --import
