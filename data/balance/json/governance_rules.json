@@ -2,7 +2,12 @@
   {
     "id": "late_bill_fine_rate",
     "description": "Multa por atraso no pagamento de contas (% do valor da conta)",
-    "value": 0.15
+    "value": 0.02
+  },
+  {
+    "id": "late_bill_fine_max_rate",
+    "description": "Teto da multa por atraso (% maximo do valor da divida)",
+    "value": 0.02
   },
   {
     "id": "late_bill_days_grace",
@@ -53,5 +58,10 @@
     "id": "missing_professional_fine_per_missing",
     "description": "Multa adicional por profissional obrigatorio faltante",
     "value": 2000.0
+  },
+  {
+    "id": "missing_professional_fine_max_asset_rate",
+    "description": "Teto da multa por falta de profissional (% maximo do valor do imovel afetado)",
+    "value": 0.1
   }
 ]

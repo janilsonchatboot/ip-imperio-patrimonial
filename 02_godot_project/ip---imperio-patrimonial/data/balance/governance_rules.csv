@@ -1,5 +1,6 @@
 id,description,value
-late_bill_fine_rate,Multa por atraso no pagamento de contas (% do valor da conta),0.15
+late_bill_fine_rate,Multa por atraso no pagamento de contas (% do valor da conta),0.02
+late_bill_fine_max_rate,Teto da multa por atraso (% maximo do valor da divida),0.02
 late_bill_days_grace,Periodo de carência em dias antes de aplicar multa,30
 fine_escalation_threshold_1,Numero de multas antes de primeira escalada legal,3
 fine_escalation_threshold_2,Numero de multas antes de segunda escalada legal,6
@@ -10,3 +11,4 @@ legal_state_escalation_regular_to_notice,Numero de infracoes para mudar de regul
 legal_state_escalation_notice_to_restricted,Numero de infracoes para mudar de notificado para restrito,5
 missing_professional_fine_base,Multa base por falta de profissional obrigatorio,5000.0
 missing_professional_fine_per_missing,Multa adicional por profissional obrigatorio faltante,2000.0
+missing_professional_fine_max_asset_rate,Teto da multa por falta de profissional (% maximo do valor do imovel afetado),0.10

@@ -7,7 +7,8 @@ const INITIAL_ACTIVE_NPCS_BY_PLAYER_LEVEL := {
 	1: 3,
 	2: 6,
 	3: 9,
-	4: 12
+	4: 12,
+	5: 12
 }
 
 static func load_initial_npcs(path: String = DEFAULT_INITIAL_NPCS_PATH) -> Array[Dictionary]:

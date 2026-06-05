@@ -24,6 +24,15 @@ O Documento Mestre define níveis por renda líquida mensal:
 - R$ 500.000 — Prata / Empresário Nível 2
 - R$ 1.000.000 — Ouro / Empresário Nível 3 / Gestor Organizado
 
+Escala numérica vigente:
+
+- Aprendiz: nível 1
+- Bronze: nível 2
+- Prata: nível 3
+- Ouro: nível 5
+
+O nível 4 permanece reservado para progressão intermediária/futura, sem liberar contadores avançados antes do estágio Ouro.
+
 ## Integrações
 
 - Deve afetar crédito, leilões, investimentos, profissionais e pressão regulatória.

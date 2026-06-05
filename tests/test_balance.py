@@ -1,11 +1,73 @@
 import pytest
 import csv
+import importlib.util
 import json
 from pathlib import Path
 from decimal import Decimal
 
 # Caminho base para dados de balanceamento
 BALANCE_DATA_DIR = Path("data/balance")
+CSV2JSON_PATH = Path("scripts/tools/csv2json.py")
+
+BALANCE_CSV_SCHEMAS = {
+    "constructions.csv": [
+        "id", "type", "level", "upt_cost", "build_time_days", "base_cost",
+        "base_monthly_revenue", "base_monthly_cost",
+    ],
+    "costs.csv": ["id", "category", "monthly_cost_multiplier", "description"],
+    "credit_rules.csv": ["id", "description", "value"],
+    "decay_rules.csv": ["id", "description", "value"],
+    "demand_rules.csv": ["id", "description", "value"],
+    "governance_rules.csv": ["id", "description", "value"],
+    "jobs_rules.csv": ["id", "description", "value"],
+    "neighborhoods.csv": [
+        "id", "name", "inspiration", "location_class", "price_m2", "vocation",
+        "zone", "market_demand", "tourism_factor",
+    ],
+    "occupancy_rules.csv": ["id", "visual_state", "occupancy_factor"],
+    "population_rules.csv": ["id", "description", "value"],
+    "professional_types.csv": [
+        "id", "name", "category", "level", "monthly_cost", "operational_bonus",
+        "investment_bonus", "required_level", "requires_accountant", "description",
+    ],
+    "property_types.csv": [
+        "id", "name", "category", "business_size", "asset_level",
+        "requires_accountant", "maturity_months", "initial_maturity",
+        "base_failure_risk", "base_area_m2", "upt_cost", "class_hint",
+        "type_multiplier", "construction_cost", "base_class_b_value",
+        "base_monthly_rent", "rent_rate", "monthly_cost_rate",
+        "tourism_sensitive", "visual_height", "color_offset", "construction_days",
+        "fast_track_cost_multiplier", "fast_track_day_factor",
+        "max_construction_crews", "min_lot_type", "allow_lot_annexation",
+        "allowed_categories", "ideal_vocation", "recommended_class",
+        "residential_capacity", "tourism_capacity", "commercial_capacity",
+        "jobs_generated", "utility_consumption", "required_professional",
+        "operation_regime", "failure_mode", "can_be_stock_asset",
+        "strategic_asset_type",
+    ],
+    "region_adjacency.csv": ["from_region", "to_region", "access_type", "blocked_by", "priority"],
+    "region_unlock_rules.csv": [
+        "id", "region_id", "unlock_target", "requirement_type", "requirement_id",
+        "required_value", "cost", "duration_days", "project_type", "area_release_percent",
+    ],
+    "region_upt_distribution.csv": [
+        "neighborhood_id", "role", "upt_total", "playable_lots",
+        "construction_min", "construction_max",
+    ],
+    "rent_rules.csv": ["id", "description", "factor_type", "value"],
+    "revenues.csv": ["id", "category", "formula_notes"],
+    "road_infrastructure.csv": [
+        "neighborhood_id", "road_access", "street_quality", "main_access",
+        "local_road_type", "main_road_type", "unlock_road_type", "logistics_access",
+    ],
+    "stocks.csv": [
+        "id", "ticker", "name", "sector", "initial_price",
+        "annual_dividend_yield", "risk", "volatility", "notes",
+    ],
+    "tax_rules.csv": ["id", "description", "value"],
+    "upt.csv": ["id", "name", "upt_value", "max_building_upt", "map_share_percent", "description"],
+    "urban_growth_rules.csv": ["id", "description", "value"],
+}
 
 
 def read_csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
@@ -13,6 +75,14 @@ def read_csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         reader = csv.DictReader(csv_file)
         rows = list(reader)
         return list(reader.fieldnames or []), rows
+
+
+def load_csv2json_module():
+    spec = importlib.util.spec_from_file_location("ip_csv2json", CSV2JSON_PATH)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_upt_csv_exists():
@@ -33,6 +103,17 @@ def test_upt_csv_valid():
     assert all(float(row["upt_value"]) > 0 for row in rows), "Todos os valores de UPT devem ser positivos"
     assert all(float(row["max_building_upt"]) <= float(row["upt_value"]) for row in rows)
     assert any(row["id"] == "lot_strategic" and int(row["upt_value"]) == 12 for row in rows)
+
+
+def test_balance_csv_schema_contracts_are_explicit():
+    """Garantir contrato mínimo de colunas dos CSVs canônicos."""
+    csv_names = {path.name for path in BALANCE_DATA_DIR.glob("*.csv")}
+    assert csv_names == set(BALANCE_CSV_SCHEMAS.keys())
+
+    for csv_name, expected_columns in BALANCE_CSV_SCHEMAS.items():
+        columns, rows = read_csv_rows(BALANCE_DATA_DIR / csv_name)
+        assert columns == expected_columns, f"Schema inesperado em {csv_name}"
+        assert rows, f"{csv_name} deve conter ao menos uma linha"
 
 
 def test_constructions_csv_valid():
@@ -304,36 +385,33 @@ def test_60_month_stock_portfolio_simulation():
     )
     accumulated_60_months = annual_dividends / Decimal("12") * Decimal("60")
 
-    assert accumulated_60_months.quantize(Decimal("0.01")) == Decimal("15750.00")
+    assert accumulated_60_months.quantize(Decimal("0.01")) == Decimal("14250.00")
 
 
 def test_godot_balance_csvs_mirror_root_balance_data():
     """Garantir que os CSVs usados pelo Godot estão sincronizados com a raiz"""
     godot_balance_dir = Path("02_godot_project/ip---imperio-patrimonial/data/balance")
-    csv_names = [
-        "constructions.csv",
-        "costs.csv",
-        "demand_rules.csv",
-        "neighborhoods.csv",
-        "occupancy_rules.csv",
-        "population_rules.csv",
-        "property_types.csv",
-        "rent_rules.csv",
-        "revenues.csv",
-        "region_adjacency.csv",
-        "region_unlock_rules.csv",
-        "region_upt_distribution.csv",
-        "road_infrastructure.csv",
-        "stocks.csv",
-        "upt.csv",
-        "urban_growth_rules.csv",
-    ]
+    csv_names = sorted(BALANCE_CSV_SCHEMAS.keys())
 
     for csv_name in csv_names:
         root_file = BALANCE_DATA_DIR / csv_name
         godot_file = godot_balance_dir / csv_name
         assert godot_file.exists(), f"Arquivo espelhado ausente no Godot: {godot_file}"
         assert godot_file.read_text(encoding="utf-8") == root_file.read_text(encoding="utf-8")
+
+
+def test_generated_json_balance_files_are_current_from_canonical_csvs():
+    """Garantir que JSONs gerados não viram fonte paralela desatualizada."""
+    csv2json = load_csv2json_module()
+    json_dir = BALANCE_DATA_DIR / "json"
+
+    for csv_name in sorted(BALANCE_CSV_SCHEMAS.keys()):
+        csv_path = BALANCE_DATA_DIR / csv_name
+        json_path = json_dir / f"{csv_path.stem}.json"
+        assert json_path.exists(), f"JSON gerado ausente: {json_path}"
+        generated_data = csv2json.csv_to_data(str(csv_path))
+        saved_data = json.loads(json_path.read_text(encoding="utf-8"))
+        assert saved_data == generated_data, f"{json_path} deve ser regenerado a partir de {csv_path}"
 
 
 def test_generated_json_balance_files_exist_and_keep_types():

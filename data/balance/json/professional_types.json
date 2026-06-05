@@ -19,7 +19,7 @@
     "monthly_cost": 3000,
     "operational_bonus": 0,
     "investment_bonus": 0,
-    "required_level": 2,
+    "required_level": 3,
     "requires_accountant": false,
     "description": "Obrigações fiscais médias. Cobre múltiplos ativos. Reduz multa."
   },
@@ -31,7 +31,7 @@
     "monthly_cost": 9000,
     "operational_bonus": 0,
     "investment_bonus": 0,
-    "required_level": 3,
+    "required_level": 5,
     "requires_accountant": false,
     "description": "Obrigações fiscais complexas. Auditoria interna. Redução de risco."
   },
@@ -43,7 +43,7 @@
     "monthly_cost": 18000,
     "operational_bonus": 0,
     "investment_bonus": 0,
-    "required_level": 4,
+    "required_level": 5,
     "requires_accountant": false,
     "description": "Gestão fiscal completa para grandes operações. Automação de obrigações."
   },

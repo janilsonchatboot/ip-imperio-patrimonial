@@ -50,6 +50,21 @@ func test_professional_cost_ladder_matches_market_ranges():
 			"Custo mensal deve seguir faixa de mercado para %s" % professional_id
 		)
 
+func test_accountant_required_level_ladder_matches_progression_docs():
+	var types: Dictionary = ProfessionalProcessor.load_professional_types()
+	var expected_required_levels := {
+		"contador_n1": 1,
+		"contador_n2": 3,
+		"contador_n3": 5,
+		"escritorio_contabilidade": 5,
+	}
+	for professional_id in expected_required_levels.keys():
+		assert_eq(
+			int(types.get(professional_id, {}).get("required_player_level", 0)),
+			int(expected_required_levels[professional_id]),
+			"Nivel exigido deve preservar progressao de contador para %s" % professional_id
+		)
+
 func test_get_professional_type_returns_specific():
 	var types: Dictionary = ProfessionalProcessor.load_professional_types()
 	var ptype: Dictionary = ProfessionalProcessor.get_professional_type(types, "contador_n1")
@@ -112,6 +127,8 @@ func test_get_professionals_for_level_bronze():
 	
 	var ids: Array[String] = _get_ids(available)
 	assert_true(ids.has("contador_n1"), "Bronze deve contratar contador_n1")
+	assert_false(ids.has("contador_n2"), "Bronze ainda nao deve contratar contador_n2")
+	assert_false(ids.has("contador_n3"), "Bronze ainda nao deve contratar contador_n3")
 	assert_true(ids.has("gerente_n1"), "Bronze deve contratar gerente_n1")
 	assert_true(ids.has("consultor_leiloes"), "Bronze deve contratar consultor_leiloes")
 
@@ -121,10 +138,20 @@ func test_get_professionals_for_level_silver():
 	
 	var ids: Array[String] = _get_ids(available)
 	assert_true(ids.has("contador_n2"), "Prata deve contratar contador_n2")
+	assert_false(ids.has("contador_n3"), "Prata ainda nao deve contratar contador_n3")
+	assert_false(ids.has("escritorio_contabilidade"), "Prata ainda nao deve contratar escritorio completo")
 	assert_true(ids.has("gerente_n2"), "Prata deve contratar gerente_n2")
 	assert_true(ids.has("gestor_patrimonial"), "Prata deve contratar gestor_patrimonial")
 	assert_true(ids.has("auditor"), "Prata deve contratar auditor")
 	assert_true(ids.has("gestor_investimentos"), "Prata deve contratar gestor_investimentos")
+
+func test_get_professionals_for_level_gold_accounting_tier():
+	var types: Dictionary = ProfessionalProcessor.load_professional_types()
+	var available: Array[Dictionary] = ProfessionalProcessor.get_professionals_for_level(types, 5)
+
+	var ids: Array[String] = _get_ids(available)
+	assert_true(ids.has("contador_n3"), "Ouro/nivel 5 deve contratar contador_n3")
+	assert_true(ids.has("escritorio_contabilidade"), "Ouro/nivel 5 deve contratar escritorio completo")
 
 # ═══════════════════════════════════════════════════════════
 # Testes de Criação e Integração com Participant
