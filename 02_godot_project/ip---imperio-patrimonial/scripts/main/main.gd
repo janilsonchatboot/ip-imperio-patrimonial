@@ -117,10 +117,9 @@ func _show_startup_loading_screen() -> void:
 
 func _load_startup_loading_texture() -> Texture2D:
 	for path in STARTUP_LOADING_IMAGE_PATHS:
-		var image := Image.new()
-		if image.load(path) != OK:
-			continue
-		return ImageTexture.create_from_image(image)
+		var texture := ResourceLoader.load(path, "Texture2D") as Texture2D
+		if texture != null:
+			return texture
 	return null
 
 func _wait_for_map_visual_bootstrap() -> void:

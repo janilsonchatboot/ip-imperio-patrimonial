@@ -7,7 +7,7 @@ frameworks:
 - Pytest
 ultima_validacao: 2026-06-05
 gut_testes: 275
-gut_asserts: 2161
+gut_asserts: 2163
 pytest_testes: 22
 
 ---
@@ -86,7 +86,7 @@ Os arquivos de teste devem estender `GutTest`.
 Estado validado em **2026-06-05**:
 
 - **275 testes GUT**
-- **2161 asserts**
+- **2163 asserts**
 - todos passando
 - **22 testes Python**
 - Godot headless inicializa sem erro
@@ -189,7 +189,7 @@ Estado validado em **2026-06-05**:
 
 - `test_ui_panels.gd`: **74/74 testes**, **448 asserts**, todos passando.
 - `test_professionals.gd`: **28/28 testes**, **97 asserts**, todos passando.
-- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **117/117 testes**, **779 asserts**, todos passando.
+- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **117/117 testes**, **781 asserts**, todos passando.
 - A contagem oficial consolidada fica na seção **Estado validado** deste README.
 
 Essa suíte cobre:
