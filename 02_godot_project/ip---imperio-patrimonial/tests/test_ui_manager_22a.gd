@@ -282,6 +282,9 @@ func test_main_scene_runtime_uses_new_ui_without_legacy_panel_manager() -> void:
 	var main: Node = MainScene.instantiate()
 	add_child_autofree(main)
 	assert_not_null(main.get_node_or_null("StartupLoadingLayer"), "Main deve mostrar imagem de carregamento antes do bootstrap visual")
+	var city_preview := main.get_node_or_null("StartupLoadingLayer/StartupLoadingOverlay/CityPreview") as TextureRect
+	assert_not_null(city_preview, "Tela de carregamento deve carregar imagem por recurso Godot")
+	assert_not_null(city_preview.texture, "Imagem de carregamento deve ter textura importada")
 	await _wait_for_main_startup_bootstrap(main)
 
 	assert_not_null(main.get_node_or_null("NewUI"), "Main deve criar a camada NewUI")
