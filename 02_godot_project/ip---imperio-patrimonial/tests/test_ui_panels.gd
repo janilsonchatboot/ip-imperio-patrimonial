@@ -1436,6 +1436,67 @@ func test_auction_detail_dialog_builds_land_projection() -> void:
 
 	GameState.map_lots = original_map_lots
 
+func test_auction_detail_dialog_private_sale_shows_countdown_and_seller_decision_buttons() -> void:
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	GameState.map_lots = {
+		"Lot_Private_Detail": {
+			"lot_id": "Lot_Private_Detail",
+			"owner_id": "player",
+			"status": "in_auction",
+			"neighborhood_name": "Nova Esperança",
+			"location_class": "D",
+			"regional_vocation": "residencial_inicial",
+			"zone": "oeste",
+			"upt_capacity": 1,
+			"upt_occupied": 0,
+			"price": 33000.0,
+			"monthly_revenue": 0.0,
+			"monthly_cost": 0.0,
+			"monthly_property_tax": 0.0,
+			"monthly_income": 0.0
+		}
+	}
+	var active_auction := {
+		"id": "auction_private_detail",
+		"type": "private_sale",
+		"status": "active",
+		"seller_id": "player",
+		"lot_id": "Lot_Private_Detail",
+		"asking_price": 33000.0,
+		"minimum_bid": 26400.0,
+		"current_bid": 27723.16,
+		"minimum_increment": 1.0,
+		"highest_bidder_id": "npc_002",
+		"days_remaining": 1,
+		"duration_days": 2,
+		"appraisal_value": 33000.0,
+		"bids": []
+	}
+
+	var dialog := AuctionDetailDialog.new()
+	add_child_autofree(dialog)
+	await get_tree().process_frame
+	dialog.show_auction_data(active_auction)
+
+	assert_true(_collect_label_text(dialog).contains("Contador"), "Venda privada deve mostrar contador regressivo")
+	assert_true(_collect_label_text(dialog).contains("1 dia(s) para decisao"), "Contador deve mostrar dias restantes")
+	var accept_button: Button = dialog.get("_accept_private_sale_button")
+	var reject_button: Button = dialog.get("_reject_private_sale_button")
+	assert_true(accept_button.visible, "Vendedor deve ver a ação de aceitar lance")
+	assert_true(accept_button.disabled, "Aceite deve aguardar fim do prazo definido pela regra")
+	assert_true(reject_button.visible, "Vendedor deve ver a ação de recusar venda")
+	assert_true(reject_button.disabled, "Recusa deve aguardar fim do prazo definido pela regra")
+
+	var waiting_auction := active_auction.duplicate(true)
+	waiting_auction["status"] = "awaiting_seller_decision"
+	waiting_auction["days_remaining"] = 0
+	dialog.show_auction_data(waiting_auction)
+	assert_false(accept_button.disabled, "Aceite deve liberar quando a venda aguarda decisão do vendedor")
+	assert_false(reject_button.disabled, "Recusa deve liberar quando a venda aguarda decisão do vendedor")
+	assert_true(_collect_label_text(dialog).contains("aceitar ou recusar lance"), "Contador deve orientar decisão final")
+
+	GameState.map_lots = original_map_lots
+
 func test_auction_detail_dialog_builds_concession_projection() -> void:
 	var auction := {
 		"id": "auction_detail_concession",

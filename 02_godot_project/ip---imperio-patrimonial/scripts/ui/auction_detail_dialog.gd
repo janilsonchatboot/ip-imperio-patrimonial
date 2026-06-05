@@ -175,6 +175,7 @@ static func _build_private_sale_detail_data(auction: Dictionary) -> Dictionary:
 	var monthly_cost := float(lot.get("monthly_cost", 0.0)) + float(lot.get("monthly_property_tax", 0.0))
 	var monthly_net := float(lot.get("monthly_income", monthly_revenue - monthly_cost))
 	var entry_value: float = max(required_bid, float(auction.get("current_bid", 0.0)))
+	var decision_countdown := _build_private_sale_countdown(auction)
 
 	return {
 		"title": "Detalhes da venda privada",
@@ -189,6 +190,7 @@ static func _build_private_sale_detail_data(auction: Dictionary) -> Dictionary:
 			{"label": "Status", "value": _translate_auction_status(str(auction.get("status", "")))},
 			{"label": "Vendedor", "value": _participant_label(str(auction.get("seller_id", "")))},
 			{"label": "Prazo", "value": "%d/%d dias" % [int(auction.get("days_remaining", 0)), int(auction.get("duration_days", 0))]},
+			{"label": "Contador", "value": decision_countdown},
 			{"label": "Preco pedido", "value": _money(float(auction.get("asking_price", 0.0)))},
 			{"label": "Lance minimo", "value": _money(float(auction.get("minimum_bid", 0.0)))},
 			{"label": "Lance atual", "value": _money(float(auction.get("current_bid", 0.0)))},
@@ -212,7 +214,7 @@ static func _build_private_sale_detail_data(auction: Dictionary) -> Dictionary:
 			{"label": "Lucro liquido mensal", "value": _money(monthly_net)},
 			{"label": "ROI mensal estimado", "value": _percent(_safe_ratio(monthly_net, entry_value))}
 		],
-		"summary": "Venda privada nao transfere automaticamente ao fim do prazo. O melhor lance fica aguardando decisao do vendedor."
+		"summary": _build_private_sale_summary(auction)
 	}
 
 static func _get_lot_projection(lot: Dictionary) -> Dictionary:
@@ -262,6 +264,37 @@ static func _safe_ratio(numerator: float, denominator: float) -> float:
 	if denominator <= 0.0:
 		return 0.0
 	return numerator / denominator
+
+static func _build_private_sale_countdown(auction: Dictionary) -> String:
+	var status := str(auction.get("status", ""))
+	var days_remaining := int(auction.get("days_remaining", 0))
+	var current_bid := float(auction.get("current_bid", 0.0))
+	if status == "active":
+		if days_remaining > 0:
+			return "%d dia(s) para decisao do vendedor" % days_remaining
+		return "Prazo encerrado; finalize para liberar decisao"
+	if status == "awaiting_seller_decision":
+		if current_bid > 0.0:
+			return "Prazo encerrado; aceitar ou recusar lance"
+		return "Prazo encerrado sem lance"
+	if status == "closed":
+		return "Venda concluida"
+	if status == "rejected":
+		return "Venda recusada"
+	if status == "closed_no_bids":
+		return "Encerrada sem lances"
+	return "-"
+
+static func _build_private_sale_summary(auction: Dictionary) -> String:
+	var status := str(auction.get("status", ""))
+	var current_bid := float(auction.get("current_bid", 0.0))
+	if status == "active":
+		return "Venda privada nao transfere automaticamente. Faltam %d dia(s); ao fim do prazo, finalize para liberar aceite ou recusa do vendedor." % max(0, int(auction.get("days_remaining", 0)))
+	if status == "awaiting_seller_decision":
+		if current_bid > 0.0:
+			return "Prazo encerrado. O vendedor deve aceitar ou recusar explicitamente o melhor lance de %s." % _money(current_bid)
+		return "Prazo encerrado sem lance para aceitar."
+	return "Venda privada nao transfere automaticamente ao fim do prazo. O melhor lance fica aguardando decisao do vendedor."
 
 static func _humanize(value: String) -> String:
 	if value.is_empty():
@@ -430,7 +463,6 @@ func _create_section(parent: HBoxContainer, title_text: String) -> GridContainer
 
 func _fill_grid(grid: GridContainer, rows: Array) -> void:
 	for child in grid.get_children():
-		grid.remove_child(child)
 		child.queue_free()
 
 	for row_value in rows:
@@ -462,9 +494,11 @@ func _refresh_action_buttons(auction: Dictionary) -> void:
 	var is_private_sale := auction_type == "private_sale"
 	var is_waiting_seller := is_private_sale and auction_status == "awaiting_seller_decision"
 	var seller_is_player := seller_id == "player"
+	var has_private_bid := is_private_sale and float(auction.get("current_bid", 0.0)) > 0.0
 	var can_player_bid := is_active and not seller_is_player
 	var can_finalize := is_active and int(auction.get("days_remaining", 0)) <= 0
 	var can_decide_private_sale := is_waiting_seller and seller_is_player
+	var show_pending_private_decision := is_private_sale and seller_is_player and has_private_bid and not can_decide_private_sale
 
 	_bid_button.visible = can_player_bid
 	_bid_button.disabled = not can_player_bid
@@ -476,10 +510,16 @@ func _refresh_action_buttons(auction: Dictionary) -> void:
 	_finalize_button.visible = can_finalize
 	_finalize_button.disabled = not can_finalize
 
-	_accept_private_sale_button.visible = can_decide_private_sale
+	_accept_private_sale_button.visible = can_decide_private_sale or show_pending_private_decision
 	_accept_private_sale_button.disabled = not can_decide_private_sale
-	_reject_private_sale_button.visible = can_decide_private_sale
+	if show_pending_private_decision:
+		_accept_private_sale_button.text = "Aceitar lance (%d dia)" % max(0, int(auction.get("days_remaining", 0)))
+	else:
+		_accept_private_sale_button.text = "Aceitar lance"
+
+	_reject_private_sale_button.visible = can_decide_private_sale or show_pending_private_decision
 	_reject_private_sale_button.disabled = not can_decide_private_sale
+	_reject_private_sale_button.text = "Recusar venda" if can_decide_private_sale else "Recusar venda"
 
 	_action_row.visible = (
 		_bid_button.visible

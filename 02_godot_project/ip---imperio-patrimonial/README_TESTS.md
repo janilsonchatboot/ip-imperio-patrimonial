@@ -6,8 +6,8 @@ frameworks:
 - GUT
 - Pytest
 ultima_validacao: 2026-06-05
-gut_testes: 267
-gut_asserts: 2117
+gut_testes: 268
+gut_asserts: 2126
 pytest_testes: 20
 
 ---
@@ -84,8 +84,8 @@ Os arquivos de teste devem estender `GutTest`.
 
 Estado validado em **2026-06-05**:
 
-- **267 testes GUT**
-- **2117 asserts**
+- **268 testes GUT**
+- **2126 asserts**
 - todos passando
 - **20 testes Python**
 - Godot headless inicializa sem erro
@@ -109,6 +109,7 @@ A cobertura atual inclui:
 - leilões;
 - `AuctionProcessor` como domínio do Módulo 13 para criação, lance, prazo e fechamento de leilão público;
 - `AuctionFlowProcessor` como domínio do Módulo 13 para validação de lance com caixa/limites e liquidação de leilão público, concessão e venda privada;
+- popup de detalhes de leilão/venda privada com contador regressivo, botão `Aceitar lance` e `Recusar venda` para o vendedor jogador, respeitando a regra de aguardar `awaiting_seller_decision` após o prazo;
 - `NpcAuctionExecutor` como executor de rodadas de lances NPC em leilões via fachada pública do `GameState`;
 - `InvestmentProcessor` como domínio do Módulo 12 para compra, venda, consolidação de posição, valor de mercado, dividendos mensais de ações e precificação dinâmica por desempenho urbano;
 - mercado de papéis e concessões respondendo a prédios ativos, população, demanda comercial, empregos, renda dos ativos e carga separada por energia, água, saneamento, telecom, gás e coleta, com papéis iniciais para todas as concessões essenciais implementadas;
@@ -165,9 +166,9 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 26/26 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 71/71 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 72/72 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 15/15 |
-| **Total** | **267/267** |
+| **Total** | **268/268** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -179,8 +180,8 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 
 Estado validado em **2026-06-05**:
 
-- `test_ui_panels.gd`: **71/71 testes**, **435 asserts**, todos passando.
-- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **110/110 testes**, **737 asserts**, todos passando.
+- `test_ui_panels.gd`: **72/72 testes**, **444 asserts**, todos passando.
+- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **113/113 testes**, **765 asserts**, todos passando.
 - A contagem oficial consolidada fica na seção **Estado validado** deste README.
 
 Essa suíte cobre:
@@ -191,6 +192,7 @@ Essa suíte cobre:
 - `BillsManagementDialog` com listas longas de contas pendentes, resumo atualizado e pagamento total;
 - configuração de pagamento automático por categoria no popup de contas;
 - Central de Gestão abrindo páginas internas, lançador no `RightDock`, conteúdo ancorado na popup inteira e percurso integrado por Contas, Leilões, Banco, Carteira, Empreendimentos, Equipe, Governo, Região e NPCs;
+- detalhes de venda privada com contador regressivo e botões de decisão do vendedor visíveis durante o prazo, mas habilitados apenas quando a venda entra em `awaiting_seller_decision`;
 - aba `Região` usando a ordem de início/expansão para leitura territorial e popup `Ver` com população, ocupação, média salarial estimada por salário mínimo/reajuste anual, empregos, demanda, UPT, lotes e risco;
 - aba `NPCs` com popup de detalhes por oponente;
 - `NotificationManager` não gera toast de `day_started`/Novo dia durante aceleração;
