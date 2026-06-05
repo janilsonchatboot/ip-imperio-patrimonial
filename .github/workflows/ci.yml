@@ -25,6 +25,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt
+
       - name: Validate generated balance JSON
         run: python3 scripts/tools/csv2json.py --batch --check
 
@@ -54,4 +59,4 @@ jobs:
         run: godot --headless --path 02_godot_project/ip---imperio-patrimonial --import
 
       - name: Run GUT
-        run: godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gdir=res://tests
+        run: godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit

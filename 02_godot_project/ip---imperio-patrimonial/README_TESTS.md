@@ -295,7 +295,7 @@ O workflow em `.github/workflows/ci.yml` roda em `push` para `main` e em `pull_r
 
 - `python3 scripts/tools/csv2json.py --batch --check`
 - `python3 -m pytest -q`
-- `godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gdir=res://tests`
+- `godot --headless --path 02_godot_project/ip---imperio-patrimonial -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
 
 Para impedir integração com CI quebrado, proteja a branch `main` no GitHub e marque como obrigatórios os checks:
 
