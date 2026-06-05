@@ -11,22 +11,17 @@
 extends RefCounted
 class_name NPCPanelViewModel
 
+const Participant := preload("res://scripts/participants/participant.gd")
+
 # ═══════════════════════════════════════════
 # Constants — Níveis
 # ═══════════════════════════════════════════
 
-const LEVEL_NAMES := {
-	1: "Aprendiz",
-	2: "Bronze",
-	3: "Prata",
-	4: "Ouro",
-}
-
 const LEVEL_COLORS := {
-	1: Color(0.6, 0.6, 0.6),
-	2: Color(0.8, 0.6, 0.3),
-	3: Color(0.6, 0.6, 0.9),
-	4: Color(1.0, 0.8, 0.2),
+	Participant.LEVEL_APPRENTICE: Color(0.6, 0.6, 0.6),
+	Participant.LEVEL_BRONZE: Color(0.8, 0.6, 0.3),
+	Participant.LEVEL_SILVER: Color(0.6, 0.6, 0.9),
+	Participant.LEVEL_GOLD: Color(1.0, 0.8, 0.2),
 }
 
 const LEGAL_COLORS := {
@@ -90,7 +85,7 @@ static func build(npcs: Array) -> Dictionary:
 		var legal_color: Color = LEGAL_COLORS.get(legal_state, Color(0.6, 0.6, 0.6))
 
 		# Nível
-		var level_name: String = LEVEL_NAMES.get(level, "Nível %d" % level)
+		var level_name: String = _get_short_level_name(level)
 		var level_color: Color = LEVEL_COLORS.get(level, Color(0.6, 0.6, 0.6))
 
 		# Reputação visual
@@ -157,3 +152,9 @@ static func _get_personality_icon(personality: String) -> String:
 			return "⚖️"
 		_:
 			return "👤"
+
+static func _get_short_level_name(level: int) -> String:
+	var full_name := Participant.get_level_name(level)
+	if full_name.is_empty() or full_name == "Desconhecido":
+		return "Nível %d" % level
+	return full_name.split("/")[0].strip_edges()

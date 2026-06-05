@@ -27,6 +27,7 @@ const BackendModulePanel := preload("res://scripts/ui/backend_module_panel.gd")
 const ProfessionalDetailDialog := preload("res://scripts/ui/professional_detail_dialog.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
 const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
+const NPCPanelViewModel := preload("res://scripts/ui/viewmodels/npc_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
 # ─── Variáveis auxiliares ─────────────────────────────────
@@ -1889,6 +1890,32 @@ func test_npc_detail_dialog_builds_human_readable_snapshot() -> void:
 	assert_eq(str(data.get("title", "")), "NPC de Teste | #2")
 	assert_true(str(data.get("summary", "")).contains("nível"), "Resumo deve mostrar nível")
 	assert_true((data.get("sections", []) as Array).size() >= 3, "Ficha deve ter seções principais")
+
+func test_npc_panel_view_model_uses_gold_level_five_badge() -> void:
+	var npc := Participant.create_npc("npc_gold_vm", "NPC Ouro", 500000.0, "empresarial")
+	npc["level"] = Participant.LEVEL_GOLD
+	var data := NPCPanelViewModel.build([npc])
+	var npc_list: Array = data.get("npc_list", [])
+	var row: Dictionary = npc_list[0]
+
+	assert_eq(str(row.get("level_name", "")), "Ouro", "ViewModel deve mapear nível 5 para Ouro")
+	assert_eq(row.get("level_color", Color.BLACK), Color(1.0, 0.8, 0.2), "ViewModel deve usar cor dourada no nível 5")
+
+func test_npc_panel_renders_gold_level_five_badge() -> void:
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var npc := Participant.create_npc("npc_gold_panel", "NPC Ouro", 500000.0, "empresarial")
+	npc["level"] = Participant.LEVEL_GOLD
+	GameState.npcs = [npc]
+
+	var panel := NPCPanel.new()
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var labels := _collect_label_text(panel)
+	assert_true(labels.contains("Ouro"), "Painel de NPC deve renderizar badge Ouro no nível 5")
+	assert_false(labels.contains("Desconhecido"), "Painel de NPC não deve cair em nível desconhecido para Ouro")
+
+	GameState.npcs = original_npcs
 
 func test_npc_panel_detail_button_opens_npc_popup() -> void:
 	var original_npcs := GameState.get_npc_participants_snapshot()

@@ -6,8 +6,8 @@ frameworks:
 - GUT
 - Pytest
 ultima_validacao: 2026-06-05
-gut_testes: 273
-gut_asserts: 2157
+gut_testes: 275
+gut_asserts: 2161
 pytest_testes: 22
 
 ---
@@ -85,8 +85,8 @@ Os arquivos de teste devem estender `GutTest`.
 
 Estado validado em **2026-06-05**:
 
-- **273 testes GUT**
-- **2157 asserts**
+- **275 testes GUT**
+- **2161 asserts**
 - todos passando
 - **22 testes Python**
 - Godot headless inicializa sem erro
@@ -173,9 +173,9 @@ A cobertura atual inclui:
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_player_6month_cycle.gd|test_player_6month_cycle.gd]] | 1/1 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_professionals.gd|test_professionals.gd]] | 28/28 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_revenue.gd|test_revenue.gd]] | 2/2 |
-| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 72/72 |
+| [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_panels.gd|test_ui_panels.gd]] | 74/74 |
 | [[02_godot_project/ip---imperio-patrimonial/tests/test_ui_manager_22a.gd|test_ui_manager_22a.gd]] | 15/15 |
-| **Total** | **273/273** |
+| **Total** | **275/275** |
 
 ## Suíte focada — painéis e dashboard 22A
 
@@ -187,9 +187,9 @@ godot --headless --path 02_godot_project/ip---imperio-patrimonial --script addon
 
 Estado validado em **2026-06-05**:
 
-- `test_ui_panels.gd`: **72/72 testes**, **444 asserts**, todos passando.
+- `test_ui_panels.gd`: **74/74 testes**, **448 asserts**, todos passando.
 - `test_professionals.gd`: **28/28 testes**, **97 asserts**, todos passando.
-- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **115/115 testes**, **775 asserts**, todos passando.
+- `test_professionals.gd` + `test_ui_panels.gd` + `test_ui_manager_22a.gd`: **117/117 testes**, **779 asserts**, todos passando.
 - A contagem oficial consolidada fica na seção **Estado validado** deste README.
 
 Essa suíte cobre:
