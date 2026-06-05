@@ -223,12 +223,13 @@ const BUILDING_CONSTRUCTED := "building_constructed"
 # }
 
 ## Estado visual de um lote/construção mudou.
-## Emitido por: GameState ou sistema de construção
+## Emitido por: GameState, sistema de construção ou processador visual mensal
 const LOT_VISUAL_STATE_CHANGED := "lot_visual_state_changed"
 # Payload: {
 #   "lot_id": String,
 #   "previous_state": String,
 #   "new_state": String,
+#   "reason": String,
 #   "owner_id": String,
 # }
 
@@ -436,6 +437,20 @@ const REGIONAL_INFRASTRUCTURE_UPDATED := "regional_infrastructure_updated"
 # Payload: {
 #   "project": Dictionary,
 #   "region_id": String,
+# }
+
+## Manifestacao de interesse em lote bloqueado registrada.
+## Emitido por: GameState.manifest_interest_in_lot()
+const LOCKED_LOT_INTEREST_REGISTERED := "locked_lot_interest_registered"
+# Payload: {
+#   "date": String,
+#   "participant_id": String,
+#   "lot_id": String,
+#   "neighborhood_id": String,
+#   "unlocked": bool,
+#   "reason": String,
+#   "required_reputation": float,
+#   "current_reputation": float,
 # }
 
 ## Navegação solicitada para um bairro/região do mapa.
@@ -651,7 +666,7 @@ static var ALL_EVENTS: Dictionary = {
 	CONSTRUCTION_STARTED: "Módulo 4 — Construções",
 	CONSTRUCTION_PROGRESS_UPDATED: "Módulo 4 — Construções",
 	BUILDING_CONSTRUCTED: "Módulo 4 — Construções",
-	LOT_VISUAL_STATE_CHANGED: "Módulo 4 — Construções",
+	LOT_VISUAL_STATE_CHANGED: "Módulo 5 — Estados Visuais",
 	PUBLIC_LAND_AUCTION_STARTED: "Módulo 13 — Leilões",
 	CONCESSION_AUCTION_STARTED: "Módulo 13 — Leilões",
 	PRIVATE_SALE_AUCTION_STARTED: "Módulo 13 — Leilões",
@@ -671,6 +686,7 @@ static var ALL_EVENTS: Dictionary = {
 	REGION_UNLOCK_PROJECT_STARTED: "Módulo 3 — Mapa",
 	REGION_UNLOCKED: "Módulo 3 — Mapa",
 	REGIONAL_INFRASTRUCTURE_UPDATED: "Módulo 3 — Mapa",
+	LOCKED_LOT_INTEREST_REGISTERED: "Módulo 3 — Mapa",
 	REGION_NAVIGATION_REQUESTED: "Módulo 3 — Mapa",
 	NPC_SIMPLE_ACTIONS_PROCESSED: "Módulo 1 — Núcleo",
 	GAZETA_NEWS_PUBLISHED: "Módulo 20 — Gazeta",

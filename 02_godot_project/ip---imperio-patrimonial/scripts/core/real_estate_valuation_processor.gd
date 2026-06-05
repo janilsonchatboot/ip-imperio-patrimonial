@@ -21,15 +21,47 @@ static func calculate_building_valuation(
 		"base_market_value": base_market_value,
 		"market_value": adjusted_market_value,
 		"valuation_factor": valuation_factor,
-		"base_monthly_cash_rent": calculate_valued_base_cash_rent(
-			adjusted_market_value,
-			valuation_factor,
-			asset,
-			building_data,
-			rent_rules
-		),
+		"base_monthly_cash_rent": calculate_current_base_cash_rent(asset, building_data, rent_rules),
 		"monthly_cost": calculate_valued_monthly_cost(adjusted_market_value, valuation_factor, asset, building_data),
 		"monthly_property_tax": calculate_valued_monthly_property_tax(valuation_factor, asset, building_data)
+	}
+
+static func apply_annual_rent_valuation(
+	participant: Dictionary,
+	building_types: Dictionary,
+	regional_population: Dictionary,
+	rent_rules: Dictionary = {}
+) -> Dictionary:
+	var updated := participant.duplicate(true)
+	var assets: Array = updated.get("assets", [])
+	var updated_assets := 0
+	for index in range(assets.size()):
+		var asset_data = assets[index]
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data.duplicate(true)
+		var building_id := str(asset.get("building_type", ""))
+		if building_id.is_empty():
+			continue
+		var building_data: Dictionary = building_types.get(building_id, {})
+		if building_data.is_empty():
+			continue
+
+		var valuation_factor := calculate_real_estate_valuation_factor(asset, building_data, regional_population)
+		var catalog_base_rent := calculate_catalog_base_cash_rent(asset, building_data, rent_rules)
+		var annual_base_rent := _round_to(catalog_base_rent * valuation_factor, 2)
+		asset["catalog_base_monthly_cash_rent"] = catalog_base_rent
+		asset["original_base_monthly_cash_rent"] = catalog_base_rent
+		asset["annual_base_monthly_cash_rent"] = annual_base_rent
+		asset["annual_rent_valuation_factor"] = valuation_factor
+		assets[index] = asset
+		updated_assets += 1
+
+	updated["assets"] = assets
+	updated = Participant.refresh_financials(updated)
+	return {
+		"participant": updated,
+		"updated_assets": updated_assets
 	}
 
 static func recalculate_participant_land_values(
@@ -108,21 +140,40 @@ static func calculate_real_estate_valuation_factor(
 	var class_ceiling: float = _get_location_class_valuation_ceiling(str(asset.get("location_class", building_data.get("location_class", "B"))))
 	return _round_to(clampf(factor, 0.65, class_ceiling), 3)
 
-static func calculate_valued_base_cash_rent(
-	adjusted_market_value: float,
-	valuation_factor: float,
+static func calculate_current_base_cash_rent(
 	asset: Dictionary,
 	building_data: Dictionary,
 	rent_rules: Dictionary
 ) -> float:
-	if asset.has("base_monthly_cash_rent") or building_data.has("base_monthly_cash_rent"):
+	if asset.has("annual_base_monthly_cash_rent"):
+		return _round_to(float(asset.get("annual_base_monthly_cash_rent", 0.0)), 2)
+	return calculate_catalog_base_cash_rent(asset, building_data, rent_rules)
+
+static func calculate_catalog_base_cash_rent(
+	asset: Dictionary,
+	building_data: Dictionary,
+	rent_rules: Dictionary
+) -> float:
+	if (
+		asset.has("catalog_base_monthly_cash_rent")
+		or asset.has("original_base_monthly_cash_rent")
+		or building_data.has("base_monthly_cash_rent")
+		or asset.has("base_monthly_cash_rent")
+	):
 		var original_base_rent := float(asset.get(
-			"base_monthly_cash_rent",
-			building_data.get("base_monthly_cash_rent", building_data.get("monthly_income", 0.0))
+			"catalog_base_monthly_cash_rent",
+			asset.get(
+				"original_base_monthly_cash_rent",
+				building_data.get(
+					"base_monthly_cash_rent",
+					asset.get("base_monthly_cash_rent", building_data.get("monthly_income", 0.0))
+				)
+			)
 		))
-		return _round_to(original_base_rent * valuation_factor, 2)
+		return _round_to(original_base_rent, 2)
 	var rent_rate := _get_rule_value(rent_rules, "base_rent_rate", float(building_data.get("rent_rate", 0.01)))
-	var base_cash_rent := adjusted_market_value * rent_rate
+	var base_market_value := float(asset.get("base_market_value", asset.get("market_value", building_data.get("market_value", 0.0))))
+	var base_cash_rent := base_market_value * rent_rate
 	if bool(asset.get("tourism_sensitive", building_data.get("tourism_sensitive", false))):
 		base_cash_rent *= 0.65
 	return _round_to(base_cash_rent, 2)

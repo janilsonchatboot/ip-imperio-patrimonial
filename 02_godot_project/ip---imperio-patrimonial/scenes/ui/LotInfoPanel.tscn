@@ -88,7 +88,11 @@ size_flags_horizontal = 1
 
 [node name="BuyButton" type="Button" parent="MarginContainer/ScrollContainer/VBoxContainer"]
 unique_name_in_owner = true
-text = "Comprar Direto (MVP)"
+text = "Comprar pelo Valor Cheio"
+
+[node name="InterestButton" type="Button" parent="MarginContainer/ScrollContainer/VBoxContainer"]
+unique_name_in_owner = true
+text = "Manifestar Interesse"
 
 [node name="AuctionLabel" type="Label" parent="MarginContainer/ScrollContainer/VBoxContainer"]
 unique_name_in_owner = true

@@ -92,6 +92,7 @@ func _connect_events() -> void:
 	EventBus.subscribe("loan_paid_off", _on_loan_paid_off)
 	EventBus.subscribe("loan_defaulted", _on_loan_defaulted)
 	EventBus.subscribe("loan_late_fee_applied", _on_loan_late_fee_applied)
+	EventBus.subscribe(EventCatalog.LOCKED_LOT_INTEREST_REGISTERED, _on_locked_lot_interest_registered)
 	EventBus.subscribe(EventCatalog.ASSET_REVENUES_RECALCULATED, _on_asset_revenues_recalculated)
 	EventBus.subscribe(EventCatalog.STOCK_PURCHASED, _on_stock_purchased)
 	EventBus.subscribe(EventCatalog.STOCK_SOLD, _on_stock_sold)
@@ -114,6 +115,7 @@ func _disconnect_events() -> void:
 	EventBus.unsubscribe("loan_paid_off", _on_loan_paid_off)
 	EventBus.unsubscribe("loan_defaulted", _on_loan_defaulted)
 	EventBus.unsubscribe("loan_late_fee_applied", _on_loan_late_fee_applied)
+	EventBus.unsubscribe(EventCatalog.LOCKED_LOT_INTEREST_REGISTERED, _on_locked_lot_interest_registered)
 	EventBus.unsubscribe(EventCatalog.ASSET_REVENUES_RECALCULATED, _on_asset_revenues_recalculated)
 	EventBus.unsubscribe(EventCatalog.STOCK_PURCHASED, _on_stock_purchased)
 	EventBus.unsubscribe(EventCatalog.STOCK_SOLD, _on_stock_sold)
@@ -343,6 +345,22 @@ func _on_asset_revenues_recalculated(data = null) -> void:
 		)
 	_last_market_summary = current_summary
 	_last_stock_holdings = current_holdings
+
+func _on_locked_lot_interest_registered(data = null) -> void:
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	if str(data.get("participant_id", "")) != "player":
+		return
+	var lot_id := str(data.get("lot_id", ""))
+	if bool(data.get("unlocked", false)):
+		notify_success("Área liberada", "Lote %s disponível para negociação." % lot_id)
+		return
+	var reason := str(data.get("reason", "Manifestação recusada."))
+	var required := float(data.get("required_reputation", 0.0))
+	var current := float(data.get("current_reputation", 0.0))
+	if required != 0.0 or current != 0.0:
+		reason = "%s Reputação institucional: %.0f/%.0f." % [reason, current, required]
+	notify_warning("Interesse recusado", "Lote %s: %s" % [lot_id, reason])
 
 func _on_stock_purchased(data = null) -> void:
 	if typeof(data) != TYPE_DICTIONARY:

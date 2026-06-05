@@ -10,7 +10,9 @@ Aquisição, titularidade, transferência e restrições de posse.
 ## Regras oficiais
 
 - Todo terreno inicial pertence ao Império.
-- Terreno público só pode ser adquirido por leilão público imperial.
+- Terreno público pode ser adquirido por compra direta pelo valor cheio ou por leilão público imperial.
+- Compra direta garante o lote sem disputa, pagando o valor cheio calculado para o terreno.
+- Leilão público imperial começa com lance inicial menor que o valor cheio, mas expõe o jogador à disputa com NPCs.
 - Depois da primeira venda, o terreno vira propriedade privada.
 - Ativo privado pode ser comprado diretamente pelo preço cheio pedido.
 - Oferta abaixo do preço pedido pode abrir disputa privada.
@@ -20,7 +22,7 @@ Aquisição, titularidade, transferência e restrições de posse.
 
 - Parcial.
 - A regra de compra de lote foi extraída para `TerrainProcessor.purchase_lot()`.
-- `GameState.purchase_lot(lot_id, participant_id)` permanece como fachada para buscar lote/participante, aplicar resultado no mapa/participante e emitir evento.
+- `GameState.purchase_lot(lot_id, participant_id)` permanece como fachada para compra direta pelo valor cheio e para liquidações que precisam transferir o lote sem reimplementar a regra de propriedade.
 - A regra valida existência do lote, disponibilidade, participante, preço e caixa.
 - Quando aprovada, a regra desconta caixa, muda `status` para `owned`, define `owner_id`, registra o ativo de terreno em `Participant.assets` e cria lançamento no extrato financeiro.
 - Os dados de custo, valor, renda, custo mensal e UPT vêm de data/balance/property_types.csv e do espelho Godot.

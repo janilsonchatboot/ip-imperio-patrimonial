@@ -1,6 +1,7 @@
 extends Node
 
 const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
+const AssetVisualStateProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
 const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
 const AuctionFlowProcessor := preload("res://scripts/core/auction_flow_processor.gd")
 const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
@@ -81,6 +82,7 @@ var regional_population: Dictionary = {}
 var region_unlock_projects: Dictionary = {}
 var civic_landmarks_built: Dictionary = {}
 var strategic_landmark_projects: Dictionary = {}
+var lot_interest_history: Array = []
 
 var _player_cash_fallback: float = 250000.0
 var _player_net_worth_fallback: float = 250000.0
@@ -475,6 +477,10 @@ func _empty_monthly_cycle_result() -> Dictionary:
 func _process_monthly_game_cycle() -> Dictionary:
 	var monthly_lots: Dictionary = get_monthly_active_map_lots()
 	var regional_result := recalculate_regional_population_demand("monthly_cycle", monthly_lots)
+	var visual_state_result := _process_monthly_asset_visual_states()
+	if not (visual_state_result.get("changes", []) as Array).is_empty():
+		monthly_lots = get_monthly_active_map_lots()
+		regional_result = recalculate_regional_population_demand("monthly_visual_state", monthly_lots)
 	var revenue_result := recalculate_asset_revenues_from_regional_demand("monthly_cycle")
 	var market_result: Dictionary = revenue_result.get("market_assets", {})
 	var player_monthly_result := _process_player_monthly_finances()
@@ -497,6 +503,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 		"pending_total": float(player_monthly_result.get("pending_total", 0.0)),
 		"regional_population": regional_result,
 		"asset_revenues": revenue_result,
+		"visual_state_changes": visual_state_result.get("changes", []),
 		"investment_market": market_result,
 		"npc_actions": npc_actions
 	}
@@ -523,9 +530,70 @@ func _process_annual_game_cycle(
 	)
 	player = result.get("updated_player", player)
 	npcs = result.get("updated_npcs", npcs)
+	var annual_rent_result := _apply_annual_rent_valuation()
 	var event_payload := AnnualCycleProcessor.get_public_event_payload(result)
+	event_payload["annual_rent_valuation"] = annual_rent_result
 	EventBus.emit(EventCatalog.YEAR_STARTED, event_payload)
 	return event_payload
+
+func _apply_annual_rent_valuation() -> Dictionary:
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("annual_rent_valuation")
+
+	var player_rent_result := RealEstateValuationProcessor.apply_annual_rent_valuation(
+		player,
+		building_types,
+		regional_population,
+		rent_rules
+	)
+	player = player_rent_result.get("participant", player)
+	var player_revenue_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		player,
+		building_types,
+		regional_population,
+		demand_rules,
+		rent_rules,
+		occupancy_rules,
+		false
+	)
+	player = player_revenue_result.get("participant", player)
+	_apply_lot_updates(player_revenue_result.get("lot_updates", {}))
+
+	var updated_npcs: Array[Dictionary] = []
+	var updated_npc_rents := 0
+	var updated_npc_revenues := 0
+	for npc in npcs:
+		if typeof(npc) != TYPE_DICTIONARY:
+			continue
+		var npc_rent_result := RealEstateValuationProcessor.apply_annual_rent_valuation(
+			npc,
+			building_types,
+			regional_population,
+			rent_rules
+		)
+		var updated_npc: Dictionary = npc_rent_result.get("participant", npc)
+		var npc_revenue_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
+			updated_npc,
+			building_types,
+			regional_population,
+			demand_rules,
+			rent_rules,
+			occupancy_rules,
+			false
+		)
+		updated_npc = npc_revenue_result.get("participant", updated_npc)
+		_apply_lot_updates(npc_revenue_result.get("lot_updates", {}))
+		updated_npcs.append(updated_npc)
+		updated_npc_rents += int(npc_rent_result.get("updated_assets", 0))
+		updated_npc_revenues += int(npc_revenue_result.get("updated_assets", 0))
+	npcs = updated_npcs
+
+	return {
+		"player_updated_rents": int(player_rent_result.get("updated_assets", 0)),
+		"player_updated_revenues": int(player_revenue_result.get("updated_assets", 0)),
+		"npc_updated_rents": updated_npc_rents,
+		"npc_updated_revenues": updated_npc_revenues
+	}
 
 func _process_player_monthly_finances() -> Dictionary:
 	player = Participant.refresh_financials(player)
@@ -672,6 +740,7 @@ func _emit_month_processed(monthly_cycle_result: Dictionary) -> void:
 		"pending_bills_total": float(monthly_cycle_result.get("pending_total", 0.0)),
 		"regional_population": monthly_cycle_result.get("regional_population", {}),
 		"asset_revenues": monthly_cycle_result.get("asset_revenues", {}),
+		"visual_state_changes": monthly_cycle_result.get("visual_state_changes", []),
 		"npc_actions": monthly_cycle_result.get("npc_actions", [])
 	})
 
@@ -707,6 +776,7 @@ func get_state_snapshot() -> Dictionary:
 		region_unlock_projects,
 		civic_landmarks_built,
 		strategic_landmark_projects,
+		lot_interest_history,
 		auctions,
 		_get_gazeta_news_snapshot()
 	)
@@ -748,6 +818,7 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	region_unlock_projects = hydrate_result.get("region_unlock_projects", region_unlock_projects)
 	civic_landmarks_built = hydrate_result.get("civic_landmarks", civic_landmarks_built)
 	strategic_landmark_projects = hydrate_result.get("strategic_landmark_projects", strategic_landmark_projects)
+	lot_interest_history = hydrate_result.get("lot_interest_history", lot_interest_history)
 	_sync_strategic_landmark_projects("load_game")
 	auctions = hydrate_result.get("auctions", auctions)
 
@@ -1864,11 +1935,46 @@ func set_lot_visual_state(lot_id: String, visual_state: String, reason: String =
 	ensure_map_lots_initialized()
 	var result := MapState.set_lot_visual_state(map_lots, lot_id, visual_state, reason)
 	if bool(result.get("ok", false)):
+		_sync_asset_visual_state_for_lot(lot_id, visual_state, reason)
 		EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, result)
 	var lot: Dictionary = result.get("lot", {})
 	if bool(result.get("ok", false)) and not str(lot.get("building_type", "")).is_empty():
 		recalculate_regional_population_demand("visual_state_changed")
 	return result
+
+func _process_monthly_asset_visual_states() -> Dictionary:
+	var result := AssetVisualStateProcessor.process_monthly_visual_states(
+		map_lots,
+		player,
+		npcs,
+		regional_population,
+		decay_rules,
+		get_game_date_text()
+	)
+	map_lots = result.get("map_lots", map_lots)
+	player = result.get("player", player)
+	npcs = result.get("npcs", npcs)
+	for change_data in result.get("changes", []):
+		if typeof(change_data) != TYPE_DICTIONARY:
+			continue
+		var change: Dictionary = change_data
+		EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, change.duplicate(true))
+	return result
+
+func _sync_asset_visual_state_for_lot(lot_id: String, visual_state: String, reason: String = "") -> void:
+	var lot := get_lot_state(lot_id)
+	var owner_id := str(lot.get("owner_id", ""))
+	var date_text := get_game_date_text()
+	if owner_id == "player":
+		player = AssetVisualStateProcessor.sync_participant_asset_visual_state(player, lot_id, visual_state, reason, date_text)
+		return
+	for index in range(npcs.size()):
+		if typeof(npcs[index]) != TYPE_DICTIONARY:
+			continue
+		if str(npcs[index].get("id", "")) != owner_id:
+			continue
+		npcs[index] = AssetVisualStateProcessor.sync_participant_asset_visual_state(npcs[index], lot_id, visual_state, reason, date_text)
+		return
 
 func get_lot_state(lot_id: String) -> Dictionary:
 	return MapState.get_lot_state(map_lots, lot_id)
@@ -1997,7 +2103,7 @@ func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") 
 		recalculate_regional_population_demand("asset_revenue")
 
 	var player_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-		player, building_types, regional_population, demand_rules, rent_rules
+		player, building_types, regional_population, demand_rules, rent_rules, occupancy_rules
 	)
 	player = player_result.get("participant", player)
 	_apply_lot_updates(player_result.get("lot_updates", {}))
@@ -2011,7 +2117,7 @@ func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") 
 		if typeof(npc) != TYPE_DICTIONARY:
 			continue
 		var npc_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-			npc, building_types, regional_population, demand_rules, rent_rules
+			npc, building_types, regional_population, demand_rules, rent_rules, occupancy_rules
 		)
 		var updated_npc: Dictionary = npc_result.get("participant", npc)
 		_apply_lot_updates(npc_result.get("lot_updates", {}))
@@ -2138,6 +2244,9 @@ func get_region_unlock_rules() -> Dictionary:
 func get_region_unlock_projects_snapshot() -> Dictionary:
 	return region_unlock_projects.duplicate(true)
 
+func get_lot_interest_history_snapshot() -> Array:
+	return lot_interest_history.duplicate(true)
+
 func get_available_region_unlock_projects(participant_id: String = "player") -> Array[Dictionary]:
 	ensure_map_lots_initialized()
 	if regional_population.is_empty():
@@ -2209,7 +2318,42 @@ func manifest_interest_in_lot(lot_id: String, participant_id: String = "player")
 	var participant := player
 	if participant_id != "player":
 		participant = _get_npc_by_id(participant_id)
-	return MapState.manifest_interest_in_lot(map_lots, lot_id, participant)
+	var previous_lot := get_lot_state(lot_id)
+	var result := MapState.manifest_interest_in_lot(map_lots, lot_id, participant)
+	var history_entry := _build_lot_interest_history_entry(lot_id, participant_id, participant, result)
+	lot_interest_history.append(history_entry.duplicate(true))
+	EventBus.emit(EventCatalog.LOCKED_LOT_INTEREST_REGISTERED, history_entry.duplicate(true))
+	if bool(result.get("unlocked", false)):
+		EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, {
+			"lot_id": lot_id,
+			"previous_state": str(previous_lot.get("visual_state", "")),
+			"new_state": str(get_lot_state(lot_id).get("visual_state", "")),
+			"owner_id": "",
+			"reason": "locked_lot_interest"
+		})
+	result["history_entry"] = history_entry.duplicate(true)
+	result["lot"] = get_lot_state(lot_id)
+	return result
+
+func _build_lot_interest_history_entry(lot_id: String, participant_id: String, participant: Dictionary, result: Dictionary) -> Dictionary:
+	var lot := get_lot_state(lot_id)
+	var current_reputation := float(participant.get("reputation", {}).get("institutional", result.get("current_reputation", 0.0)))
+	var required_reputation := float(result.get("required_reputation", 0.0))
+	if not lot.is_empty():
+		required_reputation = MapState.get_unlock_reputation_requirement(str(lot.get("location_class", "C")))
+	return {
+		"date": get_game_date_text(),
+		"time": get_game_time_text(),
+		"participant_id": participant_id,
+		"lot_id": lot_id,
+		"neighborhood_id": str(result.get("neighborhood_id", lot.get("neighborhood_id", ""))),
+		"unlocked": bool(result.get("unlocked", false)),
+		"reason": str(result.get("reason", "")),
+		"required_reputation": required_reputation,
+		"current_reputation": current_reputation,
+		"lot_status_after": str(lot.get("status", "")),
+		"visual_state_after": str(lot.get("visual_state", ""))
+	}
 
 func _process_region_unlock_projects() -> Array[Dictionary]:
 	if region_unlock_projects.is_empty():

@@ -128,7 +128,7 @@ Status: **parcial**.
 
 # Regra consolidada
 
-Terrenos públicos pertencem ao **Império** e só podem ser adquiridos por **leilão público imperial**.
+Terrenos públicos pertencem ao **Império** e podem ser adquiridos por **compra direta pelo valor cheio** ou por **leilão público imperial** com lance inicial menor.
 
 Depois da primeira venda, viram ativos privados e podem ser negociados diretamente ou por disputa privada.
 
@@ -138,7 +138,7 @@ NPCs seguem os mesmos limites do jogador.
 
 ## Regras centrais
 
-- Terreno público → leilão público imperial.
+- Terreno público → compra direta pelo valor cheio ou leilão público imperial.
 - Terreno privado → venda direta, oferta privada ou disputa privada.
 - Oferta abaixo do preço pedido → pode abrir leilão privado.
 - Leilão privado encerrado sem aceite → venda expira sem transferência.

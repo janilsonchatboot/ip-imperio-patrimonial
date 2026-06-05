@@ -107,13 +107,12 @@ Estados mínimos para lote:
 
 ## Pendências
 
-- Integrar com leilões e UI.
+- Integrar com leilões.
 - Integrar avisos diferenciados por reputação/títulos.
 - Persistir estado de bloqueio por região e lote.
 - Persistir estado de liberação por bairro, separando bairro bloqueado, bairro em prévia, bairro parcialmente liberado e bairro maduro.
-- Persistir histórico de interesses e desbloqueios.
+- Persistir histórico de desbloqueios.
 - Fazer a manifestação de interesse acionar o fluxo de leilão público imperial já existente no Módulo 13.
-- Exibir na UI os projetos disponíveis de `RegionUnlockProcessor` e o andamento de `region_unlock_projects`.
 
 ## Critério de conclusão
 

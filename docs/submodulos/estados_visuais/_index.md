@@ -27,10 +27,12 @@ O Módulo 5 representa visualmente estados definidos pelo Módulo 4. Ele não su
 - Parcial.
 - O mapa já diferencia lote disponível, selecionado, comprado, bloqueado, em leilão, em obra e ativo concluído.
 - `visual_state` já é persistido em `GameState.map_lots`.
+- A API central de estados visuais aceita os estados técnicos `area_anexada` e `area_anexada_concluida` usados por obras agrupadas.
+- O fechamento mensal aplica degradação/recuperação inicial por contexto regional e o recálculo de receitas usa fator econômico por `visual_state`.
 - Construções são representadas por geometria procedural simples e cores por estado.
 
 ## Pendências macro
 
 - Melhorar obra em andamento e ativo concluído por tipo.
-- Implementar regras econômicas e visuais para premium, degradado, abandonado, interdição e recuperação.
+- Implementar ações de reforma/manutenção/premium, entrada em recuperação e interdição por governança.
 - Expandir leilão visual para privado, venda privada expirada, forçado e concessão.

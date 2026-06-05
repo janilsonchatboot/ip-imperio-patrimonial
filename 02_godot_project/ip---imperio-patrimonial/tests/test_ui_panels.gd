@@ -542,6 +542,55 @@ func test_professionals_page_hires_and_fires_from_management() -> void:
 	assert_eq(GameState.get_player_professionals().size(), 0, "Demissao pela aba Equipe deve alterar GameState")
 	GameState.player = original_player
 
+func test_bank_page_requests_loan_and_financing_from_management() -> void:
+	var original_player := GameState.player.duplicate(true)
+	GameState.player = Participant.create_player(500000.0, 350000.0, 3500000.0)
+
+	var panel := BackendModulePanel.new()
+	panel.module_id = "bank"
+	add_child_autofree(panel)
+	await get_tree().process_frame
+
+	var loan_amount := _find_child_by_name(panel, "LoanAmountSpin") as SpinBox
+	var loan_term := _find_child_by_name(panel, "LoanTermSpin") as SpinBox
+	var loan_button := _find_child_by_name(panel, "RequestLoanButton") as Button
+	assert_not_null(loan_amount, "Aba Banco deve expor campo de valor do emprestimo")
+	assert_not_null(loan_term, "Aba Banco deve expor campo de prazo do emprestimo")
+	assert_not_null(loan_button, "Aba Banco deve expor botao de solicitar emprestimo")
+
+	loan_amount.value = 50000.0
+	loan_term.value = 12.0
+	loan_button.emit_signal("pressed")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var after_loan := GameState.get_player_participant_snapshot()
+	assert_eq(after_loan.get("debts", []).size(), 1, "Solicitar emprestimo pela aba Banco deve criar contrato")
+	assert_eq(float(after_loan.get("cash", 0.0)), 550000.0, "Emprestimo aprovado deve entrar no caixa")
+	assert_not_null(_find_child_by_name(panel, "BankStatusLabel"), "Aba Banco deve exibir retorno da operacao")
+
+	var financing_total := _find_child_by_name(panel, "FinancingTotalSpin") as SpinBox
+	var financing_down := _find_child_by_name(panel, "FinancingDownSpin") as SpinBox
+	var financing_term := _find_child_by_name(panel, "FinancingTermSpin") as SpinBox
+	var financing_button := _find_child_by_name(panel, "RequestFinancingButton") as Button
+	assert_not_null(financing_total, "Aba Banco deve expor campo de total financiado")
+	assert_not_null(financing_down, "Aba Banco deve expor campo de entrada")
+	assert_not_null(financing_term, "Aba Banco deve expor campo de prazo do financiamento")
+	assert_not_null(financing_button, "Aba Banco deve expor botao de solicitar financiamento")
+
+	financing_total.value = 200000.0
+	financing_down.value = 50000.0
+	financing_term.value = 60.0
+	financing_button.emit_signal("pressed")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var after_financing := GameState.get_player_participant_snapshot()
+	assert_eq(after_financing.get("debts", []).size(), 2, "Solicitar financiamento pela aba Banco deve criar contrato")
+	assert_eq(float(after_financing.get("cash", 0.0)), 500000.0, "Financiamento aprovado deve descontar a entrada")
+
+	GameState.player = original_player
+
 func test_professional_detail_dialog_builds_capacity_sections() -> void:
 	var available: Array[Dictionary] = GameState.get_available_professionals()
 	var contador := {}
@@ -1718,10 +1767,11 @@ func test_notification_manager_event_connections() -> void:
 	EventBus.emit("month_processed", {"monthly_result": 1000.0})
 	EventBus.emit("stock_purchased", {"participant_id": "player", "ticker": "AGUA3", "quantity": 100, "amount": 2500.0})
 	EventBus.emit("stock_sold", {"participant_id": "player", "ticker": "AGUA3", "quantity": 50, "amount": 1300.0})
+	EventBus.emit("locked_lot_interest_registered", {"participant_id": "player", "lot_id": "Lot_10_10", "unlocked": true})
 	await get_tree().process_frame
 
 	# Se chegou aqui sem erro, as conexões funcionam
-	assert_true(true, "9 event connections ativas sem erro")
+	assert_true(true, "10 event connections ativas sem erro")
 	assert_true(nm.get_notification_history().size() > 0, "Eventos devem virar notificações roteadas")
 
 func test_notification_manager_builds_market_signal_notifications() -> void:
@@ -1894,9 +1944,22 @@ func test_regional_info_panel_start_project_button_calls_backend() -> void:
 
 func test_regional_info_panel_view_button_opens_detail_window() -> void:
 	var original_regional_population := GameState.get_regional_population_snapshot()
+	var original_interest_history: Array = GameState.get_lot_interest_history_snapshot()
 	GameState.regional_population = {}
 	GameState.ensure_map_lots_initialized()
 	GameState.recalculate_regional_population_demand("test_focus_region_button")
+	GameState.lot_interest_history = [{
+		"date": "Ano 1, Mês 1, Dia 1",
+		"time": "08:00",
+		"participant_id": "player",
+		"lot_id": "Lot_hist_01",
+		"neighborhood_id": GameState.get_initial_map_neighborhood_id(),
+		"unlocked": true,
+		"reason": "",
+		"required_reputation": 0.0,
+		"current_reputation": 12.0,
+		"lot_status_after": "available"
+	}]
 	EventBus.clear_event_history()
 
 	var panel := RegionalInfoPanel.new()
@@ -1918,6 +1981,8 @@ func test_regional_info_panel_view_button_opens_detail_window() -> void:
 		assert_true(detail_text.contains("Empregos gerados"), "Detalhes devem mostrar empregos")
 		assert_true(detail_text.contains("Demanda comercial"), "Detalhes devem mostrar demanda comercial")
 		assert_true(detail_text.contains("UPT ocupada"), "Detalhes devem mostrar UPT")
+		assert_true(detail_text.contains("Histórico territorial"), "Detalhes devem mostrar histórico territorial")
+		assert_true(detail_text.contains("Lot_hist_01"), "Histórico territorial deve listar manifestações do bairro")
 		var focus_button := dialog.find_child("FocusRegionButton", true, false) as Button
 		assert_not_null(focus_button, "Window deve manter botão para focar o bairro no mapa")
 		if focus_button != null:
@@ -1928,6 +1993,7 @@ func test_regional_info_panel_view_button_opens_detail_window() -> void:
 
 	EventBus.clear_event_history()
 	GameState.regional_population = original_regional_population
+	GameState.lot_interest_history = original_interest_history
 
 func test_regional_info_panel_salary_estimate_uses_minimum_wage_and_annual_adjustment() -> void:
 	var minimum_region := {

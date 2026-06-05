@@ -11,6 +11,7 @@ const TopBarScene: PackedScene = preload("res://scenes/ui/layout/top_bar.tscn")
 const BottomStatusBarScene: PackedScene = preload("res://scenes/ui/layout/bottom_status_bar.tscn")
 const MapModeSelectorScene: PackedScene = preload("res://scenes/ui/layout/map_mode_selector.tscn")
 const DashboardPanel := preload("res://scripts/ui/dashboard_panel.gd")
+const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 
 var _ui_root: CanvasLayer = null
 var _left_dock: Control = null
@@ -406,6 +407,39 @@ func test_dashboard_reflects_backend_modules_in_metrics() -> void:
 	var region_progress_label: Label = metric_labels["Bairros liberados"] as Label
 	assert_not_null(region_progress_label, "Métrica de bairros liberados deve ser um Label")
 	assert_true(region_progress_label.text.contains("/"), "Bairros liberados deve usar formato progresso, como 01/22")
+
+func test_dashboard_summary_time_tracks_game_clock_events() -> void:
+	GameState.current_day = 23
+	GameState.current_month = 4
+	GameState.current_year = 5
+	GameState.current_hour = 0
+	GameState.current_minute = 39
+	GameState.current_second = 0
+
+	var dashboard := DashboardPanel.new()
+	add_child_autofree(dashboard)
+	await get_tree().process_frame
+
+	var summary_label: Label = dashboard.get("_summary_label") as Label
+	assert_not_null(summary_label, "Dashboard deve expor linha de resumo")
+	assert_true(summary_label.text.contains("00:39"), "Resumo deve iniciar com o horário atual do jogo")
+
+	GameState.current_hour = 4
+	GameState.current_minute = 34
+	EventBus.emit(EventCatalog.TIME_ADVANCED, {
+		"date": GameState.get_game_date_text(),
+		"time": GameState.get_game_time_text(),
+		"day": GameState.current_day,
+		"month": GameState.current_month,
+		"year": GameState.current_year,
+		"hour": GameState.current_hour,
+		"minute": GameState.current_minute,
+		"second": GameState.current_second,
+	})
+	await get_tree().process_frame
+
+	assert_true(summary_label.text.contains("04:34"), "Dashboard aberto deve acompanhar o relógio do jogo")
+	assert_false(summary_label.text.contains("00:39"), "Dashboard não deve manter horário antigo no resumo")
 
 func test_top_bar_exposes_core_day_cycle_control() -> void:
 	_snapshot_game_clock()

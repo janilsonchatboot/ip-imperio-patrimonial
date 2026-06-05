@@ -14,6 +14,8 @@ const VALID_STATES: Array[String] = [
 	"terreno_vazio",
 	"obra_em_andamento",
 	"ativo_concluido",
+	"area_anexada",
+	"area_anexada_concluida",
 	"premium_reformado",
 	"degradado_abandonado",
 	"em_leilao_publico",

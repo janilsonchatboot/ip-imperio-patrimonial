@@ -42,12 +42,7 @@ func refresh() -> void:
 		child.queue_free()
 
 	var data: Dictionary = _collect_dashboard_data()
-	_summary_label.text = "%s | Nivel %s | %d ativos | %d NPCs ativos" % [
-		str(data.get("date", "-")),
-		str(data.get("level_name", "-")),
-		int(data.get("asset_count", 0)),
-		int(data.get("active_npc_count", 0)),
-	]
+	_update_summary_label(data)
 	_updated_label.text = "Dados lidos do GameState, EventBus, Gazeta, bancos, profissionais, leiloes e mapa."
 
 	_add_section_finance(data)
@@ -60,6 +55,19 @@ func set_context(_context: Dictionary) -> void:
 
 func apply_context(_context: Dictionary) -> void:
 	refresh()
+
+func _update_summary_label(data: Dictionary = {}) -> void:
+	if _summary_label == null:
+		return
+	var summary_data := data
+	if summary_data.is_empty():
+		summary_data = _collect_dashboard_data()
+	_summary_label.text = "%s | Nivel %s | %d ativos | %d NPCs ativos" % [
+		str(summary_data.get("date", "-")),
+		str(summary_data.get("level_name", "-")),
+		int(summary_data.get("asset_count", 0)),
+		int(summary_data.get("active_npc_count", 0)),
+	]
 
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
@@ -332,6 +340,7 @@ func _update_dashboard_grid_columns() -> void:
 		_content.columns = 1
 
 func _subscribe_events() -> void:
+	EventBus.subscribe(EventCatalog.TIME_ADVANCED, _on_time_advanced)
 	var events: Array[String] = [
 		EventCatalog.DAY_ENDED,
 		EventCatalog.MONTH_PROCESSED,
@@ -360,6 +369,7 @@ func _subscribe_events() -> void:
 		EventBus.subscribe(event_name, _on_refresh_event)
 
 func _unsubscribe_events() -> void:
+	EventBus.unsubscribe(EventCatalog.TIME_ADVANCED, _on_time_advanced)
 	var events: Array[String] = [
 		EventCatalog.DAY_ENDED,
 		EventCatalog.MONTH_PROCESSED,
@@ -391,6 +401,9 @@ func _on_refresh_event(data: Variant) -> void:
 	if _is_single_bill_payment(data):
 		return
 	refresh()
+
+func _on_time_advanced(_data: Variant) -> void:
+	_update_summary_label()
 
 func _is_single_bill_payment(data: Variant) -> bool:
 	if typeof(data) != TYPE_DICTIONARY:
