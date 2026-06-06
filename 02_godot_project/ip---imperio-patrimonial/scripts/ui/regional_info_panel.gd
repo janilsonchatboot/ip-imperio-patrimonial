@@ -567,11 +567,23 @@ func _show_region_detail(region: Dictionary) -> void:
 	subtitle.add_theme_color_override("font_color", Color(0.68, 0.70, 0.78))
 	body.add_child(subtitle)
 
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(detail_scroll)
+
+	var detail_body := VBoxContainer.new()
+	detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail_body.add_theme_constant_override("separation", 10)
+	detail_scroll.add_child(detail_body)
+
 	var columns := HBoxContainer.new()
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	columns.add_theme_constant_override("separation", 10)
-	body.add_child(columns)
+	detail_body.add_child(columns)
 
 	columns.add_child(_create_detail_section("População e renda", [
 		{"label": "População", "value": "%d moradores" % int(region.get("population", 0))},
@@ -601,6 +613,8 @@ func _show_region_detail(region: Dictionary) -> void:
 		{"label": "Degradação", "value": _percent(float(region.get("decay_score", 0.0)))},
 		{"label": "Acesso viário", "value": "%s | rua %d" % [_humanize(str(region_upt.get("road_access", ""))), int(region_upt.get("street_quality", 0))]}
 	]))
+
+	detail_body.add_child(_create_territorial_history_section(region_id))
 
 	var footer := HBoxContainer.new()
 	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -694,6 +708,94 @@ func _add_detail_row(parent: VBoxContainer, row: Dictionary) -> void:
 	value.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90))
 	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_child(value)
+
+func _create_territorial_history_section(region_id: String) -> PanelContainer:
+	var rows := _build_territorial_history_rows(region_id)
+	if rows.is_empty():
+		rows.append({
+			"label": "Sem registros",
+			"value": "Nenhuma manifestação de interesse ou projeto territorial registrado para este bairro."
+		})
+	return _create_detail_section("Histórico territorial", rows)
+
+func _build_territorial_history_rows(region_id: String) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for interest in _get_region_interest_history(region_id):
+		var unlocked := bool(interest.get("unlocked", false))
+		var status_text := "liberado" if unlocked else "recusado"
+		var reputation_text := "%.0f/%.0f" % [
+			float(interest.get("current_reputation", 0.0)),
+			float(interest.get("required_reputation", 0.0))
+		]
+		var reason := str(interest.get("reason", ""))
+		if reason.is_empty():
+			reason = "Interesse aceito pelo Império." if unlocked else "Interesse recusado."
+		rows.append({
+			"label": "Interesse %s" % str(interest.get("lot_id", "")),
+			"value": "%s %s | reputação %s | %s" % [
+				str(interest.get("date", "")),
+				status_text,
+				reputation_text,
+				reason
+			]
+		})
+
+	for project in _get_region_unlock_history(region_id):
+		var status := str(project.get("status", ""))
+		var date_text := str(project.get("completed_at", project.get("started_at", "")))
+		var unlocked_lots: Array = project.get("unlocked_lots", [])
+		var lot_text := "%d lotes" % unlocked_lots.size() if not unlocked_lots.is_empty() else "sem lote liberado ainda"
+		var target_name := str(project.get("target_name", project.get("unlock_target", "")))
+		rows.append({
+			"label": "Projeto %s" % _project_status_label(status),
+			"value": "%s %s | %s | %s" % [
+				date_text,
+				target_name,
+				lot_text,
+				_get_project_type_label(str(project.get("project_type", "")))
+			]
+		})
+
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("value", "")) > str(b.get("value", ""))
+	)
+	while rows.size() > 6:
+		rows.pop_back()
+	return rows
+
+func _get_region_interest_history(region_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if GameState == null or not GameState.has_method("get_lot_interest_history_snapshot"):
+		return result
+	for interest_value in GameState.get_lot_interest_history_snapshot():
+		if typeof(interest_value) != TYPE_DICTIONARY:
+			continue
+		var interest: Dictionary = interest_value
+		if str(interest.get("neighborhood_id", "")) != region_id:
+			continue
+		result.append(interest.duplicate(true))
+	return result
+
+func _get_region_unlock_history(region_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for project_value in GameState.get_region_unlock_projects_snapshot().values():
+		if typeof(project_value) != TYPE_DICTIONARY:
+			continue
+		var project: Dictionary = project_value
+		if str(project.get("region_id", "")) != region_id and str(project.get("unlock_target", "")) != region_id:
+			continue
+		result.append(project.duplicate(true))
+	return result
+
+func _project_status_label(status: String) -> String:
+	match status:
+		"active":
+			return "ativo"
+		"completed":
+			return "concluído"
+		"available":
+			return "disponível"
+	return status
 
 func _on_focus_region_pressed(region_id: String) -> void:
 	if region_id.is_empty():

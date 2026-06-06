@@ -11,6 +11,7 @@ const AuctionDetailDialog := preload("res://scripts/ui/auction_detail_dialog.gd"
 @onready var income_label: Label = %IncomeLabel
 @onready var action_hint_label: Label = %ActionHintLabel
 @onready var buy_button: Button = %BuyButton
+@onready var interest_button: Button = %InterestButton
 @onready var auction_label: Label = %AuctionLabel
 @onready var start_auction_button: Button = %StartAuctionButton
 @onready var bid_button: Button = %BidButton
@@ -39,6 +40,7 @@ var _panel_id: String = ""
 func _ready() -> void:
 	_setup_panel_style()
 	buy_button.pressed.connect(_on_buy_button_pressed)
+	interest_button.pressed.connect(_on_interest_button_pressed)
 	start_auction_button.pressed.connect(_on_start_auction_button_pressed)
 	bid_button.pressed.connect(_on_bid_button_pressed)
 	finalize_auction_button.pressed.connect(_on_finalize_auction_button_pressed)
@@ -94,6 +96,7 @@ func _setup_panel_style() -> void:
 
 	var buttons: Array[Button] = [
 		buy_button,
+		interest_button,
 		start_auction_button,
 		bid_button,
 		finalize_auction_button,
@@ -158,6 +161,8 @@ func _refresh() -> void:
 		auction_label.text = "Leilão: -"
 		action_hint_label.text = "Ação sugerida: selecione um lote"
 		buy_button.disabled = true
+		interest_button.disabled = true
+		interest_button.visible = false
 		start_auction_button.disabled = true
 		bid_button.disabled = true
 		bid_button.visible = false
@@ -265,8 +270,9 @@ func _refresh() -> void:
 		build_button.text = "%s exige %d UPT" % [building_name, building_upt_cost]
 	var preview_lot_ids: Array = lot_group_preview.get("lot_ids", [])
 	if preview_lot_ids.size() > 1:
-		build_button.text = "Construir %s\n%d lotes | R$ %.2f" % [
+		build_button.text = "Construir %s\n%d UPT em %d lotes | R$ %.2f" % [
 			building_name,
+			int(lot_group_preview.get("required_upt", building_upt_cost)),
 			preview_lot_ids.size(),
 			building_cost
 		]
@@ -323,7 +329,11 @@ func _refresh() -> void:
 		fast_track_button.disabled = true
 	fast_track_button.visible = active_construction
 
+	buy_button.text = "Comprar pelo valor cheio\nR$ %.2f" % price
 	buy_button.disabled = status != "available"
+	interest_button.visible = status == "blocked"
+	interest_button.disabled = status != "blocked"
+	interest_button.text = "Manifestar interesse"
 	var current_auction: Dictionary = GameState.get_current_auction_for_lot(lot_id)
 	var auction: Dictionary = GameState.get_active_auction_for_lot(lot_id)
 	var has_current_auction: bool = not current_auction.is_empty()
@@ -449,8 +459,26 @@ func _get_action_hint(status: String, has_active_auction: bool, can_build_lot: b
 	if status == "owned":
 		return "acompanhar renda e ocupação"
 	if status == "blocked":
-		return "aguardar liberação"
+		return "manifestar interesse para tentar liberar"
 	return "acompanhar situação do lote"
+
+func _on_interest_button_pressed() -> void:
+	if selected_lot == null:
+		return
+
+	var lot_id := str(selected_lot.get("lot_id"))
+	var result: Dictionary = GameState.manifest_interest_in_lot(lot_id)
+	var lot_state: Dictionary = result.get("lot", {})
+	if not lot_state.is_empty() and selected_lot.has_method("apply_lot_state"):
+		selected_lot.apply_lot_state(lot_state)
+	if selected_lot.has_method("refresh_visual_from_state"):
+		selected_lot.refresh_visual_from_state(true)
+
+	if bool(result.get("unlocked", false)):
+		print("Manifestação aceita: lote %s liberado." % lot_id)
+	else:
+		print("Manifestação recusada: %s" % str(result.get("reason", "erro desconhecido")))
+	_refresh()
 
 func _on_buy_button_pressed() -> void:
 	if selected_lot == null:

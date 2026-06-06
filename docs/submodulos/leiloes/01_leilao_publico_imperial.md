@@ -11,7 +11,8 @@ Venda pública de ativos e terrenos do Império.
 
 - Todo terreno inicial pertence originalmente ao Império.
 - Terreno público não pode ser comprado diretamente.
-- Terreno público só pode ser adquirido por leilão público imperial.
+- Terreno público pode ser adquirido por compra direta pelo valor cheio ou por leilão público imperial.
+- O leilão público imperial é a alternativa de preço inicial menor, com disputa entre participantes.
 - Depois da primeira venda, o terreno vira ativo privado.
 - Leilão público comum não exige reputação limpa; exige caixa, limite operacional disponível e ausência de bloqueio legal severo.
 - Áreas bloqueadas não liberam terrenos para leilão.

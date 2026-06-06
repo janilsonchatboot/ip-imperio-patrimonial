@@ -10,7 +10,7 @@ O Documento Mestre detalha estados visuais dentro do tema de terrenos/construç�
 
 ## Regra central
 
-Todos os terrenos iniciais pertencem ao Império e só podem ser adquiridos por leilão público imperial. Após a primeira venda, o terreno vira propriedade privada e passa a poder ser vendido diretamente, negociado por oferta ou disputado em leilão privado.
+Todos os terrenos iniciais pertencem ao Império e podem ser adquiridos por compra direta pelo valor cheio ou por leilão público imperial com lance inicial menor. A compra direta garante o lote sem disputa; o leilão reduz o preço inicial, mas expõe a compra à concorrência. Após a primeira venda, o terreno vira propriedade privada e passa a poder ser vendido diretamente, negociado por oferta ou disputado em leilão privado.
 
 Cada construção deve possuir tipo, nível, custo, tempo de obra, UPT ocupada, capacidade, consumo de utilidades, manutenção, receita potencial, dependência de população/turismo/logística/infraestrutura, impacto regional e estado visual.
 

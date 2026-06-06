@@ -44,7 +44,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 - Ao abrir uma concessão MVP pelo `AuctionsPanel`, a ficha de detalhes é exibida imediatamente para comparar lance, prazo contratual, receita, custo operacional e lucro estimado do contrato.
 - O `LotInfoPanel` também oferece **Detalhes do Leilão** quando o lote selecionado está em leilão ativo, usando a mesma ficha reutilizável.
 - Leilões públicos simples possuem prazo fixo de 1 dia e encerramento automático pelo avanço diário do Núcleo.
-- Leilão público imperial usa lance inicial menor que compra direta: no protótipo atual, 70% do valor avaliado do lote. Compra direta continua como atalho MVP de painel, não como regra final do mercado público.
+- Leilão público imperial usa lance inicial menor que compra direta: no protótipo atual, 70% do valor avaliado do lote. Compra direta pelo valor cheio é regra ativa para garantir o terreno sem disputa.
 - Concessões MVP já possuem catálogo inicial no `AuctionProcessor` para energia urbana, água/saneamento, telecom urbana, gás urbano e coleta urbana, com lance mínimo, valor de referência, prazo e receita/custo mensal. Ao vencer, a concessão entra como ativo do participante.
 - NPCs já conseguem abrir leilão público, dar lance, vencer, receber o lote e seguir para construção no ciclo MVP.
 - NPCs já podem entrar como compradores em venda privada do jogador, e também podem aparecer como vendedores quando o ciclo de ações detecta pressão de caixa.
@@ -53,7 +53,7 @@ Controlar leilões públicos, privados, forçados, concessões, lances, prazos, 
 
 ## Regras consolidadas
 
-- Terreno público pertence ao Império e só pode ser adquirido por leilão público imperial.
+- Terreno público pertence ao Império e pode ser adquirido por compra direta pelo valor cheio ou por leilão público imperial.
 - Depois da primeira venda, o terreno vira ativo privado e entra no mercado secundário.
 - Ativo privado pode ter compra direta pelo preço cheio, oferta negociada ou disputa privada.
 - Oferta abaixo do preço pedido pode abrir leilão privado com cobertura de NPCs ou jogadores.

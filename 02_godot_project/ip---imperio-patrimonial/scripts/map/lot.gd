@@ -366,6 +366,20 @@ func _get_merged_footprint() -> Dictionary:
 		min_z = mini(min_z, linked_z)
 		max_z = maxi(max_z, linked_z)
 
+	var bounds := {
+		"min_x": min_x,
+		"max_x": max_x,
+		"min_z": min_z,
+		"max_z": max_z
+	}
+	if _linked_bounds_cross_local_road(bounds):
+		return {
+			"size_x": lot_size * SINGLE_LOT_BUILDING_RATIO,
+			"size_z": lot_size * SINGLE_LOT_BUILDING_RATIO,
+			"offset_x": 0.0,
+			"offset_z": 0.0
+		}
+
 	var step: float = lot_size + lot_gap
 	var cells_x: int = max_x - min_x + 1
 	var cells_z: int = max_z - min_z + 1
@@ -379,6 +393,28 @@ func _get_merged_footprint() -> Dictionary:
 		"offset_x": (center_x - float(grid_x)) * step,
 		"offset_z": (center_z - float(grid_z)) * step
 	}
+
+func _linked_bounds_cross_local_road(bounds: Dictionary) -> bool:
+	var region_bounds := _get_region_grid_bounds()
+	if region_bounds.is_empty():
+		return false
+	return (
+		_bounds_cross_local_road_axis(bounds, region_bounds, "x")
+		or _bounds_cross_local_road_axis(bounds, region_bounds, "z")
+	)
+
+func _bounds_cross_local_road_axis(bounds: Dictionary, region_bounds: Dictionary, axis: String) -> bool:
+	var min_key := "min_%s" % axis
+	var max_key := "max_%s" % axis
+	var min_grid := int(bounds.get(min_key, 0))
+	var max_grid := int(bounds.get(max_key, 0))
+	if min_grid == max_grid:
+		return false
+	for boundary_data in _get_local_road_boundaries(axis, region_bounds):
+		var boundary := int(boundary_data)
+		if boundary > min_grid and boundary <= max_grid:
+			return true
+	return false
 
 func _apply_secondary_annex_visual() -> void:
 	if building_instance != null:

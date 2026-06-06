@@ -63,7 +63,7 @@ Pelo Documento Mestre, um terreno deve evoluir para conter:
 - Persistir estado dos lotes.
 - Ligar lote a bairro, classe e tipo.
 - Diferenciar lote público, privado, bloqueado e em leilão.
-- Remover a compra direta de compatibilidade quando o fluxo oficial de leilão público estiver suficientemente coberto pela UI.
+- Manter a distinção econômica entre compra direta pelo valor cheio e leilão público com lance inicial menor.
 - Calcular preço por região, classe, UPT, demanda e vocação.
 - Exibir dono e região no painel do lote.
 

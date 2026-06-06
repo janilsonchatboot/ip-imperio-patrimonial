@@ -279,6 +279,7 @@ func test_bank_flow_request_loan_updates_participant_transaction_and_event():
 
 	var participant: Dictionary = result.get("participant", {})
 	assert_eq(participant.get("debts", []).size(), 1, "Flow should add debt to participant")
+	assert_eq(float(participant.get("cash", 0.0)), float(_rich_participant.get("cash", 0.0)) + 50000.0, "Flow should credit loan amount to cash")
 
 	var ledger: Array = participant.get("financial_ledger", [])
 	assert_eq(ledger.size(), 1, "Flow should record loan transaction")
@@ -287,6 +288,46 @@ func test_bank_flow_request_loan_updates_participant_transaction_and_event():
 	var events: Array = result.get("events", [])
 	assert_eq(events.size(), 1, "Flow should return one event")
 	assert_eq(str(events[0].get("name", "")), EventCatalog.LOAN_GRANTED)
+
+func test_bank_flow_request_loan_respects_participant_credit_block():
+	var restricted := Participant.set_legal_state(_rich_participant, Participant.LEGAL_RESTRICTED)
+	var result := BankFlowProcessor.request_player_loan(
+		restricted,
+		50000.0,
+		12,
+		_rules,
+		[],
+		"Ano 1, Mês 1, Dia 1"
+	)
+
+	assert_false(result.get("ok", false), "Flow should reject loan when Participant blocks credit")
+	assert_eq(str(result.get("reason", "")), "Crédito bloqueado por reputação empresarial ou estado legal.")
+
+	var participant: Dictionary = result.get("participant", {})
+	assert_eq(participant.get("debts", []).size(), 0, "Blocked credit should not add debt")
+	assert_eq(participant.get("financial_ledger", []).size(), 0, "Blocked credit should not record transaction")
+	assert_eq(result.get("events", []).size(), 0, "Blocked credit should not emit events")
+
+func test_bank_flow_request_financing_respects_participant_credit_block():
+	var restricted := Participant.set_legal_state(_rich_participant, Participant.LEGAL_RESTRICTED)
+	var property := {"market_value": 300000.0, "type": "land"}
+	var result := BankFlowProcessor.request_player_financing(
+		restricted,
+		200000.0,
+		50000.0,
+		60,
+		_rules,
+		property,
+		"Ano 1, Mês 1, Dia 1"
+	)
+
+	assert_false(result.get("ok", false), "Flow should reject financing when Participant blocks credit")
+	assert_eq(str(result.get("reason", "")), "Crédito bloqueado por reputação empresarial ou estado legal.")
+
+	var participant: Dictionary = result.get("participant", {})
+	assert_eq(participant.get("debts", []).size(), 0, "Blocked financing should not add debt")
+	assert_eq(participant.get("financial_ledger", []).size(), 0, "Blocked financing should not record transaction")
+	assert_eq(result.get("events", []).size(), 0, "Blocked financing should not emit events")
 
 func test_bank_flow_monthly_collection_updates_player_npcs_and_events():
 	var player_with_debt := _rich_participant.duplicate(true)

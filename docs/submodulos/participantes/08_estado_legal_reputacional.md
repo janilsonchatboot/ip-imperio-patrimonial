@@ -37,6 +37,8 @@ Funções relacionadas:
 - `GameState.set_player_legal_state()`
 - `GameState.can_player_start_operation()`
 
+O backend de Banco respeita `Participant.OPERATION_CREDIT`: participante com crédito bloqueado não recebe contrato de empréstimo/financiamento, não ganha dívida, não registra extrato e não emite evento de crédito aprovado.
+
 ## Integrações
 
 - Governança.
@@ -50,7 +52,7 @@ Funções relacionadas:
 
 - Expandir transições automáticas para estados graves (`bloqueado`, `falido`) via acordos/processos.
 - Expandir efeitos práticos de reputação social.
-- Integrar bloqueios com concessões e leilões especiais reais.
+- Exibir os motivos de bloqueio em todas as telas finais de ação.
 - Integrar reincidência e penalidades.
 
 ## Critério de conclusão

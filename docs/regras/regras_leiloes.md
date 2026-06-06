@@ -5,7 +5,7 @@ Módulos relacionados: 4, 13, 14, 15, 19, 20 e 21.
 ## Regras centrais
 
 - Terrenos públicos pertencem ao Império.
-- Terrenos públicos não podem ser comprados diretamente: devem entrar por leilão público imperial.
+- Terrenos públicos podem ser comprados diretamente pelo valor cheio ou entrar em leilão público imperial com lance inicial menor.
 - Depois da primeira venda, o terreno deixa de ser público e vira ativo privado.
 - Ativos privados podem ser negociados diretamente, por oferta ou por disputa privada.
 - Oferta abaixo do preço pedido pode abrir leilão privado; pagar o preço cheio evita disputa.
@@ -22,7 +22,7 @@ Módulos relacionados: 4, 13, 14, 15, 19, 20 e 21.
 
 | Situação | Regra |
 |---|---|
-| Terreno ainda do Império | Só por leilão público imperial |
+| Terreno ainda do Império | Compra direta pelo valor cheio ou leilão público imperial |
 | Terreno já comprado por jogador ou NPC | Vira propriedade privada |
 | Ativo privado com preço cheio pago | Compra direta, sem disputa |
 | Ativo privado com oferta abaixo | Pode abrir disputa/leilão privado |
@@ -117,7 +117,7 @@ Reputação baixa não bloqueia leilão comum por si só. Ela pode aumentar fisc
 
 ## Situação atual no código
 
-O protótipo ainda mantém compra direta de lote pelo painel como atalho temporário do MVP, mas o fluxo validado para terrenos públicos já é o leilão público imperial.
+A compra direta de lote pelo painel é regra ativa: paga o valor cheio e evita disputa. O leilão público imperial continua como alternativa estratégica, iniciando abaixo do valor cheio e permitindo concorrência.
 
 Já existe base de leilão público simples em `GameState`:
 

@@ -19,6 +19,13 @@ Os limites já consideram:
 
 Também existe `Participant.can_start_operation()`, que retorna se a operação é permitida e o motivo do bloqueio.
 
+Integrações já conectadas ao backend:
+
+- leilões comuns e vendas privadas via fluxo de leilão;
+- concessões via abertura e liquidação de leilão institucional;
+- compra de papéis via processador de investimentos;
+- empréstimos e financiamentos via fluxo de banco.
+
 ## Referência de planejamento
 
 O Documento Mestre define limites iniciais para:
@@ -43,8 +50,8 @@ Fonte estruturada inicial:
 
 ## Pendências
 
-- Integrar os bloqueios com ações reais de leilão, investimento, crédito e concessão.
-- Exibir o motivo do bloqueio na UI.
+- Exibir o motivo do bloqueio de forma consistente nas telas finais.
+- Criar UI transacional de Banco para solicitar crédito pelo jogador.
 
 ## Critério de conclusão
 

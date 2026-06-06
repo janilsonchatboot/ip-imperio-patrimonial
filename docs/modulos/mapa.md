@@ -733,11 +733,8 @@ Relacionado:
 
 # Pendências principais
 
-- Integrar manifestação de interesse com UI.
-- Integrar manifestação de interesse com notificações.
 - Integrar manifestação de interesse com futuro leilão público.
 - Persistir histórico de desbloqueios.
-- Persistir histórico de interesses em lotes bloqueados.
 - Persistir estado de liberação por bairro/região.
 - Integrar infraestrutura regional ao valor.
 - Integrar infraestrutura regional à renda.

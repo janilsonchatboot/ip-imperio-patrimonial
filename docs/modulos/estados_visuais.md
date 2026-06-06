@@ -35,6 +35,9 @@ Estados mínimos a representar: terreno vazio, obra em andamento, ativo concluí
 - Lotes e negócios de NPCs usam a cor `color_hex` do proprietário, permitindo identificar rapidamente qual concorrente controla cada ativo.
 - O estado `under_construction` já aparece como obra em andamento e usa o visual de construção planejada.
 - A obra em andamento usa altura procedural proporcional ao progresso e texto com percentual no painel.
+- Obras que ocupam múltiplos lotes usam estados técnicos de anexação para os lotes secundários: `area_anexada` durante a obra e `area_anexada_concluida` após a conclusão.
+- O fechamento mensal executa transições iniciais de degradação/recuperação por contexto regional e sincroniza o `visual_state` do lote com o ativo físico do participante.
+- O recálculo de receitas aplica o fator de `occupancy_rules.csv` por `visual_state`, fazendo ativos degradados/interditados deixarem de gerar renda operacional.
 - Construções são representadas por geometria procedural simples.
 
 Estados ativos no MVP:
@@ -44,12 +47,17 @@ Estados ativos no MVP:
 | Terreno vazio | `terreno_vazio` |
 | Obra em andamento | `obra_em_andamento` |
 | Ativo concluído | `ativo_concluido` |
+| Área anexada à obra | `area_anexada` |
+| Área anexada ao ativo | `area_anexada_concluida` |
+| Degradado/abandonado | `degradado_abandonado` |
+| Em recuperação | `em_recuperacao` |
 | Em leilão público | `em_leilao_publico` |
 | Bloqueado | `bloqueado` |
 
 ## Pendências principais
 
-- Melhorar visual de obra em andamento e adicionar ativo concluído por tipo, premium, degradado, abandonado, leilão privado/forçado/concessão, interdição e recuperação.
+- Melhorar visual de obra em andamento e adicionar ativo concluído por tipo, premium, abandonado, leilão privado/forçado/concessão e interdição.
+- Criar ações de entrada em recuperação e interdição por governança/fiscalização.
 - Definir convenção visual para cada estado sem depender de asset externo no MVP.
 
 ## Critério para considerar completo

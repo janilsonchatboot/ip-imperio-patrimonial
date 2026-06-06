@@ -10,6 +10,7 @@ extends GutTest
 const Calendar := preload("res://scripts/core/calendar.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 const MapGenerator := preload("res://scripts/map/map_generator.gd")
+const LotScript := preload("res://scripts/map/lot.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
 # Variáveis de rastreamento para eventos
@@ -588,6 +589,45 @@ func test_map_visual_layers_expose_territorial_state():
 	GameState.region_unlock_projects = original_projects
 	GameState.regional_population = original_regional_population
 	GameState.strategic_landmark_projects = original_landmark_projects
+
+func test_merged_building_visual_falls_back_when_saved_group_crosses_road() -> void:
+	var original_map_lots: Dictionary = GameState.get_map_lots_snapshot()
+	GameState.map_lots = {}
+	for x in range(5):
+		var lot_id := "Lot_VISUAL_%02d_00" % x
+		GameState.map_lots[lot_id] = {
+			"lot_id": lot_id,
+			"grid_x": x,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"visual_state": "terreno_vazio"
+		}
+
+	var material := StandardMaterial3D.new()
+	var lot: Node = LotScript.new()
+	add_child_autofree(lot)
+	lot.call("setup", 1, 0, 1.0, 0.08, material, material, material, material)
+	lot.call("apply_lot_state", {
+		"lot_id": "Lot_VISUAL_01_00",
+		"grid_x": 1,
+		"grid_z": 0,
+		"status": "owned",
+		"owner_id": "player",
+		"neighborhood_id": "nova_esperanca",
+		"building_type": "mercado_bairro",
+		"visual_state": "ativo_concluido",
+		"linked_lot_ids": ["Lot_VISUAL_01_00", "Lot_VISUAL_02_00"]
+	})
+
+	var footprint: Dictionary = lot.call("_get_merged_footprint")
+	assert_true(float(footprint.get("size_x", 0.0)) <= 0.55, "Visual legado cruzando rua deve recuar para o lote principal")
+	assert_eq(float(footprint.get("offset_x", 0.0)), 0.0, "Visual legado cruzando rua nao deve centralizar sobre a via")
+
+	GameState.map_lots = original_map_lots
 
 
 func test_strategic_landmarks_progress_from_imperial_work_to_active_landmark() -> void:

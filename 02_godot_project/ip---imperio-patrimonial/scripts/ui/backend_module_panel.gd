@@ -24,6 +24,13 @@ var _dashboard_button: Button = null
 var _details_button: Button = null
 var _governance_detail_dialog: Window = null
 var _professional_detail_dialog: Window = null
+var _loan_amount_spin: SpinBox = null
+var _loan_term_spin: SpinBox = null
+var _financing_total_spin: SpinBox = null
+var _financing_down_spin: SpinBox = null
+var _financing_term_spin: SpinBox = null
+var _bank_status_message: String = ""
+var _bank_status_ok: bool = true
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(430, 560)
@@ -147,6 +154,36 @@ func _render_bank() -> void:
 	_add_metric(metrics, "Renda mensal", _BaseVM.format_money(float(summary.get("monthly_income", 0.0))), _color_for_number(float(summary.get("monthly_income", 0.0))))
 	_add_metric(metrics, "Patrimonio", _BaseVM.format_money(float(summary.get("net_worth", 0.0))), _UIStyle.PARCHMENT)
 
+	var loan_section := _add_section("Emprestimo")
+	_loan_amount_spin = _add_spin_row(loan_section, "Valor", "LoanAmountSpin", 5000.0, 5000000.0, 5000.0, 50000.0, true)
+	_loan_term_spin = _add_spin_row(loan_section, "Prazo", "LoanTermSpin", 1.0, 36.0, 1.0, 12.0, false)
+	var loan_button := Button.new()
+	loan_button.name = "RequestLoanButton"
+	loan_button.text = "Solicitar emprestimo"
+	loan_button.pressed.connect(_on_request_loan_pressed)
+	_UIStyle.style_button(loan_button, 11)
+	loan_section.add_child(loan_button)
+
+	var financing_section := _add_section("Financiamento")
+	_financing_total_spin = _add_spin_row(financing_section, "Total", "FinancingTotalSpin", 10000.0, 10000000.0, 10000.0, 200000.0, true)
+	_financing_down_spin = _add_spin_row(financing_section, "Entrada", "FinancingDownSpin", 0.0, 5000000.0, 5000.0, 50000.0, true)
+	_financing_term_spin = _add_spin_row(financing_section, "Prazo", "FinancingTermSpin", 1.0, 120.0, 1.0, 60.0, false)
+	var financing_button := Button.new()
+	financing_button.name = "RequestFinancingButton"
+	financing_button.text = "Solicitar financiamento"
+	financing_button.pressed.connect(_on_request_financing_pressed)
+	_UIStyle.style_button(financing_button, 11)
+	financing_section.add_child(financing_button)
+
+	if not _bank_status_message.is_empty():
+		var status := _add_section("Retorno")
+		var status_label := Label.new()
+		status_label.name = "BankStatusLabel"
+		status_label.text = _bank_status_message
+		status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_UIStyle.style_label(status_label, _UIStyle.GREEN if _bank_status_ok else _UIStyle.RED, 11)
+		status.add_child(status_label)
+
 	var list := _add_section("Contratos")
 	if loans.is_empty():
 		_add_note(list, "Nenhum contrato ativo.")
@@ -162,6 +199,54 @@ func _render_bank() -> void:
 				int(loan.get("paid_months", 0)),
 				int(loan.get("term_months", loan.get("total_months", 0))),
 			])
+
+func _on_request_loan_pressed() -> void:
+	if GameState == null or not GameState.has_method("request_loan"):
+		_set_bank_status(false, "Banco indisponivel.")
+		return
+	var result: Dictionary = GameState.request_loan(
+		float(_loan_amount_spin.value),
+		int(_loan_term_spin.value)
+	)
+	if bool(result.get("ok", false)):
+		var contract: Dictionary = result.get("contract", {})
+		_set_bank_status(true, "Emprestimo aprovado: %s em %d meses." % [
+			_BaseVM.format_money(float(contract.get("original_amount", result.get("amount", 0.0)))),
+			int(contract.get("term_months", int(_loan_term_spin.value)))
+		])
+	else:
+		_set_bank_status(false, "Emprestimo recusado: %s" % str(result.get("reason", "operacao recusada")))
+
+func _on_request_financing_pressed() -> void:
+	if GameState == null or not GameState.has_method("request_financing"):
+		_set_bank_status(false, "Banco indisponivel.")
+		return
+	var total_amount := float(_financing_total_spin.value)
+	var collateral := {
+		"id": "bank_financing_target",
+		"type": "real_estate_financing",
+		"market_value": total_amount
+	}
+	var result: Dictionary = GameState.request_financing(
+		total_amount,
+		float(_financing_down_spin.value),
+		int(_financing_term_spin.value),
+		collateral
+	)
+	if bool(result.get("ok", false)):
+		var contract: Dictionary = result.get("contract", {})
+		_set_bank_status(true, "Financiamento aprovado: %s em %d meses." % [
+			_BaseVM.format_money(float(contract.get("original_amount", 0.0))),
+			int(contract.get("term_months", int(_financing_term_spin.value)))
+		])
+	else:
+		_set_bank_status(false, "Financiamento recusado: %s" % str(result.get("reason", "operacao recusada")))
+
+func _set_bank_status(ok: bool, message: String) -> void:
+	_bank_status_ok = ok
+	_bank_status_message = message
+	_push_module_toast(message, "success" if ok else "warning")
+	refresh()
 
 func _render_professionals() -> void:
 	panel_type = "PROFISSIONAIS"
@@ -335,6 +420,9 @@ func _enrich_professional_detail(professional: Dictionary) -> Dictionary:
 	return result
 
 func _push_professional_toast(message: String, toast_type: String) -> void:
+	_push_module_toast(message, toast_type)
+
+func _push_module_toast(message: String, toast_type: String) -> void:
 	if UIManager != null and UIManager.has_method("push_toast"):
 		UIManager.push_toast({
 			"message": message,
@@ -506,6 +594,53 @@ func _add_note(parent: VBoxContainer, text: String) -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UIStyle.style_label(label, _UIStyle.PARCHMENT, 11)
 	parent.add_child(label)
+
+func _add_spin_row(
+	parent: VBoxContainer,
+	label_text: String,
+	spin_name: String,
+	minimum_value: float,
+	maximum_value: float,
+	step_value: float,
+	default_value: float,
+	money_value: bool
+) -> SpinBox:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(92, 0)
+	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_UIStyle.style_label(label, _UIStyle.PARCHMENT_DIM, 12)
+	row.add_child(label)
+
+	var spin := SpinBox.new()
+	spin.name = spin_name
+	spin.min_value = minimum_value
+	spin.max_value = maximum_value
+	spin.step = step_value
+	spin.value = default_value
+	spin.rounded = true
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if money_value:
+		spin.prefix = "R$ "
+	_style_spin_box(spin)
+	row.add_child(spin)
+	return spin
+
+func _style_spin_box(spin: SpinBox) -> void:
+	if spin == null:
+		return
+	spin.add_theme_color_override("font_color", _UIStyle.PARCHMENT)
+	spin.add_theme_color_override("font_focus_color", _UIStyle.GOLD_LIGHT)
+	spin.add_theme_color_override("font_hover_color", _UIStyle.GOLD_LIGHT)
+	spin.add_theme_color_override("font_pressed_color", _UIStyle.GOLD_LIGHT)
+	spin.add_theme_color_override("font_outline_color", _UIStyle.OUTLINE)
+	spin.add_theme_font_size_override("font_size", 11)
+	spin.add_theme_constant_override("outline_size", _UIStyle.OUTLINE_SIZE)
 
 func _open_dashboard() -> void:
 	if UIManager != null:

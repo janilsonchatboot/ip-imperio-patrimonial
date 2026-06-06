@@ -49,6 +49,7 @@ Responsabilidades:
 - Profissionais já podem aplicar bônus operacionais e de investimento quando presentes no participante.
 - Estado legal e reputação ganharam efeitos iniciais de bloqueio.
 - `Participant.can_start_operation()` passou a retornar permissão e motivo de bloqueio para leilões, papéis, concessões e crédito.
+- Leilões, concessões, compra de papéis e o fluxo de empréstimo/financiamento já consultam `Participant.can_start_operation()` antes de aplicar a operação.
 - Tabela estruturada de progressão e limites criada em `data/participants/progression_rules.json`.
 - Testes de participantes ampliados para cobrir NPCs iniciais, IDs de personalidade, finanças derivadas, limites, profissionais, reputação e bloqueios.
 
@@ -59,7 +60,7 @@ Responsabilidades:
 - Criar motor de decisão dos NPCs usando o Módulo 14 como comportamento e o Módulo 2 como estado econômico.
 - Expandir reputação funcional, restrições legais e penalidades com integração aos módulos de Governança, Penalidades e Reputação.
 - Criar UI de contratação de profissionais e catálogo de profissionais.
-- Conectar limites operacionais a leilões, investimentos, concessões e bloqueios de UI reais.
+- Exibir motivos de bloqueio operacional nas telas finais de leilões, investimentos, concessões e crédito.
 - Remover gradualmente os ajustes manuais de patrimônio e renda quando todo portfólio estiver persistido em ativos reais.
 - Criar tela/filtros de extrato financeiro.
 - Integrar transições automáticas de estado legal com multas, notificações, reincidência, prisão, gestão assistida e falência.

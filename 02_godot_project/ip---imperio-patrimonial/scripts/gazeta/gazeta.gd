@@ -134,7 +134,7 @@ func _on_lot_purchased(data: Dictionary) -> void:
 	publish_news(
 		TYPE_NEWS,
 		"Ativo privado registra compra direta",
-		"%s comprou o lote %s por R$ %.2f em operação direta do MVP." % [
+		"%s comprou o lote %s por R$ %.2f em compra direta pelo valor cheio." % [
 			participant_name,
 			lot_id,
 			price

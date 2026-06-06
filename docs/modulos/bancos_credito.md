@@ -135,7 +135,9 @@ O sistema atual permite:
 - Integração com `EventBus` via `GameState`, mantendo processadores de banco sem emissão direta.
 - Integração com `NotificationManager`.
 - Integração com profissional `especialista_credito`.
-- Exposição básica na UI por `BankPanel.tscn`, usando `BackendModulePanel` para mostrar score, risco, dívida total, contratos ativos, renda mensal e patrimônio.
+- Exposição na UI por `BankPanel.tscn`, usando `BackendModulePanel` para mostrar score, risco, dívida total, contratos ativos, renda mensal, patrimônio e solicitar empréstimos/financiamentos pela guia Banco da Central de Gestão.
+- Empréstimos aprovados entram no caixa do jogador, criam dívida, registram extrato e emitem evento.
+- Financiamentos aprovados criam dívida, descontam entrada, registram extrato e usam o bem financiado como garantia inicial.
 - Regras de balanceamento em CSV.
 - Testes GUT específicos para banco/crédito.
 
@@ -166,7 +168,7 @@ Com isso, o `GameState` não precisa conhecer a estrutura interna de parcelas, m
 - Refinanciamento.
 - Pagamento antecipado.
 - Quitação manual.
-- UI bancária dedicada além do painel genérico atual.
+- UI bancária dedicada além da guia Banco atual.
 - Painel completo de contratos com ações.
 - Painel detalhado de score.
 - Simulador de crédito.
@@ -624,10 +626,10 @@ Relacionado:
 - Criar refinanciamento.
 - Criar pagamento antecipado.
 - Criar quitação manual.
-- Criar UI específica de crédito:
-  - painel de contratos;
-  - simulação de empréstimo;
-  - simulação de financiamento;
+- Criar UI específica e detalhada de crédito:
+	- painel de contratos;
+	- simulação de empréstimo;
+	- simulação de financiamento;
   - análise de risco;
   - histórico de parcelas;
   - garantias vinculadas;

@@ -11,7 +11,8 @@ Visual de baixa manutenção, risco ou perda operacional.
 
 - Parcial.
 - O estado `degradado_abandonado` já está reservado em `visual_state` e possui cor procedural inicial no `Lot.gd`.
-- Ainda não há regra econômica de manutenção, degradação ou abandono.
+- O fechamento mensal já pode degradar ativos concluídos/premium quando o bairro entra em degradação crítica ou baixa ocupação extrema.
+- Ativos degradados usam fator econômico `0` de `occupancy_rules.csv`, deixando de gerar renda operacional no recálculo de receitas.
 
 ## Integrações esperadas
 
@@ -23,8 +24,8 @@ Visual de baixa manutenção, risco ou perda operacional.
 
 ## Pendências
 
-- Criar degradação por falta de manutenção, baixa demanda, vacância, dívida, utilidades, prisão/restrição ou queda regional.
-- Integrar degradação com renda, valor, risco, Gazeta, notificações e leilão forçado.
+- Expandir degradação por falta de manutenção, dívida, utilidades, prisão/restrição ou falência.
+- Integrar degradação com risco, Gazeta, notificações e leilão forçado.
 
 ## Critério de conclusão
 

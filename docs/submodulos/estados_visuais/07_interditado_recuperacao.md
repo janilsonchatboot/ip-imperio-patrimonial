@@ -11,7 +11,8 @@ Estados ligados a governança, penalidade e recuperação legal/operacional.
 
 - Parcial.
 - Os estados `interditado` e `em_recuperacao` já estão reservados em `visual_state` e possuem cores procedurais iniciais no `Lot.gd`.
-- Ainda não há regra de governança, interdição ou recuperação operacional.
+- Ativos em `em_recuperacao` podem voltar a `ativo_concluido` no fechamento mensal quando a degradação regional cai e a ocupação volta a patamar saudável.
+- Ainda não há regra de governança ou interdição operacional.
 
 ## Integrações esperadas
 
@@ -24,7 +25,7 @@ Estados ligados a governança, penalidade e recuperação legal/operacional.
 ## Pendências
 
 - Criar interdição por fiscalização, licença, risco estrutural, irregularidade, profissional obrigatório ausente ou cassação temporária.
-- Criar recuperação por regularização, reforma, profissional, acordo de governança, troca de controlador ou investimento.
+- Criar entrada ativa em recuperação por regularização, reforma, profissional, acordo de governança, troca de controlador ou investimento.
 
 ## Critério de conclusão
 

@@ -8,6 +8,7 @@ extends RefCounted
 
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
+const RoadLayerBuilder := preload("res://scripts/map/road_layer_builder.gd")
 
 const LOT_TYPE_RANKS := {
 	"lot_micro": 1,
@@ -615,6 +616,8 @@ static func _get_group_candidate_lots(
 			continue
 		if not _is_lot_available_for_group(lot, participant_id, check_planned_building):
 			continue
+		if not _is_lot_in_same_local_block(primary_lot, lot, map_lots):
+			continue
 		candidates.append(lot)
 
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -625,6 +628,64 @@ static func _get_group_candidate_lots(
 		return distance_a < distance_b
 	)
 	return candidates
+
+static func _is_lot_in_same_local_block(primary_lot: Dictionary, candidate_lot: Dictionary, map_lots: Dictionary) -> bool:
+	var neighborhood_id := str(primary_lot.get("neighborhood_id", ""))
+	if neighborhood_id.is_empty() or str(candidate_lot.get("neighborhood_id", "")) != neighborhood_id:
+		return false
+	var bounds := _get_neighborhood_grid_bounds(map_lots, neighborhood_id)
+	if bounds.is_empty():
+		return true
+
+	var primary_x := int(primary_lot.get("grid_x", 0))
+	var primary_z := int(primary_lot.get("grid_z", 0))
+	var candidate_x := int(candidate_lot.get("grid_x", 0))
+	var candidate_z := int(candidate_lot.get("grid_z", 0))
+	return (
+		not _crosses_local_road_boundary(primary_x, candidate_x, "x", bounds, neighborhood_id)
+		and not _crosses_local_road_boundary(primary_z, candidate_z, "z", bounds, neighborhood_id)
+	)
+
+static func _crosses_local_road_boundary(from_grid: int, to_grid: int, axis: String, bounds: Dictionary, neighborhood_id: String) -> bool:
+	var min_grid := mini(from_grid, to_grid)
+	var max_grid := maxi(from_grid, to_grid)
+	if min_grid == max_grid:
+		return false
+	var boundaries := RoadLayerBuilder._get_local_road_boundaries(
+		neighborhood_id,
+		int(bounds.get("min_grid_%s" % axis, min_grid)),
+		int(bounds.get("max_grid_%s" % axis, max_grid)),
+		axis
+	)
+	for boundary_data in boundaries:
+		var boundary := int(boundary_data)
+		if boundary > min_grid and boundary <= max_grid:
+			return true
+	return false
+
+static func _get_neighborhood_grid_bounds(map_lots: Dictionary, neighborhood_id: String) -> Dictionary:
+	var result := {}
+	for lot_data in map_lots.values():
+		if typeof(lot_data) != TYPE_DICTIONARY:
+			continue
+		var lot: Dictionary = lot_data
+		if str(lot.get("neighborhood_id", "")) != neighborhood_id:
+			continue
+		var lot_x := int(lot.get("grid_x", 0))
+		var lot_z := int(lot.get("grid_z", 0))
+		if result.is_empty():
+			result = {
+				"min_grid_x": lot_x,
+				"max_grid_x": lot_x,
+				"min_grid_z": lot_z,
+				"max_grid_z": lot_z
+			}
+			continue
+		result["min_grid_x"] = mini(int(result.get("min_grid_x", lot_x)), lot_x)
+		result["max_grid_x"] = maxi(int(result.get("max_grid_x", lot_x)), lot_x)
+		result["min_grid_z"] = mini(int(result.get("min_grid_z", lot_z)), lot_z)
+		result["max_grid_z"] = maxi(int(result.get("max_grid_z", lot_z)), lot_z)
+	return result
 
 static func _reserve_lot_group_for_construction(
 	map_lots: Dictionary,

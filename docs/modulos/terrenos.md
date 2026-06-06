@@ -9,7 +9,7 @@ Controlar compra, venda, propriedade, construção, reforma, expansão, manuten�
 
 ## Regra consolidada
 
-Todos os terrenos iniciais pertencem ao Império e só podem ser adquiridos por leilão público imperial. Após a primeira venda, tornam-se propriedade privada e podem ser vendidos diretamente, negociados por oferta ou disputados em leilão privado.
+Todos os terrenos iniciais pertencem ao Império e podem ser adquiridos de duas formas: compra direta pelo valor cheio do terreno, sem disputa, ou abertura de leilão público imperial com lance inicial menor e risco de concorrência dos NPCs. Após a primeira venda, tornam-se propriedade privada e podem ser vendidos diretamente, negociados por oferta ou disputados em leilão privado.
 
 Cada construção deve possuir tipo, nível, custo, tempo de obra, UPT ocupada, capacidade, consumo de utilidades, manutenção, receita potencial, dependência de população/turismo/logística/infraestrutura, impacto regional e estado visual.
 

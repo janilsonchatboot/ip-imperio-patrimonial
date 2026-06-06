@@ -43,7 +43,9 @@ static func recalculate_participant_asset_revenues(
 	building_types: Dictionary,
 	regional_population: Dictionary,
 	demand_rules: Dictionary,
-	rent_rules: Dictionary = {}
+	rent_rules: Dictionary = {},
+	occupancy_rules: Dictionary = {},
+	advance_maturity: bool = true
 ) -> Dictionary:
 	var updated := participant.duplicate(true)
 	var assets: Array = updated.get("assets", [])
@@ -72,7 +74,8 @@ static func recalculate_participant_asset_revenues(
 		var base_cash_rent: float = valuation_data["base_monthly_cash_rent"]
 		var demand_factor := _calculate_asset_revenue_demand_factor(asset, building_data, regional_population, demand_rules)
 		var maturity_factor := _calculate_asset_maturity_revenue_factor(asset)
-		var adjusted_cash_rent := _round_to(base_cash_rent * demand_factor * maturity_factor, 2)
+		var visual_revenue_factor := _calculate_asset_visual_revenue_factor(asset, occupancy_rules)
+		var adjusted_cash_rent := _round_to(base_cash_rent * demand_factor * maturity_factor * visual_revenue_factor, 2)
 		var monthly_cost: float = valuation_data["monthly_cost"]
 		var monthly_property_tax: float = valuation_data["monthly_property_tax"]
 		var property_costs := _calculate_property_monthly_costs(adjusted_cash_rent, monthly_cost, monthly_property_tax, asset, building_data)
@@ -85,17 +88,26 @@ static func recalculate_participant_asset_revenues(
 		asset["base_market_value"] = base_market_value
 		asset["market_value"] = adjusted_market_value
 		asset["valuation_factor"] = valuation_factor
+		var catalog_base_cash_rent := float(asset.get(
+			"catalog_base_monthly_cash_rent",
+			asset.get("original_base_monthly_cash_rent", building_data.get("base_monthly_cash_rent", building_data.get("monthly_income", base_cash_rent)))
+		))
+		asset["catalog_base_monthly_cash_rent"] = catalog_base_cash_rent
+		asset["original_base_monthly_cash_rent"] = catalog_base_cash_rent
 		asset["base_monthly_cash_rent"] = base_cash_rent
 		asset["base_monthly_revenue"] = base_cash_rent
+		asset["valued_monthly_cash_rent"] = base_cash_rent
 		asset["pass_through_cap_rate"] = pass_through_cap_rate
 		asset["cost_model"] = cost_model
 		asset["monthly_property_tax"] = monthly_property_tax
 		asset["demand_revenue_factor"] = demand_factor
 		asset["maturity_revenue_factor"] = maturity_factor
+		asset["visual_revenue_factor"] = visual_revenue_factor
 		asset["monthly_revenue"] = adjusted_revenue
 		asset["monthly_cost"] = monthly_cost
 		asset["monthly_income"] = adjusted_cash_rent
-		asset = _advance_asset_maturity(asset)
+		if advance_maturity:
+			asset = _advance_asset_maturity(asset)
 		assets[index] = asset
 		updated_assets += 1
 
@@ -113,6 +125,7 @@ static func recalculate_participant_asset_revenues(
 				"valuation_factor": valuation_factor,
 				"demand_revenue_factor": demand_factor,
 				"maturity_revenue_factor": maturity_factor,
+				"visual_revenue_factor": visual_revenue_factor,
 				"business_maturity": float(asset.get("business_maturity", 100.0))
 			}
 
@@ -262,6 +275,16 @@ static func _calculate_asset_maturity_revenue_factor(asset: Dictionary) -> float
 		return 1.0
 	var maturity: float = clamp(float(asset.get("business_maturity", 100.0)), 0.0, 100.0)
 	return _round_to(0.30 + (maturity / 100.0) * 0.85, 3)
+
+static func _calculate_asset_visual_revenue_factor(asset: Dictionary, occupancy_rules: Dictionary) -> float:
+	var visual_state := str(asset.get("visual_state", "ativo_concluido"))
+	for rule_data in occupancy_rules.values():
+		if typeof(rule_data) != TYPE_DICTIONARY:
+			continue
+		var rule: Dictionary = rule_data
+		if str(rule.get("visual_state", "")) == visual_state:
+			return clampf(float(rule.get("occupancy_factor", 1.0)), 0.0, 1.5)
+	return 1.0
 
 ## Avança a maturidade do negócio em 1 mês.
 static func _advance_asset_maturity(asset: Dictionary) -> Dictionary:

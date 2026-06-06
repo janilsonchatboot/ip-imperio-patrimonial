@@ -49,6 +49,10 @@ static func request_player_loan(
 	guarantee_assets: Array = [],
 	game_date_text: String = ""
 ) -> Dictionary:
+	var operation_check := Participant.can_start_operation(player, Participant.OPERATION_CREDIT)
+	if not bool(operation_check.get("allowed", false)):
+		return _blocked_credit_result(player, str(operation_check.get("reason", "Credito indisponivel.")))
+
 	var result := BankProcessor.request_loan(player, amount, term_months, credit_rules, guarantee_assets)
 	if not bool(result.get("ok", false)):
 		result["participant"] = player
@@ -56,7 +60,8 @@ static func request_player_loan(
 		return result
 
 	var contract: Dictionary = result["contract"]
-	var updated_player := Participant.add_debt(player, contract)
+	var updated_player := Participant.add_cash(player, amount)
+	updated_player = Participant.add_debt(updated_player, contract)
 	updated_player = Participant.record_transaction(updated_player, _create_transaction(
 		"loan_received",
 		amount,
@@ -94,6 +99,10 @@ static func request_player_financing(
 	property_asset: Dictionary = {},
 	game_date_text: String = ""
 ) -> Dictionary:
+	var operation_check := Participant.can_start_operation(player, Participant.OPERATION_CREDIT)
+	if not bool(operation_check.get("allowed", false)):
+		return _blocked_credit_result(player, str(operation_check.get("reason", "Credito indisponivel.")))
+
 	var result := BankProcessor.request_financing(
 		player, total_amount, down_payment, term_months, credit_rules, property_asset
 	)
@@ -150,6 +159,14 @@ static func get_player_complete_financial_summary(player: Dictionary, credit_rul
 	summary["total_debt"] = BankProcessor.calculate_total_debt(player)
 	summary["credit_score"] = BankProcessor.analyze_credit(player, credit_rules).get("score", 0.0)
 	return summary
+
+static func _blocked_credit_result(player: Dictionary, reason: String) -> Dictionary:
+	return {
+		"ok": false,
+		"reason": reason,
+		"participant": player,
+		"events": []
+	}
 
 static func _create_transaction(
 	transaction_type: String,
