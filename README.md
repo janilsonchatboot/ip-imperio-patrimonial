@@ -40,6 +40,7 @@ O prototipo atual ja possui:
 - suite automatizada de testes Godot/GUT e Python.
 
 Consulte o estado detalhado em [docs/status_modulos_implementacao.md](docs/status_modulos_implementacao.md) e a validacao em [README_TESTS.md](02_godot_project/ip---imperio-patrimonial/README_TESTS.md).
+<img width="1672" height="941" alt="333" src="https://github.com/user-attachments/assets/3f7d90cd-f4c5-4257-8b49-219cbfb6ae15" />
 
 ## Para Jogadores
 
