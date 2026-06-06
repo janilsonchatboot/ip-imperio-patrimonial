@@ -6,8 +6,8 @@ frameworks:
 - GUT
 - Pytest
 ultima_validacao: 2026-06-05
-gut_testes: 282
-gut_asserts: 2232
+gut_testes: 303
+gut_asserts: 2371
 pytest_testes: 22
 
 ---
