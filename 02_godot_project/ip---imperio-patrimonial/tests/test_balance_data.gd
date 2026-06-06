@@ -6,6 +6,7 @@ const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processo
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
 const AssetVisualStateProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
 const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
+const BusinessOperationProcessor := preload("res://scripts/core/business_operation_processor.gd")
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
 const PopulationSystem := preload("res://scripts/population/population_system.gd")
@@ -1166,6 +1167,136 @@ func test_commercial_business_matures_monthly():
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
+
+func test_business_operation_processor_fails_high_risk_business():
+	var participant := Participant.create_player(100000.0, 0.0, 100000.0)
+	participant["assets"] = [
+		{
+			"id": "asset_fail",
+			"type": "building",
+			"building_type": "mercado_bairro",
+			"category": "commercial",
+			"landplot_id": "Lot_FAIL",
+			"monthly_revenue": 1000.0,
+			"monthly_cost": 300.0,
+			"monthly_property_tax": 50.0,
+			"monthly_income": 650.0,
+			"base_failure_risk": 0.50,
+			"failure_risk": 0.50,
+			"location_risk_factor": 1.15,
+			"demand_revenue_factor": 0.20,
+			"business_maturity": 10.0,
+			"maturity_months": 12,
+			"requires_accountant": true,
+			"visual_state": "ativo_concluido"
+		}
+	]
+
+	var result := BusinessOperationProcessor.process_participant_operations(participant, "Ano 1, Mês 1, Dia 1", 1, 1)
+	var updated_asset: Dictionary = result.get("participant", {}).get("assets", [])[0]
+
+	assert_eq(str(updated_asset.get("operational_status", "")), BusinessOperationProcessor.STATUS_FAILED)
+	assert_eq(str(updated_asset.get("visual_state", "")), BusinessOperationProcessor.FAILED_VISUAL_STATE)
+	assert_eq(float(updated_asset.get("monthly_revenue", -1.0)), 0.0)
+	assert_eq(float(updated_asset.get("monthly_income", 0.0)), -350.0)
+	assert_true((result.get("events", []) as Array).size() == 1)
+	assert_true((result.get("lot_updates", {}) as Dictionary).has("Lot_FAIL"))
+
+func test_business_operation_professional_reduces_risk_and_accelerates_maturity():
+	var asset := {
+		"id": "asset_pro",
+		"type": "building",
+		"building_type": "mercado_bairro",
+		"category": "commercial",
+		"landplot_id": "Lot_PRO",
+		"monthly_revenue": 1000.0,
+		"monthly_cost": 300.0,
+		"monthly_property_tax": 50.0,
+		"monthly_income": 650.0,
+		"base_failure_risk": 0.16,
+		"failure_risk": 0.16,
+		"location_risk_factor": 1.0,
+		"demand_revenue_factor": 1.0,
+		"business_maturity": 50.0,
+		"maturity_months": 12,
+		"requires_accountant": true,
+		"visual_state": "ativo_concluido"
+	}
+	var participant_without_professional := Participant.create_player(100000.0, 0.0, 100000.0)
+	participant_without_professional["assets"] = [asset.duplicate(true)]
+	var participant_with_professional := participant_without_professional.duplicate(true)
+	participant_with_professional["professionals"] = [
+		{
+			"type_id": "contador_n1",
+			"category": "contador",
+			"monthly_cost": 1500.0
+		}
+	]
+
+	var no_prof_risk := BusinessOperationProcessor.calculate_operational_risk(asset, participant_without_professional)
+	var with_prof_risk := BusinessOperationProcessor.calculate_operational_risk(asset, participant_with_professional)
+	var result := BusinessOperationProcessor.process_participant_operations(participant_with_professional, "Ano 1, Mês 1, Dia 1", 1, 1)
+	var updated_asset: Dictionary = result.get("participant", {}).get("assets", [])[0]
+
+	assert_true(float(with_prof_risk.get("risk_score", 1.0)) < float(no_prof_risk.get("risk_score", 0.0)))
+	assert_true(float(updated_asset.get("business_maturity", 0.0)) > 50.0)
+	assert_true(bool(updated_asset.get("operational_professional_covered", false)))
+
+func test_game_state_monthly_business_operations_updates_lot_and_emits_event():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.get_npc_participants_snapshot()
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_event_history := EventBus.get_event_history().duplicate(true)
+
+	GameState.player = Participant.create_player(100000.0, 0.0, 100000.0)
+	GameState.player["assets"] = [
+		{
+			"id": "asset_fail_state",
+			"type": "building",
+			"building_type": "mercado_bairro",
+			"category": "commercial",
+			"landplot_id": "Lot_STATE_FAIL",
+			"monthly_revenue": 1000.0,
+			"monthly_cost": 300.0,
+			"monthly_property_tax": 50.0,
+			"monthly_income": 650.0,
+			"base_failure_risk": 0.50,
+			"failure_risk": 0.50,
+			"location_risk_factor": 1.15,
+			"demand_revenue_factor": 0.20,
+			"business_maturity": 10.0,
+			"maturity_months": 12,
+			"requires_accountant": true,
+			"visual_state": "ativo_concluido"
+		}
+	]
+	GameState.npcs = []
+	GameState.map_lots = {
+		"Lot_STATE_FAIL": {
+			"lot_id": "Lot_STATE_FAIL",
+			"owner_id": "player",
+			"status": "owned",
+			"building_type": "mercado_bairro",
+			"visual_state": "ativo_concluido"
+		}
+	}
+
+	var result := GameState._process_monthly_business_operations()
+	var event_names: Array[String] = []
+	for event in EventBus.get_event_history():
+		if typeof(event) != TYPE_DICTIONARY:
+			continue
+		event_names.append(str(event.get("name", "")))
+
+	assert_eq(int(result.get("player_updated_assets", 0)), 1)
+	assert_eq(str(GameState.get_lot_state("Lot_STATE_FAIL").get("operational_status", "")), BusinessOperationProcessor.STATUS_FAILED)
+	assert_eq(str(GameState.get_lot_state("Lot_STATE_FAIL").get("visual_state", "")), BusinessOperationProcessor.FAILED_VISUAL_STATE)
+	assert_true(event_names.has("business_operation_failed"))
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	EventBus._event_history = original_event_history
 
 func test_npc_simple_action_enters_public_land_auction():
 	var original_map_lots := GameState.get_map_lots_snapshot()

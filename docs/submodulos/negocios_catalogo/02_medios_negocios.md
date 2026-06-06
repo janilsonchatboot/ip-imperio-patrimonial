@@ -12,7 +12,8 @@ Empresas intermediárias com maior custo e gestão.
 - Parcial.
 - `property_types.csv` já marca negócios médios com `business_size = medio`.
 - Mercado de Bairro e Pousada Simples já exigem contador em dado de catálogo (`requires_accountant = true`).
-- A exigência ainda é informativa; o bloqueio real será integrado ao módulo de profissionais.
+- A exigência de contador já é ativa: ausência gera multa de governança e aumenta risco operacional mensal; cobertura reduz risco e acelera maturação.
+- Falha operacional degrada o ativo/lote, zera receita bruta do mês, preserva custos como prejuízo e publica notícia na Gazeta.
 
 ## Integrações esperadas
 
@@ -24,9 +25,9 @@ Empresas intermediárias com maior custo e gestão.
 
 ## Pendências
 
-- Bloquear/penalizar operação sem contador quando o módulo de profissionais entrar.
 - Calibrar demanda mínima e risco por porte.
-- Integrar falência operacional com leilões, reputação e Gazeta.
+- Definir recuperação, bloqueio ou leilão forçado quando a falha operacional persistir.
+- Integrar falência operacional com reputação, crédito e concorrência.
 
 ## Critério de conclusão
 

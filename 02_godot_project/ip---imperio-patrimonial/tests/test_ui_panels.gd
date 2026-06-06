@@ -1346,6 +1346,10 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 			"monthly_cost": loja.get("monthly_cost"),
 			"monthly_property_tax": loja.get("monthly_property_tax"),
 			"monthly_income": loja.get("monthly_income"),
+			"operational_risk_score": 0.18,
+			"operational_status_label": "Estável",
+			"operational_professional_status_label": "sem exigência",
+			"operational_reason_label": "operação estável",
 		},
 	]
 
@@ -1364,6 +1368,8 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 	assert_true(content_text.contains("Casa Simples"), "Lista deve exibir Casa Simples")
 	assert_true(content_text.contains("Loja Pequena"), "Lista deve exibir Loja Pequena")
 	assert_true(content_text.contains("Líquido R$ 900,00"), "Lista deve exibir líquido individual da Loja Pequena")
+	assert_true(content_text.contains("Risco 18%"), "Lista deve exibir risco operacional")
+	assert_true(content_text.contains("Operação Estável"), "Lista deve exibir status operacional")
 
 	GameState.player["assets"] = original_assets
 

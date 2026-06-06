@@ -3,8 +3,8 @@ tipo: referencia_tecnica
 status: vigente
 projeto: IP — Império Patrimonial
 documento_normativo: true
-modulos_relacionados: [1, 2, 6, 11, 15, 17, 22]
-ultima_atualizacao: 2026-06-05
+modulos_relacionados: [1, 2, 6, 8, 11, 15, 17, 22]
+ultima_atualizacao: 2026-06-06
 ---
 
 # API de Domínio RefCounted e Fluxos Técnicos
@@ -39,6 +39,7 @@ sequenceDiagram
     autonumber
     participant GS as GameState
     participant AR as AssetRevenueProcessor
+    participant BOF as BusinessOperationFlowProcessor
     participant MCP as MonthlyCycleProcessor
     participant EP as EconomyProcessor
     participant PP as Participant
@@ -52,6 +53,8 @@ sequenceDiagram
     GS->>GS: recalculate_regional_population_demand()
     GS->>AR: recalculate_participant_asset_revenues(player, ...)
     AR-->>GS: participant atualizado + lot_updates
+    GS->>BOF: process_monthly_operations(player, npcs, date, month, year)
+    BOF-->>GS: participantes atualizados + lot_updates + eventos operacionais
     GS->>MCP: process_player_monthly_cycle(player, gross_revenue, monthly_costs, ...)
     MCP->>PP: calculate_monthly_property_tax(player)
     MCP->>PP: calculate_taxable_property_value(player)
@@ -80,6 +83,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant GS as GameState
+    participant BOF as BusinessOperationFlowProcessor
     participant MCP as MonthlyCycleProcessor
     participant EP as EconomyProcessor
     participant NDP as NpcDecisionProcessor
@@ -88,6 +92,8 @@ sequenceDiagram
     participant NAE as NpcActionExecutor
     participant EB as EventBus
 
+    GS->>BOF: process_monthly_operations(player, npcs, date, month, year)
+    BOF-->>GS: NPCs atualizados + lot_updates + eventos operacionais
     GS->>MCP: process_npc_monthly_cycle(npcs, tax_rules, month, year, date, cash_overrides)
     loop Para cada NPC
         MCP->>EP: process_monthly_cash_flow(cash, gross_revenue)
@@ -157,6 +163,7 @@ sequenceDiagram
 
 | Classe | Função | Entrada principal | Retorno | Usar para |
 |---|---|---|---|---|
+| `GovernanceFlowProcessor` | `process_monthly_governance(player, npcs, rules, month, year)` | Jogador, NPCs, regras e data | `Dictionary` com `player`, `npcs`, `events` e resultado bruto | Aplicar governança mensal sem concentrar montagem de NPCs/eventos no `GameState` |
 | `GovernanceProcessor` | `process_monthly_governance(player_participant, npc_participants, rules, month, year)` | Jogador, NPCs, regras e data | `Dictionary` com resultado do jogador e lista de NPCs | Multas, reputação institucional e estados legais no mês |
 | `GovernanceProcessor` | `try_regularize_participant(participant, rules = {})` | Participante e regras opcionais | `Dictionary` com `participant`, `regularized`, estados e razão | Regularização após quitar pendências |
 
@@ -179,6 +186,10 @@ sequenceDiagram
 
 | Classe | Função | Entrada principal | Retorno | Usar para |
 |---|---|---|---|---|
+| `AssetRevenueFlowProcessor` | `process_daily_business_revenues(player, npcs, building_types, date_text)` | Jogador, NPCs, catálogo e data | `Dictionary` com jogador/NPCs atualizados e resumo de renda diária | Entrada diária de caixa de negócios comerciais sem engrossar o `GameState` |
+| `AssetRevenueFlowProcessor` | `calculate_monthly_cash_revenue_after_daily_sales(participant, building_types, gross_revenue)` | Participante, catálogo e receita bruta mensal | `float` | Evitar pagamento mensal duplicado de comércios com caixa diário |
+| `AssetRevenueFlowProcessor` | `recalculate_city_asset_market(player, npcs, map_lots, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, stock_catalog, concession_catalog, reason = "manual")` | Estado patrimonial da cidade, regras e catálogos de mercado | `Dictionary` com `player`, `npcs`, `map_lots` e `summary` | Recalcular receitas, valores dos lotes e mercado de papéis/concessões fora do `GameState` |
+| `AssetRevenueFlowProcessor` | `recalculate_investment_market(player, npcs, dynamic_stocks, dynamic_concessions, reason = "manual")` | Participantes e catálogos dinâmicos | `Dictionary` com participantes atualizados e `summary` | Atualizar carteira de papéis/concessões sem duplicar regra na fachada |
 | `AssetRevenueProcessor` | `recalculate_participant_asset_revenues(participant, building_types, regional_population, demand_rules, rent_rules = {})` | Participante, catálogo e demanda regional | `Dictionary` com participante, `updated_assets` e `lot_updates` | Reprecificação e renda de ativos |
 | `AssetRevenueProcessor` | `calculate_daily_business_monthly_revenue(participant, building_types)` | Participante e catálogo | `float` | Separar caixa diário de comércios no ciclo mensal |
 | `AssetRevenueProcessor` | `process_daily_business_revenues(participant, building_types, transaction_date, days_per_month = 30.0)` | Participante, catálogo e data | `Dictionary` com participante, renda diária e detalhes | Entrada diária de caixa de negócios comerciais |
@@ -186,6 +197,38 @@ sequenceDiagram
 | `AssetRevenueProcessor` | `calculate_asset_revenue_demand_factor(asset, building_data, regional_population, demand_rules)` | Ativo, prédio e região | `float` | Mostrar/depurar impacto de demanda |
 | `AssetRevenueProcessor` | `calculate_asset_maturity_revenue_factor(asset)` | Ativo | `float` | Mostrar/depurar maturidade |
 | `AssetRevenueProcessor` | `advance_asset_maturity(asset)` | Ativo | Ativo atualizado | Progressão mensal de maturidade |
+
+## Terrenos e obras
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `ConstructionFlowProcessor` | `process_daily_progress(map_lots, player, npcs, building_types, date_text)` | Mapa, participantes, catálogo e data | `Dictionary` com `map_lots`, `player`, `npcs`, `construction_result` e `events` | Processar progresso diário e conclusão de obras sem engrossar o `GameState` |
+| `TerrainFlowProcessor` | `purchase_lot(lot_id, lot, participant, participant_id, date_text)` | Lote, participante e data | Resultado padronizado com lote, participante, evento e `updated_lots` | Compra direta de terreno pela fachada |
+| `TerrainFlowProcessor` | `construct_on_lot(lot_id, lot, building_data, building_id, participant, participant_id, date_text)` | Lote, construção, participante e data | Resultado padronizado com evento e motivo de recálculo | Construção direta concluída |
+| `TerrainFlowProcessor` | `start_construction_on_lot(lot_id, lot, map_lots, building_data, building_id, participant, participant_id, date_text)` | Lote principal, mapa, construção e participante | Resultado padronizado com lotes anexados/reservados | Início de obra com suporte a anexação |
+| `TerrainFlowProcessor` | `demolish_building_on_lot(primary_lot_id, lot, map_lots, participant, participant_id, date_text)` | Lote primário, mapa e participante | Resultado padronizado com evento e motivo de recálculo | Demolição e liberação de lotes anexados |
+| `TerrainFlowProcessor` | `reform_building_on_lot(primary_lot_id, lot, map_lots, building_data, building_id, participant, participant_id, date_text)` | Lote primário, mapa, construção alvo e participante | Resultado padronizado com obra de reforma | Reforma com possível anexação |
+| `TerrainFlowProcessor` | `fast_track_construction_on_lot(lot_id, lot, building_data, building_id, participant, participant_id, date_text)` | Obra ativa, construção e participante | Resultado padronizado com prazo reduzido e evento | Aceleração paga de obra |
+| `TerrainProcessor` | `get_building_lot_group(primary_lot, map_lots, building_data, participant_id, check_planned_building = true)` | Lote, mapa e construção | Grupo de lotes/UPT | Prévia de anexação para UI/NPC |
+| `TerrainProcessor` | `get_demolition_quote(lot)` / `get_reform_cost(lot, building_data)` | Lote e construção alvo | Custo | Cotações de demolição/reforma |
+
+## Valorização imobiliária
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `RealEstateValuationFlowProcessor` | `apply_annual_rent_valuation(player, npcs, building_types, regional_population, demand_rules, rent_rules, occupancy_rules)` | Jogador, NPCs, catálogo, retrato regional e regras | `Dictionary` com `player`, `npcs`, `lot_updates` e contadores | Revisão anual de aluguel/valorização sem engrossar o `GameState` |
+| `RealEstateValuationProcessor` | `apply_annual_rent_valuation(participant, building_types, regional_population, rent_rules = {})` | Participante, catálogo e retrato regional | `Dictionary` com participante e contagem | Atualizar base anual de aluguel de um participante |
+| `RealEstateValuationProcessor` | `recalculate_participant_land_values(participant, regional_population)` | Participante e retrato regional | `Dictionary` com participante, contagem e `lot_updates` | Recalcular valor de terrenos físicos |
+| `RealEstateValuationProcessor` | `calculate_real_estate_valuation_factor(asset, building_data, regional_population)` | Ativo, construção e retrato regional | `float` | Inspecionar fator de valorização local |
+
+## Operação de negócios
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `BusinessOperationFlowProcessor` | `process_monthly_operations(player, npcs, date_text, month, year)` | Jogador, NPCs e data do ciclo mensal | `Dictionary` com `player`, `npcs`, `lot_updates`, contadores e `events` | Orquestrar operação mensal de negócios sem engrossar o `GameState` |
+| `BusinessOperationProcessor` | `process_participant_operations(participant, date_text, month, year)` | Participante e data do ciclo mensal | `Dictionary` com `participant`, `updated_assets`, `lot_updates` e `events` | Check mensal de risco operacional de empreendimentos físicos |
+| `BusinessOperationProcessor` | `calculate_operational_risk(asset, participant)` | Ativo físico e participante | `Dictionary` com score, status, motivo, cobertura profissional e modo de falha | UI, testes e depuração de risco operacional |
+| `BusinessOperationProcessor` | `get_status_label(status)` | Status técnico (`stable`, `warning`, `critical`, `failed`) | Rótulo legível | Painéis e relatórios |
 
 ## Bancos e crédito
 
@@ -199,6 +242,14 @@ sequenceDiagram
 | `BankProcessor` | `build_collection_events(participant_id, result)` | ID e resultado de cobrança | `Array[Dictionary]` de eventos | Emissão pelo `GameState` |
 | `BankProcessor` | `calculate_total_debt(participant)` | Participante | `float` | Painéis financeiros |
 | `BankProcessor` | `get_active_contracts(participant)` | Participante | `Array[Dictionary]` | UI e relatórios |
+
+## Investimentos
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `InvestmentFlowProcessor` | `buy_player_stock(player, stock_data, ticker, quantity, date_text)` | Jogador, papel, quantidade e data | Resultado de compra com participante e evento pronto | Compra de papéis pela fachada do `GameState` |
+| `InvestmentFlowProcessor` | `sell_player_stock(player, stock_data, ticker, quantity, date_text)` | Jogador, papel, quantidade e data | Resultado de venda com participante e evento pronto | Venda de papéis pela fachada do `GameState` |
+| `InvestmentProcessor` | `build_market_summary(participant, stock_catalog)` | Participante e catálogo dinâmico | `Dictionary` de carteira/mercado | UI de Carteira e Bolsa Imperial |
 
 ## Profissionais
 

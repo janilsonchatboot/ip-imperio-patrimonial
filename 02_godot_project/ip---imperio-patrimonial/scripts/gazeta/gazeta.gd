@@ -20,6 +20,14 @@ func _ready() -> void:
 	EventBus.subscribe("auction_finalized", _on_auction_finalized)
 	EventBus.subscribe("lot_purchased", _on_lot_purchased)
 	EventBus.subscribe("building_constructed", _on_building_constructed)
+	EventBus.subscribe("business_operation_failed", _on_business_operation_failed)
+
+func _exit_tree() -> void:
+	EventBus.unsubscribe("public_land_auction_started", _on_public_land_auction_started)
+	EventBus.unsubscribe("auction_finalized", _on_auction_finalized)
+	EventBus.unsubscribe("lot_purchased", _on_lot_purchased)
+	EventBus.unsubscribe("building_constructed", _on_building_constructed)
+	EventBus.unsubscribe("business_operation_failed", _on_business_operation_failed)
 
 func clear_news() -> void:
 	news_items = []
@@ -163,6 +171,29 @@ func _on_building_constructed(data: Dictionary) -> void:
 		IMPORTANCE_MEDIUM,
 		true,
 		false
+	)
+
+func _on_business_operation_failed(data: Dictionary) -> void:
+	var participant_id := str(data.get("participant_id", ""))
+	var participant_name := _get_participant_name(participant_id)
+	var building_type := str(data.get("building_type", data.get("asset_id", "empreendimento")))
+	var lot_id := str(data.get("landplot_id", ""))
+	var reason := str(data.get("reason_label", "risco operacional elevado"))
+
+	publish_news(
+		TYPE_NEWS,
+		"Falha operacional atinge empreendimento",
+		"%s registrou falha operacional em %s no lote %s. Motivo: %s." % [
+			participant_name,
+			building_type,
+			lot_id,
+			reason
+		],
+		"negocios_catalogo",
+		_get_participants_from_values([participant_id]),
+		IMPORTANCE_HIGH,
+		true,
+		true
 	)
 
 func _create_news_id() -> String:
