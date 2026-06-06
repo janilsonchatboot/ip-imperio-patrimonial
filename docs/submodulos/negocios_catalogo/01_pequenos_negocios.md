@@ -13,6 +13,8 @@ Ativos de baixo custo e operação simples.
 - `property_types.csv` já marca pequenos negócios com `business_size = pequeno`.
 - Pequenos negócios de nível 1 não exigem contador no MVP.
 - Loja Pequena e Sala Comercial já usam demanda regional e maturação simples.
+- Pequenos negócios entram no check mensal de risco operacional; demanda baixa, maturidade inicial e estado visual ruim podem colocar o ativo em atenção/crítico/falha.
+- A aba Empreendimentos já exibe maturidade, demanda, risco e status operacional.
 
 ## Integrações esperadas
 
@@ -25,8 +27,8 @@ Ativos de baixo custo e operação simples.
 ## Pendências
 
 - Ampliar catálogo com mercearia, oficina simples e restaurante simples.
-- Exibir maturidade e demanda no painel.
-- Integrar falência operacional com leilões, reputação e Gazeta.
+- Calibrar risco por tipo de pequeno negócio.
+- Integrar falha operacional com recuperação, leilão forçado e reputação.
 
 ## Critério de conclusão
 

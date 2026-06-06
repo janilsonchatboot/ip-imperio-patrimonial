@@ -1,6 +1,6 @@
 extends Node
 
-const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
+const AssetRevenueFlowProcessor := preload("res://scripts/core/asset_revenue_flow_processor.gd")
 const AssetVisualStateProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
 const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
 const AuctionFlowProcessor := preload("res://scripts/core/auction_flow_processor.gd")
@@ -8,17 +8,22 @@ const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
 const BankFlowProcessor := preload("res://scripts/core/bank_flow_processor.gd")
 const BankProcessor := preload("res://scripts/core/bank_processor.gd")
 const BalanceCatalogLoader := preload("res://scripts/core/balance_catalog_loader.gd")
+const BusinessOperationFlowProcessor := preload("res://scripts/core/business_operation_flow_processor.gd")
+const BusinessOperationProcessor := preload("res://scripts/core/business_operation_processor.gd")
 const Calendar := preload("res://scripts/core/calendar.gd")
+const ConstructionFlowProcessor := preload("res://scripts/core/construction_flow_processor.gd")
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
 const EconomyProcessor := preload("res://scripts/core/economy_processor.gd")
 const ProfessionalProcessor := preload("res://scripts/professionals/professional_processor.gd")
 const ProfessionalFlowProcessor := preload("res://scripts/professionals/professional_flow_processor.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 const GameStateSnapshotProcessor := preload("res://scripts/core/game_state_snapshot_processor.gd")
+const GovernanceFlowProcessor := preload("res://scripts/core/governance_flow_processor.gd")
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
+const InvestmentFlowProcessor := preload("res://scripts/core/investment_flow_processor.gd")
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
-const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
+const RealEstateValuationFlowProcessor := preload("res://scripts/core/real_estate_valuation_flow_processor.gd")
 const MapState := preload("res://scripts/map/map_state.gd")
 const CivicLandmarkProcessor := preload("res://scripts/map/civic_landmark_processor.gd")
 const StrategicLandmarkProgressProcessor := preload("res://scripts/map/strategic_landmark_progress_processor.gd")
@@ -34,6 +39,7 @@ const PopulationNewsConnector := preload("res://scripts/population/population_ne
 const PropertyCatalogProcessor := preload("res://scripts/core/property_catalog_processor.gd")
 const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
 const RegionUnlockFlowProcessor := preload("res://scripts/map/region_unlock_flow_processor.gd")
+const TerrainFlowProcessor := preload("res://scripts/core/terrain_flow_processor.gd")
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
 
 const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
@@ -374,65 +380,18 @@ func _advance_calendar_day() -> Dictionary:
 	return calendar_result
 
 func _process_daily_construction_progress() -> Dictionary:
-	var construction_result := ConstructionProcessor.process_construction_progress(map_lots, building_types)
-	var construction_updated_lots: Dictionary = construction_result.get("updated_lots", {})
-	for lot_id in construction_updated_lots:
-		map_lots[lot_id] = construction_updated_lots[lot_id]
-
-	var completed_constructions: Array = construction_result.get("completed", [])
-	for completed in completed_constructions:
-		_apply_completed_construction(completed)
-	construction_result["completed"] = completed_constructions
-	return construction_result
-
-func _apply_completed_construction(completed: Dictionary) -> void:
-	var lot_id := str(completed.get("lot_id", ""))
-	if not lot_id.is_empty() and completed.has("lot"):
-		map_lots[lot_id] = completed["lot"]
-		_finalize_linked_lots_for_completed_construction(lot_id, completed["lot"])
-
-	var participant_id := str(completed.get("participant_id", ""))
-	var building_id := str(completed.get("building_id", ""))
-	if participant_id.is_empty() or building_id.is_empty():
-		return
-
-	var participant := _get_participant_by_id(participant_id)
-	var building_data := get_building_data(building_id)
-	if participant.is_empty() or building_data.is_empty():
-		return
-
-	var asset_id := "%s_%s" % [lot_id, building_id]
-	var building_asset := ConstructionProcessor.create_building_asset(asset_id, completed.get("lot", {}), building_data)
-	var updated_participant := Participant.add_asset(participant, building_asset)
-	updated_participant = Participant.record_transaction(
-		updated_participant,
-		_create_transaction("construction", -completed.get("cost", 0.0), "Construcao %s em %s" % [str(building_data.get("name", building_id)), lot_id], "expense", "construction", asset_id)
+	var flow_result := ConstructionFlowProcessor.process_daily_progress(
+		map_lots,
+		player,
+		npcs,
+		building_types,
+		get_game_date_text()
 	)
-	_set_participant_by_id(participant_id, updated_participant)
-	EventBus.emit(EventCatalog.BUILDING_CONSTRUCTED, {
-		"lot_id": lot_id,
-		"building_id": building_id,
-		"participant_id": participant_id,
-		"cost": completed.get("cost", 0.0),
-		"lot": completed.get("lot", {}),
-		"participant": updated_participant
-	})
-
-func _finalize_linked_lots_for_completed_construction(primary_lot_id: String, primary_lot: Dictionary) -> void:
-	var linked_lot_ids: Array = primary_lot.get("linked_lot_ids", [])
-	if linked_lot_ids.size() <= 1:
-		return
-	var building_id: String = str(primary_lot.get("building_type", primary_lot.get("planned_building_type", "")))
-	for linked_lot_id_data in linked_lot_ids:
-		var linked_lot_id: String = str(linked_lot_id_data)
-		if linked_lot_id == primary_lot_id or not map_lots.has(linked_lot_id):
-			continue
-		var linked_lot: Dictionary = map_lots[linked_lot_id].duplicate(true)
-		linked_lot["status"] = "owned"
-		linked_lot["reserved_by_lot_id"] = primary_lot_id
-		linked_lot["reserved_for_building_type"] = building_id
-		linked_lot["visual_state"] = "area_anexada_concluida"
-		map_lots[linked_lot_id] = linked_lot
+	map_lots = flow_result.get("map_lots", map_lots)
+	player = flow_result.get("player", player)
+	npcs = flow_result.get("npcs", npcs)
+	_emit_named_events(flow_result.get("events", []))
+	return flow_result.get("construction_result", {})
 
 func _emit_daily_domain_events(
 	construction_progress_result: Dictionary,
@@ -483,6 +442,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 		monthly_lots = get_monthly_active_map_lots()
 		regional_result = recalculate_regional_population_demand("monthly_visual_state", monthly_lots)
 	var revenue_result := recalculate_asset_revenues_from_regional_demand("monthly_cycle")
+	var business_operations_result := _process_monthly_business_operations()
 	var market_result: Dictionary = revenue_result.get("market_assets", {})
 	var player_monthly_result := _process_player_monthly_finances()
 	_emit_pending_bills_generated(player_monthly_result)
@@ -504,6 +464,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 		"pending_total": float(player_monthly_result.get("pending_total", 0.0)),
 		"regional_population": regional_result,
 		"asset_revenues": revenue_result,
+		"business_operations": business_operations_result,
 		"visual_state_changes": visual_state_result.get("changes", []),
 		"investment_market": market_result,
 		"npc_actions": npc_actions
@@ -541,65 +502,33 @@ func _apply_annual_rent_valuation() -> Dictionary:
 	if regional_population.is_empty():
 		recalculate_regional_population_demand("annual_rent_valuation")
 
-	var player_rent_result := RealEstateValuationProcessor.apply_annual_rent_valuation(
+	var result := RealEstateValuationFlowProcessor.apply_annual_rent_valuation(
 		player,
-		building_types,
-		regional_population,
-		rent_rules
-	)
-	player = player_rent_result.get("participant", player)
-	var player_revenue_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-		player,
+		npcs,
 		building_types,
 		regional_population,
 		demand_rules,
 		rent_rules,
-		occupancy_rules,
-		false
+		occupancy_rules
 	)
-	player = player_revenue_result.get("participant", player)
-	_apply_lot_updates(player_revenue_result.get("lot_updates", {}))
-
-	var updated_npcs: Array[Dictionary] = []
-	var updated_npc_rents := 0
-	var updated_npc_revenues := 0
-	for npc in npcs:
-		if typeof(npc) != TYPE_DICTIONARY:
-			continue
-		var npc_rent_result := RealEstateValuationProcessor.apply_annual_rent_valuation(
-			npc,
-			building_types,
-			regional_population,
-			rent_rules
-		)
-		var updated_npc: Dictionary = npc_rent_result.get("participant", npc)
-		var npc_revenue_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-			updated_npc,
-			building_types,
-			regional_population,
-			demand_rules,
-			rent_rules,
-			occupancy_rules,
-			false
-		)
-		updated_npc = npc_revenue_result.get("participant", updated_npc)
-		_apply_lot_updates(npc_revenue_result.get("lot_updates", {}))
-		updated_npcs.append(updated_npc)
-		updated_npc_rents += int(npc_rent_result.get("updated_assets", 0))
-		updated_npc_revenues += int(npc_revenue_result.get("updated_assets", 0))
-	npcs = updated_npcs
-
+	player = result.get("player", player)
+	npcs = result.get("npcs", npcs)
+	_apply_lot_updates(result.get("lot_updates", {}))
 	return {
-		"player_updated_rents": int(player_rent_result.get("updated_assets", 0)),
-		"player_updated_revenues": int(player_revenue_result.get("updated_assets", 0)),
-		"npc_updated_rents": updated_npc_rents,
-		"npc_updated_revenues": updated_npc_revenues
+		"player_updated_rents": int(result.get("player_updated_rents", 0)),
+		"player_updated_revenues": int(result.get("player_updated_revenues", 0)),
+		"npc_updated_rents": int(result.get("npc_updated_rents", 0)),
+		"npc_updated_revenues": int(result.get("npc_updated_revenues", 0))
 	}
 
 func _process_player_monthly_finances() -> Dictionary:
 	player = Participant.refresh_financials(player)
 	var gross_revenue := float(player.get("gross_monthly_revenue", player_monthly_income))
-	var monthly_cash_revenue := _calculate_monthly_cash_revenue_after_daily_sales(player, gross_revenue)
+	var monthly_cash_revenue := AssetRevenueFlowProcessor.calculate_monthly_cash_revenue_after_daily_sales(
+		player,
+		building_types,
+		gross_revenue
+	)
 	var monthly_costs := float(player.get("monthly_costs", 0.0))
 	var player_monthly_result := MonthlyCycleProcessor.process_player_monthly_cycle(
 		player,
@@ -645,86 +574,27 @@ func _emit_pending_bills_generated(player_monthly_result: Dictionary) -> void:
 	})
 
 func _process_daily_business_revenues() -> Dictionary:
-	var player_result := AssetRevenueProcessor.process_daily_business_revenues(
+	var result := AssetRevenueFlowProcessor.process_daily_business_revenues(
 		player,
+		npcs,
 		building_types,
 		get_game_date_text()
 	)
-	player = player_result.get("participant", player)
-
-	var updated_npcs: Array[Dictionary] = []
-	var npc_results: Array[Dictionary] = []
-	var npc_income := 0.0
-	for npc in npcs:
-		if typeof(npc) != TYPE_DICTIONARY:
-			continue
-		var npc_result := AssetRevenueProcessor.process_daily_business_revenues(
-			npc,
-			building_types,
-			get_game_date_text()
-		)
-		updated_npcs.append(npc_result.get("participant", npc))
-		npc_income += float(npc_result.get("income_received", 0.0))
-		if float(npc_result.get("income_received", 0.0)) > 0.0:
-			npc_results.append({
-				"participant_id": str(npc.get("id", "")),
-				"income_received": float(npc_result.get("income_received", 0.0)),
-				"asset_count": int(npc_result.get("asset_count", 0))
-			})
-	npcs = updated_npcs
-
-	return {
-		"player_income": float(player_result.get("income_received", 0.0)),
-		"player_asset_count": int(player_result.get("asset_count", 0)),
-		"player_details": player_result.get("details", []),
-		"npc_income": npc_income,
-		"npc_results": npc_results
-	}
-
-func _calculate_monthly_cash_revenue_after_daily_sales(participant: Dictionary, gross_revenue: float) -> float:
-	if gross_revenue <= 0.0:
-		return gross_revenue
-	var daily_business_monthly_revenue := AssetRevenueProcessor.calculate_daily_business_monthly_revenue(
-		participant,
-		building_types
-	)
-	return max(0.0, gross_revenue - daily_business_monthly_revenue)
+	player = result.get("player", player)
+	npcs = result.get("npcs", npcs)
+	return result
 
 func _apply_monthly_governance() -> void:
-	var governance_result: Dictionary = GovernanceProcessor.process_monthly_governance(
+	var governance_result := GovernanceFlowProcessor.process_monthly_governance(
 		player,
 		npcs,
 		governance_rules,
 		current_month,
 		current_year
 	)
-	var player_gov: Dictionary = governance_result.get("player", {})
-	if not player_gov.is_empty():
-		player = player_gov.get("participant", player)
-		_emit_governance_participant_events("player", player_gov)
-
-	var npc_results: Array = governance_result.get("npcs", [])
-	for npc_result in npc_results:
-		var npc_id := str(npc_result.get("participant_id", ""))
-		if npc_id.is_empty():
-			continue
-		var updated_npc: Dictionary = npc_result.get("participant", {})
-		if not updated_npc.is_empty():
-			_set_participant_by_id(npc_id, updated_npc)
-		_emit_governance_participant_events(npc_id, npc_result)
-
-func _emit_governance_participant_events(participant_id: String, governance_data: Dictionary) -> void:
-	var fines: Array = governance_data.get("fines", [])
-	for fine in fines:
-		EventBus.emit(EventCatalog.GOVERNANCE_FINE_APPLIED, fine)
-
-	if governance_data.get("legal_state_changed", false):
-		EventBus.emit(EventCatalog.GOVERNANCE_LEGAL_STATE_CHANGED, {
-			"participant_id": participant_id,
-			"previous_state": governance_data.get("previous_legal_state", "regular"),
-			"new_state": governance_data.get("new_legal_state", "regular"),
-			"infraction_count": governance_data.get("infractions_detected", 0)
-		})
+	player = governance_result.get("player", player)
+	npcs = governance_result.get("npcs", npcs)
+	_emit_named_events(governance_result.get("events", []))
 
 func _emit_month_processed(monthly_cycle_result: Dictionary) -> void:
 	var economy_result: Dictionary = monthly_cycle_result.get("economy_result", {})
@@ -760,6 +630,12 @@ func _emit_day_finished(month_changed: bool, year_changed: bool) -> void:
 	}
 	EventBus.emit(EventCatalog.DAY_ENDED, payload)
 	EventBus.emit(EventCatalog.DAY_ADVANCED, payload)
+
+func _emit_named_events(events: Array) -> void:
+	for event in events:
+		if typeof(event) != TYPE_DICTIONARY:
+			continue
+		EventBus.emit(str(event.get("name", "")), event.get("data", {}))
 
 func get_state_snapshot() -> Dictionary:
 	return GameStateSnapshotProcessor.build_snapshot(
@@ -837,7 +713,11 @@ func _process_npc_monthly_income() -> void:
 			continue
 		var npc_id := str(npc.get("id", ""))
 		var gross_revenue := float(npc.get("gross_monthly_revenue", 0.0))
-		cash_revenue_overrides[npc_id] = _calculate_monthly_cash_revenue_after_daily_sales(npc, gross_revenue)
+		cash_revenue_overrides[npc_id] = AssetRevenueFlowProcessor.calculate_monthly_cash_revenue_after_daily_sales(
+			npc,
+			building_types,
+			gross_revenue
+		)
 	var npc_monthly_result := MonthlyCycleProcessor.process_npc_monthly_cycle(
 		npcs,
 		tax_rules,
@@ -1118,86 +998,28 @@ func purchase_lot(lot_id: String, participant_id: String = "player") -> Dictiona
 	ensure_map_lots_initialized()
 	var lot := get_lot_state(lot_id)
 	var participant := _get_participant_by_id(participant_id)
-	var purchase_result := TerrainProcessor.purchase_lot(lot, participant, participant_id, get_game_date_text())
-	if not bool(purchase_result.get("ok", false)):
-		return purchase_result
-
-	var updated_lot: Dictionary = purchase_result.get("lot", lot)
-	var updated_participant: Dictionary = purchase_result.get("participant", participant)
-	map_lots[lot_id] = updated_lot.duplicate(true)
-	_set_participant_by_id(participant_id, updated_participant)
-
-	var result := {
-		"ok": true,
-		"lot_id": lot_id,
-		"participant_id": participant_id,
-		"price": float(purchase_result.get("price", 0.0)),
-		"lot": get_lot_state(lot_id),
-		"participant": _get_participant_by_id(participant_id)
-	}
-	EventBus.emit(EventCatalog.LOT_PURCHASED, result)
-	return result
+	var flow_result := TerrainFlowProcessor.purchase_lot(lot_id, lot, participant, participant_id, get_game_date_text())
+	return _apply_terrain_flow_result(flow_result, participant_id)
 
 func construct_on_lot(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
 	var lot := get_lot_state(lot_id)
 	var building_data := get_building_data(building_id)
 	var participant := _get_participant_by_id(participant_id)
-	var construction_result := TerrainProcessor.construct_on_lot(lot, building_data, building_id, participant, participant_id, get_game_date_text())
-	if not bool(construction_result.get("ok", false)):
-		return construction_result
-
-	var updated_lot: Dictionary = construction_result.get("lot", lot)
-	var updated_participant: Dictionary = construction_result.get("participant", participant)
-	map_lots[lot_id] = updated_lot.duplicate(true)
-	_set_participant_by_id(participant_id, updated_participant)
-
-	var result := {
-		"ok": true,
-		"lot_id": lot_id,
-		"building_id": building_id,
-		"participant_id": participant_id,
-		"cost": float(construction_result.get("cost", 0.0)),
-		"lot": get_lot_state(lot_id),
-		"participant": _get_participant_by_id(participant_id)
-	}
-	EventBus.emit(EventCatalog.BUILDING_CONSTRUCTED, result)
-	recalculate_regional_population_demand("building_constructed")
-	recalculate_asset_revenues_from_regional_demand("building_constructed")
-	return result
+	var flow_result := TerrainFlowProcessor.construct_on_lot(
+		lot_id, lot, building_data, building_id, participant, participant_id, get_game_date_text()
+	)
+	return _apply_terrain_flow_result(flow_result, participant_id)
 
 func start_construction_on_lot(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
 	var lot := get_lot_state(lot_id)
 	var building_data := get_building_data(building_id)
 	var participant := _get_participant_by_id(participant_id)
-	var construction_result := TerrainProcessor.start_construction_on_lot_group(lot, map_lots, building_data, building_id, participant, participant_id, get_game_date_text())
-	if not bool(construction_result.get("ok", false)):
-		return construction_result
-
-	var updated_lot: Dictionary = construction_result.get("lot", lot)
-	var updated_participant: Dictionary = construction_result.get("participant", participant)
-	var updated_lots: Dictionary = construction_result.get("updated_lots", {})
-	for updated_lot_id in updated_lots.keys():
-		map_lots[str(updated_lot_id)] = (updated_lots[updated_lot_id] as Dictionary).duplicate(true)
-	if updated_lots.is_empty():
-		map_lots[lot_id] = updated_lot.duplicate(true)
-	_set_participant_by_id(participant_id, updated_participant)
-
-	var result := {
-		"ok": true,
-		"lot_id": lot_id,
-		"building_id": building_id,
-		"participant_id": participant_id,
-		"cost": float(construction_result.get("cost", 0.0)),
-		"construction_days": int(construction_result.get("construction_days", 0)),
-		"lot": get_lot_state(lot_id),
-		"updated_lots": updated_lots,
-		"lot_group": construction_result.get("lot_group", {}),
-		"participant": _get_participant_by_id(participant_id)
-	}
-	EventBus.emit(EventCatalog.CONSTRUCTION_STARTED, result)
-	return result
+	var flow_result := TerrainFlowProcessor.start_construction_on_lot(
+		lot_id, lot, map_lots, building_data, building_id, participant, participant_id, get_game_date_text()
+	)
+	return _apply_terrain_flow_result(flow_result, participant_id)
 
 func get_building_lot_group_preview(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1219,36 +1041,10 @@ func demolish_building_on_lot(lot_id: String, participant_id: String = "player")
 	var primary_lot_id: String = _get_primary_building_lot_id(lot_id)
 	var lot := get_lot_state(primary_lot_id)
 	var participant := _get_participant_by_id(participant_id)
-	var demolition_result := TerrainProcessor.demolish_building_group(
-		lot,
-		map_lots,
-		participant,
-		participant_id,
-		get_game_date_text()
+	var flow_result := TerrainFlowProcessor.demolish_building_on_lot(
+		primary_lot_id, lot, map_lots, participant, participant_id, get_game_date_text()
 	)
-	if not bool(demolition_result.get("ok", false)):
-		return demolition_result
-
-	var updated_lots: Dictionary = demolition_result.get("updated_lots", {})
-	for updated_lot_id in updated_lots.keys():
-		map_lots[str(updated_lot_id)] = (updated_lots[updated_lot_id] as Dictionary).duplicate(true)
-	_set_participant_by_id(participant_id, demolition_result.get("participant", participant))
-
-	var result := {
-		"ok": true,
-		"operation": "demolition",
-		"lot_id": primary_lot_id,
-		"building_id": str(demolition_result.get("building_id", "")),
-		"participant_id": participant_id,
-		"cost": float(demolition_result.get("cost", 0.0)),
-		"lot": get_lot_state(primary_lot_id),
-		"updated_lots": updated_lots,
-		"participant": _get_participant_by_id(participant_id)
-	}
-	EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, result)
-	recalculate_regional_population_demand("building_demolished")
-	recalculate_asset_revenues_from_regional_demand("building_demolished")
-	return result
+	return _apply_terrain_flow_result(flow_result, participant_id)
 
 func get_reform_lot_group_preview(lot_id: String, building_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1271,7 +1067,8 @@ func reform_building_on_lot(lot_id: String, building_id: String, participant_id:
 	var primary_lot_id: String = _get_primary_building_lot_id(lot_id)
 	var lot := get_lot_state(primary_lot_id)
 	var participant := _get_participant_by_id(participant_id)
-	var reform_result := TerrainProcessor.reform_building_group(
+	var flow_result := TerrainFlowProcessor.reform_building_on_lot(
+		primary_lot_id,
 		lot,
 		map_lots,
 		get_building_data(building_id),
@@ -1280,30 +1077,7 @@ func reform_building_on_lot(lot_id: String, building_id: String, participant_id:
 		participant_id,
 		get_game_date_text()
 	)
-	if not bool(reform_result.get("ok", false)):
-		return reform_result
-
-	var updated_lots: Dictionary = reform_result.get("updated_lots", {})
-	for updated_lot_id in updated_lots.keys():
-		map_lots[str(updated_lot_id)] = (updated_lots[updated_lot_id] as Dictionary).duplicate(true)
-	_set_participant_by_id(participant_id, reform_result.get("participant", participant))
-
-	var result := {
-		"ok": true,
-		"operation": "reform",
-		"lot_id": primary_lot_id,
-		"building_id": building_id,
-		"previous_building_id": str(reform_result.get("previous_building_id", "")),
-		"participant_id": participant_id,
-		"cost": float(reform_result.get("cost", 0.0)),
-		"construction_days": int(reform_result.get("construction_days", 0)),
-		"lot": get_lot_state(primary_lot_id),
-		"updated_lots": updated_lots,
-		"lot_group": reform_result.get("lot_group", {}),
-		"participant": _get_participant_by_id(participant_id)
-	}
-	EventBus.emit(EventCatalog.CONSTRUCTION_STARTED, result)
-	return result
+	return _apply_terrain_flow_result(flow_result, participant_id)
 
 func get_construction_fast_track_quote(lot_id: String) -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1316,36 +1090,16 @@ func fast_track_construction_on_lot(lot_id: String, participant_id: String = "pl
 	var lot := get_lot_state(lot_id)
 	var building_id := str(lot.get("planned_building_type", ""))
 	var participant := _get_participant_by_id(participant_id)
-	var fast_track_result := TerrainProcessor.fast_track_construction(
+	var flow_result := TerrainFlowProcessor.fast_track_construction_on_lot(
+		lot_id,
 		lot,
 		get_building_data(building_id),
+		building_id,
 		participant,
 		participant_id,
 		get_game_date_text()
 	)
-	if not bool(fast_track_result.get("ok", false)):
-		return fast_track_result
-
-	var updated_lot: Dictionary = fast_track_result.get("lot", lot)
-	var updated_participant: Dictionary = fast_track_result.get("participant", participant)
-	map_lots[lot_id] = updated_lot.duplicate(true)
-	_set_participant_by_id(participant_id, updated_participant)
-
-	var result := {
-		"ok": true,
-		"lot_id": lot_id,
-		"building_id": building_id,
-		"participant_id": participant_id,
-		"cost": float(fast_track_result.get("cost", 0.0)),
-		"reduced_days": int(fast_track_result.get("reduced_days", 0)),
-		"remaining_days": int(fast_track_result.get("remaining_days", 0)),
-		"new_remaining_days": int(fast_track_result.get("new_remaining_days", 0)),
-		"lot": get_lot_state(lot_id),
-		"updated_lots": {lot_id: get_lot_state(lot_id)},
-		"participant": _get_participant_by_id(participant_id)
-	}
-	EventBus.emit(EventCatalog.CONSTRUCTION_PROGRESS_UPDATED, result)
-	return result
+	return _apply_terrain_flow_result(flow_result, participant_id)
 
 func start_public_land_auction(lot_id: String, requested_by: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1795,34 +1549,22 @@ func get_player_stock_market_summary() -> Dictionary:
 
 func buy_player_stock(ticker: String, quantity: int) -> Dictionary:
 	var stock_data := get_stock_data(ticker.to_upper())
-	var result := InvestmentProcessor.buy_stock(player, stock_data, quantity, get_game_date_text())
+	var result := InvestmentFlowProcessor.buy_player_stock(player, stock_data, ticker, quantity, get_game_date_text())
 	if not bool(result.get("ok", false)):
 		return result
 
 	player = result.get("participant", player)
-	EventBus.emit(EventCatalog.STOCK_PURCHASED, {
-		"participant_id": "player",
-		"ticker": str(result.get("ticker", ticker.to_upper())),
-		"quantity": int(result.get("quantity", 0)),
-		"amount": float(result.get("amount", 0.0)),
-		"price": float(result.get("price", 0.0))
-	})
+	_emit_named_events(result.get("events", []))
 	return result
 
 func sell_player_stock(ticker: String, quantity: int) -> Dictionary:
 	var stock_data := get_stock_data(ticker.to_upper())
-	var result := InvestmentProcessor.sell_stock(player, stock_data, quantity, get_game_date_text())
+	var result := InvestmentFlowProcessor.sell_player_stock(player, stock_data, ticker, quantity, get_game_date_text())
 	if not bool(result.get("ok", false)):
 		return result
 
 	player = result.get("participant", player)
-	EventBus.emit(EventCatalog.STOCK_SOLD, {
-		"participant_id": "player",
-		"ticker": str(result.get("ticker", ticker.to_upper())),
-		"quantity": int(result.get("quantity", 0)),
-		"amount": float(result.get("amount", 0.0)),
-		"price": float(result.get("price", 0.0))
-	})
+	_emit_named_events(result.get("events", []))
 	return result
 
 func get_neighborhoods() -> Dictionary:
@@ -1975,6 +1717,41 @@ func _process_monthly_asset_visual_states() -> Dictionary:
 		var change: Dictionary = change_data
 		EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, change.duplicate(true))
 	return result
+
+func _process_monthly_business_operations() -> Dictionary:
+	var result := BusinessOperationFlowProcessor.process_monthly_operations(
+		player,
+		npcs,
+		get_game_date_text(),
+		current_month,
+		current_year
+	)
+	player = result.get("player", player)
+	npcs = result.get("npcs", npcs)
+	_apply_lot_updates(result.get("lot_updates", {}))
+	_emit_business_operation_events(result.get("events", []))
+
+	return {
+		"player_updated_assets": int(result.get("player_updated_assets", 0)),
+		"npc_updated_assets": int(result.get("npc_updated_assets", 0)),
+		"events": int((result.get("events", []) as Array).size())
+	}
+
+func _emit_business_operation_events(events: Array) -> void:
+	for event_data in events:
+		if typeof(event_data) != TYPE_DICTIONARY:
+			continue
+		var event: Dictionary = event_data.duplicate(true)
+		EventBus.emit(EventCatalog.BUSINESS_OPERATION_STATUS_CHANGED, event)
+		if str(event.get("status", "")) == BusinessOperationProcessor.STATUS_FAILED:
+			EventBus.emit(EventCatalog.BUSINESS_OPERATION_FAILED, event)
+			EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, {
+				"lot_id": str(event.get("landplot_id", "")),
+				"previous_state": "",
+				"new_state": BusinessOperationProcessor.FAILED_VISUAL_STATE,
+				"reason": "business_operation_failed",
+				"owner_id": str(event.get("participant_id", ""))
+			})
 
 func _sync_asset_visual_state_for_lot(lot_id: String, visual_state: String, reason: String = "") -> void:
 	var lot := get_lot_state(lot_id)
@@ -2141,65 +1918,26 @@ func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") 
 	if regional_population.is_empty():
 		recalculate_regional_population_demand("asset_revenue")
 
-	var player_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-		player, building_types, regional_population, demand_rules, rent_rules, occupancy_rules
+	var flow_result := AssetRevenueFlowProcessor.recalculate_city_asset_market(
+		player,
+		npcs,
+		map_lots,
+		building_types,
+		regional_population,
+		demand_rules,
+		rent_rules,
+		occupancy_rules,
+		stock_types,
+		AuctionProcessor.get_concession_catalog(),
+		reason
 	)
-	player = player_result.get("participant", player)
-	_apply_lot_updates(player_result.get("lot_updates", {}))
-	var player_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(player, regional_population)
-	player = player_land_result.get("participant", player)
-	_apply_lot_updates(player_land_result.get("lot_updates", {}))
+	player = flow_result.get("player", player)
+	npcs = flow_result.get("npcs", npcs)
+	map_lots = flow_result.get("map_lots", map_lots)
 
-	var updated_npcs: Array[Dictionary] = []
-	var updated_npc_assets := 0
-	for npc in npcs:
-		if typeof(npc) != TYPE_DICTIONARY:
-			continue
-		var npc_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-			npc, building_types, regional_population, demand_rules, rent_rules, occupancy_rules
-		)
-		var updated_npc: Dictionary = npc_result.get("participant", npc)
-		_apply_lot_updates(npc_result.get("lot_updates", {}))
-		var npc_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(updated_npc, regional_population)
-		updated_npc = npc_land_result.get("participant", updated_npc)
-		_apply_lot_updates(npc_land_result.get("lot_updates", {}))
-		updated_npcs.append(updated_npc)
-		updated_npc_assets += int(npc_result.get("updated_assets", 0)) + int(npc_land_result.get("updated_assets", 0))
-	npcs = updated_npcs
-	var updated_map_lands := _recalculate_map_lot_market_values_from_regional_growth()
-	var market_result := recalculate_investment_market_from_city(reason)
-
-	var result := {
-		"reason": reason,
-		"player_updated_assets": int(player_result.get("updated_assets", 0)) + int(player_land_result.get("updated_assets", 0)),
-		"npc_updated_assets": updated_npc_assets,
-		"map_lot_market_values": updated_map_lands,
-		"market_assets": market_result
-	}
+	var result: Dictionary = flow_result.get("summary", {})
 	EventBus.emit(EventCatalog.ASSET_REVENUES_RECALCULATED, result)
 	return result
-
-func _recalculate_map_lot_market_values_from_regional_growth() -> int:
-	var updated_lots := 0
-	for lot_id in map_lots.keys():
-		var lot: Dictionary = map_lots.get(lot_id, {})
-		if lot.is_empty():
-			continue
-		var base_market_value := float(lot.get("base_market_value", lot.get("price", 0.0)))
-		if base_market_value <= 0.0:
-			base_market_value = float(lot.get("market_value", 0.0))
-		if base_market_value <= 0.0:
-			continue
-
-		var valuation_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(lot, {}, regional_population)
-		var adjusted_market_value := _round_to(base_market_value * valuation_factor, 2)
-		var updated_lot := lot.duplicate(true)
-		updated_lot["base_market_value"] = base_market_value
-		updated_lot["market_value"] = adjusted_market_value
-		updated_lot["valuation_factor"] = valuation_factor
-		map_lots[lot_id] = updated_lot
-		updated_lots += 1
-	return updated_lots
 
 func recalculate_investment_market_from_city(reason: String = "manual") -> Dictionary:
 	if regional_population.is_empty():
@@ -2207,32 +1945,16 @@ func recalculate_investment_market_from_city(reason: String = "manual") -> Dicti
 	var dynamic_stocks := _get_dynamic_stock_catalog()
 	var dynamic_concessions := _get_dynamic_concession_catalog()
 
-	var player_result := InvestmentProcessor.recalculate_participant_market_assets(
+	var flow_result := AssetRevenueFlowProcessor.recalculate_investment_market(
 		player,
+		npcs,
 		dynamic_stocks,
-		dynamic_concessions
+		dynamic_concessions,
+		reason
 	)
-	player = player_result.get("participant", player)
-
-	var updated_npcs: Array[Dictionary] = []
-	var npc_updated_assets := 0
-	for npc in npcs:
-		if typeof(npc) != TYPE_DICTIONARY:
-			continue
-		var npc_result := InvestmentProcessor.recalculate_participant_market_assets(
-			npc,
-			dynamic_stocks,
-			dynamic_concessions
-		)
-		updated_npcs.append(npc_result.get("participant", npc))
-		npc_updated_assets += int(npc_result.get("updated_assets", 0))
-	npcs = updated_npcs
-
-	return {
-		"reason": reason,
-		"player_updated_assets": int(player_result.get("updated_assets", 0)),
-		"npc_updated_assets": npc_updated_assets
-	}
+	player = flow_result.get("player", player)
+	npcs = flow_result.get("npcs", npcs)
+	return flow_result.get("summary", {})
 
 func _get_dynamic_stock_catalog() -> Dictionary:
 	if regional_population.is_empty():
@@ -2448,10 +2170,7 @@ func _process_monthly_credit_collection() -> void:
 
 ## Emite eventos de crédito baseados no resultado da cobrança mensal.
 func _emit_bank_events(events: Array) -> void:
-	for event in events:
-		if typeof(event) != TYPE_DICTIONARY:
-			continue
-		EventBus.emit(str(event.get("name", "")), event.get("data", {}))
+	_emit_named_events(events)
 
 ## Solicita um empréstimo para o jogador.
 ## Retorna dicionário com resultado da operação.
@@ -2509,6 +2228,18 @@ func _apply_lot_updates(lot_updates: Dictionary) -> void:
 		for key in update:
 			lot[key] = update[key]
 		map_lots[lot_id] = lot
+
+func _apply_terrain_flow_result(flow_result: Dictionary, participant_id: String) -> Dictionary:
+	if not bool(flow_result.get("ok", false)):
+		return flow_result
+	_apply_lot_updates(flow_result.get("updated_lots", {}))
+	_set_participant_by_id(participant_id, flow_result.get("participant", _get_participant_by_id(participant_id)))
+	_emit_named_events(flow_result.get("events", []))
+	var recalculate_reason := str(flow_result.get("recalculate_reason", ""))
+	if not recalculate_reason.is_empty():
+		recalculate_regional_population_demand(recalculate_reason)
+		recalculate_asset_revenues_from_regional_demand(recalculate_reason)
+	return flow_result.get("result", flow_result)
 
 func _get_participant_by_id(participant_id: String) -> Dictionary:
 	if participant_id == "player":

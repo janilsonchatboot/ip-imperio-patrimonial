@@ -45,3 +45,9 @@ venv/
 # Manter pastas vazias
 !13_builds/.gitkeep
 !06_exportacoes/.gitkeep
+
+# Arquivos locais
+.vscode/
+*.pdf
+* (1).html
+*.base

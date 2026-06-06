@@ -234,6 +234,33 @@ const LOT_VISUAL_STATE_CHANGED := "lot_visual_state_changed"
 # }
 
 # ═══════════════════════════════════════════════════════════
+# MÓDULO 8 — NEGÓCIOS E CATÁLOGO DE ATIVOS
+# ═══════════════════════════════════════════════════════════
+
+## Status operacional de um empreendimento foi recalculado ou mudou de faixa.
+## Emitido por: GameState._process_monthly_business_operations()
+const BUSINESS_OPERATION_STATUS_CHANGED := "business_operation_status_changed"
+# Payload: {
+#   "participant_id": String,
+#   "participant_name": String,
+#   "asset_id": String,
+#   "building_type": String,
+#   "landplot_id": String,
+#   "status": String,            # stable, warning, critical, failed
+#   "status_label": String,
+#   "risk_score": float,
+#   "reason_label": String,
+#   "date": String,
+#   "month": int,
+#   "year": int,
+# }
+
+## Empreendimento entrou em falha operacional.
+## Emitido por: GameState._process_monthly_business_operations()
+const BUSINESS_OPERATION_FAILED := "business_operation_failed"
+# Payload: mesmo contrato de BUSINESS_OPERATION_STATUS_CHANGED.
+
+# ═══════════════════════════════════════════════════════════
 # MÓDULO 13 — LEILÕES
 # ═══════════════════════════════════════════════════════════
 
@@ -679,6 +706,8 @@ static var ALL_EVENTS: Dictionary = {
 	CONSTRUCTION_PROGRESS_UPDATED: "Módulo 4 — Construções",
 	BUILDING_CONSTRUCTED: "Módulo 4 — Construções",
 	LOT_VISUAL_STATE_CHANGED: "Módulo 5 — Estados Visuais",
+	BUSINESS_OPERATION_STATUS_CHANGED: "Módulo 8 — Negócios",
+	BUSINESS_OPERATION_FAILED: "Módulo 8 — Negócios",
 	PUBLIC_LAND_AUCTION_STARTED: "Módulo 13 — Leilões",
 	CONCESSION_AUCTION_STARTED: "Módulo 13 — Leilões",
 	PRIVATE_SALE_AUCTION_STARTED: "Módulo 13 — Leilões",

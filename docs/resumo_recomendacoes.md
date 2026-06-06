@@ -13,6 +13,12 @@ Recomendações imediatas:
 4. Manter testes: GUT no Godot e `pytest` para simulações externas (feito).
 5. Usar `PAINEL_IP.md`, `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` e `docs/status_modulos_implementacao.md` como guias vivos. O antigo `issues_todo.md` foi movido para histórico.
 
+Roadmap técnico contínuo:
+
+- Registrar e acompanhar dívida técnica em `docs/referencias/roadmap_tecnico.md`.
+- Prioridade atual: reduzir gradualmente o `GameState` para fachada fina, com extrações pequenas e testadas.
+- Mapa 50x40 e CSV -> JSON permanecem monitorados, mas dependem de profiler ou dor recorrente antes de virarem refatoração prioritária.
+
 Atualização 2026-05-25:
 
 - Criada documentação individual de submódulos em `docs/submodulos/`.

@@ -238,10 +238,14 @@ func _add_venture_item(asset: Dictionary) -> void:
 	var lot_label := _get_asset_lot_label(asset)
 	var maturity: float = float(asset.get("business_maturity", 100.0))
 	var demand_factor: float = float(asset.get("demand_revenue_factor", 1.0))
+	var operational_risk: float = float(asset.get("operational_risk_score", asset.get("failure_risk", 0.0)))
+	var operational_status := str(asset.get("operational_status_label", "Estável"))
+	var professional_status := str(asset.get("operational_professional_status_label", "sem exigência"))
+	var operational_reason := str(asset.get("operational_reason_label", "operação estável"))
 
 	var item := PanelContainer.new()
 	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item.custom_minimum_size = Vector2(0, 106)
+	item.custom_minimum_size = Vector2(0, 126)
 	item.add_theme_stylebox_override("panel", _UIStyle.make_inner_panel_style(0.48))
 	_content_container.add_child(item)
 
@@ -296,11 +300,15 @@ func _add_venture_item(asset: Dictionary) -> void:
 	box.add_child(flow_label)
 
 	var details_label := Label.new()
-	details_label.text = "Utilidades %s | IPTU %s | Maturidade %.0f%% | Demanda %.2fx" % [
+	details_label.text = "Utilidades %s | IPTU %s | Maturidade %.0f%% | Demanda %.2fx\nRisco %.0f%% | Operação %s | Prof. %s | %s" % [
 		_BaseVM.format_money(float(values.get("base_cost", 0.0))),
 		_BaseVM.format_money(float(values.get("property_tax", 0.0))),
 		maturity,
 		demand_factor,
+		operational_risk * 100.0,
+		operational_status,
+		professional_status,
+		operational_reason,
 	]
 	details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UIStyle.style_label(details_label, _UIStyle.PARCHMENT_DIM, 11)
