@@ -167,6 +167,16 @@ sequenceDiagram
 | `GovernanceProcessor` | `process_monthly_governance(player_participant, npc_participants, rules, month, year)` | Jogador, NPCs, regras e data | `Dictionary` com resultado do jogador e lista de NPCs | Multas, reputação institucional e estados legais no mês |
 | `GovernanceProcessor` | `try_regularize_participant(participant, rules = {})` | Participante e regras opcionais | `Dictionary` com `participant`, `regularized`, estados e razão | Regularização após quitar pendências |
 
+## Desenvolvimento regional
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `RegionalDevelopmentFlowProcessor` | `build_strategic_landmark_catalog(civic_landmarks_built)` | Marcos cívicos construídos | `Array[Dictionary]` de marcos base + regionais | Catálogo visual de marcos estratégicos |
+| `RegionalDevelopmentFlowProcessor` | `recalculate_population_demand(source_lots, neighborhoods, building_types, population_rules, demand_rules, urban_growth_rules, occupancy_rules, previous_regional_population, jobs_rules, decay_rules, civic_landmarks_built, strategic_landmark_projects, date_text, current_day, current_month, current_year, reason)` | Mapa, catálogos regionais, regras e estado anterior | `Dictionary` com população regional, marcos/projetos atualizados, resultado e `events` | Recalcular população, demanda, vocação dinâmica e marcos sem engrossar o `GameState` |
+| `RegionalDevelopmentFlowProcessor` | `sync_civic_landmarks_from_population(regional_population, civic_landmarks_built, strategic_landmark_projects, map_lots, date_text, current_day, current_month, current_year, reason)` | População regional e estado de marcos | `Dictionary` com marcos/projetos atualizados e `events` | Criar marcos cívicos e iniciar projetos derivados |
+| `RegionalDevelopmentFlowProcessor` | `sync_strategic_landmark_projects(map_lots, strategic_landmark_projects, civic_landmarks_built, date_text, current_day, current_month, current_year, reason)` | Mapa, projetos e catálogo regional | `Dictionary` com projetos, `sync_result` e `events` | Sincronizar projetos estratégicos disponíveis |
+| `RegionalDevelopmentFlowProcessor` | `process_strategic_landmark_progress(strategic_landmark_projects, date_text)` | Projetos e data | `Dictionary` com projetos e `progress_result` | Avanço diário de obras estratégicas |
+
 ## Participantes
 
 | Classe | Função | Entrada principal | Retorno | Usar para |

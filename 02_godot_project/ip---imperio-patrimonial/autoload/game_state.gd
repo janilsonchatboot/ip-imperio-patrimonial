@@ -25,8 +25,6 @@ const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const RealEstateValuationFlowProcessor := preload("res://scripts/core/real_estate_valuation_flow_processor.gd")
 const MapState := preload("res://scripts/map/map_state.gd")
-const CivicLandmarkProcessor := preload("res://scripts/map/civic_landmark_processor.gd")
-const StrategicLandmarkProgressProcessor := preload("res://scripts/map/strategic_landmark_progress_processor.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
 const NpcAuctionExecutor := preload("res://scripts/npcs/npc_auction_executor.gd")
@@ -34,9 +32,9 @@ const NpcCatalog := preload("res://scripts/npcs/npc_catalog.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
 const NpcRelationshipProcessor := preload("res://scripts/npcs/npc_relationship_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
-const PopulationSystem := preload("res://scripts/population/population_system.gd")
 const PopulationNewsConnector := preload("res://scripts/population/population_news_connector.gd")
 const PropertyCatalogProcessor := preload("res://scripts/core/property_catalog_processor.gd")
+const RegionalDevelopmentFlowProcessor := preload("res://scripts/core/regional_development_flow_processor.gd")
 const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
 const RegionUnlockFlowProcessor := preload("res://scripts/map/region_unlock_flow_processor.gd")
 const TerrainFlowProcessor := preload("res://scripts/core/terrain_flow_processor.gd")
@@ -1799,23 +1797,7 @@ func get_civic_landmarks_snapshot() -> Dictionary:
 	return civic_landmarks_built.duplicate(true)
 
 func get_strategic_landmark_catalog() -> Array[Dictionary]:
-	var landmarks: Array[Dictionary] = StrategicLandmarkProgressProcessor.get_base_landmarks()
-	for region_value in civic_landmarks_built.values():
-		if typeof(region_value) != TYPE_DICTIONARY:
-			continue
-		var region_landmarks: Dictionary = region_value
-		for landmark_value in region_landmarks.values():
-			if typeof(landmark_value) != TYPE_DICTIONARY:
-				continue
-			var landmark: Dictionary = landmark_value
-			landmarks.append({
-				"node_name": str(landmark.get("node_name", landmark.get("id", ""))),
-				"region_id": str(landmark.get("region_id", "")),
-				"kind": str(landmark.get("kind", "")),
-				"anchor_x": float(landmark.get("anchor_x", 0.5)),
-				"anchor_z": float(landmark.get("anchor_z", 0.5))
-			})
-	return landmarks
+	return RegionalDevelopmentFlowProcessor.build_strategic_landmark_catalog(civic_landmarks_built)
 
 func get_strategic_landmark_projects_snapshot() -> Dictionary:
 	return strategic_landmark_projects.duplicate(true)
@@ -1823,9 +1805,7 @@ func get_strategic_landmark_projects_snapshot() -> Dictionary:
 func recalculate_regional_population_demand(reason: String = "manual", lots_override: Dictionary = {}) -> Dictionary:
 	ensure_map_lots_initialized()
 	var source_lots: Dictionary = lots_override if not lots_override.is_empty() else map_lots
-	var previous_regional_population := regional_population.duplicate(true)
-
-	var summaries: Dictionary = PopulationSystem.calculate_regional_summaries(
+	var flow_result := RegionalDevelopmentFlowProcessor.recalculate_population_demand(
 		source_lots,
 		neighborhoods,
 		building_types,
@@ -1835,84 +1815,61 @@ func recalculate_regional_population_demand(reason: String = "manual", lots_over
 		occupancy_rules,
 		regional_population,
 		jobs_rules,
-		decay_rules
-	)
-
-	regional_population = summaries.duplicate(true)
-	_sync_civic_landmarks_from_population(reason)
-	var result := {
-		"reason": reason,
-		"regions": regional_population.duplicate(true)
-	}
-	EventBus.emit(EventCatalog.REGIONAL_POPULATION_UPDATED, result)
-	_emit_regional_vocation_changes(previous_regional_population, regional_population, reason)
-	return result
-
-func _emit_regional_vocation_changes(previous_summaries: Dictionary, current_summaries: Dictionary, reason: String) -> void:
-	for region_id in current_summaries.keys():
-		var current: Dictionary = current_summaries.get(region_id, {})
-		if current.is_empty():
-			continue
-		var previous: Dictionary = previous_summaries.get(region_id, {})
-		var previous_vocation := str(previous.get(
-			"dynamic_regional_vocation",
-			previous.get("regional_vocation", current.get("base_regional_vocation", ""))
-		))
-		var new_vocation := str(current.get("dynamic_regional_vocation", current.get("regional_vocation", "")))
-		if previous_vocation.is_empty() or new_vocation.is_empty() or previous_vocation == new_vocation:
-			continue
-		EventBus.emit(EventCatalog.REGIONAL_VOCATION_CHANGED, {
-			"region_id": str(region_id),
-			"region_name": str(current.get("neighborhood_name", region_id)),
-			"previous_vocation": previous_vocation,
-			"new_vocation": new_vocation,
-			"reason": str(current.get("vocation_reason", "")),
-			"trigger": reason
-		})
-
-func _sync_civic_landmarks_from_population(reason: String = "manual") -> Dictionary:
-	var sync_result: Dictionary = CivicLandmarkProcessor.sync_from_population(
-		regional_population,
+		decay_rules,
 		civic_landmarks_built,
-		reason,
-		current_year
-	)
-	civic_landmarks_built = sync_result.get("landmarks", civic_landmarks_built)
-	var landmark_sync_result := _sync_strategic_landmark_projects("%s_civic_landmark" % reason)
-	for created_value in sync_result.get("created", []):
-		if typeof(created_value) != TYPE_DICTIONARY:
-			continue
-		var created: Dictionary = created_value
-		EventBus.emit(EventCatalog.CIVIC_LANDMARK_BUILT, created.duplicate(true))
-	for started_value in landmark_sync_result.get("started", []):
-		if typeof(started_value) == TYPE_DICTIONARY:
-			EventBus.emit(EventCatalog.STRATEGIC_LANDMARK_PROJECT_STARTED, (started_value as Dictionary).duplicate(true))
-	return sync_result
-
-func _sync_strategic_landmark_projects(reason: String = "manual") -> Dictionary:
-	ensure_map_lots_initialized()
-	var sync_result: Dictionary = StrategicLandmarkProgressProcessor.sync_projects(
-		map_lots,
 		strategic_landmark_projects,
-		get_strategic_landmark_catalog(),
 		get_game_date_text(),
 		current_day,
 		current_month,
 		current_year,
 		reason
 	)
-	strategic_landmark_projects = sync_result.get("projects", strategic_landmark_projects)
-	return sync_result
+
+	regional_population = flow_result.get("regional_population", regional_population)
+	civic_landmarks_built = flow_result.get("civic_landmarks_built", civic_landmarks_built)
+	strategic_landmark_projects = flow_result.get("strategic_landmark_projects", strategic_landmark_projects)
+	_emit_named_events(flow_result.get("events", []))
+	return flow_result.get("result", {})
+
+func _sync_civic_landmarks_from_population(reason: String = "manual") -> Dictionary:
+	var flow_result := RegionalDevelopmentFlowProcessor.sync_civic_landmarks_from_population(
+		regional_population,
+		civic_landmarks_built,
+		strategic_landmark_projects,
+		map_lots,
+		get_game_date_text(),
+		current_day,
+		current_month,
+		current_year,
+		reason
+	)
+	civic_landmarks_built = flow_result.get("civic_landmarks_built", civic_landmarks_built)
+	strategic_landmark_projects = flow_result.get("strategic_landmark_projects", strategic_landmark_projects)
+	_emit_named_events(flow_result.get("events", []))
+	return flow_result.get("sync_result", {})
+
+func _sync_strategic_landmark_projects(reason: String = "manual") -> Dictionary:
+	ensure_map_lots_initialized()
+	var flow_result := RegionalDevelopmentFlowProcessor.sync_strategic_landmark_projects(
+		map_lots,
+		strategic_landmark_projects,
+		civic_landmarks_built,
+		get_game_date_text(),
+		current_day,
+		current_month,
+		current_year,
+		reason
+	)
+	strategic_landmark_projects = flow_result.get("projects", strategic_landmark_projects)
+	return flow_result.get("sync_result", {})
 
 func _process_strategic_landmark_progress() -> Dictionary:
-	if strategic_landmark_projects.is_empty():
-		return {"projects": strategic_landmark_projects, "updated": [], "completed": []}
-	var progress_result: Dictionary = StrategicLandmarkProgressProcessor.process_daily(
+	var flow_result := RegionalDevelopmentFlowProcessor.process_strategic_landmark_progress(
 		strategic_landmark_projects,
 		get_game_date_text()
 	)
-	strategic_landmark_projects = progress_result.get("projects", strategic_landmark_projects)
-	return progress_result
+	strategic_landmark_projects = flow_result.get("projects", strategic_landmark_projects)
+	return flow_result.get("progress_result", {})
 
 func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") -> Dictionary:
 	if regional_population.is_empty():
