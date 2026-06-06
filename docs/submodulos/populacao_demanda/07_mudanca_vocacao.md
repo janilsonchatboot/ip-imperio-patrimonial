@@ -9,9 +9,12 @@ Alterações graduais de vocação por comportamento da cidade.
 
 ## Estado atual
 
-- Não implementado como mudança automática.
-- O sistema já calcula insumos iniciais para mudança futura: população, ocupação, demanda comercial, demanda de serviços, UPT comercial/turística e score de crescimento urbano.
-- A vocação base continua vindo de `data/balance/neighborhoods.csv`.
+- Implementado como leitura dinâmica mensal no `PopulationSystem`.
+- A vocação base continua vindo de `data/balance/neighborhoods.csv` e fica preservada em `base_regional_vocation`.
+- A leitura atual fica em `dynamic_regional_vocation`/`regional_vocation`.
+- O sistema usa população, ocupação, demanda comercial, demanda de serviços, demanda turística, demanda logística, UPT comercial/turística, empregos, degradação e score de crescimento urbano.
+- Quando a vocação muda em relação ao retrato anterior, `GameState.recalculate_regional_population_demand()` emite `regional_vocation_changed`.
+- `PopulationNewsConnector` publica notícia na Gazeta quando a vocação dinâmica muda.
 
 ## Integrações esperadas
 
@@ -23,10 +26,9 @@ Alterações graduais de vocação por comportamento da cidade.
 
 ## Pendências
 
-- Definir limiares de mudança de vocação em `data/balance/urban_growth_rules.csv`.
-- Criar transições graduais: residencial, mista, comercial, turística, logística, premium e degradada.
-- Emitir `regional_vocation_changed`.
-- Integrar mudança de vocação com Gazeta, NPCs, precificação, turismo e desbloqueio de negócios maiores.
+- Calibrar limiares e transições graduais além do primeiro corte automático.
+- Integrar mudança de vocação com estratégias avançadas de NPCs, precificação fina, turismo sazonal e desbloqueio de negócios maiores.
+- Criar histórico visível de vocação por bairro na UI regional.
 
 ## Critério de conclusão
 

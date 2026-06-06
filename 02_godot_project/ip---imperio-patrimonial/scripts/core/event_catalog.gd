@@ -358,6 +358,18 @@ const REGIONAL_POPULATION_UPDATED := "regional_population_updated"
 #   "delta_population": int,
 # }
 
+## Vocação regional mudou pelo retrato urbano dinâmico.
+## Emitido por: GameState.recalculate_regional_population_demand()
+const REGIONAL_VOCATION_CHANGED := "regional_vocation_changed"
+# Payload: {
+#   "region_id": String,
+#   "region_name": String,
+#   "previous_vocation": String,
+#   "new_vocation": String,
+#   "reason": String,
+#   "trigger": String,
+# }
+
 ## Marco civico criado automaticamente pelo Imperio em bairro populoso.
 ## Emitido por: GameState via CivicLandmarkProcessor
 const CIVIC_LANDMARK_BUILT := "civic_landmark_built"
@@ -678,6 +690,7 @@ static var ALL_EVENTS: Dictionary = {
 	STOCK_SOLD: "Módulo 12 — Papéis",
 	NPC_RELATIONSHIP_UPDATED: "Módulo 14 — NPCs",
 	REGIONAL_POPULATION_UPDATED: "Módulo 6 — População",
+	REGIONAL_VOCATION_CHANGED: "Módulo 6 — População",
 	CIVIC_LANDMARK_BUILT: "Módulo 6 — População",
 	STRATEGIC_LANDMARK_PROJECT_STARTED: "Módulo 3 — Mapa",
 	STRATEGIC_LANDMARK_PROGRESS_UPDATED: "Módulo 3 — Mapa",

@@ -7,6 +7,7 @@ extends RefCounted
 # não acessa estado global.
 
 const Participant := preload("res://scripts/participants/participant.gd")
+const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 
 static func calculate_building_valuation(
 	asset: Dictionary,
@@ -134,7 +135,9 @@ static func calculate_real_estate_valuation_factor(
 	var jobs_factor: float = 1.0 + clampf(jobs_balance / 5000.0, -0.08, 0.10)
 	var decay_factor: float = 1.0 - (decay_score * 0.35)
 
-	var factor: float = population_factor * occupancy_factor * demand_factor * growth_factor * jobs_factor * decay_factor
+	var location_fit := LocationVocationFitProcessor.calculate_fit(asset, building_data, regional_population)
+	var location_valuation_factor := float(location_fit.get("valuation_factor", 1.0)) if not building_data.is_empty() else 1.0
+	var factor: float = population_factor * occupancy_factor * demand_factor * growth_factor * jobs_factor * decay_factor * location_valuation_factor
 	if decay_score <= 0.0:
 		factor = maxf(1.0, factor)
 	var class_ceiling: float = _get_location_class_valuation_ceiling(str(asset.get("location_class", building_data.get("location_class", "B"))))

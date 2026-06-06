@@ -9,9 +9,11 @@ Procura por lojas, mercados, serviços e comércio local.
 
 ## Estado atual
 
-- Parcialmente implementado.
+- Parcialmente implementado e já tem efeito econômico.
 - `commercial_demand_index` é calculado por bairro a partir de demanda base, população local e UPT turística ativa.
-- O índice ainda é informativo e não altera renda de negócios automaticamente.
+- `PopulationSystem.get_building_sector()` separa comércio local, serviços profissionais, turismo e logística.
+- `service_sector_demand.local_commerce` ajusta a leitura de lojas e mercados.
+- `AssetRevenueProcessor` usa a demanda do setor do ativo para recalcular a receita de negócios comerciais.
 
 ## Integrações esperadas
 
@@ -23,8 +25,7 @@ Procura por lojas, mercados, serviços e comércio local.
 
 ## Pendências
 
-- Usar demanda comercial para ajustar receita de lojas, mercados e serviços.
-- Separar demanda por setor, porte e vocação regional.
+- Calibrar demanda por porte, concorrência local e saturação de negócios repetidos.
 - Fazer concorrência e saturação reduzirem retorno de negócios repetidos.
 
 ## Critério de conclusão

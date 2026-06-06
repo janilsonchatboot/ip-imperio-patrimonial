@@ -9,9 +9,12 @@ Fatores usados para medir localização e vocação.
 
 ## Estado atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- A avaliação central está em `LocationVocationFitProcessor.calculate_fit(subject, building_data, regional_population)`.
+- Entradas principais: classe do lote, vocação base, `dynamic_regional_vocation`, demanda regional/setorial, turismo, logística e dados do empreendimento (`category`, `ideal_vocation`, `recommended_class`).
+- Saída pública: `score`, `band`, `label`, `reason`, `reason_label`, `base_vocation`, `dynamic_vocation`, `revenue_factor`, `valuation_factor`, `risk_factor` e `npc_score_bonus`.
+- Faixas atuais: `adequado`, `neutro` e `ruim`.
+- Fatores são moderados para evitar explosão econômica: receita operacional fica limitada, valorização tem impacto menor e risco é suavizado.
 
 ## Integrações esperadas
 
@@ -23,8 +26,9 @@ Fatores usados para medir localização e vocação.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Expandir `reason_label` para uma análise detalhada por componente quando houver tela dedicada.
+- Ajustar pesos com telemetria de balanceamento após mais empreendimentos.
+- Incluir profissionais/consultores e dados de mercado como modificadores explícitos.
 
 ## Critério de conclusão
 

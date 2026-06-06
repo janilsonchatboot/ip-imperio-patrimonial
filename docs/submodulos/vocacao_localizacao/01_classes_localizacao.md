@@ -9,9 +9,11 @@ Escala geral de qualidade territorial.
 
 ## Estado atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- Bairros possuem classe S/A/B/C/D e lotes herdam `location_class`.
+- A classe entra no preço do terreno e no teto de valorização imobiliária.
+- `LocationVocationFitProcessor` compara a classe do lote com `recommended_class` do empreendimento, gerando bônus ou penalidade moderada no score de compatibilidade.
+- O score alimenta valorização, risco, UI do lote e escolha simples dos NPCs.
 
 ## Integrações esperadas
 
@@ -23,8 +25,9 @@ Escala geral de qualidade territorial.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Expor motivo legível de classe na UI, além da faixa adequado/neutro/ruim.
+- Integrar consultores e dados de mercado como melhorias de leitura da classe.
+- Usar classe no planejamento avançado de desbloqueios e política urbana.
 
 ## Critério de conclusão
 

@@ -21,27 +21,27 @@ Controlar população regional, ocupação, demanda comercial, serviços, empreg
 
 ## Implementação atual
 
-- Parcialmente implementado no `GameState`.
+- Parcialmente implementado com `GameState` como orquestrador e domínio em `scripts/population/population_system.gd`, `regional_jobs.gd` e `regional_decay.gd`.
 - Já existem fatores iniciais de demanda e turismo em `data/balance/neighborhoods.csv`.
 - Capacidade UPT por lote já existe como base territorial.
 - `GameState.regional_population` guarda resumo regional calculado.
-- `GameState.recalculate_regional_population_demand()` calcula população, capacidade residencial, ocupação, demanda comercial, demanda de serviços e score de crescimento urbano por bairro.
+- `GameState.recalculate_regional_population_demand()` calcula população, capacidade residencial, ocupação, demanda comercial, demanda de serviços, demanda setorial, turismo, logística, empregos, degradação, vocação dinâmica e score de crescimento urbano por bairro.
 - Ao atingir 5.000 habitantes, o crescimento populacional aciona `CivicLandmarkProcessor` para criar três marcos cívicos no bairro: `Monumento da Biblia Crista`, `Igreja Crista da Cruz Vazia` e `Delegacia de Policiamento Imperial`.
 - Esses marcos são persistidos em `civic_landmarks_built`, emitem evento `civic_landmark_built` e entram em `map.strategic_landmark_projects` como obra institucional do Império antes de aparecerem concluídos.
 - Durante 60 dias eles aparecem no mapa como canteiro/equipe do Império; ao concluir, viram marco ativo, ganham ambientação visual conforme propósito e abrem popup informativo de local com história, origem, função urbana, efeito no bairro e evento relacionado; eles não entram na Central de Gestão.
 - Mudança de estado visual em ativo construído recalcula a população regional, permitindo que degradação/interdição retirem o ativo da população ativa.
-- As fórmulas iniciais usam `population_rules.csv`, `occupancy_rules.csv`, `demand_rules.csv` e `urban_growth_rules.csv`.
-- `GameState.recalculate_asset_revenues_from_regional_demand()` faz negócios comerciais comuns renderem conforme demanda comercial regional.
+- As fórmulas usam `population_rules.csv`, `occupancy_rules.csv`, `demand_rules.csv`, `urban_growth_rules.csv`, `jobs_rules.csv` e `decay_rules.csv`.
+- `PopulationSystem` separa UPT e demanda por setor em `service_sector_demand`, `tourism_demand_index`, `logistics_demand_index` e `dominant_demand_sector`.
+- `GameState.recalculate_asset_revenues_from_regional_demand()` faz negócios comerciais, serviços profissionais e turismo renderem conforme demanda regional do seu setor.
+- A vocação base de `neighborhoods.csv` é preservada em `base_regional_vocation`; a leitura dinâmica entra em `dynamic_regional_vocation` e pode emitir `regional_vocation_changed`.
 - O snapshot/save inclui `map.regional_population`.
 - O ciclo mensal recalcula o resumo regional e emite `regional_population_updated`.
 
 ## Pendências principais
 
-- Expandir demanda regional para serviços, turismo, logística e maturação de negócios.
-- Criar UI/painel de população e demanda por bairro.
-- Adicionar empregos, fluxo urbano e crescimento/degradação por ciclo.
+- Calibrar pesos finos de demanda por setor, porte e saturação.
 - Calibrar capacidade residencial por tipo/nível de imóvel.
-- Integrar demanda com turismo, utilidades, NPCs e Gazeta.
+- Integrar leitura de vocação/demanda com estratégias avançadas de NPCs, utilidades e recomendações de negócio.
 
 ## Critério para considerar completo
 

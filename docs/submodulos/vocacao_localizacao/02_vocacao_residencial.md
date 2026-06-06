@@ -9,9 +9,11 @@ Adequação para casas, condomínios e prédios residenciais.
 
 ## Estado atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- Empreendimentos residenciais usam `ideal_vocation` e `recommended_class` no `LocationVocationFitProcessor`.
+- A vocação dinâmica do bairro (`dynamic_regional_vocation`) pode tornar a escolha residencial adequada, neutra ou ruim.
+- O fator de localização residencial entra na valorização anual do imóvel e no risco, mas não multiplica a renda mensal operacional para preservar a regra de reajuste anual de aluguel.
+- O painel do lote mostra a adequação do empreendimento residencial selecionado.
 
 ## Integrações esperadas
 
@@ -23,8 +25,9 @@ Adequação para casas, condomínios e prédios residenciais.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Explicar no painel os motivos específicos de adequação residencial.
+- Integrar ocupação e perfil de renda regional em recomendações mais profundas.
+- Conectar consultores/dados de mercado para leitura residencial avançada.
 
 ## Critério de conclusão
 

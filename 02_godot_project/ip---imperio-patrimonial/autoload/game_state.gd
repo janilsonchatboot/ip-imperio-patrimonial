@@ -17,6 +17,7 @@ const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 const GameStateSnapshotProcessor := preload("res://scripts/core/game_state_snapshot_processor.gd")
 const GovernanceProcessor := preload("res://scripts/core/governance_processor.gd")
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
+const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
 const MapState := preload("res://scripts/map/map_state.gd")
 const CivicLandmarkProcessor := preload("res://scripts/map/civic_landmark_processor.gd")
@@ -849,13 +850,16 @@ func _process_npc_monthly_income() -> void:
 
 func process_npc_simple_actions(max_actions: int = 2, lots_override: Dictionary = {}) -> Array:
 	ensure_map_lots_initialized()
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("npc_actions")
 	var source_lots: Dictionary = lots_override if not lots_override.is_empty() else map_lots
 	var action_plan := NpcDecisionProcessor.plan_simple_monthly_actions(
 		npcs,
 		source_lots,
 		building_types,
 		professional_types,
-		max_actions
+		max_actions,
+		regional_population
 	)
 
 	var actions: Array = NpcActionExecutor.execute_simple_monthly_action_plans(self, action_plan, max_actions)
@@ -1760,6 +1764,17 @@ func get_building_types() -> Dictionary:
 func get_building_data(building_id: String) -> Dictionary:
 	return building_types.get(building_id, {})
 
+func get_lot_building_location_fit(lot_id: String, building_id: String) -> Dictionary:
+	ensure_map_lots_initialized()
+	var lot := get_lot_state(lot_id)
+	var neighborhood_id := str(lot.get("neighborhood_id", ""))
+	if regional_population.is_empty() or (not neighborhood_id.is_empty() and not regional_population.has(neighborhood_id)):
+		recalculate_regional_population_demand("location_fit")
+	var building_data := get_building_data(building_id)
+	if lot.is_empty() or building_data.is_empty():
+		return LocationVocationFitProcessor.calculate_fit({}, {})
+	return LocationVocationFitProcessor.calculate_fit(lot, building_data, regional_population)
+
 func get_building_name(building_id: String) -> String:
 	return building_types.get(building_id, {}).get("name", "Desconhecido")
 
@@ -2031,6 +2046,7 @@ func get_strategic_landmark_projects_snapshot() -> Dictionary:
 func recalculate_regional_population_demand(reason: String = "manual", lots_override: Dictionary = {}) -> Dictionary:
 	ensure_map_lots_initialized()
 	var source_lots: Dictionary = lots_override if not lots_override.is_empty() else map_lots
+	var previous_regional_population := regional_population.duplicate(true)
 
 	var summaries: Dictionary = PopulationSystem.calculate_regional_summaries(
 		source_lots,
@@ -2052,7 +2068,30 @@ func recalculate_regional_population_demand(reason: String = "manual", lots_over
 		"regions": regional_population.duplicate(true)
 	}
 	EventBus.emit(EventCatalog.REGIONAL_POPULATION_UPDATED, result)
+	_emit_regional_vocation_changes(previous_regional_population, regional_population, reason)
 	return result
+
+func _emit_regional_vocation_changes(previous_summaries: Dictionary, current_summaries: Dictionary, reason: String) -> void:
+	for region_id in current_summaries.keys():
+		var current: Dictionary = current_summaries.get(region_id, {})
+		if current.is_empty():
+			continue
+		var previous: Dictionary = previous_summaries.get(region_id, {})
+		var previous_vocation := str(previous.get(
+			"dynamic_regional_vocation",
+			previous.get("regional_vocation", current.get("base_regional_vocation", ""))
+		))
+		var new_vocation := str(current.get("dynamic_regional_vocation", current.get("regional_vocation", "")))
+		if previous_vocation.is_empty() or new_vocation.is_empty() or previous_vocation == new_vocation:
+			continue
+		EventBus.emit(EventCatalog.REGIONAL_VOCATION_CHANGED, {
+			"region_id": str(region_id),
+			"region_name": str(current.get("neighborhood_name", region_id)),
+			"previous_vocation": previous_vocation,
+			"new_vocation": new_vocation,
+			"reason": str(current.get("vocation_reason", "")),
+			"trigger": reason
+		})
 
 func _sync_civic_landmarks_from_population(reason: String = "manual") -> Dictionary:
 	var sync_result: Dictionary = CivicLandmarkProcessor.sync_from_population(

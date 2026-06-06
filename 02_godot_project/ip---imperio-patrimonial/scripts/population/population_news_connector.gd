@@ -10,6 +10,7 @@
 ##   - Bairro atinge superávit ou déficit crítico de empregos (Step D)
 ##   - Bairro atinge score de degradação crítico (Step E)
 ##   - Bairro melhora significativamente o score de degradação (Step E)
+##   - Bairro muda vocação dinâmica por demanda, turismo, logística ou degradação (Step G)
 ##
 ## Uso: Instanciado pelo GameState na inicialização.
 
@@ -54,6 +55,7 @@ func _on_regional_population_updated(data: Dictionary) -> void:
 		_check_growth_threshold(region_id, neighborhood_name, current, previous, gazeta_node)
 		_check_jobs_threshold(region_id, neighborhood_name, current, previous, gazeta_node)
 		_check_decay_change(region_id, neighborhood_name, current, previous, gazeta_node)
+		_check_vocation_change(region_id, neighborhood_name, current, previous, gazeta_node)
 
 	_previous_population = regions.duplicate(true)
 
@@ -283,6 +285,32 @@ gerando fluxo regional e movimentando a economia local." % [
 			"populacao",
 			IMPORTANCE_MEDIUM
 		)
+
+func _check_vocation_change(
+	_region_id: String,
+	neighborhood_name: String,
+	current: Dictionary,
+	previous: Dictionary,
+	gazeta_node
+) -> void:
+	"""Publica notícia quando o bairro muda de vocação dinâmica."""
+	var current_vocation := str(current.get("dynamic_regional_vocation", current.get("regional_vocation", "")))
+	var previous_vocation := str(previous.get("dynamic_regional_vocation", previous.get("regional_vocation", "")))
+	if previous_vocation.is_empty() or current_vocation.is_empty() or previous_vocation == current_vocation:
+		return
+
+	_publish_news(
+		gazeta_node,
+		"Bairro %s muda vocação econômica" % neighborhood_name,
+		"O bairro %s passou de %s para %s. A mudança acompanha o retrato urbano recente \
+de demanda, empregos, turismo, logística e degradação regional." % [
+			neighborhood_name,
+			previous_vocation,
+			current_vocation
+		],
+		"populacao",
+		IMPORTANCE_MEDIUM
+	)
 
 func _publish_news(
 	gazeta_node,

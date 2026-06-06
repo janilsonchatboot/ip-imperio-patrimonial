@@ -9,9 +9,10 @@ Adequação para porto, armazéns, transporte e distribuição.
 
 ## Estado atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- O retrato regional do Módulo 6 calcula `logistics_demand_index` e pode alterar a vocação dinâmica para logística.
+- `LocationVocationFitProcessor` lê `ideal_vocation` logística, demanda logística e fatores de acesso do lote quando disponíveis.
+- O score já pode favorecer ou penalizar empreendimentos com vocação logística nas mesmas regras de compatibilidade usadas por UI, valorização, risco e NPCs.
 
 ## Integrações esperadas
 
@@ -23,8 +24,9 @@ Adequação para porto, armazéns, transporte e distribuição.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Ampliar o catálogo de empreendimentos logísticos.
+- Conectar infraestrutura viária/porto/corredores com recomendações mais explícitas.
+- Integrar dados de mercado e consultores de logística.
 
 ## Critério de conclusão
 
