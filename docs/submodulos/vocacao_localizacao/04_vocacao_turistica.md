@@ -9,9 +9,12 @@ Adequação para hotéis, praia, eventos e sazonalidade.
 
 ## Estado atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- Empreendimentos turísticos usam `ideal_vocation`, `recommended_class`, fator turístico e `tourism_demand_index`.
+- O score considera `dynamic_regional_vocation`; regiões que evoluem para turismo em expansão favorecem pousadas/hotéis mesmo que a vocação base fosse outra.
+- `AssetRevenueProcessor` aplica fator moderado de localização na receita operacional turística e no risco.
+- `RealEstateValuationProcessor` aplica fator moderado de localização na valorização do prédio turístico.
+- NPCs turísticos usam o mesmo score para decidir onde disputar lote e construir.
 
 ## Integrações esperadas
 
@@ -23,8 +26,9 @@ Adequação para hotéis, praia, eventos e sazonalidade.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Integrar sazonalidade turística com eventos/feriados e Gazeta.
+- Expor motivos turísticos legíveis na UI.
+- Ampliar reação dos NPCs a notícias de turismo e oportunidades regionais.
 
 ## Critério de conclusão
 

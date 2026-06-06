@@ -10,10 +10,13 @@ Demanda operacional gerada por população, turismo e empresas.
 ## Estado atual
 
 - Parcialmente implementado.
-- `service_demand_index` é calculado por bairro no `GameState`.
+- `service_demand_index` é calculado por bairro pelo `PopulationSystem`.
 - A fórmula inicial usa demanda base, população local e UPT comercial ativa.
+- `service_sector_demand` separa leituras para comércio local, serviços profissionais, turismo e logística.
+- `tourism_demand_index` combina demanda base, fator turístico, UPT turística e população.
+- `logistics_demand_index` combina vocação logística/portuária, UPT logística, UPT comercial e fluxo de empregos.
 - Pesos e divisores ficam em `data/balance/demand_rules.csv`.
-- O índice ainda é informativo e não recalcula receita de serviços automaticamente.
+- `AssetRevenueProcessor` já usa a leitura setorial para ajustar receita de ativos comerciais/turísticos quando há resumo regional.
 
 ## Integrações esperadas
 
@@ -25,9 +28,8 @@ Demanda operacional gerada por população, turismo e empresas.
 
 ## Pendências
 
-- Separar serviços por categoria: oficina, banco, educação, saúde, telecom e profissionais.
-- Fazer serviços comuns dependerem de população e fluxo.
-- Fazer serviços estratégicos dependerem também de empresas, turismo, logística e infraestrutura.
+- Calibrar subcategorias futuras: oficina, banco, educação, saúde, telecom e profissionais.
+- Fazer serviços estratégicos dependerem também de infraestrutura territorial específica.
 - Emitir `service_demand_changed` quando houver variação relevante.
 
 ## Critério de conclusão

@@ -6,6 +6,9 @@ const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processo
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
 const AssetVisualStateProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
 const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
+const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
+const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
+const PopulationSystem := preload("res://scripts/population/population_system.gd")
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
 const NpcRelationshipProcessor := preload("res://scripts/npcs/npc_relationship_processor.gd")
@@ -776,6 +779,95 @@ func test_commercial_revenue_depends_on_regional_demand():
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
+
+func test_sector_demands_and_dynamic_vocation_are_calculated_by_region():
+	var neighborhoods := {
+		"praia_bela": GameState.get_neighborhood_data("praia_bela"),
+		"porto_azul": GameState.get_neighborhood_data("porto_azul")
+	}
+	var lots := {
+		"Lot_TOUR_00": {
+			"neighborhood_id": "praia_bela",
+			"building_type": "hotel_pequeno",
+			"visual_state": "ativo_concluido",
+			"market_demand": 1.4,
+			"location_class": "S"
+		},
+		"Lot_LOG_00": {
+			"neighborhood_id": "porto_azul",
+			"building_type": "mercado_bairro",
+			"visual_state": "ativo_concluido",
+			"market_demand": 1.1,
+			"location_class": "A"
+		}
+	}
+	var urban_rules := GameState.get_urban_growth_rules()
+	urban_rules["vocation_change_growth_threshold"] = {"value": 0.1}
+	var summaries := PopulationSystem.calculate_regional_summaries(
+		lots,
+		neighborhoods,
+		GameState.building_types,
+		GameState.get_population_rules(),
+		GameState.get_demand_rules(),
+		urban_rules,
+		GameState.get_occupancy_rules(),
+		{},
+		GameState.jobs_rules,
+		GameState.get_decay_rules()
+	)
+	var praia_summary: Dictionary = summaries.get("praia_bela", {})
+	var porto_summary: Dictionary = summaries.get("porto_azul", {})
+
+	assert_true(float(praia_summary.get("tourism_demand_index", 0.0)) > float(praia_summary.get("market_demand", 0.0)))
+	assert_eq(str(praia_summary.get("dominant_demand_sector", "")), "tourism")
+	assert_eq(str(praia_summary.get("dynamic_regional_vocation", "")), "turismo_em_expansao")
+	assert_true(bool(praia_summary.get("vocation_changed", false)))
+	assert_true(float(porto_summary.get("logistics_demand_index", 0.0)) > float(porto_summary.get("market_demand", 0.0)))
+	assert_true((porto_summary.get("service_sector_demand", {}) as Dictionary).has("logistics"))
+
+func test_tourism_revenue_depends_on_tourism_regional_demand():
+	var hotel := GameState.get_building_data("hotel_pequeno")
+	var asset := {
+		"id": "Lot_TOUR_REVENUE_hotel_pequeno",
+		"type": "building",
+		"building_type": "hotel_pequeno",
+		"category": "tourism",
+		"landplot_id": "Lot_TOUR_REVENUE",
+		"neighborhood_id": "praia_bela",
+		"upt_occupied": int(hotel.get("upt_cost", 1))
+	}
+	var low_regional := {
+		"praia_bela": {
+			"market_demand": 0.5,
+			"commercial_demand_index": 0.5,
+			"service_demand_index": 0.5,
+			"tourism_demand_index": 0.4
+		}
+	}
+	var high_regional := {
+		"praia_bela": {
+			"market_demand": 1.3,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"tourism_demand_index": 18.0
+		}
+	}
+	var low_factor := AssetRevenueProcessor.calculate_asset_revenue_demand_factor(
+		asset,
+		hotel,
+		low_regional,
+		GameState.get_demand_rules()
+	)
+	var high_factor := AssetRevenueProcessor.calculate_asset_revenue_demand_factor(
+		asset,
+		hotel,
+		high_regional,
+		GameState.get_demand_rules()
+	)
+
+	assert_true(low_factor < 1.0)
+	assert_true(high_factor > low_factor)
+	assert_true(high_factor > 1.0)
 
 func test_real_estate_values_and_rents_follow_local_growth():
 	var original_player := GameState.player.duplicate(true)
@@ -2273,6 +2365,173 @@ func test_concession_auction_blocks_dirty_or_low_level_participant():
 
 	GameState.player = original_player
 	GameState.auctions = original_auctions
+
+func test_location_vocation_fit_uses_dynamic_regional_vocation():
+	var hotel_pequeno := GameState.get_building_data("hotel_pequeno")
+	var lot := {
+		"lot_id": "Lot_fit_good",
+		"neighborhood_id": "praia_forte",
+		"location_class": "A",
+		"regional_vocation": "residencial_inicial",
+		"market_demand": 1.0,
+		"tourism_factor": 1.0
+	}
+	var regional_population := {
+		"praia_forte": {
+			"base_regional_vocation": "residencial_inicial",
+			"dynamic_regional_vocation": "turismo_em_expansao",
+			"tourism_demand_index": 3.0,
+			"market_demand": 1.0
+		}
+	}
+
+	var fit := LocationVocationFitProcessor.calculate_fit(lot, hotel_pequeno, regional_population)
+
+	assert_eq(str(fit.get("band", "")), LocationVocationFitProcessor.BAND_GOOD)
+	assert_eq(str(fit.get("dynamic_vocation", "")), "turismo_em_expansao")
+	assert_true(str(fit.get("reason_label", "")).contains("vocação dinâmica"))
+	assert_true(str(fit.get("reason_label", "")).contains("turismo em expansao"))
+	assert_true(float(fit.get("revenue_factor", 1.0)) > 1.0)
+	assert_true(float(fit.get("risk_factor", 1.0)) < 1.0)
+
+func test_location_vocation_fit_marks_bad_mismatch():
+	var hotel_pequeno := GameState.get_building_data("hotel_pequeno")
+	var lot := {
+		"lot_id": "Lot_fit_bad",
+		"neighborhood_id": "interior_degradado",
+		"location_class": "D",
+		"regional_vocation": "residencial_inicial",
+		"market_demand": 0.7,
+		"tourism_factor": 0.4
+	}
+	var regional_population := {
+		"interior_degradado": {
+			"base_regional_vocation": "residencial_inicial",
+			"dynamic_regional_vocation": "residencial_degradada",
+			"tourism_demand_index": 0.5,
+			"market_demand": 0.7
+		}
+	}
+
+	var fit := LocationVocationFitProcessor.calculate_fit(lot, hotel_pequeno, regional_population)
+
+	assert_eq(str(fit.get("band", "")), LocationVocationFitProcessor.BAND_BAD)
+	assert_true(str(fit.get("reason_label", "")).contains("classe abaixo do ideal"))
+	assert_true(str(fit.get("reason_label", "")).contains("vocação desalinhada"))
+	assert_true(float(fit.get("revenue_factor", 1.0)) < 1.0)
+	assert_true(float(fit.get("risk_factor", 1.0)) > 1.0)
+
+func test_location_fit_updates_revenue_metadata_and_risk():
+	var hotel_pequeno := GameState.get_building_data("hotel_pequeno")
+	var asset := {
+		"id": "asset_hotel_fit",
+		"type": "building",
+		"name": "Hotel Teste",
+		"building_type": "hotel_pequeno",
+		"landplot_id": "Lot_hotel_fit",
+		"neighborhood_id": "praia_forte",
+		"location_class": "A",
+		"regional_vocation": "residencial_inicial",
+		"market_demand": 1.0,
+		"tourism_factor": 1.0,
+		"business_maturity": 100.0,
+		"base_failure_risk": float(hotel_pequeno.get("base_failure_risk", 0.18))
+	}
+	var participant := Participant.refresh_financials({
+		"id": "npc_fit",
+		"name": "NPC Fit",
+		"type": "npc",
+		"cash": 1000000.0,
+		"assets": [asset],
+		"debts": [],
+		"financial_ledger": []
+	})
+	var regional_population := {
+		"praia_forte": {
+			"population": 5000.0,
+			"occupancy_rate": 0.9,
+			"base_regional_vocation": "residencial_inicial",
+			"dynamic_regional_vocation": "turismo_em_expansao",
+			"tourism_demand_index": 3.0,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"market_demand": 1.0
+		}
+	}
+
+	var result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		participant,
+		{"hotel_pequeno": hotel_pequeno},
+		regional_population,
+		{},
+		{},
+		{},
+		false
+	)
+	var updated_asset: Dictionary = result.get("participant", {}).get("assets", [])[0]
+
+	assert_eq(str(updated_asset.get("location_fit_band", "")), LocationVocationFitProcessor.BAND_GOOD)
+	assert_true(float(updated_asset.get("location_revenue_factor", 1.0)) > 1.0)
+	assert_true(float(updated_asset.get("failure_risk", 1.0)) < float(updated_asset.get("base_failure_risk", 0.0)))
+
+func test_residential_location_fit_does_not_change_monthly_revenue_factor():
+	var casa_simples := GameState.get_building_data("casa_simples")
+	var fit := {
+		"score": 1.2,
+		"revenue_factor": 1.12
+	}
+
+	assert_eq(AssetRevenueProcessor.calculate_location_revenue_factor(casa_simples, fit), 1.0)
+
+func test_location_fit_affects_valuation_and_npc_score():
+	var hotel_pequeno := GameState.get_building_data("hotel_pequeno")
+	var good_lot := {
+		"lot_id": "Lot_good_score",
+		"neighborhood_id": "praia_forte",
+		"location_class": "A",
+		"regional_vocation": "residencial_inicial",
+		"market_demand": 1.0,
+		"tourism_factor": 1.0
+	}
+	var bad_lot := {
+		"lot_id": "Lot_bad_score",
+		"neighborhood_id": "interior_degradado",
+		"location_class": "D",
+		"regional_vocation": "residencial_inicial",
+		"market_demand": 0.7,
+		"tourism_factor": 0.4
+	}
+	var regional_population := {
+		"praia_forte": {
+			"population": 5000.0,
+			"occupancy_rate": 0.9,
+			"base_regional_vocation": "residencial_inicial",
+			"dynamic_regional_vocation": "turismo_em_expansao",
+			"tourism_demand_index": 3.0,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"market_demand": 1.0
+		},
+		"interior_degradado": {
+			"population": 5000.0,
+			"occupancy_rate": 0.9,
+			"base_regional_vocation": "residencial_inicial",
+			"dynamic_regional_vocation": "residencial_degradada",
+			"tourism_demand_index": 0.5,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"market_demand": 0.7
+		}
+	}
+	var npc := {"id": "npc_tur", "personality_id": "turistico_hoteleiro"}
+
+	var good_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(good_lot, hotel_pequeno, regional_population)
+	var bad_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(bad_lot, hotel_pequeno, regional_population)
+	var good_score := NpcDecisionProcessor.score_lot_building_fit(npc, good_lot, hotel_pequeno, regional_population)
+	var bad_score := NpcDecisionProcessor.score_lot_building_fit(npc, bad_lot, hotel_pequeno, regional_population)
+
+	assert_true(good_factor > bad_factor)
+	assert_true(good_score > bad_score)
 
 func _load_csv_rows_for_test(path: String) -> Array[Dictionary]:
 	var file := FileAccess.open(path, FileAccess.READ)

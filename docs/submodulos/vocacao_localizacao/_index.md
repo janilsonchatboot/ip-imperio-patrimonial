@@ -20,11 +20,14 @@ Definir classes S/A/B/C/D e vocações por tipo de empreendimento, influenciando
 
 ## Implementação atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- Bairros possuem classe, vocação base, zona, demanda e fator turístico; lotes herdam esses dados e usam classe/demanda/UPT no preço.
+- O Módulo 6 calcula `dynamic_regional_vocation`, preservando a vocação base em `base_regional_vocation`.
+- `LocationVocationFitProcessor` centraliza a compatibilidade lote/região x empreendimento e retorna score, faixa, label, motivo técnico, motivo legível e fatores de receita, valorização e risco.
+- Receita operacional comercial/turística, valorização imobiliária, risco do ativo, painel de lote e decisão simples de NPC já consomem o mesmo score; o painel de lote exibe a adequação e o motivo resumido.
 
 ## Pendências macro
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Expandir a UI para análise detalhada por componente do score.
+- Integrar profissionais, consultorias e dados de mercado.
+- Usar compatibilidade em desbloqueios, Gazeta e estratégias avançadas de NPCs.

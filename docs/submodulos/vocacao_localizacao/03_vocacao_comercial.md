@@ -9,9 +9,11 @@ Adequação para comércio, serviços e fluxo urbano.
 
 ## Estado atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- Empreendimentos comerciais usam `ideal_vocation`, `recommended_class`, demanda comercial e demanda setorial no `LocationVocationFitProcessor`.
+- A vocação dinâmica do Módulo 6 já pesa no score, inclusive quando a região muda para comércio/serviços/logística.
+- `AssetRevenueProcessor` aplica fator moderado de localização na receita operacional comercial e no risco do ativo.
+- NPCs usam o mesmo score para escolher construção própria e lote em leilão público.
 
 ## Integrações esperadas
 
@@ -23,8 +25,9 @@ Adequação para comércio, serviços e fluxo urbano.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Expor motivos comerciais legíveis na UI.
+- Integrar consultores, dados de fluxo e análise de mercado como bônus de precisão.
+- Ampliar estratégias de NPCs para reagirem a comércio em alta, rivalidade e alianças.
 
 ## Critério de conclusão
 

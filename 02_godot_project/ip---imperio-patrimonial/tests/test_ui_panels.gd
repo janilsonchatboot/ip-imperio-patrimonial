@@ -1449,6 +1449,8 @@ func test_auction_detail_dialog_builds_land_projection() -> void:
 	var original_hour := GameState.current_hour
 	var original_minute := GameState.current_minute
 	var original_second := GameState.current_second
+	var original_realtime_clock_enabled := GameState.realtime_clock_enabled
+	GameState.realtime_clock_enabled = false
 	GameState.current_hour = 8
 	GameState.current_minute = 0
 	GameState.current_second = 0
@@ -1498,12 +1500,15 @@ func test_auction_detail_dialog_builds_land_projection() -> void:
 	GameState.current_hour = original_hour
 	GameState.current_minute = original_minute
 	GameState.current_second = original_second
+	GameState.realtime_clock_enabled = original_realtime_clock_enabled
 
 func test_auction_detail_dialog_private_sale_shows_countdown_and_seller_decision_buttons() -> void:
 	var original_map_lots := GameState.get_map_lots_snapshot()
 	var original_hour := GameState.current_hour
 	var original_minute := GameState.current_minute
 	var original_second := GameState.current_second
+	var original_realtime_clock_enabled := GameState.realtime_clock_enabled
+	GameState.realtime_clock_enabled = false
 	GameState.current_hour = 8
 	GameState.current_minute = 0
 	GameState.current_second = 0
@@ -1568,6 +1573,7 @@ func test_auction_detail_dialog_private_sale_shows_countdown_and_seller_decision
 	GameState.current_hour = original_hour
 	GameState.current_minute = original_minute
 	GameState.current_second = original_second
+	GameState.realtime_clock_enabled = original_realtime_clock_enabled
 
 func test_auction_detail_dialog_builds_concession_projection() -> void:
 	var original_hour := GameState.current_hour

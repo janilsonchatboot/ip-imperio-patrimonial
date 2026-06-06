@@ -21,14 +21,23 @@ Definir classes S/A/B/C/D e vocações por tipo de empreendimento, influenciando
 
 ## Implementação atual
 
-- Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- Parcial funcional.
+- Bairros possuem classe, vocação base, zona, demanda, turismo e fatores de infraestrutura.
+- Lotes herdam bairro, classe, vocação e zona; classe, demanda e UPT entram no preço do terreno.
+- O Módulo 6 calcula `dynamic_regional_vocation` por crescimento, demanda, turismo, logística e degradação, preservando a vocação base.
+- `scripts/core/location_vocation_fit_processor.gd` é a API interna do módulo para calcular compatibilidade entre lote/região e empreendimento.
+- O score central retorna faixa `adequado`, `neutro` ou `ruim`, label de UI, motivo técnico, motivo legível, score, fatores moderados de receita, valorização e risco.
+- `AssetRevenueProcessor` aplica o fator de localização em receita operacional comercial/turística e risco; renda mensal residencial não recebe esse multiplicador para preservar o reajuste anual de aluguel.
+- `RealEstateValuationProcessor` aplica o fator moderado de localização na valorização de prédios.
+- `NpcDecisionProcessor` usa o mesmo score de compatibilidade para escolher lote/construção em terrenos próprios e leilões públicos.
+- O painel de lote mostra a adequação do empreendimento selecionado, incluindo fator de receita, valorização e motivo resumido.
 
 ## Pendências principais
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Integrar profissionais/consultores e dados de mercado como bônus de leitura territorial.
+- Expandir a recomendação da UI para mostrar análise detalhada por classe, demanda, vocação e risco.
+- Usar compatibilidade em desbloqueios, política urbana e eventos da Gazeta.
+- Expandir estratégias avançadas de NPCs com leitura regional, rivalidade, alianças e memória de notícias.
 
 ## Critério para considerar completo
 

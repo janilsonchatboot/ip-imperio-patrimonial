@@ -254,9 +254,22 @@ func _refresh() -> void:
 		reform_group_preview = GameState.get_reform_lot_group_preview(lot_id, selected_building_type)
 		reform_cost = GameState.get_reform_cost(lot_id, selected_building_type)
 
-	income_label.text = "Vocação: %s\nZona: %s\nBruto: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
+	var location_fit := GameState.get_lot_building_location_fit(lot_id, selected_building_type)
+	var fit_text := "Adequação: %s | Receita x%.2f | Val. x%.2f" % [
+		str(location_fit.get("label", "Neutro")),
+		float(location_fit.get("revenue_factor", 1.0)),
+		float(location_fit.get("valuation_factor", 1.0))
+	]
+	if not str(location_fit.get("dynamic_vocation", "")).is_empty() and str(location_fit.get("dynamic_vocation", "")) != regional_vocation:
+		fit_text = "%s | dinâmica: %s" % [fit_text, str(location_fit.get("dynamic_vocation", ""))]
+	var fit_reason := str(location_fit.get("reason_label", ""))
+	if not fit_reason.is_empty():
+		fit_text = "%s\nMotivo: %s" % [fit_text, fit_reason]
+
+	income_label.text = "Vocação: %s\nZona: %s\n%s\nBruto: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
 		regional_vocation,
 		zone,
+		fit_text,
 		revenue,
 		total_monthly_cost,
 		income
@@ -264,7 +277,7 @@ func _refresh() -> void:
 	if status == "blocked":
 		income_label.text = "Vocação: %s\nZona: %s\nÁrea aguardando liberação do Império" % [regional_vocation, zone]
 	elif building_text == "Nenhuma":
-		income_label.text = "Vocação: %s\nZona: %s" % [regional_vocation, zone]
+		income_label.text = "Vocação: %s\nZona: %s\n%s" % [regional_vocation, zone, fit_text]
 	build_button.text = "Construir %s\nR$ %.2f" % [building_name, building_cost]
 	if can_build_lot and not bool(lot_group_preview.get("ok", false)):
 		build_button.text = "%s exige %d UPT" % [building_name, building_upt_cost]

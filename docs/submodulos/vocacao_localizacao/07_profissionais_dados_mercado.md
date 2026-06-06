@@ -10,8 +10,9 @@ Como consultores e dados melhoram leitura territorial.
 ## Estado atual
 
 - Parcial.
-- Bairros possuem classe, vocação, zona, demanda e fator turístico.
-- Lotes já herdam bairro, classe, vocação e zona, e a classe já entra no preço do terreno.
+- O score de compatibilidade já usa dados reais de mercado gerados pelo Módulo 6: demanda comercial, serviços, turismo, logística, ocupação, degradação e vocação dinâmica.
+- Profissionais ainda não alteram o cálculo de compatibilidade; por enquanto eles entram em outros módulos como requisito/capacidade operacional.
+- A UI já mostra a adequação básica do empreendimento selecionado no painel do lote, sem depender de consultoria.
 
 ## Integrações esperadas
 
@@ -23,8 +24,9 @@ Como consultores e dados melhoram leitura territorial.
 
 ## Pendências
 
-- Aplicar vocação e classe na renda mensal, ocupação e recomendações de construção.
-- Criar avaliação por tipo de empreendimento e profissionais de mercado.
+- Criar bônus de leitura para consultor imobiliário, gestor patrimonial e perfis especializados.
+- Liberar relatórios mais precisos conforme profissionais contratados e dados comprados.
+- Conectar notícias da Gazeta e histórico regional às recomendações estratégicas.
 
 ## Critério de conclusão
 

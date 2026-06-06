@@ -6,6 +6,8 @@
 > **Status:** 110 testes GUT / 563 asserts — todos passando
 > **Step D (Empregos e Fluxo Regional):** ✅ Concluído em 2026-05-26
 > **Step E (Degradação e Recuperação Regional):** ✅ Concluído em 2026-05-26  
+> **Step F (Serviços, Turismo e Logística Variáveis):** ✅ Implementado em 2026-06-06
+> **Step G (Vocação Dinâmica Regional):** ✅ Implementado em 2026-06-06
 > **Autoria:** Conversa IA + Desenvolvedor (Janilson)
 
 ---
@@ -23,8 +25,8 @@ A conversa focou na implementação do **Módulo 6 (População, Demanda e Cresc
 | **Step C** | Integração com Gazeta via `PopulationNewsConnector` | ✅ Concluído |
 | **Step D** | Empregos e fluxo regional (`regional_jobs.gd`) | ✅ Concluído |
 | **Step E** | Degradação/recuperação regional (`regional_decay.gd`) | ✅ Concluído |
-| **Step F** | Serviços/turismo/logística variáveis | ❌ Pendente |
-| **Step G** | Vocação dinâmica afetando preço, renda, NPCs e Gazeta | ❌ Pendente |
+| **Step F** | Serviços/turismo/logística variáveis | ✅ Implementado |
+| **Step G** | Vocação dinâmica afetando eventos e Gazeta | ✅ Implementado |
 
 ---
 

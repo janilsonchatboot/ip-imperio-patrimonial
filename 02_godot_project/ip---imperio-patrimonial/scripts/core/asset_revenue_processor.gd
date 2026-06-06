@@ -17,6 +17,8 @@ extends RefCounted
 
 const Participant := preload("res://scripts/participants/participant.gd")
 const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
+const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
+const PopulationSystem := preload("res://scripts/population/population_system.gd")
 const DEFAULT_DAYS_PER_MONTH := 30.0
 const DAILY_BUSINESS_REGIMES := ["day_business", "essential_business"]
 
@@ -73,9 +75,12 @@ static func recalculate_participant_asset_revenues(
 		var adjusted_market_value: float = valuation_data["market_value"]
 		var base_cash_rent: float = valuation_data["base_monthly_cash_rent"]
 		var demand_factor := _calculate_asset_revenue_demand_factor(asset, building_data, regional_population, demand_rules)
+		var location_fit := LocationVocationFitProcessor.calculate_fit(asset, building_data, regional_population)
+		var location_revenue_factor := _get_location_revenue_factor(building_data, location_fit)
+		var location_risk_factor := float(location_fit.get("risk_factor", 1.0))
 		var maturity_factor := _calculate_asset_maturity_revenue_factor(asset)
 		var visual_revenue_factor := _calculate_asset_visual_revenue_factor(asset, occupancy_rules)
-		var adjusted_cash_rent := _round_to(base_cash_rent * demand_factor * maturity_factor * visual_revenue_factor, 2)
+		var adjusted_cash_rent := _round_to(base_cash_rent * demand_factor * location_revenue_factor * maturity_factor * visual_revenue_factor, 2)
 		var monthly_cost: float = valuation_data["monthly_cost"]
 		var monthly_property_tax: float = valuation_data["monthly_property_tax"]
 		var property_costs := _calculate_property_monthly_costs(adjusted_cash_rent, monthly_cost, monthly_property_tax, asset, building_data)
@@ -101,6 +106,15 @@ static func recalculate_participant_asset_revenues(
 		asset["cost_model"] = cost_model
 		asset["monthly_property_tax"] = monthly_property_tax
 		asset["demand_revenue_factor"] = demand_factor
+		asset["location_fit_score"] = float(location_fit.get("score", 1.0))
+		asset["location_fit_band"] = str(location_fit.get("band", "neutro"))
+		asset["location_fit_label"] = str(location_fit.get("label", "Neutro"))
+		asset["location_fit_reason"] = str(location_fit.get("reason", "neutro"))
+		asset["location_revenue_factor"] = location_revenue_factor
+		asset["location_risk_factor"] = location_risk_factor
+		var base_failure_risk := float(asset.get("base_failure_risk", building_data.get("base_failure_risk", 0.0)))
+		asset["base_failure_risk"] = base_failure_risk
+		asset["failure_risk"] = _round_to(clampf(base_failure_risk * location_risk_factor, 0.0, 1.0), 3)
 		asset["maturity_revenue_factor"] = maturity_factor
 		asset["visual_revenue_factor"] = visual_revenue_factor
 		asset["monthly_revenue"] = adjusted_revenue
@@ -124,6 +138,13 @@ static func recalculate_participant_asset_revenues(
 				"monthly_income": adjusted_cash_rent,
 				"valuation_factor": valuation_factor,
 				"demand_revenue_factor": demand_factor,
+				"location_fit_score": float(location_fit.get("score", 1.0)),
+				"location_fit_band": str(location_fit.get("band", "neutro")),
+				"location_fit_label": str(location_fit.get("label", "Neutro")),
+				"location_fit_reason": str(location_fit.get("reason", "neutro")),
+				"location_revenue_factor": location_revenue_factor,
+				"location_risk_factor": location_risk_factor,
+				"failure_risk": float(asset.get("failure_risk", 0.0)),
 				"maturity_revenue_factor": maturity_factor,
 				"visual_revenue_factor": visual_revenue_factor,
 				"business_maturity": float(asset.get("business_maturity", 100.0))
@@ -234,11 +255,20 @@ static func calculate_asset_maturity_revenue_factor(asset: Dictionary) -> float:
 static func advance_asset_maturity(asset: Dictionary) -> Dictionary:
 	return _advance_asset_maturity(asset)
 
+static func calculate_location_revenue_factor(building_data: Dictionary, location_fit: Dictionary) -> float:
+	return _get_location_revenue_factor(building_data, location_fit)
+
 # ═══════════════════════════════════════════════════════════
 # Métodos Internos
 # ═══════════════════════════════════════════════════════════
 
-## Calcula fator de demanda para ativos comerciais.
+static func _get_location_revenue_factor(building_data: Dictionary, location_fit: Dictionary) -> float:
+	var category := str(building_data.get("category", ""))
+	if category == "residential":
+		return 1.0
+	return float(location_fit.get("revenue_factor", 1.0))
+
+## Calcula fator de demanda para ativos comerciais/turísticos/setoriais.
 static func _calculate_asset_revenue_demand_factor(
 	asset: Dictionary,
 	building_data: Dictionary,
@@ -246,7 +276,7 @@ static func _calculate_asset_revenue_demand_factor(
 	demand_rules: Dictionary
 ) -> float:
 	var category := str(building_data.get("category", ""))
-	if category != "commercial":
+	if category not in ["commercial", "tourism"]:
 		return 1.0
 
 	var neighborhood_id := str(asset.get("neighborhood_id", ""))
@@ -254,13 +284,30 @@ static func _calculate_asset_revenue_demand_factor(
 	if summary.is_empty():
 		return 1.0
 
-	var demand_index: float = float(summary.get("commercial_demand_index", summary.get("market_demand", 1.0)))
+	var demand_index: float = _get_asset_sector_demand_index(building_data, summary)
 	var upt_used: int = max(1, int(asset.get("upt_occupied", building_data.get("upt_cost", 1))))
 	var required_per_upt: float = max(0.1, _get_rule_value(demand_rules, "common_business_required_demand_per_upt", 1.0))
 	var required_demand: float = float(upt_used) * required_per_upt
 	var min_factor: float = _get_rule_value(demand_rules, "empty_region_min_revenue_factor", 0.15)
 	var max_factor: float = _get_rule_value(demand_rules, "full_demand_max_revenue_factor", 1.25)
 	return _round_to(clamp(demand_index / required_demand, min_factor, max_factor), 3)
+
+static func _get_asset_sector_demand_index(building_data: Dictionary, summary: Dictionary) -> float:
+	var category := str(building_data.get("category", ""))
+	if category == "tourism":
+		return float(summary.get("tourism_demand_index", summary.get("market_demand", 1.0)))
+
+	var sector := PopulationSystem.get_building_sector(building_data)
+	var sector_demand: Dictionary = summary.get("service_sector_demand", {})
+	match sector:
+		PopulationSystem.SECTOR_PROFESSIONAL_SERVICES:
+			return float(sector_demand.get(sector, summary.get("service_demand_index", summary.get("market_demand", 1.0))))
+		PopulationSystem.SECTOR_LOGISTICS:
+			return float(sector_demand.get(sector, summary.get("logistics_demand_index", summary.get("market_demand", 1.0))))
+		PopulationSystem.SECTOR_TOURISM:
+			return float(summary.get("tourism_demand_index", summary.get("market_demand", 1.0)))
+		_:
+			return float(sector_demand.get(sector, summary.get("commercial_demand_index", summary.get("market_demand", 1.0))))
 
 static func _get_asset_building_data(asset: Dictionary, building_types: Dictionary) -> Dictionary:
 	var building_id := str(asset.get("building_type", ""))

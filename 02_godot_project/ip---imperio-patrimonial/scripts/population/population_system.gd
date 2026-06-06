@@ -15,6 +15,12 @@ extends RefCounted
 const RegionalJobs := preload("res://scripts/population/regional_jobs.gd")
 const RegionalDecay := preload("res://scripts/population/regional_decay.gd")
 
+const SECTOR_LOCAL_COMMERCE := "local_commerce"
+const SECTOR_PROFESSIONAL_SERVICES := "professional_services"
+const SECTOR_TOURISM := "tourism"
+const SECTOR_LOGISTICS := "logistics"
+const SECTOR_RESIDENTIAL := "residential"
+
 # ---------------------------------------------------------------------------
 # Cálculo principal: resumo regional completo
 # ---------------------------------------------------------------------------
@@ -65,6 +71,10 @@ static func calculate_regional_summaries(
 	if not decay_rules.is_empty():
 		RegionalDecay.calculate_decay(summaries, map_lots, decay_rules)
 
+	# Step F/G: recalcular demanda setorial após emprego/degradação e ajustar vocação.
+	_calculate_sector_demands(summaries, demand_rules)
+	_apply_dynamic_vocations(summaries, urban_growth_rules)
+
 	return summaries
 
 # ---------------------------------------------------------------------------
@@ -79,6 +89,7 @@ static func _initialize_summaries(neighborhoods: Dictionary) -> Dictionary:
 			"neighborhood_id": str(neighborhood_id),
 			"neighborhood_name": str(neighborhood.get("name", neighborhood_id)),
 			"location_class": str(neighborhood.get("location_class", "")),
+			"base_regional_vocation": str(neighborhood.get("vocation", "")),
 			"regional_vocation": str(neighborhood.get("vocation", "")),
 			"market_demand": float(neighborhood.get("market_demand", 1.0)),
 			"tourism_factor": float(neighborhood.get("tourism_factor", 1.0)),
@@ -91,6 +102,13 @@ static func _initialize_summaries(neighborhoods: Dictionary) -> Dictionary:
 			"active_buildings": 0,
 			"commercial_demand_index": 0.0,
 			"service_demand_index": 0.0,
+			"service_sector_demand": {},
+			"sector_upt": {},
+			"tourism_demand_index": 0.0,
+			"logistics_demand_index": 0.0,
+			"dominant_demand_sector": "",
+			"vocation_changed": false,
+			"vocation_reason": "base",
 			"urban_growth_score": 0.0,
 			# Step D: Empregos e Fluxo Regional
 			"jobs_generated": 0,
@@ -152,6 +170,7 @@ static func _accumulate_lot(
 	var category := str(building_data.get("category", ""))
 	var upt_used := int(building_data.get("upt_cost", lot.get("upt_occupied", 0)))
 	summary["active_buildings"] = int(summary["active_buildings"]) + 1
+	_accumulate_sector_upt(summary, building_data, upt_used)
 
 	match category:
 		"residential":
@@ -227,6 +246,130 @@ static func _finalize_summaries(
 			+ (float(tourism_upt) * _get_rule_value(urban_growth_rules, "tourism_upt_growth_weight", 0.03)),
 			3
 		)
+
+static func _accumulate_sector_upt(summary: Dictionary, building_data: Dictionary, upt_used: int) -> void:
+	var sector := get_building_sector(building_data)
+	var sector_upt: Dictionary = summary.get("sector_upt", {})
+	sector_upt[sector] = int(sector_upt.get(sector, 0)) + max(1, upt_used)
+	summary["sector_upt"] = sector_upt
+
+static func get_building_sector(building_data: Dictionary) -> String:
+	var category := str(building_data.get("category", ""))
+	var ideal_vocation := str(building_data.get("ideal_vocation", "")).to_lower()
+	var operation_regime := str(building_data.get("operation_regime", "")).to_lower()
+
+	if category == "tourism" or ideal_vocation.contains("turismo") or operation_regime.contains("tourism"):
+		return SECTOR_TOURISM
+	if ideal_vocation.contains("logistica") or operation_regime.contains("logistic"):
+		return SECTOR_LOGISTICS
+	if ideal_vocation.contains("servicos") or ideal_vocation.contains("profissionais"):
+		return SECTOR_PROFESSIONAL_SERVICES
+	if category == "commercial" or ideal_vocation.contains("comercio"):
+		return SECTOR_LOCAL_COMMERCE
+	if category == "residential":
+		return SECTOR_RESIDENTIAL
+	return SECTOR_PROFESSIONAL_SERVICES
+
+static func _calculate_sector_demands(summaries: Dictionary, demand_rules: Dictionary) -> void:
+	for neighborhood_id in summaries.keys():
+		var summary: Dictionary = summaries[neighborhood_id]
+		var sector_upt: Dictionary = summary.get("sector_upt", {})
+		var base_demand := float(summary.get("market_demand", 1.0))
+		var tourism_factor := float(summary.get("tourism_factor", 1.0))
+		var population := float(summary.get("population", 0))
+		var commercial_upt := float(summary.get("commercial_upt", 0))
+		var tourism_upt := float(summary.get("tourism_upt", 0))
+		var jobs_generated := float(summary.get("jobs_generated", 0))
+		var jobs_flow := float(summary.get("jobs_flow", 0))
+		var commercial_demand := float(summary.get("commercial_demand_index", base_demand))
+		var service_demand := float(summary.get("service_demand_index", base_demand))
+		var local_commerce_upt := float(sector_upt.get(SECTOR_LOCAL_COMMERCE, 0))
+		var professional_upt := float(sector_upt.get(SECTOR_PROFESSIONAL_SERVICES, 0))
+		var logistics_upt := float(sector_upt.get(SECTOR_LOGISTICS, 0))
+
+		var local_commerce_demand: float = commercial_demand + (local_commerce_upt * 0.12)
+		var professional_demand: float = service_demand + (professional_upt * 0.16) + (jobs_generated / 120.0)
+		var tourism_demand: float = (
+			base_demand * tourism_factor
+			+ (tourism_upt * tourism_factor * _get_rule_value(demand_rules, "tourism_upt_weight", 0.03) * 4.0)
+			+ (population / 3500.0)
+		)
+		var logistics_demand: float = (
+			base_demand
+			+ (logistics_upt * 0.20)
+			+ (commercial_upt * 0.04)
+			+ (max(jobs_flow, 0.0) / 80.0)
+			+ _get_logistics_vocation_bonus(summary)
+		)
+
+		var sector_demand := {
+			SECTOR_LOCAL_COMMERCE: _round_to(local_commerce_demand, 3),
+			SECTOR_PROFESSIONAL_SERVICES: _round_to(professional_demand, 3),
+			SECTOR_TOURISM: _round_to(tourism_demand, 3),
+			SECTOR_LOGISTICS: _round_to(logistics_demand, 3)
+		}
+		summary["service_sector_demand"] = sector_demand
+		summary["tourism_demand_index"] = sector_demand[SECTOR_TOURISM]
+		summary["logistics_demand_index"] = sector_demand[SECTOR_LOGISTICS]
+		summary["dominant_demand_sector"] = _get_dominant_sector(sector_demand)
+
+static func _apply_dynamic_vocations(summaries: Dictionary, urban_growth_rules: Dictionary) -> void:
+	var growth_threshold := _get_rule_value(urban_growth_rules, "vocation_change_growth_threshold", 2.5)
+
+	for neighborhood_id in summaries.keys():
+		var summary: Dictionary = summaries[neighborhood_id]
+		var base_vocation := str(summary.get("base_regional_vocation", summary.get("regional_vocation", "")))
+		var new_vocation := base_vocation
+		var reason := "base"
+		var decay_score := float(summary.get("decay_score", 0.0))
+		var growth_score := float(summary.get("urban_growth_score", 0.0))
+		var occupancy_rate := float(summary.get("occupancy_rate", 0.0))
+		var population_capacity := int(summary.get("population_capacity", 0))
+		var commercial_demand := float(summary.get("commercial_demand_index", 0.0))
+		var service_demand := float(summary.get("service_demand_index", 0.0))
+		var tourism_demand := float(summary.get("tourism_demand_index", 0.0))
+		var logistics_demand := float(summary.get("logistics_demand_index", 0.0))
+
+		if decay_score >= 0.30:
+			new_vocation = "degradada"
+			reason = "decay_critical"
+		elif growth_score >= growth_threshold:
+			if tourism_demand >= max(commercial_demand, service_demand) and tourism_demand >= 1.2:
+				new_vocation = "turismo_em_expansao"
+				reason = "tourism_demand"
+			elif logistics_demand >= max(commercial_demand, service_demand) and logistics_demand >= 1.2:
+				new_vocation = "logistica_em_expansao"
+				reason = "logistics_demand"
+			elif commercial_demand >= service_demand and commercial_demand >= 1.4:
+				new_vocation = "comercial_em_expansao"
+				reason = "commercial_demand"
+			elif service_demand >= 1.4:
+				new_vocation = "servicos_em_expansao"
+				reason = "service_demand"
+			elif population_capacity > 0 and occupancy_rate >= 0.82:
+				new_vocation = "residencial_consolidada"
+				reason = "residential_occupancy"
+
+		summary["regional_vocation"] = new_vocation
+		summary["dynamic_regional_vocation"] = new_vocation
+		summary["vocation_changed"] = new_vocation != base_vocation
+		summary["vocation_reason"] = reason
+
+static func _get_logistics_vocation_bonus(summary: Dictionary) -> float:
+	var vocation := str(summary.get("base_regional_vocation", summary.get("regional_vocation", ""))).to_lower()
+	if vocation.contains("logistica") or vocation.contains("porto"):
+		return 0.35
+	return 0.0
+
+static func _get_dominant_sector(sector_demand: Dictionary) -> String:
+	var dominant := ""
+	var dominant_value := -INF
+	for sector in sector_demand.keys():
+		var value := float(sector_demand.get(sector, 0.0))
+		if value > dominant_value:
+			dominant = str(sector)
+			dominant_value = value
+	return dominant
 
 # ---------------------------------------------------------------------------
 # Crescimento populacional gradual

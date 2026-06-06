@@ -23,6 +23,7 @@
 extends RefCounted
 
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
+const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
 
 # ─── Fatores de classe de localização ──────────────────────
@@ -45,7 +46,8 @@ static func plan_simple_monthly_actions(
 	map_lots: Dictionary,
 	building_types: Dictionary,
 	professional_types: Dictionary,
-	max_economic_actions: int = 2
+	max_economic_actions: int = 2,
+	regional_population: Dictionary = {}
 ) -> Dictionary:
 	var hire_plans: Array[Dictionary] = []
 	var economic_plans: Array[Dictionary] = []
@@ -91,7 +93,7 @@ static func plan_simple_monthly_actions(
 				})
 			continue
 
-		var construction_plan := find_owned_empty_lot_construction_plan(npc, map_lots, building_types)
+		var construction_plan := find_owned_empty_lot_construction_plan(npc, map_lots, building_types, regional_population)
 		if not construction_plan.is_empty():
 			economic_plans.append({
 				"npc_id": npc_id,
@@ -111,7 +113,7 @@ static func plan_simple_monthly_actions(
 			})
 			continue
 
-		var auction_plan := find_simple_auction_plan(npc, map_lots, building_types)
+		var auction_plan := find_simple_auction_plan(npc, map_lots, building_types, regional_population)
 		if auction_plan.is_empty():
 			continue
 		economic_plans.append({
@@ -267,7 +269,8 @@ static func find_active_construction_fast_track_plan(
 static func find_owned_empty_lot_construction_plan(
 	npc: Dictionary,
 	map_lots: Dictionary,
-	building_types: Dictionary
+	building_types: Dictionary,
+	regional_population: Dictionary = {}
 ) -> Dictionary:
 	var npc_id: String = str(npc.get("id", ""))
 	var npc_cash: float = float(npc.get("cash", 0.0))
@@ -299,7 +302,7 @@ static func find_owned_empty_lot_construction_plan(
 			if construction_cost <= 0.0 or construction_cost > npc_cash * 0.75:
 				continue
 
-			var score: float = score_lot_building_fit(npc, lot, building_data)
+			var score: float = score_lot_building_fit(npc, lot, building_data, regional_population)
 			if score > best_score:
 				best_score = score
 				best_plan = {
@@ -317,7 +320,8 @@ static func find_owned_empty_lot_construction_plan(
 static func find_simple_auction_plan(
 	npc: Dictionary,
 	map_lots: Dictionary,
-	building_types: Dictionary
+	building_types: Dictionary,
+	regional_population: Dictionary = {}
 ) -> Dictionary:
 	var npc_cash: float = float(npc.get("cash", 0.0))
 	var building_ids: Array[String] = get_preferred_building_ids(str(npc.get("personality_id", "")))
@@ -349,7 +353,7 @@ static func find_simple_auction_plan(
 			if total_commitment <= 0.0 or total_commitment > npc_cash * 0.75:
 				continue
 
-			var score: float = score_lot_building_fit(npc, lot, building_data)
+			var score: float = score_lot_building_fit(npc, lot, building_data, regional_population)
 			if score > best_score:
 				best_score = score
 				best_plan = {
@@ -684,13 +688,19 @@ static func get_preferred_building_ids(personality_id: String) -> Array[String]:
 
 ## Calcula o score de adequação entre NPC, lote e construção.
 ## Quanto maior o score, melhor a escolha para o perfil do NPC.
-static func score_lot_building_fit(npc: Dictionary, lot: Dictionary, building_data: Dictionary) -> float:
+static func score_lot_building_fit(
+	npc: Dictionary,
+	lot: Dictionary,
+	building_data: Dictionary,
+	regional_population: Dictionary = {}
+) -> float:
 	var score: float = float(lot.get("market_demand", 1.0))
 	score += get_location_class_factor(str(lot.get("location_class", "C"))) * 0.5
+	var location_fit := LocationVocationFitProcessor.calculate_fit(lot, building_data, regional_population)
+	score += float(location_fit.get("npc_score_bonus", 0.0))
 
 	var personality_id: String = str(npc.get("personality_id", ""))
 	var category: String = str(building_data.get("category", ""))
-	var vocation: String = str(lot.get("regional_vocation", ""))
 
 	if personality_id == "turistico_hoteleiro" and category == "tourism":
 		score += float(lot.get("tourism_factor", 1.0))
@@ -698,12 +708,6 @@ static func score_lot_building_fit(npc: Dictionary, lot: Dictionary, building_da
 		score += 0.6
 	if personality_id in ["empresarial", "gestor_organizado"] and category == "commercial":
 		score += 0.6
-	if category == "tourism" and vocation.contains("tur"):
-		score += 0.5
-	if category == "commercial" and vocation.contains("comercial"):
-		score += 0.3
-	if category == "residential" and vocation.contains("residencial"):
-		score += 0.3
 
 	return score
 
