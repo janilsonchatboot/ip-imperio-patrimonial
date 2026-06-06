@@ -778,34 +778,6 @@ func _process_npc_auction_bids_before_deadline() -> void:
 			continue
 		process_npc_auction_bids(auction_id, 1)
 
-func _complete_construction_project(lot_id: String) -> Dictionary:
-	var lot := get_lot_state(lot_id)
-	if lot.is_empty():
-		return {"ok": false, "reason": "Lote inexistente.", "lot_id": lot_id}
-
-	var building_id := str(lot.get("planned_building_type", ""))
-	if building_id.is_empty():
-		return {"ok": false, "reason": "Lote sem obra planejada.", "lot_id": lot_id}
-
-	var building_data := get_building_data(building_id)
-	if building_data.is_empty():
-		return {"ok": false, "reason": "Tipo de construcao desconhecido.", "lot_id": lot_id, "building_id": building_id}
-
-	var participant_id := str(lot.get("owner_id", ""))
-	var participant := _get_participant_by_id(participant_id)
-	if participant.is_empty():
-		return {"ok": false, "reason": "Participante inexistente.", "lot_id": lot_id, "participant_id": participant_id}
-
-	var result := ConstructionProcessor.complete_construction_project(lot, building_data, participant)
-	if bool(result.get("ok", false)):
-		map_lots[lot_id] = result.get("lot", map_lots[lot_id])
-		if not participant_id.is_empty() and result.has("participant"):
-			_set_participant_by_id(participant_id, result["participant"])
-		EventBus.emit(EventCatalog.BUILDING_CONSTRUCTED, result)
-		recalculate_regional_population_demand("building_constructed")
-		recalculate_asset_revenues_from_regional_demand("building_constructed")
-	return result
-
 func can_afford(amount: float) -> bool:
 	return Participant.can_afford(player, amount)
 
@@ -2163,16 +2135,6 @@ func get_player_total_debt() -> float:
 ## Retorna um resumo financeiro completo do jogador (incluindo dívidas).
 func get_player_complete_financial_summary() -> Dictionary:
 	return BankFlowProcessor.get_player_complete_financial_summary(player, credit_rules)
-
-func _round_to(value: float, decimals: int) -> float:
-	var multiplier := pow(10.0, float(decimals))
-	return round(value * multiplier) / multiplier
-
-func _get_rule_value(rules: Dictionary, rule_id: String, fallback: float) -> float:
-	var rule: Dictionary = rules.get(rule_id, {})
-	if rule.is_empty():
-		return fallback
-	return float(rule.get("value", fallback))
 
 ## Aplica atualizações de receita/custo de ativos nos lotes do map_lots.
 ## lot_updates: {lot_id: {monthly_revenue, monthly_cost, monthly_income, ...}}
