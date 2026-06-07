@@ -11,9 +11,9 @@ Valor do terreno, construção, renda, risco, classe e demanda.
 
 - Ativos que geram lucro usam como referência: valor de venda = lucro anual líquido x 5.
 - Todos os imóveis usam aluguel-caixa base mensal próximo de 1% do custo de construção ou aquisição do ativo.
-- O aluguel bruto cobrado do inquilino residencial soma aluguel-caixa, utilidades e IPTU. Após pagar as contas pendentes, o ganho efetivo do proprietário é o aluguel-caixa.
-- Utilidades + IPTU do ativo ficam limitados a 55% do aluguel-caixa líquido em residenciais.
-- Em comércios, hotéis, pousadas e negócios até nível 3, não há aluguel residencial: utilidades + IPTU formam custo fixo mensal equivalente a 70% da base líquida de 1%, com ajustes de demanda/sazonalidade quando existirem.
+- O bruto operacional residencial soma aluguel-caixa e utilidades repassadas. IPTU é custo fiscal separado do proprietário, com parcela anual fixada em 12 meses.
+- Utilidades residenciais acompanham consumo equivalente por moradores contra a média do imóvel, sem alterar a fórmula de aluguel.
+- Em comércios, hotéis, pousadas e negócios até nível 3, não há aluguel residencial: utilidades formam custo fixo mensal equivalente a 70% da base líquida de 1%, com ajustes de demanda/sazonalidade quando existirem; IPTU permanece separado.
 - Hotéis, pousadas e imóveis sensíveis a turismo partem da mesma base, mas a renda efetiva é ajustada por ocupação, sazonalidade, demanda e gestão.
 - Hotéis, condomínios e prédios com várias unidades usam cálculo próprio com unidades, ocupação, diária/aluguel, custos, vacância, sazonalidade, localização e gestão.
 - NPCs podem pedir 10% a 20% acima do valor justo; ativos estratégicos podem ter sobrepreço maior.

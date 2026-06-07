@@ -96,6 +96,8 @@ static func recalculate_participant_asset_revenues(
 		var monthly_property_tax: float = valuation_data["monthly_property_tax"]
 		if not salary_rent_data.is_empty():
 			monthly_cost = float(salary_rent_data.get("monthly_cost", monthly_cost))
+		elif _is_residential_rental_building(building_data):
+			monthly_cost = _calculate_catalog_residential_utilities(asset, building_data, regional_population, monthly_cost)
 		var pass_through_cap_rate: float = float(building_data.get("pass_through_cap_rate", _get_pass_through_cap_rate(building_data)))
 		var cost_model: String = str(building_data.get("cost_model", "residential_pass_through"))
 		if salary_rent_data.is_empty():
@@ -413,7 +415,13 @@ static func _calculate_salary_based_unit_rent(
 	elif _is_condo_building_id(building_id):
 		rent_rate = _get_rule_value(rent_rules, "condo_salary_rent_rate", 0.52)
 	var monthly_income: float = _round_to(rented_units * minimum_salary * rent_rate, 2)
-	var monthly_cost: float = _calculate_salary_based_unit_utilities(building_id, utility_occupied_units, rent_rules)
+	var monthly_cost: float = _calculate_salary_based_unit_utilities(
+		building_id,
+		occupied_people,
+		people_per_unit,
+		building_data,
+		rent_rules
+	)
 	var model := "kitnet_salary_occupancy"
 	if _is_simple_house_building_id(building_id):
 		model = "simple_house_salary_occupancy"
@@ -435,16 +443,46 @@ static func _calculate_salary_based_unit_rent(
 
 static func _calculate_salary_based_unit_utilities(
 	building_id: String,
-	occupied_units: float,
+	occupied_people: float,
+	people_per_unit: float,
+	building_data: Dictionary,
 	rent_rules: Dictionary
 ) -> float:
 	var house_utility: float = _get_rule_value(rent_rules, "simple_house_monthly_utility_base", 270.0)
 	var utility_factor: float = _get_rule_value(rent_rules, "kitnet_utility_house_factor", 0.85)
+	var average_people: float = people_per_unit
 	if _is_simple_house_building_id(building_id):
 		utility_factor = 1.0
+		average_people = _get_average_utility_people(building_data, people_per_unit)
 	elif _is_condo_building_id(building_id):
 		utility_factor = _get_rule_value(rent_rules, "condo_utility_house_factor", 1.0)
-	return _round_to(maxf(occupied_units, 0.0) * house_utility * utility_factor, 2)
+	var equivalent_units: float = maxf(occupied_people, 0.0) / maxf(average_people, 1.0)
+	return _round_to(equivalent_units * house_utility * utility_factor, 2)
+
+static func _calculate_catalog_residential_utilities(
+	asset: Dictionary,
+	building_data: Dictionary,
+	regional_population: Dictionary,
+	base_monthly_cost: float
+) -> float:
+	if base_monthly_cost <= 0.0:
+		return base_monthly_cost
+	var capacity: float = float(building_data.get("residential_capacity", asset.get("residential_capacity", 0.0)))
+	if capacity <= 0.0:
+		return base_monthly_cost
+	var neighborhood_id := str(asset.get("neighborhood_id", ""))
+	var summary: Dictionary = regional_population.get(neighborhood_id, {})
+	var occupancy_rate: float = clampf(float(summary.get("occupancy_rate", 1.0)), 0.0, 1.0)
+	var occupied_people: float = capacity * occupancy_rate
+	var average_people: float = _get_average_utility_people(building_data, capacity)
+	var usage_factor: float = maxf(occupied_people, 0.0) / maxf(average_people, 1.0)
+	return _round_to(base_monthly_cost * usage_factor, 2)
+
+static func _get_average_utility_people(building_data: Dictionary, fallback: float) -> float:
+	var average_people := float(building_data.get("utility_consumption", 0.0))
+	if average_people <= 0.0:
+		average_people = fallback
+	return maxf(average_people, 1.0)
 
 static func _get_asset_sector_demand_index(building_data: Dictionary, summary: Dictionary) -> float:
 	var category := str(building_data.get("category", ""))
@@ -522,6 +560,9 @@ static func _is_condo_building_id(building_id: String) -> bool:
 
 static func _is_salary_based_residential_building_id(building_id: String) -> bool:
 	return _is_simple_house_building_id(building_id) or _is_kitnet_building_id(building_id) or _is_condo_building_id(building_id)
+
+static func _is_residential_rental_building(building_data: Dictionary) -> bool:
+	return str(building_data.get("category", "")) == "residential"
 
 ## Arredonda para casas decimais.
 static func _round_to(value: float, decimals: int) -> float:
