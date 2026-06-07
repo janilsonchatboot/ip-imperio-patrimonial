@@ -34,13 +34,11 @@ O bruto operacional exibido para imóveis residenciais por salário soma aluguel
 
 ## IPTU
 
-IPTU é uma regra fiscal própria, calculada sobre o valor do ativo imobiliário, não sobre custo de obra nem caixa do jogador. A alíquota é anual e o pagamento é distribuído em 12 parcelas mensais.
+IPTU é uma regra fiscal própria, calculada sobre o valor de venda atual do imóvel, não sobre custo de obra nem caixa do jogador. O valor de venda já inclui terreno + construção + valorização ou desvalorização do bairro/área. A alíquota é anual e o pagamento é distribuído em 12 parcelas mensais.
 
 Residencial:
 
-- Bairros fracos (`C`/`D`): 0,6% ao ano do valor do ativo, dividido por 12.
-- Bairros médios (`B`): 0,8% ao ano do valor do ativo, dividido por 12.
-- Bairros melhores (`A`/`S`): 1,0% ao ano do valor do ativo, dividido por 12.
+- Residenciais: 0,6% ao ano do valor de venda atual, dividido por 12.
 
 Comercial, turismo, hotelaria e negócios:
 
@@ -48,7 +46,7 @@ Comercial, turismo, hotelaria e negócios:
 - Bairros médios (`B`): 2,5% ao ano do valor do ativo, dividido por 12.
 - Bairros melhores (`A`/`S`): 3,0% ao ano do valor do ativo, dividido por 12.
 
-Exemplo: uma casa simples avaliada em R$ 60.000 em bairro fraco paga 0,6% ao ano, ou R$ 360 anuais, parcelados em R$ 30 mensais.
+Exemplo: um imóvel residencial com valor de venda de R$ 90.000 paga 0,6% ao ano, ou R$ 540 anuais, parcelados em R$ 45 mensais.
 
 Utilidades e IPTU não são mais comprimidos na mesma fórmula: utilidades seguem o modelo operacional do ativo, enquanto IPTU segue a regra fiscal acima.
 

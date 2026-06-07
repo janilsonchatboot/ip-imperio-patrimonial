@@ -1,3 +1,3 @@
 id,category,formula_notes
-rental_baseline,real_estate,"aluguel depende do tipo: casa simples 30% do salario minimo base; kitnet 27% por unidade ocupada; condominio simples 52% por apartamento ocupado; IPTU e fiscal separado por valor do ativo, categoria e classe do bairro"
+rental_baseline,real_estate,"aluguel depende do tipo: casa simples 30% do salario minimo base; kitnet 27% por unidade ocupada; condominio simples 52% por apartamento ocupado; IPTU residencial e 0,6% ao ano sobre valor de venda atual dividido em 12 parcelas"
 hotel_seasonal,hotel,"varia por temporada: alta 90-100%, baixa 20-40%"

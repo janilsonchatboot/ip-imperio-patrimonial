@@ -1229,7 +1229,7 @@ func test_asset_revenue_recalculation_uses_salary_based_kitnet_rent():
 	assert_true(abs(float(second_asset.get("monthly_income", 0.0)) - 2232.12) < 0.01)
 	assert_eq(str(second_asset.get("salary_rent_model", "")), "kitnet_salary_occupancy")
 	assert_true(abs(float(second_asset.get("kitnet_occupied_units", 0.0)) - 5.1) < 0.01)
-	assert_true(abs(float(second_asset.get("monthly_revenue", 0.0)) - (float(second_asset.get("monthly_income", 0.0)) + float(second_asset.get("monthly_cost", 0.0)))) < 0.01)
+	assert_true(abs(float(second_asset.get("monthly_revenue", 0.0)) - (float(second_asset.get("monthly_income", 0.0)) + float(second_asset.get("monthly_cost", 0.0)) + float(second_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 
 func test_kitnet_rent_uses_minimum_salary_growth_and_occupancy_rate():
 	var kitnet: Dictionary = GameState.get_building_data("kitnet_simples")
@@ -1273,7 +1273,7 @@ func test_kitnet_rent_uses_minimum_salary_growth_and_occupancy_rate():
 	assert_true(abs(float(updated_asset.get("minimum_salary_base_current", 0.0)) - 1750.68) < 0.01)
 	assert_true(abs(float(updated_asset.get("kitnet_occupied_units", 0.0)) - 3.0) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 1418.05) < 0.01)
-	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - (float(updated_asset.get("monthly_income", 0.0)) + float(updated_asset.get("monthly_cost", 0.0)))) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - (float(updated_asset.get("monthly_income", 0.0)) + float(updated_asset.get("monthly_cost", 0.0)) + float(updated_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 	assert_false(updated_asset.has("annual_rent_valuation_factor"), "Kitnet nao deve entrar na valorizacao anual comum de aluguel")
 
 func test_condo_rent_uses_salary_base_per_occupied_apartment():
@@ -1321,7 +1321,7 @@ func test_condo_rent_uses_salary_base_per_occupied_apartment():
 	assert_true(abs(float(updated_asset.get("condo_occupied_apartments", 0.0)) - 8.0) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 7282.83) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_cost", 0.0)) - 4320.0) < 0.01)
-	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - 11602.83) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - (float(updated_asset.get("monthly_income", 0.0)) + float(updated_asset.get("monthly_cost", 0.0)) + float(updated_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 	assert_false(updated_asset.has("annual_rent_valuation_factor"), "Condominio nao deve entrar na valorizacao anual comum de aluguel")
 
 func test_commercial_business_generates_daily_cash_without_monthly_duplicate():
@@ -1880,8 +1880,11 @@ func test_kitnet_private_sale_value_is_property_tax_base():
 	var built_lot := GameState.get_lot_state(lot_id)
 	var sale_market_value := float(built_lot.get("sale_market_value", 0.0))
 	var asking_price := GameState.get_private_sale_asking_price(lot_id)
+	var built_monthly_property_tax := float(built_lot.get("monthly_property_tax", 0.0))
+	var expected_built_property_tax: float = sale_market_value * 0.006 / 12.0
 	assert_true(abs(sale_market_value - asking_price) < 0.01)
 	assert_true(sale_market_value < float(building.get("market_value", 0.0)))
+	assert_true(abs(built_monthly_property_tax - expected_built_property_tax) < 0.01)
 
 	GameState.recalculate_asset_revenues_from_regional_demand("teste_iptu_valor_venda_privada")
 	var valued_lot := GameState.get_lot_state(lot_id)

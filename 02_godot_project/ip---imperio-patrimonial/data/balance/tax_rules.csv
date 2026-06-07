@@ -1,9 +1,9 @@
 id,description,value
 income_tax_rate,Aliquota do Imposto de Renda sobre a renda bruta mensal,0.10
 property_tax_rate,Aliquota legado do IPTU mensal sobre ativos imobiliarios tributaveis,0.0001
-residential_property_tax_weak_annual_rate,IPTU anual residencial em bairros fracos dividido em 12 parcelas,0.006
-residential_property_tax_mid_annual_rate,IPTU anual residencial em bairros medios dividido em 12 parcelas,0.008
-residential_property_tax_strong_annual_rate,IPTU anual residencial em bairros melhores dividido em 12 parcelas,0.010
+residential_property_tax_weak_annual_rate,IPTU anual residencial sobre valor de venda dividido em 12 parcelas,0.006
+residential_property_tax_mid_annual_rate,IPTU anual residencial sobre valor de venda dividido em 12 parcelas,0.006
+residential_property_tax_strong_annual_rate,IPTU anual residencial sobre valor de venda dividido em 12 parcelas,0.006
 commercial_property_tax_weak_annual_rate,IPTU anual comercial em bairros fracos dividido em 12 parcelas,0.020
 commercial_property_tax_mid_annual_rate,IPTU anual comercial em bairros medios dividido em 12 parcelas,0.025
 commercial_property_tax_strong_annual_rate,IPTU anual comercial em bairros melhores dividido em 12 parcelas,0.030

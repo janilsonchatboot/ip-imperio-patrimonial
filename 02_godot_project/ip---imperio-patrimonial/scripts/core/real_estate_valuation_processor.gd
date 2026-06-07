@@ -258,13 +258,7 @@ static func get_property_tax_annual_rate(asset: Dictionary, building_data: Dicti
 				return _get_rule_value(tax_rules, "commercial_property_tax_mid_annual_rate", 0.025)
 			_:
 				return _get_rule_value(tax_rules, "commercial_property_tax_weak_annual_rate", 0.02)
-	match band:
-		"strong":
-			return _get_rule_value(tax_rules, "residential_property_tax_strong_annual_rate", 0.01)
-		"mid":
-			return _get_rule_value(tax_rules, "residential_property_tax_mid_annual_rate", 0.008)
-		_:
-			return _get_rule_value(tax_rules, "residential_property_tax_weak_annual_rate", 0.006)
+	return _get_rule_value(tax_rules, "residential_property_tax_weak_annual_rate", 0.006)
 
 static func _get_primary_location_class(class_text: String) -> String:
 	if class_text.contains("_"):

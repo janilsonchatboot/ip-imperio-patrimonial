@@ -116,9 +116,10 @@ static func complete_construction_project(
 	updated_lot["building_market_value"] = maxf(sale_market_value - land_value, 0.0)
 	updated_lot["taxable_market_value"] = sale_market_value
 	updated_lot["sale_market_value"] = sale_market_value
+	var monthly_property_tax := RealEstateValuationProcessor.calculate_monthly_property_tax(updated_lot, building_data, sale_market_value, {})
 	updated_lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
 	updated_lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
-	updated_lot["monthly_property_tax"] = float(building_data.get("monthly_property_tax", 0.0))
+	updated_lot["monthly_property_tax"] = monthly_property_tax
 	updated_lot["pass_through_cap_rate"] = float(building_data.get("pass_through_cap_rate", 0.55))
 	updated_lot["cost_model"] = str(building_data.get("cost_model", "residential_pass_through"))
 	updated_lot["monthly_income"] = float(building_data.get("monthly_income", 0.0))
@@ -261,9 +262,10 @@ static func _finalize_construction(lot: Dictionary, building_data: Dictionary) -
 	updated_lot["building_market_value"] = maxf(sale_market_value - land_value, 0.0)
 	updated_lot["taxable_market_value"] = sale_market_value
 	updated_lot["sale_market_value"] = sale_market_value
+	var monthly_property_tax := RealEstateValuationProcessor.calculate_monthly_property_tax(updated_lot, building_data, sale_market_value, {})
 	updated_lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
 	updated_lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
-	updated_lot["monthly_property_tax"] = float(building_data.get("monthly_property_tax", 0.0))
+	updated_lot["monthly_property_tax"] = monthly_property_tax
 	updated_lot["pass_through_cap_rate"] = float(building_data.get("pass_through_cap_rate", 0.55))
 	updated_lot["cost_model"] = str(building_data.get("cost_model", "residential_pass_through"))
 	updated_lot["monthly_income"] = float(building_data.get("monthly_income", 0.0))
@@ -320,14 +322,14 @@ static func _create_building_asset(asset_id: String, lot: Dictionary, building_d
 		"base_monthly_cash_rent": float(building_data.get("base_monthly_cash_rent", building_data.get("monthly_income", 0.0))),
 		"base_monthly_revenue": float(building_data.get("base_monthly_cash_rent", building_data.get("monthly_income", 0.0))),
 		"base_monthly_cost": float(building_data.get("monthly_cost", 0.0)),
-		"base_monthly_property_tax": float(building_data.get("monthly_property_tax", 0.0)),
+		"base_monthly_property_tax": RealEstateValuationProcessor.calculate_monthly_property_tax(lot, building_data, sale_market_value, {}),
 		"pass_through_cap_rate": float(building_data.get("pass_through_cap_rate", 0.55)),
 		"cost_model": str(building_data.get("cost_model", "residential_pass_through")),
 		"demand_revenue_factor": 1.0,
 		"maturity_revenue_factor": _calc_initial_maturity_factor(building_data),
 		"monthly_revenue": float(building_data.get("monthly_revenue", 0.0)),
 		"monthly_cost": float(building_data.get("monthly_cost", 0.0)),
-		"monthly_property_tax": float(building_data.get("monthly_property_tax", 0.0)),
+		"monthly_property_tax": RealEstateValuationProcessor.calculate_monthly_property_tax(lot, building_data, sale_market_value, {}),
 		"monthly_income": float(building_data.get("monthly_income", 0.0))
 	}
 

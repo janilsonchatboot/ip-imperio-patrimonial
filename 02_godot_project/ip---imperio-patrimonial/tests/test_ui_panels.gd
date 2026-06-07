@@ -23,23 +23,13 @@ const GovernanceDetailDialog := preload("res://scripts/ui/governance_detail_dial
 const StrategicLandmarkDetailDialog := preload("res://scripts/ui/strategic_landmark_detail_dialog.gd")
 const ManagementCenterDialog := preload("res://scripts/ui/management_center_dialog.gd")
 const ManagementLauncherPanel := preload("res://scripts/ui/management_launcher_panel.gd")
-const BackendModulePanel := preload("res://scripts/ui/backend_module_panel.gd")
+const BackendModulePanelScript := preload("res://scripts/ui/backend_module_panel.gd")
 const ProfessionalDetailDialog := preload("res://scripts/ui/professional_detail_dialog.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
-const BasePanelViewModel := preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
-const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
-const NPCPanelViewModel := preload("res://scripts/ui/viewmodels/npc_panel_view_model.gd")
+const BasePanelViewModelScript := preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
+const LotPanelViewModelScript := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
+const NPCPanelViewModelScript := preload("res://scripts/ui/viewmodels/npc_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
-
-# ─── Variáveis auxiliares ─────────────────────────────────
-
-var _bills_panel_instance: PanelContainer = null
-var _financial_panel_instance: PanelContainer = null
-var _portfolio_panel_instance: PanelContainer = null
-var _venture_returns_panel_instance: PanelContainer = null
-var _regional_panel_instance: PanelContainer = null
-var _auctions_panel_instance: PanelContainer = null
-var _notification_instance: Node = null
 
 func _event_history_has(event_name: String) -> bool:
 	for event: Dictionary in EventBus.get_event_history():
@@ -429,7 +419,7 @@ func test_management_center_tabs_and_popup_buttons_flow() -> void:
 	dialog.show_management("bank")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var bank_page := dialog.call("get_page_instance", "bank") as BackendModulePanel
+	var bank_page := dialog.call("get_page_instance", "bank") as BackendModulePanelScript
 	var bank_dashboard_button := bank_page.get("_dashboard_button") as Button
 	assert_not_null(bank_dashboard_button, "Aba Banco deve expor botão Resumo")
 	assert_true(bank_dashboard_button.visible, "Botão Resumo do Banco deve estar visível")
@@ -450,7 +440,7 @@ func test_management_center_tabs_and_popup_buttons_flow() -> void:
 	dialog.show_management("professionals")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var professionals_page := dialog.call("get_page_instance", "professionals") as BackendModulePanel
+	var professionals_page := dialog.call("get_page_instance", "professionals") as BackendModulePanelScript
 	var professional_details_button := _find_child_by_name(professionals_page, "DetailsButton_contador_n1") as Button
 	assert_not_null(professional_details_button, "Aba Equipe deve expor Detalhes do profissional")
 	professional_details_button.emit_signal("pressed")
@@ -460,7 +450,7 @@ func test_management_center_tabs_and_popup_buttons_flow() -> void:
 	dialog.show_management("governance")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var governance_page := dialog.call("get_page_instance", "governance") as BackendModulePanel
+	var governance_page := dialog.call("get_page_instance", "governance") as BackendModulePanelScript
 	var governance_details_button := governance_page.get("_details_button") as Button
 	assert_not_null(governance_details_button, "Aba Governo deve ter botão Detalhes")
 	assert_true(governance_details_button.visible, "Botão Detalhes do Governo deve estar visível")
@@ -515,7 +505,7 @@ func test_professionals_page_hires_and_fires_from_management() -> void:
 	var original_player := GameState.player.duplicate(true)
 	GameState.player = Participant.create_player(100000.0, 0.0, 100000.0)
 
-	var panel := BackendModulePanel.new()
+	var panel := BackendModulePanelScript.new()
 	panel.module_id = "professionals"
 	add_child_autofree(panel)
 	await get_tree().process_frame
@@ -547,7 +537,7 @@ func test_bank_page_requests_loan_and_financing_from_management() -> void:
 	var original_player := GameState.player.duplicate(true)
 	GameState.player = Participant.create_player(500000.0, 350000.0, 3500000.0)
 
-	var panel := BackendModulePanel.new()
+	var panel := BackendModulePanelScript.new()
 	panel.module_id = "bank"
 	add_child_autofree(panel)
 	await get_tree().process_frame
@@ -678,7 +668,7 @@ func test_bills_dialog_pay_single_many_bills_updates_summary() -> void:
 		var bill := {
 			"type": "utility" if i % 2 == 0 else "property_tax",
 			"amount": 10.0,
-			"month": 1 + int(i / 20),
+			"month": 1 + floori(float(i) / 20.0),
 			"year": 1,
 			"paid": false,
 			"recipient_id": "bulk_%d" % i,
@@ -788,13 +778,13 @@ func test_lot_view_model_uses_current_building_financials_over_selected_build_op
 		"can_build": false
 	}
 
-	var view_model: Dictionary = LotPanelViewModel.build(lot_data, loja, lot_node_data, {"cash": 10000.0, "cash_text": "R$ 10.000,00"})
+	var view_model: Dictionary = LotPanelViewModelScript.build(lot_data, loja, lot_node_data, {"cash": 10000.0, "cash_text": "R$ 10.000,00"})
 	var income_text := str(view_model.get("income_label", ""))
 
 	var expected_casa_cost: float = float(casa.get("monthly_cost", 0.0)) + float(casa.get("monthly_property_tax", 0.0))
-	assert_true(income_text.contains("Bruto: %s" % BasePanelViewModel.format_money(float(casa.get("monthly_revenue", 0.0)))), "Lote construido deve exibir bruto da Casa Simples atual")
-	assert_true(income_text.contains("Custo: %s" % BasePanelViewModel.format_money(expected_casa_cost)), "Custo deve somar utilidades + IPTU da Casa Simples")
-	assert_true(income_text.contains("Líquido: %s/mês" % BasePanelViewModel.format_money(float(casa.get("monthly_income", 0.0)))), "Liquido deve ser o aluguel-caixa da Casa Simples")
+	assert_true(income_text.contains("Bruto: %s" % BasePanelViewModelScript.format_money(float(casa.get("monthly_revenue", 0.0)))), "Lote construido deve exibir bruto da Casa Simples atual")
+	assert_true(income_text.contains("Custo: %s" % BasePanelViewModelScript.format_money(expected_casa_cost)), "Custo deve somar utilidades + IPTU da Casa Simples")
+	assert_true(income_text.contains("Líquido: %s/mês" % BasePanelViewModelScript.format_money(float(casa.get("monthly_income", 0.0)))), "Liquido deve ser o aluguel-caixa da Casa Simples")
 	assert_false(income_text.contains("R$ 1.530,00"), "Dropdown Loja Pequena não deve contaminar lote ja construido")
 
 # ====================================================================
@@ -1370,9 +1360,9 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 		+ float(loja.get("monthly_property_tax", 0.0))
 	)
 	var total_net: float = float(casa.get("monthly_income", 0.0)) + float(loja.get("monthly_income", 0.0))
-	assert_true(summary_text.contains("Bruto mensal: %s" % BasePanelViewModel.format_money(total_gross)), "Resumo deve somar bruto mensal")
-	assert_true(summary_text.contains("Custos: %s" % BasePanelViewModel.format_money(total_cost)), "Resumo deve somar utilidades + IPTU")
-	assert_true(summary_text.contains("Líquido mensal: %s" % BasePanelViewModel.format_money(total_net)), "Resumo deve somar líquido mensal")
+	assert_true(summary_text.contains("Bruto mensal: %s" % BasePanelViewModelScript.format_money(total_gross)), "Resumo deve somar bruto mensal")
+	assert_true(summary_text.contains("Custos: %s" % BasePanelViewModelScript.format_money(total_cost)), "Resumo deve somar utilidades + IPTU")
+	assert_true(summary_text.contains("Líquido mensal: %s" % BasePanelViewModelScript.format_money(total_net)), "Resumo deve somar líquido mensal")
 
 	var content_text := _collect_label_text(panel)
 	assert_true(content_text.contains("Casa Simples"), "Lista deve exibir Casa Simples")
@@ -1826,8 +1816,8 @@ func test_notification_manager_builds_market_signal_notifications() -> void:
 
 	assert_true(notifications.size() >= 3, "Variação forte deve gerar sinais de valor, dividendos e papel")
 	var joined := ""
-	for notification in notifications:
-		joined += str(notification.get("title", "")) + " " + str(notification.get("message", "")) + "\n"
+	for market_notification in notifications:
+		joined += str(market_notification.get("title", "")) + " " + str(market_notification.get("message", "")) + "\n"
 	assert_true(joined.contains("Bolsa Imperial"), "Sinal deve incluir resumo de carteira")
 	assert_true(joined.contains("Dividendos"), "Sinal deve incluir dividendos")
 	assert_true(joined.contains("AGUA3"), "Sinal deve incluir papel individual")
@@ -2111,7 +2101,7 @@ func test_npc_detail_dialog_builds_human_readable_snapshot() -> void:
 func test_npc_panel_view_model_uses_gold_level_five_badge() -> void:
 	var npc := Participant.create_npc("npc_gold_vm", "NPC Ouro", 500000.0, "empresarial")
 	npc["level"] = Participant.LEVEL_GOLD
-	var data := NPCPanelViewModel.build([npc])
+	var data := NPCPanelViewModelScript.build([npc])
 	var npc_list: Array = data.get("npc_list", [])
 	var row: Dictionary = npc_list[0]
 
