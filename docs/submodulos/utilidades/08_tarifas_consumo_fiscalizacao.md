@@ -10,9 +10,9 @@ Cálculo de conta, auditoria e sanções.
 ## Estado atual
 
 - Parcial como agregado financeiro mensal.
-- Utilidades já entram nas contas mensais dos ativos junto com IPTU.
-- Residenciais têm utilidades + IPTU limitados a 55% do aluguel-caixa líquido.
-- Comércios, hotéis, pousadas e negócios até nível 3 têm utilidades + IPTU como custo fixo mensal de 70% da base líquida de 1%, sem aluguel residencial.
+- Utilidades já entram nas contas mensais dos ativos; IPTU segue regra fiscal anual separada.
+- Residenciais têm utilidades proporcionais ao consumo equivalente dos moradores e separadas do IPTU.
+- Comércios, hotéis, pousadas e negócios até nível 3 têm utilidades como custo fixo mensal de 70% da base líquida de 1%, sem aluguel residencial.
 - A leitura de mercado já separa carga econômica por energia, água, saneamento, telecom, gás e coleta, com estimativa de tarifa, custo, margem, risco de falha e pressão de fiscalização para papéis e concessões.
 - A leitura também registra cobertura territorial por serviço: energia 2 bairros, água/saneamento 2, telecom 3, gás 3 e coleta 2 nesta primeira etapa.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.

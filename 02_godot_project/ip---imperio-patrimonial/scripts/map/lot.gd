@@ -41,6 +41,10 @@ var monthly_income: float = 1200.0
 var property_tax_year: int = 0
 var annual_property_tax_base_value: float = 0.0
 var annual_property_tax_amount: float = 0.0
+var residential_capacity: float = 0.0
+var residential_occupied_people: float = 0.0
+var residential_occupancy_rate: float = 0.0
+var residential_average_utility_people: float = 0.0
 var salary_rent_total_units: float = 0.0
 var salary_rent_occupied_units: float = 0.0
 var salary_rent_occupied_people: float = 0.0
@@ -169,6 +173,10 @@ func apply_lot_state(lot_state: Dictionary) -> void:
 	property_tax_year = int(lot_state.get("property_tax_year", property_tax_year))
 	annual_property_tax_base_value = float(lot_state.get("annual_property_tax_base_value", annual_property_tax_base_value))
 	annual_property_tax_amount = float(lot_state.get("annual_property_tax_amount", annual_property_tax_amount))
+	residential_capacity = float(lot_state.get("residential_capacity", residential_capacity))
+	residential_occupied_people = float(lot_state.get("residential_occupied_people", residential_occupied_people))
+	residential_occupancy_rate = float(lot_state.get("residential_occupancy_rate", residential_occupancy_rate))
+	residential_average_utility_people = float(lot_state.get("residential_average_utility_people", residential_average_utility_people))
 	salary_rent_total_units = float(lot_state.get("salary_rent_total_units", salary_rent_total_units))
 	salary_rent_occupied_units = float(lot_state.get("salary_rent_occupied_units", salary_rent_occupied_units))
 	salary_rent_occupied_people = float(lot_state.get("salary_rent_occupied_people", salary_rent_occupied_people))
@@ -245,6 +253,10 @@ func get_lot_state() -> Dictionary:
 		"property_tax_year": property_tax_year,
 		"annual_property_tax_base_value": annual_property_tax_base_value,
 		"annual_property_tax_amount": annual_property_tax_amount,
+		"residential_capacity": residential_capacity,
+		"residential_occupied_people": residential_occupied_people,
+		"residential_occupancy_rate": residential_occupancy_rate,
+		"residential_average_utility_people": residential_average_utility_people,
 		"salary_rent_total_units": salary_rent_total_units,
 		"salary_rent_occupied_units": salary_rent_occupied_units,
 		"salary_rent_occupied_people": salary_rent_occupied_people,

@@ -30,7 +30,7 @@ O aluguel-caixa depende do tipo de imóvel:
 - Condomínios simples: apartamentos alugados inteiros × 52% do salário mínimo base do ano.
 - Demais imóveis residenciais ainda podem usar a regra de aluguel-caixa do catálogo enquanto não receberem fórmula própria.
 
-Unidade/apartamento alugado conta inteiro para aluguel mesmo com ocupação parcial de moradores. Exemplo: uma kitnet com 1 morador paga 1 aluguel de kitnet, não metade do aluguel; a utilidade pode ser menor porque acompanha consumo equivalente.
+Unidade/apartamento/casa alugada mantém o aluguel definido pela regra do imóvel. Exemplo: uma kitnet com 1 morador paga 1 aluguel de kitnet, não metade do aluguel; a utilidade pode ser menor porque acompanha consumo equivalente. Em casas, a quantidade de moradores altera utilidades, não a fórmula de aluguel já definida.
 
 O bruto operacional exibido para imóveis residenciais por salário soma aluguel líquido + utilidades repassadas. IPTU permanece como conta/custo separado do proprietário.
 

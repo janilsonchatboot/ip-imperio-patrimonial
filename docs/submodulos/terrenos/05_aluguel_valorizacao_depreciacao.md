@@ -10,8 +10,9 @@ Receita recorrente, valorização regional e perda por abandono.
 ## Regras oficiais
 
 - Aluguel e renda devem depender de tipo, nível, localização, ocupação, demanda, turismo, gestão e custos.
-- Residenciais usam aluguel-caixa mensal de 1% do custo de construção/aquisição; o bruto residencial soma utilidades + IPTU, mas o caixa efetivo após contas permanece a base de 1%.
-- Comércios, hotéis, pousadas e negócios até nível 3 não usam aluguel residencial: utilidades + IPTU são custo fixo mensal de 70% da base líquida de 1%, ajustado por demanda/sazonalidade quando aplicável.
+- Residenciais usam a regra de aluguel-caixa vigente do tipo de imóvel; o bruto residencial soma aluguel e utilidades, enquanto IPTU permanece como custo fiscal separado.
+- Utilidades residenciais variam pelo consumo equivalente de moradores contra a média do imóvel, sem alterar a fórmula de aluguel.
+- Comércios, hotéis, pousadas e negócios até nível 3 não usam aluguel residencial: utilidades são custo fixo mensal de 70% da base líquida de 1%, ajustado por demanda/sazonalidade quando aplicável; IPTU permanece separado.
 - Habitação atrai população; população sustenta comércio e serviços.
 - Valorização aumenta com infraestrutura, fluxo, demanda, reputação regional e vocação adequada.
 - Depreciação considera queda populacional, má gestão, degradação, vacância, abandono, queda regional e custo de recuperação.
