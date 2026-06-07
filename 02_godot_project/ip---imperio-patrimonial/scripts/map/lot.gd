@@ -36,7 +36,23 @@ var building_cost: float = 10000.0
 var building_market_value: float = 0.0
 var monthly_revenue: float = 0.0
 var monthly_cost: float = 0.0
+var monthly_property_tax: float = 0.0
 var monthly_income: float = 1200.0
+var property_tax_year: int = 0
+var annual_property_tax_base_value: float = 0.0
+var annual_property_tax_amount: float = 0.0
+var salary_rent_total_units: float = 0.0
+var salary_rent_occupied_units: float = 0.0
+var salary_rent_occupied_people: float = 0.0
+var salary_rent_occupancy_rate: float = 0.0
+var kitnet_total_units: float = 0.0
+var kitnet_occupied_units: float = 0.0
+var kitnet_occupied_people: float = 0.0
+var kitnet_occupancy_rate: float = 0.0
+var condo_total_apartments: float = 0.0
+var condo_occupied_apartments: float = 0.0
+var condo_occupied_people: float = 0.0
+var condo_occupancy_rate: float = 0.0
 var planned_building_type: String = ""
 var construction_days_total: int = 0
 var construction_days_remaining: int = 0
@@ -145,7 +161,23 @@ func apply_lot_state(lot_state: Dictionary) -> void:
 	building_market_value = float(lot_state.get("building_market_value", building_market_value))
 	monthly_revenue = float(lot_state.get("monthly_revenue", monthly_revenue))
 	monthly_cost = float(lot_state.get("monthly_cost", monthly_cost))
+	monthly_property_tax = float(lot_state.get("monthly_property_tax", monthly_property_tax))
 	monthly_income = float(lot_state.get("monthly_income", monthly_income))
+	property_tax_year = int(lot_state.get("property_tax_year", property_tax_year))
+	annual_property_tax_base_value = float(lot_state.get("annual_property_tax_base_value", annual_property_tax_base_value))
+	annual_property_tax_amount = float(lot_state.get("annual_property_tax_amount", annual_property_tax_amount))
+	salary_rent_total_units = float(lot_state.get("salary_rent_total_units", salary_rent_total_units))
+	salary_rent_occupied_units = float(lot_state.get("salary_rent_occupied_units", salary_rent_occupied_units))
+	salary_rent_occupied_people = float(lot_state.get("salary_rent_occupied_people", salary_rent_occupied_people))
+	salary_rent_occupancy_rate = float(lot_state.get("salary_rent_occupancy_rate", salary_rent_occupancy_rate))
+	kitnet_total_units = float(lot_state.get("kitnet_total_units", kitnet_total_units))
+	kitnet_occupied_units = float(lot_state.get("kitnet_occupied_units", kitnet_occupied_units))
+	kitnet_occupied_people = float(lot_state.get("kitnet_occupied_people", kitnet_occupied_people))
+	kitnet_occupancy_rate = float(lot_state.get("kitnet_occupancy_rate", kitnet_occupancy_rate))
+	condo_total_apartments = float(lot_state.get("condo_total_apartments", condo_total_apartments))
+	condo_occupied_apartments = float(lot_state.get("condo_occupied_apartments", condo_occupied_apartments))
+	condo_occupied_people = float(lot_state.get("condo_occupied_people", condo_occupied_people))
+	condo_occupancy_rate = float(lot_state.get("condo_occupancy_rate", condo_occupancy_rate))
 	planned_building_type = str(lot_state.get("planned_building_type", planned_building_type))
 	construction_days_total = int(lot_state.get("construction_days_total", construction_days_total))
 	construction_days_remaining = int(lot_state.get("construction_days_remaining", construction_days_remaining))
@@ -202,7 +234,23 @@ func get_lot_state() -> Dictionary:
 		"building_market_value": building_market_value,
 		"monthly_revenue": monthly_revenue,
 		"monthly_cost": monthly_cost,
+		"monthly_property_tax": monthly_property_tax,
 		"monthly_income": monthly_income,
+		"property_tax_year": property_tax_year,
+		"annual_property_tax_base_value": annual_property_tax_base_value,
+		"annual_property_tax_amount": annual_property_tax_amount,
+		"salary_rent_total_units": salary_rent_total_units,
+		"salary_rent_occupied_units": salary_rent_occupied_units,
+		"salary_rent_occupied_people": salary_rent_occupied_people,
+		"salary_rent_occupancy_rate": salary_rent_occupancy_rate,
+		"kitnet_total_units": kitnet_total_units,
+		"kitnet_occupied_units": kitnet_occupied_units,
+		"kitnet_occupied_people": kitnet_occupied_people,
+		"kitnet_occupancy_rate": kitnet_occupancy_rate,
+		"condo_total_apartments": condo_total_apartments,
+		"condo_occupied_apartments": condo_occupied_apartments,
+		"condo_occupied_people": condo_occupied_people,
+		"condo_occupancy_rate": condo_occupancy_rate,
 		"planned_building_type": planned_building_type,
 		"construction_days_total": construction_days_total,
 		"construction_days_remaining": construction_days_remaining

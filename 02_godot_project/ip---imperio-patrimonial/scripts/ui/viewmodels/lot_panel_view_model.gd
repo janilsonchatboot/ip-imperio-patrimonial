@@ -93,6 +93,8 @@ static func build(
 	var monthly_property_tax: float = BasePanelViewModel.safe_float(lot_data, "monthly_property_tax", BasePanelViewModel.safe_float(building_data, "monthly_property_tax", 0.0))
 	var total_monthly_cost: float = monthly_cost + monthly_property_tax
 	var income: float = BasePanelViewModel.safe_float(lot_data, "monthly_income", BasePanelViewModel.safe_float(building_data, "monthly_income", 0.0))
+	var current_building_type: String = BasePanelViewModel.safe_string(lot_data, "building_type", "")
+	var occupancy_text := _get_occupancy_text(lot_data, current_building_type)
 
 	# ─── Montagem dos labels ─────────────────────────────
 	var title: String = "%s [%s]" % [lot_id, neighborhood]
@@ -128,11 +130,15 @@ static func build(
 	elif building_text == "Nenhua" or building_text == "Nenhuma":
 		income_label = "Vocação: %s | Zona: %s" % [vocation, zone]
 	else:
-		income_label = "Bruto: %s | Custo: %s | Líquido: %s/mês" % [
+		income_label = "Bruto: %s | Custo: %s (Util. %s + IPTU %s) | Líquido: %s/mês" % [
 			BasePanelViewModel.format_money(revenue),
 			BasePanelViewModel.format_money(total_monthly_cost),
+			BasePanelViewModel.format_money(monthly_cost),
+			BasePanelViewModel.format_money(monthly_property_tax),
 			BasePanelViewModel.format_money(income)
 		]
+		if not occupancy_text.is_empty():
+			income_label = "%s | Ocupação: %s" % [income_label, occupancy_text]
 
 	# Label de leilão
 	var auction_label: String = "Leilão: sem leilão ativo"
@@ -202,3 +208,38 @@ static func build(
 		"build_type_disabled": build_type_disabled,
 		"warnings": warnings
 	}
+
+static func _get_occupancy_text(lot_data: Dictionary, building_type: String) -> String:
+	if building_type.begins_with("kitnet"):
+		var kitnet_total := BasePanelViewModel.safe_float(lot_data, "kitnet_total_units", BasePanelViewModel.safe_float(lot_data, "salary_rent_total_units", 0.0))
+		var kitnet_occupied := BasePanelViewModel.safe_float(lot_data, "kitnet_occupied_units", BasePanelViewModel.safe_float(lot_data, "salary_rent_occupied_units", 0.0))
+		var kitnet_people := BasePanelViewModel.safe_float(lot_data, "kitnet_occupied_people", BasePanelViewModel.safe_float(lot_data, "salary_rent_occupied_people", 0.0))
+		if kitnet_total > 0.0:
+			return "%s/%s quartos alugados | %s pessoas" % [
+				_format_count(kitnet_occupied),
+				_format_count(kitnet_total),
+				_format_count(kitnet_people)
+			]
+	if building_type.begins_with("condominio"):
+		var condo_total := BasePanelViewModel.safe_float(lot_data, "condo_total_apartments", BasePanelViewModel.safe_float(lot_data, "salary_rent_total_units", 0.0))
+		var condo_occupied := BasePanelViewModel.safe_float(lot_data, "condo_occupied_apartments", BasePanelViewModel.safe_float(lot_data, "salary_rent_occupied_units", 0.0))
+		var condo_people := BasePanelViewModel.safe_float(lot_data, "condo_occupied_people", BasePanelViewModel.safe_float(lot_data, "salary_rent_occupied_people", 0.0))
+		if condo_total > 0.0:
+			return "%s/%s apartamentos alugados | %s pessoas" % [
+				_format_count(condo_occupied),
+				_format_count(condo_total),
+				_format_count(condo_people)
+			]
+	var generic_total := BasePanelViewModel.safe_float(lot_data, "salary_rent_total_units", 0.0)
+	if generic_total > 0.0:
+		return "%s/%s unidades ocupadas | %s pessoas" % [
+			_format_count(BasePanelViewModel.safe_float(lot_data, "salary_rent_occupied_units", 0.0)),
+			_format_count(generic_total),
+			_format_count(BasePanelViewModel.safe_float(lot_data, "salary_rent_occupied_people", 0.0))
+		]
+	return ""
+
+static func _format_count(value: float) -> String:
+	if is_equal_approx(value, round(value)):
+		return "%d" % int(round(value))
+	return "%.1f" % value

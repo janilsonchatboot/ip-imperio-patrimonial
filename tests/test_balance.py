@@ -323,7 +323,7 @@ def test_population_and_demand_rule_csvs_are_valid():
     assert demand["empty_region_min_revenue_factor"] == Decimal("0.15")
     assert demand["full_demand_max_revenue_factor"] == Decimal("1.25")
     assert occupancy["ativo_concluido"] == Decimal("1")
-    assert occupancy["degradado_abandonado"] == Decimal("0")
+    assert occupancy["degradado_abandonado"] == Decimal("0.35")
     assert len(growth_rows) >= 4
 
 

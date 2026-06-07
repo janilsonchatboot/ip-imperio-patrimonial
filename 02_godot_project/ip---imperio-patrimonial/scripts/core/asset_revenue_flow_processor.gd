@@ -78,7 +78,9 @@ static func recalculate_city_asset_market(
 	stock_catalog: Dictionary,
 	concession_catalog: Dictionary,
 	reason: String = "manual",
-	current_year: int = 1
+	current_year: int = 1,
+	recalculate_property_tax: bool = false,
+	advance_maturity: bool = true
 ) -> Dictionary:
 	var updated_player := player
 	var updated_npcs: Array[Dictionary] = []
@@ -89,7 +91,7 @@ static func recalculate_city_asset_market(
 	updated_map_lots = _apply_lot_updates(updated_map_lots, player_land_result.get("lot_updates", {}))
 
 	var player_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-		updated_player, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, true, current_year, tax_rules
+		updated_player, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, advance_maturity, current_year, tax_rules, recalculate_property_tax
 	)
 	updated_player = player_result.get("participant", updated_player)
 	updated_map_lots = _apply_lot_updates(updated_map_lots, player_result.get("lot_updates", {}))
@@ -103,7 +105,7 @@ static func recalculate_city_asset_market(
 		updated_map_lots = _apply_lot_updates(updated_map_lots, npc_land_result.get("lot_updates", {}))
 
 		var npc_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-			updated_npc, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, true, current_year, tax_rules
+			updated_npc, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, advance_maturity, current_year, tax_rules, recalculate_property_tax
 		)
 		updated_npc = npc_result.get("participant", updated_npc)
 		updated_map_lots = _apply_lot_updates(updated_map_lots, npc_result.get("lot_updates", {}))

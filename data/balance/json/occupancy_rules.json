@@ -17,7 +17,7 @@
   {
     "id": "degraded",
     "visual_state": "degradado_abandonado",
-    "occupancy_factor": 0
+    "occupancy_factor": 0.35
   },
   {
     "id": "interdicted",

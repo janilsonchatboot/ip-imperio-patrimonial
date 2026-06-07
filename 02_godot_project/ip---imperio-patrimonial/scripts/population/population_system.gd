@@ -150,7 +150,7 @@ static func _accumulate_building_totals(
 			continue
 
 		var visual_state := str(lot.get("visual_state", ""))
-		if visual_state in ["degradado_abandonado", "interditado", "bloqueado"]:
+		if visual_state in ["interditado", "bloqueado"]:
 			continue
 
 		var building_data: Dictionary = building_types.get(building_id, {})

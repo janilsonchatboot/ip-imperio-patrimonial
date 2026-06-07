@@ -21,8 +21,8 @@
   },
   {
     "id": "degraded_occupancy_factor",
-    "description": "Fator de ocupacao para ativo degradado ou interditado",
-    "value": 0
+    "description": "Fator de ocupacao para ativo degradado",
+    "value": 0.35
   },
   {
     "id": "recovery_occupancy_factor",

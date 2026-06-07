@@ -242,6 +242,7 @@ func _add_venture_item(asset: Dictionary) -> void:
 	var operational_status := str(asset.get("operational_status_label", "Estável"))
 	var professional_status := str(asset.get("operational_professional_status_label", "sem exigência"))
 	var operational_reason := str(asset.get("operational_reason_label", "operação estável"))
+	var occupancy_text := _get_asset_occupancy_text(asset)
 
 	var item := PanelContainer.new()
 	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -310,9 +311,47 @@ func _add_venture_item(asset: Dictionary) -> void:
 		professional_status,
 		operational_reason,
 	]
+	if not occupancy_text.is_empty():
+		details_label.text = "%s\nOcupação: %s" % [details_label.text, occupancy_text]
 	details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UIStyle.style_label(details_label, _UIStyle.PARCHMENT_DIM, 11)
 	box.add_child(details_label)
+
+func _get_asset_occupancy_text(asset: Dictionary) -> String:
+	var building_type := str(asset.get("building_type", ""))
+	if building_type.begins_with("kitnet"):
+		var kitnet_total := float(asset.get("kitnet_total_units", asset.get("salary_rent_total_units", 0.0)))
+		var kitnet_occupied := float(asset.get("kitnet_occupied_units", asset.get("salary_rent_occupied_units", 0.0)))
+		var kitnet_people := float(asset.get("kitnet_occupied_people", asset.get("salary_rent_occupied_people", 0.0)))
+		if kitnet_total > 0.0:
+			return "%s/%s quartos alugados | %s pessoas" % [
+				_format_count(kitnet_occupied),
+				_format_count(kitnet_total),
+				_format_count(kitnet_people)
+			]
+	if building_type.begins_with("condominio"):
+		var condo_total := float(asset.get("condo_total_apartments", asset.get("salary_rent_total_units", 0.0)))
+		var condo_occupied := float(asset.get("condo_occupied_apartments", asset.get("salary_rent_occupied_units", 0.0)))
+		var condo_people := float(asset.get("condo_occupied_people", asset.get("salary_rent_occupied_people", 0.0)))
+		if condo_total > 0.0:
+			return "%s/%s apartamentos alugados | %s pessoas" % [
+				_format_count(condo_occupied),
+				_format_count(condo_total),
+				_format_count(condo_people)
+			]
+	var generic_total := float(asset.get("salary_rent_total_units", 0.0))
+	if generic_total > 0.0:
+		return "%s/%s unidades ocupadas | %s pessoas" % [
+			_format_count(float(asset.get("salary_rent_occupied_units", 0.0))),
+			_format_count(generic_total),
+			_format_count(float(asset.get("salary_rent_occupied_people", 0.0)))
+		]
+	return ""
+
+func _format_count(value: float) -> String:
+	if is_equal_approx(value, round(value)):
+		return "%d" % int(round(value))
+	return "%.1f" % value
 
 func _get_asset_lot_label(asset: Dictionary) -> String:
 	if asset.has("landplot_ids") and asset.get("landplot_ids") is Array:

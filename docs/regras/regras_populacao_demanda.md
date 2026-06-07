@@ -39,7 +39,7 @@ No código atual, esse resumo fica em `GameState.regional_population`.
 
 `GameState.recalculate_regional_population_demand()` calcula o resumo regional a partir dos lotes, construções, categoria do ativo, classe de localização, demanda de mercado, fator turístico e estado visual.
 
-Ativos degradados, interditados ou bloqueados não contam como população ativa.
+Ativos degradados contam com ocupação reduzida, não zerada. No MVP atual, `degradado_abandonado` usa fator 0,35 para representar ocupação residual em imóvel barato ou simples. Apenas ativos `interditado` ou `bloqueado` deixam de contar como população ativa.
 
 `GameState.recalculate_asset_revenues_from_regional_demand()` ajusta a receita mensal equivalente de negócios comerciais comuns usando o índice de demanda comercial do bairro. Para comércios com venda diária, essa receita equivalente é a base de cálculo, mas a entrada de caixa ocorre diariamente em `GameState.advance_day()` via `AssetRevenueProcessor`. Residenciais continuam usando aluguel base e turismo será calibrado no módulo próprio.
 

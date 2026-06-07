@@ -16,7 +16,7 @@ Todo lote ou ativo físico deve possuir `visual_state` persistido. Esse estado d
 | Obra em andamento | `obra_em_andamento` | Construção iniciada, ainda sem receita plena. |
 | Construção concluída / ativa | `ativo_concluido` | Ativo operacional, com receita e custos. |
 | Reformada / ampliada / premium | `premium_reformado` | Ativo melhorado, com maior valor, atratividade e renda potencial. |
-| Abandonado / fechado / degradado | `degradado_abandonado` | Ativo mal cuidado, com perda de valor, renda e atratividade. |
+| Abandonado / fechado / degradado | `degradado_abandonado` | Ativo mal cuidado, com perda de valor, renda e atratividade. Ainda pode ter ocupação residual; apenas `interditado` e `bloqueado` zeram o uso. |
 | Em leilão público | `em_leilao_publico` | Ativo em disputa pública imperial. |
 | Em leilão privado | `em_leilao_privado` | Ativo privado em disputa entre interessados. |
 | Venda privada expirada | `terreno_vazio` / `ativo_concluido` | Prazo privado venceu sem aceite; ativo volta ao estado normal do vendedor. |

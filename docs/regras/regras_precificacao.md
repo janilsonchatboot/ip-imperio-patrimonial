@@ -36,6 +36,8 @@ O bruto operacional exibido para imóveis residenciais por salário soma aluguel
 
 IPTU é uma regra fiscal própria, calculada sobre o valor de venda atual do imóvel, não sobre custo de obra nem caixa do jogador. O valor de venda já inclui terreno + construção + valorização ou desvalorização do bairro/área. A alíquota é anual e o pagamento é distribuído em 12 parcelas mensais.
 
+O valor do IPTU não muda a cada recálculo mensal. Na virada de ano, o jogo reavalia o valor de venda atual do imóvel, calcula o IPTU anual pela alíquota vigente e fixa a nova parcela mensal para os 12 meses daquele ano fiscal. Valorização ou desvalorização ocorrida durante o ano só afeta o IPTU na próxima virada anual.
+
 Residencial:
 
 - Residenciais: 0,6% ao ano do valor de venda atual, dividido por 12.
