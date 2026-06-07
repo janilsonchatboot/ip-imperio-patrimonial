@@ -315,6 +315,12 @@ func _complete_day_cycle() -> Dictionary:
 	_emit_daily_domain_events(construction_progress_result, finalized_auctions, landmark_sync_result, landmark_progress_result)
 	var daily_business_result := _process_daily_business_revenues()
 
+	var annual_rent_result := {}
+	var annual_property_tax_result := {}
+	if year_changed:
+		annual_rent_result = _apply_annual_rent_valuation()
+		annual_property_tax_result = recalculate_asset_revenues_from_regional_demand("annual_property_tax_reassessment", true, false)
+
 	var monthly_cycle_result := _empty_monthly_cycle_result()
 	if month_changed:
 		monthly_cycle_result = _process_monthly_game_cycle()
@@ -324,7 +330,9 @@ func _complete_day_cycle() -> Dictionary:
 		annual_cycle_result = _process_annual_game_cycle(
 			completed_constructions,
 			finalized_auctions,
-			completed_region_unlocks
+			completed_region_unlocks,
+			annual_rent_result,
+			annual_property_tax_result
 		)
 
 	_emit_day_finished(month_changed, year_changed)
@@ -477,7 +485,9 @@ func _process_monthly_game_cycle() -> Dictionary:
 func _process_annual_game_cycle(
 	completed_constructions: Array,
 	finalized_auctions: Array,
-	completed_region_unlocks: Array
+	completed_region_unlocks: Array,
+	annual_rent_result: Dictionary = {},
+	annual_property_tax_result: Dictionary = {}
 ) -> Dictionary:
 	var result := AnnualCycleProcessor.process_annual_cycle(
 		player,
@@ -494,8 +504,10 @@ func _process_annual_game_cycle(
 	)
 	player = result.get("updated_player", player)
 	npcs = result.get("updated_npcs", npcs)
-	var annual_rent_result := _apply_annual_rent_valuation()
-	var annual_property_tax_result := recalculate_asset_revenues_from_regional_demand("annual_property_tax_reassessment", true, false)
+	if annual_rent_result.is_empty():
+		annual_rent_result = _apply_annual_rent_valuation()
+	if annual_property_tax_result.is_empty():
+		annual_property_tax_result = recalculate_asset_revenues_from_regional_demand("annual_property_tax_reassessment", true, false)
 	var event_payload := AnnualCycleProcessor.get_public_event_payload(result)
 	event_payload["annual_rent_valuation"] = annual_rent_result
 	event_payload["annual_property_tax_reassessment"] = annual_property_tax_result

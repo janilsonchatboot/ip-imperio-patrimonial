@@ -44,14 +44,17 @@ var annual_property_tax_amount: float = 0.0
 var salary_rent_total_units: float = 0.0
 var salary_rent_occupied_units: float = 0.0
 var salary_rent_occupied_people: float = 0.0
+var salary_rent_utility_occupied_units: float = 0.0
 var salary_rent_occupancy_rate: float = 0.0
 var kitnet_total_units: float = 0.0
 var kitnet_occupied_units: float = 0.0
 var kitnet_occupied_people: float = 0.0
+var kitnet_utility_occupied_units: float = 0.0
 var kitnet_occupancy_rate: float = 0.0
 var condo_total_apartments: float = 0.0
 var condo_occupied_apartments: float = 0.0
 var condo_occupied_people: float = 0.0
+var condo_utility_occupied_apartments: float = 0.0
 var condo_occupancy_rate: float = 0.0
 var planned_building_type: String = ""
 var construction_days_total: int = 0
@@ -169,14 +172,17 @@ func apply_lot_state(lot_state: Dictionary) -> void:
 	salary_rent_total_units = float(lot_state.get("salary_rent_total_units", salary_rent_total_units))
 	salary_rent_occupied_units = float(lot_state.get("salary_rent_occupied_units", salary_rent_occupied_units))
 	salary_rent_occupied_people = float(lot_state.get("salary_rent_occupied_people", salary_rent_occupied_people))
+	salary_rent_utility_occupied_units = float(lot_state.get("salary_rent_utility_occupied_units", salary_rent_utility_occupied_units))
 	salary_rent_occupancy_rate = float(lot_state.get("salary_rent_occupancy_rate", salary_rent_occupancy_rate))
 	kitnet_total_units = float(lot_state.get("kitnet_total_units", kitnet_total_units))
 	kitnet_occupied_units = float(lot_state.get("kitnet_occupied_units", kitnet_occupied_units))
 	kitnet_occupied_people = float(lot_state.get("kitnet_occupied_people", kitnet_occupied_people))
+	kitnet_utility_occupied_units = float(lot_state.get("kitnet_utility_occupied_units", kitnet_utility_occupied_units))
 	kitnet_occupancy_rate = float(lot_state.get("kitnet_occupancy_rate", kitnet_occupancy_rate))
 	condo_total_apartments = float(lot_state.get("condo_total_apartments", condo_total_apartments))
 	condo_occupied_apartments = float(lot_state.get("condo_occupied_apartments", condo_occupied_apartments))
 	condo_occupied_people = float(lot_state.get("condo_occupied_people", condo_occupied_people))
+	condo_utility_occupied_apartments = float(lot_state.get("condo_utility_occupied_apartments", condo_utility_occupied_apartments))
 	condo_occupancy_rate = float(lot_state.get("condo_occupancy_rate", condo_occupancy_rate))
 	planned_building_type = str(lot_state.get("planned_building_type", planned_building_type))
 	construction_days_total = int(lot_state.get("construction_days_total", construction_days_total))
@@ -242,14 +248,17 @@ func get_lot_state() -> Dictionary:
 		"salary_rent_total_units": salary_rent_total_units,
 		"salary_rent_occupied_units": salary_rent_occupied_units,
 		"salary_rent_occupied_people": salary_rent_occupied_people,
+		"salary_rent_utility_occupied_units": salary_rent_utility_occupied_units,
 		"salary_rent_occupancy_rate": salary_rent_occupancy_rate,
 		"kitnet_total_units": kitnet_total_units,
 		"kitnet_occupied_units": kitnet_occupied_units,
 		"kitnet_occupied_people": kitnet_occupied_people,
+		"kitnet_utility_occupied_units": kitnet_utility_occupied_units,
 		"kitnet_occupancy_rate": kitnet_occupancy_rate,
 		"condo_total_apartments": condo_total_apartments,
 		"condo_occupied_apartments": condo_occupied_apartments,
 		"condo_occupied_people": condo_occupied_people,
+		"condo_utility_occupied_apartments": condo_utility_occupied_apartments,
 		"condo_occupancy_rate": condo_occupancy_rate,
 		"planned_building_type": planned_building_type,
 		"construction_days_total": construction_days_total,

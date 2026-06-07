@@ -26,9 +26,11 @@ O valor patrimonial de terreno/imóvel deve variar principalmente pelo estado do
 O aluguel-caixa depende do tipo de imóvel:
 
 - Casa simples: 30% do salário mínimo base do ano, ajustado pela ocupação regional.
-- Kitnets: unidades ocupadas × 27% do salário mínimo base do ano.
-- Condomínios simples: apartamentos ocupados × 52% do salário mínimo base do ano.
+- Kitnets: unidades alugadas inteiras × 27% do salário mínimo base do ano.
+- Condomínios simples: apartamentos alugados inteiros × 52% do salário mínimo base do ano.
 - Demais imóveis residenciais ainda podem usar a regra de aluguel-caixa do catálogo enquanto não receberem fórmula própria.
+
+Unidade/apartamento alugado conta inteiro para aluguel mesmo com ocupação parcial de moradores. Exemplo: uma kitnet com 1 morador paga 1 aluguel de kitnet, não metade do aluguel; a utilidade pode ser menor porque acompanha consumo equivalente.
 
 O bruto operacional exibido para imóveis residenciais por salário soma aluguel líquido + utilidades repassadas. IPTU permanece como conta/custo separado do proprietário.
 

@@ -122,7 +122,8 @@ UI / NPC / sistema
 - Custo de vida base: `R$ 1.621,00` no nível 1.
 - Níveis 2 e 3 aumentam `30%` por nível.
 - Níveis 4 e 5 aumentam `50%` por nível.
-- IPTU usa apenas a soma dos ativos imobiliários tributáveis, nunca caixa, patrimônio líquido total, renda, investimentos ou reputação.
+- IPTU usa apenas ativos imobiliários tributáveis, nunca caixa, patrimônio líquido total, renda, investimentos ou reputação.
+- A cobrança mensal de IPTU usa a soma de `monthly_property_tax` dos ativos, calculada anualmente sobre o valor de venda atual e fixada em 12 parcelas.
 - Se a base imobiliária tributável for `<= 0`, nenhuma conta `property_tax` deve ser criada.
 - Ativos com `property_tax_exempt = true`, como instituições humanitárias reconhecidas, não entram na base de IPTU.
 

@@ -79,7 +79,7 @@ Chamado por:
 | `process_monthly_cycle()` | Método principal. Aceita `income_sources` e `expense_sources` como dicionários separados. |
 | `process_monthly_cash_flow()` | Wrapper compatível retroativo que consolida fluxo único. |
 | `calculate_living_cost()` | Calcula custo de vida mensal por nível do participante. |
-| `generate_monthly_bills()` | Gera contas pendentes de custo de vida, utilidades, IPTU e IR a partir da receita bruta, custos mensais, base imobiliária tributável e nível. |
+| `generate_monthly_bills()` | Gera contas pendentes de custo de vida, utilidades, IPTU e IR a partir da receita bruta, custos mensais, parcela mensal de IPTU dos ativos e nível. |
 
 ## Retorno esperado
 
@@ -101,7 +101,8 @@ O processador econômico retorna:
 - Fluxo negativo reduz o caixa.
 - Contas de custo de vida, utilidades, IPTU e IR são geradas como `pending_bills`.
 - Custo de vida é separado de IPTU e não depende de possuir imóveis.
-- IPTU só é gerado se a base imobiliária tributável for maior que zero.
+- IPTU só é gerado se houver ativo imobiliário tributável com parcela mensal maior que zero.
+- A parcela mensal de IPTU vem de `Participant.calculate_monthly_property_tax()`, recalculada na virada anual e fixada por 12 meses.
 - IPTU não usa caixa, patrimônio líquido total, renda mensal, investimentos financeiros, reputação ou nível.
 - Ativos com `property_tax_exempt = true` não entram na base de IPTU.
 - `pending_bills` do jogador não são deduzidas automaticamente do caixa.

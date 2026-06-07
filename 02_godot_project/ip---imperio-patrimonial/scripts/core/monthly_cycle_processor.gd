@@ -125,6 +125,8 @@ static func process_single_npc_monthly_cycle(
 	var monthly_result: float = float(economy_result.get("monthly_result", 0.0))
 	var updated_npc := Participant.add_cash(npc, monthly_result)
 
+	var monthly_property_tax := Participant.calculate_monthly_property_tax(npc)
+	var property_tax_override := monthly_property_tax if monthly_property_tax > 0.0 else -1.0
 	var new_bills := EconomyProcessor.generate_monthly_bills(
 		gross_revenue,
 		monthly_costs,
@@ -133,7 +135,8 @@ static func process_single_npc_monthly_cycle(
 		current_month,
 		current_year,
 		Participant.calculate_taxable_property_value(npc),
-		int(npc.get("level", Participant.LEVEL_APPRENTICE))
+		int(npc.get("level", Participant.LEVEL_APPRENTICE)),
+		property_tax_override
 	)
 	for bill in new_bills:
 		updated_npc = Participant.add_pending_bill(updated_npc, bill)
