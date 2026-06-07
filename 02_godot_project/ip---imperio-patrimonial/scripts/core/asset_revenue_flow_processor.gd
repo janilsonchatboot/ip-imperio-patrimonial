@@ -72,39 +72,41 @@ static func recalculate_city_asset_market(
 	building_types: Dictionary,
 	regional_population: Dictionary,
 	demand_rules: Dictionary,
+	tax_rules: Dictionary,
 	rent_rules: Dictionary,
 	occupancy_rules: Dictionary,
 	stock_catalog: Dictionary,
 	concession_catalog: Dictionary,
-	reason: String = "manual"
+	reason: String = "manual",
+	current_year: int = 1
 ) -> Dictionary:
 	var updated_player := player
 	var updated_npcs: Array[Dictionary] = []
 	var updated_map_lots := map_lots.duplicate(true)
 
-	var player_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-		updated_player, building_types, regional_population, demand_rules, rent_rules, occupancy_rules
-	)
-	updated_player = player_result.get("participant", updated_player)
-	updated_map_lots = _apply_lot_updates(updated_map_lots, player_result.get("lot_updates", {}))
-
 	var player_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(updated_player, regional_population)
 	updated_player = player_land_result.get("participant", updated_player)
 	updated_map_lots = _apply_lot_updates(updated_map_lots, player_land_result.get("lot_updates", {}))
+
+	var player_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		updated_player, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, true, current_year, tax_rules
+	)
+	updated_player = player_result.get("participant", updated_player)
+	updated_map_lots = _apply_lot_updates(updated_map_lots, player_result.get("lot_updates", {}))
 
 	var updated_npc_assets := 0
 	for npc in npcs:
 		if typeof(npc) != TYPE_DICTIONARY:
 			continue
-		var npc_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
-			npc, building_types, regional_population, demand_rules, rent_rules, occupancy_rules
-		)
-		var updated_npc: Dictionary = npc_result.get("participant", npc)
-		updated_map_lots = _apply_lot_updates(updated_map_lots, npc_result.get("lot_updates", {}))
-
-		var npc_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(updated_npc, regional_population)
-		updated_npc = npc_land_result.get("participant", updated_npc)
+		var npc_land_result := RealEstateValuationProcessor.recalculate_participant_land_values(npc, regional_population)
+		var updated_npc: Dictionary = npc_land_result.get("participant", npc)
 		updated_map_lots = _apply_lot_updates(updated_map_lots, npc_land_result.get("lot_updates", {}))
+
+		var npc_result := AssetRevenueProcessor.recalculate_participant_asset_revenues(
+			updated_npc, building_types, regional_population, demand_rules, rent_rules, occupancy_rules, true, current_year, tax_rules
+		)
+		updated_npc = npc_result.get("participant", updated_npc)
+		updated_map_lots = _apply_lot_updates(updated_map_lots, npc_result.get("lot_updates", {}))
 
 		updated_npcs.append(updated_npc)
 		updated_npc_assets += int(npc_result.get("updated_assets", 0)) + int(npc_land_result.get("updated_assets", 0))
@@ -197,6 +199,13 @@ static func _recalculate_map_lot_market_values_from_regional_growth(
 		updated_lot["base_market_value"] = base_market_value
 		updated_lot["market_value"] = adjusted_market_value
 		updated_lot["valuation_factor"] = valuation_factor
+		var building_market_value := float(updated_lot.get("building_market_value", 0.0))
+		if building_market_value > 0.0:
+			updated_lot["sale_market_value"] = round(adjusted_market_value + building_market_value)
+			updated_lot["taxable_market_value"] = float(updated_lot.get("sale_market_value", 0.0))
+		elif str(updated_lot.get("status", "")) == "owned":
+			updated_lot["sale_market_value"] = round(adjusted_market_value)
+			updated_lot["taxable_market_value"] = float(updated_lot.get("sale_market_value", 0.0))
 		updated_map_lots[lot_id] = updated_lot
 		updated_lots += 1
 	return {

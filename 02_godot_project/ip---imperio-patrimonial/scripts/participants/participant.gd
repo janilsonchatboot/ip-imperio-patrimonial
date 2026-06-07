@@ -280,7 +280,7 @@ static func calculate_taxable_property_value(participant: Dictionary) -> float:
 			continue
 		var asset_type := str(asset.get("type", ""))
 		if asset_type in ["land", "building", "business", "hotel", "warehouse", "store", "market", "apartment", "house"]:
-			total += float(asset.get("market_value", asset.get("value", 0.0)))
+			total += float(asset.get("taxable_market_value", asset.get("sale_market_value", asset.get("market_value", asset.get("value", 0.0)))))
 	return total
 
 static func calculate_monthly_property_tax(participant: Dictionary) -> float:

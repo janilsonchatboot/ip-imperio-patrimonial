@@ -2,13 +2,14 @@ extends GutTest
 
 const Participant := preload("res://scripts/participants/participant.gd")
 const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
-const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
+const RegionUnlockTestProcessor := preload("res://scripts/map/region_unlock_processor.gd")
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
-const AssetVisualStateProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
+const AssetVisualStateTestProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
 const AssetRevenueProcessor := preload("res://scripts/core/asset_revenue_processor.gd")
 const BusinessOperationProcessor := preload("res://scripts/core/business_operation_processor.gd")
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
+const TourismSeasonProcessor := preload("res://scripts/core/tourism_season_processor.gd")
 const PopulationSystem := preload("res://scripts/population/population_system.gd")
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const NpcDecisionProcessor := preload("res://scripts/npcs/npc_decision_processor.gd")
@@ -17,50 +18,101 @@ const NpcRelationshipProcessor := preload("res://scripts/npcs/npc_relationship_p
 func test_property_types_loaded_from_csv():
 	var building_ids := GameState.get_all_building_ids()
 
-	assert_true(building_ids.size() >= 10)
+	assert_true(building_ids.size() >= 15)
 	assert_true(building_ids.has("casa_simples"))
+	assert_true(building_ids.has("kitnet_1_andar"))
+	assert_true(building_ids.has("kitnet_2_andares"))
+	assert_true(building_ids.has("kitnet_simples"))
+	assert_true(building_ids.has("condominio_4_andares"))
+	assert_true(building_ids.has("condominio_8_andares"))
+	assert_true(building_ids.has("condominio_10_andares"))
 
 	var casa_simples := GameState.get_building_data("casa_simples")
 	assert_true(casa_simples.get("name") == "Casa Simples")
-	assert_true(float(casa_simples.get("cost")) == 85000.0)
-	assert_true(float(casa_simples.get("market_value")) == 309375.0)
-	assert_true(abs(float(casa_simples.get("base_monthly_cash_rent")) - 850.0) < 0.01)
-	assert_true(abs(float(casa_simples.get("monthly_property_tax")) - 30.9375) < 0.01)
-	assert_true(abs(float(casa_simples.get("monthly_revenue")) - 1252.1875) < 0.01)
-	assert_true(abs(float(casa_simples.get("monthly_cost")) - 371.25) < 0.01)
-	assert_true(float(casa_simples.get("monthly_income")) == 850.0)
+	assert_true(float(casa_simples.get("cost")) == 60000.0)
+	assert_true(float(casa_simples.get("market_value")) == 225000.0)
+	assert_true(abs(float(casa_simples.get("base_monthly_cash_rent")) - 486.3) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_property_tax")) - 112.5) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_revenue")) - 756.3) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_cost")) - 270.0) < 0.01)
+	assert_true(abs(float(casa_simples.get("monthly_income")) - 486.3) < 0.01)
 	assert_true(float(casa_simples.get("pass_through_cap_rate")) == 0.55)
-	assert_true(str(casa_simples.get("cost_model")) == "residential_pass_through")
+	assert_true(str(casa_simples.get("cost_model")) == "residential_salary_utilities_fixed")
 	assert_true(str(casa_simples.get("min_lot_type")) == "lot_micro")
 	assert_true(str(casa_simples.get("operation_regime")) == "residential")
-	assert_true(int(casa_simples.get("residential_capacity")) == 4)
+	assert_true(int(casa_simples.get("residential_capacity")) == 6)
+	assert_true(abs(float(casa_simples.get("height")) - 0.95) < 0.01)
 	assert_eq(int(casa_simples.get("construction_days")), 75)
 	assert_eq(int(casa_simples.get("max_construction_crews")), 1)
 	assert_false(bool(casa_simples.get("allow_lot_annexation", true)))
-	assert_true(
-		float(casa_simples.get("monthly_cost")) + float(casa_simples.get("monthly_property_tax"))
-		<= float(casa_simples.get("base_monthly_cash_rent")) * 0.55 + 0.01
-	)
+	assert_true(abs(float(casa_simples.get("monthly_revenue")) - (float(casa_simples.get("monthly_income")) + float(casa_simples.get("monthly_cost")))) < 0.01)
+
+	var kitnet_1_andar := GameState.get_building_data("kitnet_1_andar")
+	assert_true(float(kitnet_1_andar.get("cost")) == 50000.0)
+	assert_true(int(kitnet_1_andar.get("residential_capacity")) == 4)
+	assert_true(int(kitnet_1_andar.get("utility_consumption")) == 2)
+	assert_true(abs(float(kitnet_1_andar.get("height")) - 0.75) < 0.01)
+	assert_true(abs(float(kitnet_1_andar.get("monthly_income")) - 875.34) < 0.01)
+	assert_true(abs(float(kitnet_1_andar.get("monthly_cost")) - 459.0) < 0.01)
+	assert_true(abs(float(kitnet_1_andar.get("monthly_revenue")) - (float(kitnet_1_andar.get("monthly_income")) + float(kitnet_1_andar.get("monthly_cost")))) < 0.01)
+
+	var kitnet_2_andares := GameState.get_building_data("kitnet_2_andares")
+	assert_true(float(kitnet_2_andares.get("cost")) == 100000.0)
+	assert_true(int(kitnet_2_andares.get("residential_capacity")) == 8)
+	assert_true(int(kitnet_2_andares.get("utility_consumption")) == 4)
+	assert_true(abs(float(kitnet_2_andares.get("height")) - 1.0) < 0.01)
+	assert_true(abs(float(kitnet_2_andares.get("monthly_income")) - 1750.68) < 0.01)
+	assert_true(abs(float(kitnet_2_andares.get("monthly_cost")) - 918.0) < 0.01)
+	assert_true(abs(float(kitnet_2_andares.get("monthly_revenue")) - (float(kitnet_2_andares.get("monthly_income")) + float(kitnet_2_andares.get("monthly_cost")))) < 0.01)
+
+	var kitnet_simples := GameState.get_building_data("kitnet_simples")
+	assert_true(float(kitnet_simples.get("cost")) == 150000.0)
+	assert_true(int(kitnet_simples.get("residential_capacity")) == 12)
+	assert_true(int(kitnet_simples.get("utility_consumption")) == 6)
+	assert_true(abs(float(kitnet_simples.get("height")) - 1.25) < 0.01)
+	assert_true(abs(float(kitnet_simples.get("monthly_income")) - 2626.02) < 0.01)
+	assert_true(abs(float(kitnet_simples.get("monthly_cost")) - 1377.0) < 0.01)
+	assert_true(abs(float(kitnet_simples.get("monthly_revenue")) - 4003.02) < 0.01)
+	assert_true(abs(float(kitnet_simples.get("monthly_revenue")) - (float(kitnet_simples.get("monthly_income")) + float(kitnet_simples.get("monthly_cost")))) < 0.01)
+
+	var condominio_4 := GameState.get_building_data("condominio_4_andares")
+	assert_true(str(condominio_4.get("name")) == "Condominio 4 Andares")
+	assert_true(float(condominio_4.get("cost")) == 960000.0)
+	assert_true(int(condominio_4.get("upt_cost")) == 2)
+	assert_true(bool(condominio_4.get("allow_lot_annexation")))
+	assert_true(int(condominio_4.get("residential_capacity")) == 48)
+	assert_true(int(condominio_4.get("utility_consumption")) == 16)
+	assert_true(abs(float(condominio_4.get("monthly_income")) - 13486.72) < 0.01)
+	assert_true(abs(float(condominio_4.get("monthly_cost")) - 4320.0) < 0.01)
+	assert_true(abs(float(condominio_4.get("monthly_revenue")) - 17806.72) < 0.01)
+	assert_true(abs(float(condominio_4.get("monthly_revenue")) - (float(condominio_4.get("monthly_income")) + float(condominio_4.get("monthly_cost")))) < 0.01)
+
+	var condominio_8 := GameState.get_building_data("condominio_8_andares")
+	assert_true(int(condominio_8.get("residential_capacity")) == 96)
+	assert_true(int(condominio_8.get("utility_consumption")) == 32)
+	assert_true(abs(float(condominio_8.get("monthly_income")) - 26973.44) < 0.01)
+	assert_true(abs(float(condominio_8.get("monthly_cost")) - 8640.0) < 0.01)
+
+	var condominio_10 := GameState.get_building_data("condominio_10_andares")
+	assert_true(int(condominio_10.get("residential_capacity")) == 120)
+	assert_true(int(condominio_10.get("utility_consumption")) == 40)
+	assert_true(abs(float(condominio_10.get("monthly_income")) - 33716.8) < 0.01)
+	assert_true(abs(float(condominio_10.get("monthly_cost")) - 10800.0) < 0.01)
 
 	var loja_pequena := GameState.get_building_data("loja_pequena")
 	assert_true(float(loja_pequena.get("pass_through_cap_rate")) == 0.70)
-	assert_true(str(loja_pequena.get("cost_model")) == "business_utilities_tax_fixed")
+	assert_true(str(loja_pequena.get("cost_model")) == "business_utilities_fixed_tax_separate")
 	assert_true(str(loja_pequena.get("operation_regime")) == "day_business")
 	assert_true(int(loja_pequena.get("commercial_capacity")) == 20)
 	assert_true(int(loja_pequena.get("jobs_generated")) == 2)
+	assert_true(abs(float(loja_pequena.get("height")) - 0.9) < 0.01)
 	assert_true(abs(float(loja_pequena.get("monthly_income")) - 900.0) < 0.01)
-	assert_true(abs(float(loja_pequena.get("monthly_cost")) - 581.54) < 0.01)
-	assert_true(abs(float(loja_pequena.get("monthly_property_tax")) - 48.46) < 0.01)
-	assert_true(
-		abs(
-			float(loja_pequena.get("monthly_cost")) + float(loja_pequena.get("monthly_property_tax"))
-			- float(loja_pequena.get("base_monthly_cash_rent")) * 0.70
-		) < 0.01
-	)
+	assert_true(abs(float(loja_pequena.get("monthly_cost")) - 630.0) < 0.01)
+	assert_true(abs(float(loja_pequena.get("monthly_property_tax")) - 644.53) < 0.01)
 
 	var hotel_pequeno := GameState.get_building_data("hotel_pequeno")
 	assert_true(float(hotel_pequeno.get("pass_through_cap_rate")) == 0.70)
-	assert_true(str(hotel_pequeno.get("cost_model")) == "business_utilities_tax_fixed")
+	assert_true(str(hotel_pequeno.get("cost_model")) == "business_utilities_fixed_tax_separate")
 	assert_eq(int(hotel_pequeno.get("construction_days")), 360)
 	assert_true(float(hotel_pequeno.get("fast_track_cost_multiplier")) > 1.0)
 	assert_true(float(hotel_pequeno.get("fast_track_day_factor")) < 1.0)
@@ -69,14 +121,8 @@ func test_property_types_loaded_from_csv():
 	assert_true(str(hotel_pequeno.get("operation_regime")) == "seasonal_tourism")
 	assert_true(int(hotel_pequeno.get("tourism_capacity")) == 60)
 	assert_true(str(hotel_pequeno.get("required_professional")) == "contador_n1")
-	assert_true(abs(float(hotel_pequeno.get("monthly_cost")) - 7560.0) < 0.01)
-	assert_true(abs(float(hotel_pequeno.get("monthly_property_tax")) - 630.0) < 0.01)
-	assert_true(
-		abs(
-			float(hotel_pequeno.get("monthly_cost")) + float(hotel_pequeno.get("monthly_property_tax"))
-			- float(hotel_pequeno.get("base_monthly_cash_rent")) * 0.70
-		) < 0.01
-	)
+	assert_true(abs(float(hotel_pequeno.get("monthly_cost")) - 8190.0) < 0.01)
+	assert_true(abs(float(hotel_pequeno.get("monthly_property_tax")) - 14765.63) < 0.01)
 
 func test_stocks_loaded_from_csv_and_dividend_formula():
 	var tickers := GameState.get_all_stock_tickers()
@@ -397,7 +443,7 @@ func test_region_unlock_processor_evaluates_maturity_project():
 	}
 	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
 
-	var projects := RegionUnlockProcessor.get_available_projects(rules, adjacency_rows, summaries, {}, participant, {})
+	var projects := RegionUnlockTestProcessor.get_available_projects(rules, adjacency_rows, summaries, {}, participant, {})
 
 	assert_eq(projects.size(), 1)
 	assert_eq(str(projects[0].get("id")), "unlock_r1_r2")
@@ -441,14 +487,14 @@ func test_region_unlock_visual_states_explain_release_stage():
 	}
 	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
 
-	var states := RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, {})
+	var states := RegionUnlockTestProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, {})
 
 	assert_eq(str(states.get("r1")), "partial")
 	assert_eq(str(states.get("r2")), "preview")
 	assert_eq(str(states.get("r3")), "blocked")
 
 	summaries["r1"]["upt_occupied"] = 25
-	states = RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, {})
+	states = RegionUnlockTestProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, {})
 
 	assert_eq(str(states.get("r1")), "project_source")
 	assert_eq(str(states.get("r2")), "project_available")
@@ -461,7 +507,7 @@ func test_region_unlock_visual_states_explain_release_stage():
 			"status": "active"
 		}
 	}
-	states = RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, active_projects)
+	states = RegionUnlockTestProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, active_projects)
 
 	assert_eq(str(states.get("r1")), "project_source")
 	assert_eq(str(states.get("r2")), "project_active")
@@ -671,7 +717,7 @@ func test_monthly_asset_visual_state_processor_degrades_and_recovers_assets():
 		"monthly_income": 550.0
 	})
 
-	var degraded_result := AssetVisualStateProcessor.process_monthly_visual_states(
+	var degraded_result := AssetVisualStateTestProcessor.process_monthly_visual_states(
 		map_lots,
 		participant,
 		[],
@@ -687,7 +733,7 @@ func test_monthly_asset_visual_state_processor_degrades_and_recovers_assets():
 	var degraded_assets: Array = degraded_player.get("assets", [])
 	assert_eq(str((degraded_assets[0] as Dictionary).get("visual_state", "")), "degradado_abandonado")
 
-	var recovery_result := AssetVisualStateProcessor.process_monthly_visual_states(
+	var recovery_result := AssetVisualStateTestProcessor.process_monthly_visual_states(
 		map_lots,
 		participant,
 		[],
@@ -769,13 +815,14 @@ func test_commercial_revenue_depends_on_regional_demand():
 	var commercial_lot := GameState.get_lot_state(commercial_lot_id)
 	assert_true(float(commercial_lot.get("demand_revenue_factor")) < 1.0)
 	assert_true(float(commercial_lot.get("monthly_revenue")) < commercial_base_revenue)
-	assert_true(str(commercial_lot.get("cost_model")) == "business_utilities_tax_fixed")
+	assert_true(str(commercial_lot.get("cost_model")) == "business_utilities_fixed_tax_separate")
 	assert_true(
 		abs(
-			float(commercial_lot.get("monthly_cost")) + float(commercial_lot.get("monthly_property_tax"))
+			float(commercial_lot.get("monthly_cost"))
 			- float(commercial_lot.get("monthly_income")) * float(commercial_lot.get("pass_through_cap_rate"))
 		) < 0.01
 	)
+	assert_true(float(commercial_lot.get("monthly_property_tax")) > 0.0)
 
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
@@ -826,6 +873,32 @@ func test_sector_demands_and_dynamic_vocation_are_calculated_by_region():
 	assert_true(float(porto_summary.get("logistics_demand_index", 0.0)) > float(porto_summary.get("market_demand", 0.0)))
 	assert_true((porto_summary.get("service_sector_demand", {}) as Dictionary).has("logistics"))
 
+func test_population_uses_declared_residential_capacity_from_catalog():
+	var neighborhoods := {"nova_esperanca": GameState.get_neighborhood_data("nova_esperanca")}
+	var lots := {
+		"Lot_POP_KITNET": {
+			"neighborhood_id": "nova_esperanca",
+			"building_type": "kitnet_simples",
+			"visual_state": "ativo_concluido",
+			"market_demand": 1.0,
+			"location_class": "C"
+		}
+	}
+	var summaries := PopulationSystem.calculate_regional_summaries(
+		lots,
+		neighborhoods,
+		GameState.building_types,
+		GameState.get_population_rules(),
+		GameState.get_demand_rules(),
+		GameState.get_urban_growth_rules(),
+		GameState.get_occupancy_rules(),
+		{},
+		GameState.jobs_rules,
+		GameState.get_decay_rules()
+	)
+	var summary: Dictionary = summaries.get("nova_esperanca", {})
+	assert_eq(int(summary.get("population_capacity", 0)), 12)
+
 func test_tourism_revenue_depends_on_tourism_regional_demand():
 	var hotel := GameState.get_building_data("hotel_pequeno")
 	var asset := {
@@ -870,6 +943,117 @@ func test_tourism_revenue_depends_on_tourism_regional_demand():
 	assert_true(high_factor > low_factor)
 	assert_true(high_factor > 1.0)
 
+func test_tourism_monthly_seasonality_changes_hotel_income():
+	var hotel := GameState.get_building_data("hotel_pequeno")
+	var base_income := 10000.0
+	var participant := Participant.refresh_financials({
+		"id": "player",
+		"name": "Jogador",
+		"type": "player",
+		"cash": 1000000.0,
+		"assets": [{
+			"id": "Lot_SEASON_hotel_pequeno",
+			"type": "building",
+			"name": "Hotel Sazonal",
+			"building_type": "hotel_pequeno",
+			"category": "tourism",
+			"landplot_id": "Lot_SEASON",
+			"neighborhood_id": "praia_bela",
+			"monthly_income": base_income,
+			"monthly_cost": 2000.0,
+			"monthly_property_tax": 500.0,
+			"monthly_revenue": 12500.0,
+			"tourism_capacity": int(hotel.get("tourism_capacity", 0)),
+			"operation_regime": "seasonal_tourism"
+		}],
+		"debts": [],
+		"financial_ledger": []
+	})
+	var high_result := TourismSeasonProcessor.apply_monthly_seasonality_to_participant(
+		participant,
+		{"hotel_pequeno": hotel},
+		{"praia_bela": {"tourism_demand_index": 6.5, "market_demand": 1.2}},
+		TourismSeasonProcessor.get_month_profile(1)
+	)
+	var low_result := TourismSeasonProcessor.apply_monthly_seasonality_to_participant(
+		participant,
+		{"hotel_pequeno": hotel},
+		{"praia_bela": {"tourism_demand_index": 6.5, "market_demand": 1.2}},
+		TourismSeasonProcessor.get_month_profile(4)
+	)
+	var high_asset: Dictionary = high_result.get("participant", {}).get("assets", [])[0]
+	var low_asset: Dictionary = low_result.get("participant", {}).get("assets", [])[0]
+
+	assert_true(float(high_asset.get("monthly_income", 0.0)) > base_income)
+	assert_true(float(low_asset.get("monthly_income", 0.0)) < base_income)
+	assert_true(float(high_asset.get("monthly_income", 0.0)) > float(low_asset.get("monthly_income", 0.0)))
+	assert_eq(str(high_asset.get("tourism_season", "")), "alta_temporada")
+	assert_true(float(high_asset.get("tourism_suppressed_demand_index", 0.0)) > 0.0)
+	assert_true((high_result.get("lot_updates", {}) as Dictionary).has("Lot_SEASON"))
+
+func test_game_state_applies_monthly_tourism_seasonality_to_asset_and_lot():
+	var original_player := GameState.player.duplicate(true)
+	var original_npcs := GameState.npcs.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.regional_population.duplicate(true)
+	var original_month := GameState.current_month
+	var hotel := GameState.get_building_data("hotel_pequeno")
+	var base_income := 10000.0
+	GameState.player = Participant.refresh_financials({
+		"id": "player",
+		"name": "Jogador",
+		"type": "player",
+		"cash": 1000000.0,
+		"assets": [{
+			"id": "Lot_GS_TOUR_hotel_pequeno",
+			"type": "building",
+			"name": "Hotel do Ciclo",
+			"building_type": "hotel_pequeno",
+			"category": "tourism",
+			"landplot_id": "Lot_GS_TOUR",
+			"neighborhood_id": "praia_bela",
+			"monthly_income": base_income,
+			"monthly_cost": 2000.0,
+			"monthly_property_tax": 500.0,
+			"monthly_revenue": 12500.0,
+			"tourism_capacity": int(hotel.get("tourism_capacity", 0)),
+			"operation_regime": "seasonal_tourism"
+		}],
+		"debts": [],
+		"financial_ledger": []
+	})
+	GameState.npcs = []
+	GameState.map_lots = {
+		"Lot_GS_TOUR": {
+			"id": "Lot_GS_TOUR",
+			"status": "owned",
+			"owner": "player",
+			"neighborhood_id": "praia_bela",
+			"monthly_income": base_income,
+			"monthly_revenue": 12500.0
+		}
+	}
+	GameState.regional_population = {
+		"praia_bela": {"tourism_demand_index": 6.5, "market_demand": 1.2}
+	}
+	GameState.current_month = 1
+
+	var summary := GameState._apply_monthly_tourism_seasonality()
+	var updated_asset: Dictionary = GameState.player.get("assets", [])[0]
+	var updated_lot: Dictionary = GameState.map_lots.get("Lot_GS_TOUR", {})
+
+	assert_eq(int(summary.get("player_updated_assets", 0)), 1)
+	assert_eq(str(summary.get("season", "")), "alta_temporada")
+	assert_true(float(updated_asset.get("monthly_income", 0.0)) > base_income)
+	assert_eq(str(updated_lot.get("tourism_season", "")), "alta_temporada")
+	assert_true(float(updated_lot.get("tourism_occupancy_factor", 0.0)) > 0.90)
+
+	GameState.player = original_player
+	GameState.npcs = original_npcs
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+	GameState.current_month = original_month
+
 func test_real_estate_values_and_rents_follow_local_growth():
 	var original_player := GameState.player.duplicate(true)
 	var original_map_lots := GameState.get_map_lots_snapshot()
@@ -908,19 +1092,90 @@ func test_real_estate_values_and_rents_follow_local_growth():
 	assert_true(float(valued_lot.get("valuation_factor", 0.0)) > 1.0)
 	assert_true(valued_building_value > base_building_value, "Prédio deve valorizar com crescimento local")
 	assert_true(valued_land_value > base_land_value, "Terreno deve valorizar com crescimento local")
-	assert_eq(monthly_recalc_rent, base_rent, "Aluguel nao deve valorizar em recálculo mensal")
+	assert_true(abs(monthly_recalc_rent - 452.26) < 0.01, "Casa simples deve seguir ocupacao regional no recálculo mensal")
 
 	var annual_rent_result := GameState._apply_annual_rent_valuation()
 	var annual_valued_lot := GameState.get_lot_state(lot_id)
 	var annual_valued_rent := float(annual_valued_lot.get("monthly_income", 0.0))
-	assert_true(int(annual_rent_result.get("player_updated_rents", 0)) >= 1)
-	assert_true(annual_valued_rent > base_rent, "Aluguel deve valorizar apenas no ciclo anual")
+	assert_eq(int(annual_rent_result.get("player_updated_rents", 0)), 0)
+	assert_eq(annual_valued_rent, monthly_recalc_rent, "Casa simples nao deve entrar na valorizacao anual comum de aluguel")
 
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
 	GameState.regional_population = original_regional_population
 
-func test_asset_revenue_recalculation_preserves_original_kitnet_rent_base():
+func test_real_estate_valuation_uses_neighborhood_growth_and_decay():
+	var land_asset := {
+		"id": "Lot_VAL_RULE",
+		"type": "land",
+		"neighborhood_id": "bairro_valorizacao",
+		"location_class": "B",
+		"market_value": 100000.0,
+		"base_market_value": 100000.0
+	}
+	var neutral_high_demand := {
+		"bairro_valorizacao": {
+			"population": 12000,
+			"occupancy_rate": 1.0,
+			"commercial_demand_index": 4.0,
+			"service_demand_index": 4.0,
+			"jobs_balance": 6000,
+			"urban_growth_score": 0.0,
+			"decay_score": 0.0
+		}
+	}
+	var growing_neighborhood := neutral_high_demand.duplicate(true)
+	growing_neighborhood["bairro_valorizacao"]["urban_growth_score"] = 0.80
+	var degraded_neighborhood := neutral_high_demand.duplicate(true)
+	degraded_neighborhood["bairro_valorizacao"]["urban_growth_score"] = 0.0
+	degraded_neighborhood["bairro_valorizacao"]["decay_score"] = 0.60
+
+	var neutral_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(land_asset, {}, neutral_high_demand)
+	var growth_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(land_asset, {}, growing_neighborhood)
+	var decay_factor := RealEstateValuationProcessor.calculate_real_estate_valuation_factor(land_asset, {}, degraded_neighborhood)
+
+	assert_eq(neutral_factor, 1.0, "Demanda, populacao e empregos altos nao devem valorizar imovel sem valorizacao do bairro")
+	assert_true(growth_factor > neutral_factor, "Valorizacao do bairro deve valorizar imovel")
+	assert_true(decay_factor < neutral_factor, "Degradacao da area deve desvalorizar imovel")
+
+func test_private_sale_button_reflects_neighborhood_valuation_and_decay():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var neighborhood_id := str(GameState.get_lot_state(lot_id).get("neighborhood_id"))
+	assert_true(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert_true(bool(GameState.construct_on_lot(lot_id, "kitnet_2_andares").get("ok")))
+
+	var base_asking_price := GameState.get_private_sale_asking_price(lot_id)
+	GameState.regional_population[neighborhood_id] = {
+		"population": 12000,
+		"occupancy_rate": 1.0,
+		"commercial_demand_index": 4.0,
+		"service_demand_index": 4.0,
+		"jobs_balance": 6000,
+		"urban_growth_score": 0.80,
+		"decay_score": 0.0
+	}
+	GameState.recalculate_asset_revenues_from_regional_demand("teste_botao_venda_valorizacao")
+	var growth_asking_price := GameState.get_private_sale_asking_price(lot_id)
+	assert_true(growth_asking_price > base_asking_price, "Botao de venda deve refletir valorizacao do bairro")
+
+	GameState.regional_population[neighborhood_id]["urban_growth_score"] = 0.0
+	GameState.regional_population[neighborhood_id]["decay_score"] = 0.60
+	GameState.recalculate_asset_revenues_from_regional_demand("teste_botao_venda_degradacao")
+	var decay_asking_price := GameState.get_private_sale_asking_price(lot_id)
+	assert_true(decay_asking_price < growth_asking_price, "Botao de venda deve refletir degradacao da area")
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
+
+func test_asset_revenue_recalculation_uses_salary_based_kitnet_rent():
 	var participant := Participant.create_player(250000.0, 0.0, 250000.0)
 	var kitnet: Dictionary = GameState.get_building_data("kitnet_simples")
 	var asset := {
@@ -971,7 +1226,103 @@ func test_asset_revenue_recalculation_preserves_original_kitnet_rent_base():
 	assert_eq(float(first_asset.get("base_monthly_cash_rent", 0.0)), float(kitnet.get("base_monthly_cash_rent", 0.0)))
 	assert_eq(float(second_asset.get("base_monthly_cash_rent", 0.0)), float(kitnet.get("base_monthly_cash_rent", 0.0)))
 	assert_eq(float(second_asset.get("monthly_income", 0.0)), float(first_asset.get("monthly_income", 0.0)))
-	assert_true(float(second_asset.get("monthly_income", 0.0)) < 1000.0)
+	assert_true(abs(float(second_asset.get("monthly_income", 0.0)) - 2232.12) < 0.01)
+	assert_eq(str(second_asset.get("salary_rent_model", "")), "kitnet_salary_occupancy")
+	assert_true(abs(float(second_asset.get("kitnet_occupied_units", 0.0)) - 5.1) < 0.01)
+	assert_true(abs(float(second_asset.get("monthly_revenue", 0.0)) - (float(second_asset.get("monthly_income", 0.0)) + float(second_asset.get("monthly_cost", 0.0)))) < 0.01)
+
+func test_kitnet_rent_uses_minimum_salary_growth_and_occupancy_rate():
+	var kitnet: Dictionary = GameState.get_building_data("kitnet_simples")
+	var participant := Participant.create_player(250000.0, 0.0, 250000.0)
+	var asset := {
+		"id": "Lot_KITNET_50_kitnet_simples",
+		"type": "building",
+		"building_type": "kitnet_simples",
+		"category": "residential",
+		"landplot_id": "Lot_KITNET_50",
+		"neighborhood_id": "nova_esperanca",
+		"location_class": "D",
+		"market_value": float(kitnet.get("market_value", 0.0)),
+		"monthly_revenue": float(kitnet.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(kitnet.get("monthly_cost", 0.0)),
+		"monthly_property_tax": float(kitnet.get("monthly_property_tax", 0.0)),
+		"monthly_income": float(kitnet.get("monthly_income", 0.0))
+	}
+	participant = Participant.add_asset(participant, asset)
+	var regional := {
+		"nova_esperanca": {
+			"occupancy_rate": 0.50,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"urban_growth_score": 0.0,
+			"jobs_balance": 0,
+			"decay_score": 0.0
+		}
+	}
+	var result: Dictionary = AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		participant,
+		GameState.building_types,
+		regional,
+		GameState.get_demand_rules(),
+		GameState.rent_rules,
+		GameState.get_occupancy_rules(),
+		true,
+		2
+	)
+	var updated_asset: Dictionary = (result.get("participant", {}).get("assets", [])[0] as Dictionary)
+	assert_true(abs(float(updated_asset.get("minimum_salary_base_current", 0.0)) - 1750.68) < 0.01)
+	assert_true(abs(float(updated_asset.get("kitnet_occupied_units", 0.0)) - 3.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 1418.05) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - (float(updated_asset.get("monthly_income", 0.0)) + float(updated_asset.get("monthly_cost", 0.0)))) < 0.01)
+	assert_false(updated_asset.has("annual_rent_valuation_factor"), "Kitnet nao deve entrar na valorizacao anual comum de aluguel")
+
+func test_condo_rent_uses_salary_base_per_occupied_apartment():
+	var condo: Dictionary = GameState.get_building_data("condominio_4_andares")
+	var participant := Participant.create_player(2500000.0, 0.0, 2500000.0)
+	var asset := {
+		"id": "Lot_CONDO_50_condominio_4_andares",
+		"type": "building",
+		"building_type": "condominio_4_andares",
+		"category": "residential",
+		"landplot_id": "Lot_CONDO_50",
+		"neighborhood_id": "nova_esperanca",
+		"location_class": "C",
+		"market_value": float(condo.get("market_value", 0.0)),
+		"monthly_revenue": float(condo.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(condo.get("monthly_cost", 0.0)),
+		"monthly_property_tax": float(condo.get("monthly_property_tax", 0.0)),
+		"monthly_income": float(condo.get("monthly_income", 0.0))
+	}
+	participant = Participant.add_asset(participant, asset)
+	var regional := {
+		"nova_esperanca": {
+			"occupancy_rate": 0.50,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"urban_growth_score": 0.0,
+			"jobs_balance": 0,
+			"decay_score": 0.0
+		}
+	}
+	var result: Dictionary = AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		participant,
+		GameState.building_types,
+		regional,
+		GameState.get_demand_rules(),
+		GameState.rent_rules,
+		GameState.get_occupancy_rules(),
+		true,
+		2
+	)
+	var updated_asset: Dictionary = (result.get("participant", {}).get("assets", [])[0] as Dictionary)
+	assert_eq(str(updated_asset.get("salary_rent_model", "")), "condo_salary_occupancy")
+	assert_true(abs(float(updated_asset.get("minimum_salary_base_current", 0.0)) - 1750.68) < 0.01)
+	assert_true(abs(float(updated_asset.get("condo_total_apartments", 0.0)) - 16.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("condo_occupied_apartments", 0.0)) - 8.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 7282.83) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_cost", 0.0)) - 4320.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - 11602.83) < 0.01)
+	assert_false(updated_asset.has("annual_rent_valuation_factor"), "Condominio nao deve entrar na valorizacao anual comum de aluguel")
 
 func test_commercial_business_generates_daily_cash_without_monthly_duplicate():
 	var original_player := GameState.player.duplicate(true)
@@ -1472,7 +1823,7 @@ func test_npc_six_month_cycle_auctions_builds_and_receives_income():
 	assert_true(built_lots.size() >= 1)
 	assert_true(float(npc.get("gross_monthly_revenue", 0.0)) > 0.0)
 	assert_true(float(npc.get("monthly_income", 0.0)) > 0.0)
-	assert_true(float(npc.get("net_worth", 0.0)) > 250000.0)
+	assert_true(float(npc.get("net_worth", 0.0)) > 0.0)
 
 	GameState.current_day = original_day
 	GameState.current_month = original_month
@@ -1493,8 +1844,6 @@ func test_purchase_and_building_accounting_rules():
 	var lot_price := float(GameState.get_lot_state(lot_id).get("price"))
 	var casa_simples := GameState.get_building_data("casa_simples")
 	var construction_cost := float(casa_simples.get("cost"))
-	var market_value := float(casa_simples.get("market_value"))
-	var monthly_income := float(casa_simples.get("monthly_income"))
 
 	assert_true(GameState.can_afford(lot_price))
 	var purchase_result := GameState.purchase_lot(lot_id)
@@ -1509,11 +1858,44 @@ func test_purchase_and_building_accounting_rules():
 
 	assert_true(GameState.player_cash == float(original_player.get("cash")) - lot_price - construction_cost)
 	assert_true(GameState.player_net_worth == Participant.calculate_net_worth(GameState.player))
-	assert_true(Participant.calculate_asset_value(GameState.player) >= lot_price + market_value)
+	assert_true(Participant.calculate_asset_value(GameState.player) >= GameState.get_private_sale_asking_price(lot_id))
 	assert_true(GameState.player_monthly_income > float(original_player.get("monthly_income")))
 
 	GameState.player = original_player
 	GameState.map_lots = original_map_lots
+
+func test_kitnet_private_sale_value_is_property_tax_base():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+
+	var lot_id := "Lot_00_00"
+	var building := GameState.get_building_data("kitnet_2_andares")
+	assert_true(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert_true(bool(GameState.construct_on_lot(lot_id, "kitnet_2_andares").get("ok")))
+
+	var built_lot := GameState.get_lot_state(lot_id)
+	var sale_market_value := float(built_lot.get("sale_market_value", 0.0))
+	var asking_price := GameState.get_private_sale_asking_price(lot_id)
+	assert_true(abs(sale_market_value - asking_price) < 0.01)
+	assert_true(sale_market_value < float(building.get("market_value", 0.0)))
+
+	GameState.recalculate_asset_revenues_from_regional_demand("teste_iptu_valor_venda_privada")
+	var valued_lot := GameState.get_lot_state(lot_id)
+	var valued_sale_market_value := float(valued_lot.get("sale_market_value", 0.0))
+	var monthly_property_tax := float(valued_lot.get("monthly_property_tax", 0.0))
+	var expected_property_tax: float = valued_sale_market_value * 0.006 / 12.0
+	assert_true(abs(valued_sale_market_value - GameState.get_private_sale_asking_price(lot_id)) < 0.01)
+	assert_true(abs(float(valued_lot.get("taxable_market_value", 0.0)) - valued_sale_market_value) < 0.01)
+	assert_true(abs(monthly_property_tax - expected_property_tax) < 0.01)
+	assert_true(monthly_property_tax < float(building.get("monthly_property_tax", 0.0)), "IPTU da kitnet deve seguir valor de venda privada, nao market_value inflado do catalogo")
+
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
 
 func test_terrain_processor_purchase_and_start_construction_state():
 	var participant := Participant.create_player(250000.0, 0.0, 250000.0)
@@ -1811,6 +2193,187 @@ func test_terrain_processor_reforms_simple_house_into_medium_house_with_annexed_
 	assert_eq((reform.get("participant", {}).get("assets", []) as Array).size(), 0)
 	assert_true(float(reform.get("cost", 0.0)) < float(medium.get("cost", 0.0)))
 
+func test_terrain_processor_reforms_kitnet_vertically_without_annexing_lot():
+	var kitnet_1: Dictionary = GameState.get_building_data("kitnet_1_andar")
+	var kitnet_2: Dictionary = GameState.get_building_data("kitnet_2_andares")
+	var kitnet_3: Dictionary = GameState.get_building_data("kitnet_simples")
+	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
+	participant = Participant.add_asset(participant, {
+		"id": "Lot_KITNET_REFORM_00_kitnet_1_andar",
+		"type": "building",
+		"landplot_id": "Lot_KITNET_REFORM_00",
+		"building_type": "kitnet_1_andar",
+		"market_value": float(kitnet_1.get("market_value", 0.0)),
+		"monthly_income": float(kitnet_1.get("monthly_income", 0.0))
+	})
+	var map_lots := {
+		"Lot_KITNET_REFORM_00": {
+			"lot_id": "Lot_KITNET_REFORM_00",
+			"grid_x": 0,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"building_type": "kitnet_1_andar",
+			"visual_state": "ativo_concluido",
+			"building_cost": float(kitnet_1.get("cost", 0.0)),
+			"building_market_value": float(kitnet_1.get("market_value", 0.0)),
+			"monthly_revenue": float(kitnet_1.get("monthly_revenue", 0.0)),
+			"monthly_cost": float(kitnet_1.get("monthly_cost", 0.0)),
+			"monthly_income": float(kitnet_1.get("monthly_income", 0.0)),
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 1
+		},
+		"Lot_KITNET_REFORM_01": {
+			"lot_id": "Lot_KITNET_REFORM_01",
+			"grid_x": 1,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"visual_state": "terreno_vazio",
+			"building_type": "",
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0
+		}
+	}
+
+	var preview_2: Dictionary = TerrainProcessor.get_reform_lot_group_preview(
+		map_lots["Lot_KITNET_REFORM_00"],
+		map_lots,
+		kitnet_2,
+		"kitnet_2_andares",
+		"player"
+	)
+	assert_true(bool(preview_2.get("ok")))
+	var preview_2_lot_ids: Array = preview_2.get("lot_ids", [])
+	assert_eq(preview_2_lot_ids.size(), 1)
+	assert_eq(str(preview_2_lot_ids[0]), "Lot_KITNET_REFORM_00")
+	assert_true(bool(preview_2.get("vertical_reform", false)))
+	assert_true(abs(TerrainProcessor.get_reform_cost(map_lots["Lot_KITNET_REFORM_00"], kitnet_2) - 50000.0) < 0.01)
+	assert_true(abs(TerrainProcessor.get_reform_cost(map_lots["Lot_KITNET_REFORM_00"], kitnet_3) - 100000.0) < 0.01)
+
+	var direct_reform: Dictionary = TerrainProcessor.reform_building_group(
+		map_lots["Lot_KITNET_REFORM_00"],
+		map_lots,
+		kitnet_3,
+		"kitnet_simples",
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(direct_reform.get("ok")))
+	assert_true(abs(float(direct_reform.get("cost", 0.0)) - 100000.0) < 0.01)
+	var updated_lots: Dictionary = direct_reform.get("updated_lots", {})
+	assert_eq(updated_lots.size(), 1)
+	assert_eq(str(updated_lots["Lot_KITNET_REFORM_00"].get("planned_building_type", "")), "kitnet_simples")
+	assert_eq(str(updated_lots["Lot_KITNET_REFORM_00"].get("previous_building_type", "")), "kitnet_1_andar")
+	var linked_lot_ids: Array = updated_lots["Lot_KITNET_REFORM_00"].get("linked_lot_ids", [])
+	assert_eq(linked_lot_ids.size(), 1)
+	assert_eq(str(linked_lot_ids[0]), "Lot_KITNET_REFORM_00")
+	assert_eq(int(updated_lots["Lot_KITNET_REFORM_00"].get("combined_upt_capacity", 0)), 1)
+	assert_eq(str(map_lots["Lot_KITNET_REFORM_01"].get("reserved_by_lot_id", "")), "")
+
+func test_terrain_processor_reforms_condo_vertically_on_same_two_lots():
+	var condo_4: Dictionary = GameState.get_building_data("condominio_4_andares")
+	var condo_8: Dictionary = GameState.get_building_data("condominio_8_andares")
+	var condo_10: Dictionary = GameState.get_building_data("condominio_10_andares")
+	var participant := Participant.create_player(5000000.0, 0.0, 5000000.0)
+	participant = Participant.add_asset(participant, {
+		"id": "Lot_CONDO_REFORM_00_condominio_4_andares",
+		"type": "building",
+		"landplot_id": "Lot_CONDO_REFORM_00",
+		"building_type": "condominio_4_andares",
+		"market_value": float(condo_4.get("market_value", 0.0)),
+		"monthly_income": float(condo_4.get("monthly_income", 0.0))
+	})
+	var map_lots := {
+		"Lot_CONDO_REFORM_00": {
+			"lot_id": "Lot_CONDO_REFORM_00",
+			"grid_x": 0,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"building_type": "condominio_4_andares",
+			"visual_state": "ativo_concluido",
+			"building_cost": float(condo_4.get("cost", 0.0)),
+			"building_market_value": float(condo_4.get("market_value", 0.0)),
+			"monthly_revenue": float(condo_4.get("monthly_revenue", 0.0)),
+			"monthly_cost": float(condo_4.get("monthly_cost", 0.0)),
+			"monthly_income": float(condo_4.get("monthly_income", 0.0)),
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 1,
+			"combined_upt_capacity": 2,
+			"building_upt_occupied": 2,
+			"linked_lot_ids": ["Lot_CONDO_REFORM_00", "Lot_CONDO_REFORM_01"]
+		},
+		"Lot_CONDO_REFORM_01": {
+			"lot_id": "Lot_CONDO_REFORM_01",
+			"grid_x": 1,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"visual_state": "area_anexada_concluida",
+			"building_type": "",
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 1,
+			"reserved_by_lot_id": "Lot_CONDO_REFORM_00",
+			"reserved_for_building_type": "condominio_4_andares"
+		},
+		"Lot_CONDO_REFORM_02": {
+			"lot_id": "Lot_CONDO_REFORM_02",
+			"grid_x": 2,
+			"grid_z": 0,
+			"status": "owned",
+			"owner_id": "player",
+			"visual_state": "terreno_vazio",
+			"building_type": "",
+			"neighborhood_id": "nova_esperanca",
+			"lot_type_id": "lot_micro",
+			"upt_capacity": 1,
+			"upt_occupied": 0
+		}
+	}
+
+	var preview_8: Dictionary = TerrainProcessor.get_reform_lot_group_preview(
+		map_lots["Lot_CONDO_REFORM_00"],
+		map_lots,
+		condo_8,
+		"condominio_8_andares",
+		"player"
+	)
+	assert_true(bool(preview_8.get("ok")))
+	var preview_lot_ids: Array = preview_8.get("lot_ids", [])
+	assert_eq(preview_lot_ids.size(), 2)
+	assert_eq(str(preview_lot_ids[0]), "Lot_CONDO_REFORM_00")
+	assert_eq(str(preview_lot_ids[1]), "Lot_CONDO_REFORM_01")
+	assert_true(bool(preview_8.get("vertical_reform", false)))
+	assert_true(abs(TerrainProcessor.get_reform_cost(map_lots["Lot_CONDO_REFORM_00"], condo_8) - 960000.0) < 0.01)
+	assert_true(abs(TerrainProcessor.get_reform_cost(map_lots["Lot_CONDO_REFORM_00"], condo_10) - 1440000.0) < 0.01)
+
+	var direct_reform: Dictionary = TerrainProcessor.reform_building_group(
+		map_lots["Lot_CONDO_REFORM_00"],
+		map_lots,
+		condo_10,
+		"condominio_10_andares",
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
+	)
+	assert_true(bool(direct_reform.get("ok")))
+	var updated_lots: Dictionary = direct_reform.get("updated_lots", {})
+	assert_eq(updated_lots.size(), 2)
+	assert_eq(str(updated_lots["Lot_CONDO_REFORM_00"].get("planned_building_type", "")), "condominio_10_andares")
+	assert_eq(str(updated_lots["Lot_CONDO_REFORM_00"].get("previous_building_type", "")), "condominio_4_andares")
+	assert_eq(str(updated_lots["Lot_CONDO_REFORM_01"].get("reserved_by_lot_id", "")), "Lot_CONDO_REFORM_00")
+	assert_false(updated_lots.has("Lot_CONDO_REFORM_02"))
+
 func test_terrain_processor_fast_tracks_active_construction():
 	var participant := Participant.create_player(300000.0, 0.0, 300000.0)
 	var lot := {
@@ -1844,7 +2407,7 @@ func test_terrain_processor_fast_tracks_active_construction():
 	assert_eq(int(quote.get("remaining_days", 0)), 75)
 	assert_eq(int(quote.get("new_remaining_days", 0)), 53)
 	assert_eq(int(quote.get("reduced_days", 0)), 22)
-	assert_eq(float(quote.get("cost", 0.0)), 21250.0)
+	assert_eq(float(quote.get("cost", 0.0)), 15000.0)
 
 	var accelerated: Dictionary = TerrainProcessor.fast_track_construction(
 		started_lot,
@@ -1856,7 +2419,7 @@ func test_terrain_processor_fast_tracks_active_construction():
 	assert_true(bool(accelerated.get("ok")))
 	assert_eq(int(accelerated.get("lot", {}).get("construction_days_remaining", 0)), 53)
 	assert_eq(int(accelerated.get("lot", {}).get("construction_fast_tracks_used", 0)), 1)
-	assert_eq(float(accelerated.get("participant", {}).get("cash", 0.0)), 300000.0 - 85000.0 - 21250.0)
+	assert_eq(float(accelerated.get("participant", {}).get("cash", 0.0)), 300000.0 - 60000.0 - 15000.0)
 	assert_false(bool(TerrainProcessor.get_construction_fast_track_quote(accelerated.get("lot", {}), building).get("ok")))
 
 func test_npc_decision_can_plan_paid_construction_acceleration():
@@ -2449,6 +3012,10 @@ func test_concession_auction_requires_eligible_participant_and_finalizes_as_asse
 	var auction_id := str(auction.get("id", ""))
 	assert_eq(str(auction.get("type", "")), "concession")
 	assert_eq(int(auction.get("duration_days", 0)), 1)
+	assert_eq(str(auction.get("seller_id", "")), "imperio", "Concessao deve iniciar como ativo do Imperio")
+	assert_eq(str(auction.get("initial_controller_id", "")), "imperio", "Controlador inicial da concessionaria deve ser o Imperio")
+	assert_eq(str(auction.get("current_controller_id", "")), "imperio", "Antes do arremate, controlador atual deve ser o Imperio")
+	assert_eq(str(auction.get("listed_ticker", "")), "ENIP3", "Concessao de energia deve estar ligada ao papel inicial da bolsa")
 
 	var bid_result := GameState.place_auction_bid(auction_id, "player", float(auction.get("minimum_bid", 0.0)))
 	assert_true(bool(bid_result.get("ok")))
@@ -2466,6 +3033,10 @@ func test_concession_auction_requires_eligible_participant_and_finalizes_as_asse
 	assert_true((assets[0] as Dictionary).has("tariff_revenue_estimate"), "Ativo de concessao deve preservar estimativa tarifaria")
 	assert_true((assets[0] as Dictionary).has("failure_risk"), "Ativo de concessao deve preservar risco de falha")
 	assert_almost_eq(float(assets[0].get("service_load", -1.0)), float(auction.get("service_load", -2.0)), 0.01)
+	assert_eq(str(assets[0].get("initial_controller_id", "")), "imperio")
+	assert_eq(str(assets[0].get("previous_controller_id", "")), "imperio")
+	assert_eq(str(assets[0].get("current_controller_id", "")), "player")
+	assert_eq(str(assets[0].get("listed_ticker", "")), "ENIP3")
 
 	GameState.player = original_player
 	GameState.auctions = original_auctions

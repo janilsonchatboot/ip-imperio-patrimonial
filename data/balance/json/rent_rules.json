@@ -6,6 +6,66 @@
     "value": 0.01
   },
   {
+    "id": "minimum_salary_base",
+    "description": "Salario minimo base do Ano 1 usado em alugueis sociais e renda regional",
+    "factor_type": "currency",
+    "value": 1621.0
+  },
+  {
+    "id": "minimum_salary_annual_growth",
+    "description": "Reajuste anual do salario minimo base",
+    "factor_type": "factor",
+    "value": 0.08
+  },
+  {
+    "id": "simple_house_salary_rent_rate",
+    "description": "Percentual do salario minimo cobrado por casa simples ocupada",
+    "factor_type": "rent_rate",
+    "value": 0.3
+  },
+  {
+    "id": "kitnet_salary_rent_rate",
+    "description": "Percentual do salario minimo cobrado por kitnet ocupada",
+    "factor_type": "rent_rate",
+    "value": 0.27
+  },
+  {
+    "id": "kitnet_people_per_unit",
+    "description": "Pessoas por unidade de kitnet para calcular ocupacao",
+    "factor_type": "capacity",
+    "value": 2.0
+  },
+  {
+    "id": "condo_salary_rent_rate",
+    "description": "Percentual do salario minimo cobrado por apartamento ocupado em condominio",
+    "factor_type": "rent_rate",
+    "value": 0.52
+  },
+  {
+    "id": "condo_people_per_unit",
+    "description": "Pessoas medias por apartamento de condominio para calcular ocupacao",
+    "factor_type": "capacity",
+    "value": 3.0
+  },
+  {
+    "id": "simple_house_monthly_utility_base",
+    "description": "Utilidade mensal media de uma casa simples usada como base residencial",
+    "factor_type": "currency",
+    "value": 270.0
+  },
+  {
+    "id": "kitnet_utility_house_factor",
+    "description": "Fator de utilidade da kitnet em relacao a casa simples por unidade",
+    "factor_type": "factor",
+    "value": 0.85
+  },
+  {
+    "id": "condo_utility_house_factor",
+    "description": "Fator de utilidade do apartamento em relacao a casa simples por apartamento",
+    "factor_type": "factor",
+    "value": 1.0
+  },
+  {
     "id": "residential_demand_low",
     "description": "Demanda residencial baixa",
     "factor_type": "demand_factor",

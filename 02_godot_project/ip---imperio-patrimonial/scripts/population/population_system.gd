@@ -411,6 +411,10 @@ static func _calculate_residential_capacity(
 	population_rules: Dictionary
 ) -> int:
 	"""Calcula quantas pessoas um imóvel residencial pode abrigar."""
+	var declared_capacity := int(building_data.get("residential_capacity", 0))
+	if declared_capacity > 0:
+		return declared_capacity
+
 	var base_area_m2 := float(building_data.get("base_area_m2", 0.0))
 	var upt_used: int = max(1, int(building_data.get("upt_cost", lot.get("upt_occupied", 1))))
 	var area_per_unit: float = max(1.0, _get_rule_value(population_rules, "area_per_residential_unit_m2", 45.0))

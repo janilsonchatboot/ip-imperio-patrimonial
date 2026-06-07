@@ -18,8 +18,9 @@ static func load_catalogs(paths: Dictionary) -> Dictionary:
 	_apply_road_infrastructure_to_neighborhoods(neighborhood_rows, road_infrastructure)
 
 	var tax_rules: Dictionary = DataTableLoader.load_csv_dictionary(str(paths.get("tax_rules", "")), "id")
+	var rent_rules: Dictionary = DataTableLoader.load_csv_dictionary(str(paths.get("rent_rules", "")), "id")
 	var catalogs := {
-		"rent_rules": DataTableLoader.load_csv_dictionary(str(paths.get("rent_rules", "")), "id"),
+		"rent_rules": rent_rules,
 		"upt_lot_types": DataTableLoader.load_csv_dictionary(str(paths.get("upt", "")), "id"),
 		"neighborhood_rows": neighborhood_rows,
 		"region_upt_distribution": region_upt_distribution,
@@ -37,7 +38,7 @@ static func load_catalogs(paths: Dictionary) -> Dictionary:
 		"professional_types": ProfessionalProcessor.load_professional_types(),
 		"region_adjacency_rows": DataTableLoader.load_csv_rows(str(paths.get("region_adjacency", ""))),
 		"region_unlock_rules": DataTableLoader.load_csv_dictionary(str(paths.get("region_unlock_rules", "")), "id"),
-		"building_types": PropertyCatalogProcessor.load_property_types(str(paths.get("property_types", "")), tax_rules),
+		"building_types": PropertyCatalogProcessor.load_property_types(str(paths.get("property_types", "")), tax_rules, rent_rules),
 		"stock_types": DataTableLoader.load_csv_dictionary(str(paths.get("stocks", "")), "ticker")
 	}
 	catalogs["errors"] = _build_catalog_errors(catalogs, paths)

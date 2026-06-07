@@ -25,6 +25,7 @@ var _notification_history: Array[Dictionary] = []
 var max_history_entries: int = 50
 var _last_market_summary: Dictionary = {}
 var _last_stock_holdings: Dictionary = {}
+var _last_available_stock_tickers: Dictionary = {}
 
 func _ready() -> void:
 	_connect_events()
@@ -82,6 +83,7 @@ func _connect_events() -> void:
 	EventBus.subscribe("lot_purchased", _on_lot_purchased)
 	EventBus.subscribe("building_constructed", _on_building_constructed)
 	EventBus.subscribe("public_land_auction_started", _on_auction_started)
+	EventBus.subscribe("concession_auction_started", _on_concession_auction_started)
 	EventBus.subscribe("auction_finalized", _on_auction_finalized)
 	EventBus.subscribe("bills_paid", _on_bills_paid)
 	EventBus.subscribe("month_processed", _on_month_processed)
@@ -105,6 +107,7 @@ func _disconnect_events() -> void:
 	EventBus.unsubscribe("lot_purchased", _on_lot_purchased)
 	EventBus.unsubscribe("building_constructed", _on_building_constructed)
 	EventBus.unsubscribe("public_land_auction_started", _on_auction_started)
+	EventBus.unsubscribe("concession_auction_started", _on_concession_auction_started)
 	EventBus.unsubscribe("auction_finalized", _on_auction_finalized)
 	EventBus.unsubscribe("bills_paid", _on_bills_paid)
 	EventBus.unsubscribe("month_processed", _on_month_processed)
@@ -125,6 +128,7 @@ func _seed_market_signal_state() -> void:
 		return
 	_last_market_summary = _get_current_market_summary()
 	_last_stock_holdings = _get_current_stock_holding_signals()
+	_last_available_stock_tickers = _get_current_available_stock_tickers()
 
 func _normalize_type(type: String) -> String:
 	match type:
@@ -175,6 +179,16 @@ func _get_current_stock_holding_signals() -> Dictionary:
 		}
 	return result
 
+func _get_current_available_stock_tickers() -> Dictionary:
+	var result: Dictionary = {}
+	if GameState == null or not GameState.has_method("get_all_stock_tickers"):
+		return result
+	for ticker_value in GameState.get_all_stock_tickers():
+		var ticker := str(ticker_value).to_upper()
+		if not ticker.is_empty():
+			result[ticker] = true
+	return result
+
 func _build_market_signal_notifications(
 	current_summary: Dictionary,
 	previous_summary: Dictionary,
@@ -185,6 +199,20 @@ func _build_market_signal_notifications(
 	_append_total_market_signal(notifications, current_summary, previous_summary)
 	_append_total_dividend_signal(notifications, current_summary, previous_summary)
 	_append_holding_market_signals(notifications, current_holdings, previous_holdings)
+	return notifications
+
+func _build_new_stock_availability_notifications(current_tickers: Dictionary, previous_tickers: Dictionary) -> Array[Dictionary]:
+	var notifications: Array[Dictionary] = []
+	for ticker_value in current_tickers.keys():
+		var ticker := str(ticker_value).to_upper()
+		if ticker.is_empty() or previous_tickers.has(ticker):
+			continue
+		notifications.append({
+			"title": "Bolsa Imperial",
+			"message": "%s disponível para negociação." % ticker,
+			"type": "info",
+			"duration": 4.0
+		})
 	return notifications
 
 func _append_total_market_signal(notifications: Array[Dictionary], current_summary: Dictionary, previous_summary: Dictionary) -> void:
@@ -299,14 +327,37 @@ func _on_auction_started(data = null) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	var auction: Dictionary = data.get("auction", {})
+	var lot: Dictionary = data.get("lot", {})
+	if not _should_toast_auction_event(auction, lot):
+		return
 	var lot_id: String = str(auction.get("lot_id", ""))
 	notify("Leilão público aberto!", "Lote %s está em disputa." % lot_id, "warning", 5.0)
+
+func _on_concession_auction_started(data = null) -> void:
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var auction: Dictionary = data.get("auction", {})
+	var concession_name := str(auction.get("concession_name", auction.get("concession_id", "concessão")))
+	notify("Concessão em leilão", "%s entrou em disputa institucional." % concession_name, "warning", 5.0)
 
 func _on_auction_finalized(data = null) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	var auction: Dictionary = data.get("auction", {})
+	var lot: Dictionary = data.get("lot", {})
+	if not _should_toast_auction_event(auction, lot):
+		return
 	var winner: String = str(auction.get("winner_id", ""))
+	if str(auction.get("type", "")) == "concession":
+		var concession_name := str(auction.get("concession_name", auction.get("concession_id", "concessão")))
+		if winner.is_empty():
+			notify_warning("Concessão sem vencedor", "%s voltou ao controle do Império." % concession_name)
+		elif winner == "player":
+			notify_success("Você venceu a concessão!", "%s assumida com sucesso." % concession_name)
+		else:
+			notify("Concessão finalizada", "%s assumiu %s." % [_get_participant_name(winner), concession_name], "info", 4.0)
+		return
+
 	var lot_id: String = str(auction.get("lot_id", ""))
 	if winner.is_empty():
 		notify_warning("Leilão encerrado", "Lote %s não recebeu lances." % lot_id)
@@ -314,6 +365,20 @@ func _on_auction_finalized(data = null) -> void:
 		notify_success("Você venceu o leilão!", "Lote %s arrematado com sucesso." % lot_id)
 	else:
 		notify("Leilão finalizado", "%s arrematou o lote %s." % [_get_participant_name(winner), lot_id], "info", 4.0)
+
+func _should_toast_auction_event(auction: Dictionary, lot: Dictionary = {}) -> bool:
+	if str(auction.get("type", "")) == "concession":
+		return true
+	var building_id := str(lot.get("building_type", lot.get("planned_building_type", "")))
+	if building_id.is_empty() and GameState != null and GameState.has_method("get_lot_state"):
+		var lot_id := str(auction.get("lot_id", ""))
+		if not lot_id.is_empty():
+			var current_lot: Dictionary = GameState.get_lot_state(lot_id)
+			building_id = str(current_lot.get("building_type", current_lot.get("planned_building_type", "")))
+	if building_id.is_empty() or GameState == null or not GameState.has_method("get_building_data"):
+		return false
+	var building: Dictionary = GameState.get_building_data(building_id)
+	return int(building.get("asset_level", 0)) >= 5
 
 func _on_bills_paid(data = null) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
@@ -336,6 +401,14 @@ func _on_asset_revenues_recalculated(data = null) -> void:
 		return
 	var current_summary := _get_current_market_summary()
 	var current_holdings := _get_current_stock_holding_signals()
+	var current_tickers := _get_current_available_stock_tickers()
+	for notification in _build_new_stock_availability_notifications(current_tickers, _last_available_stock_tickers):
+		notify(
+			str(notification.get("title", "")),
+			str(notification.get("message", "")),
+			str(notification.get("type", "info")),
+			float(notification.get("duration", DEFAULT_DURATION))
+		)
 	for notification in _build_market_signal_notifications(current_summary, _last_market_summary, current_holdings, _last_stock_holdings):
 		notify(
 			str(notification.get("title", "")),
@@ -345,6 +418,7 @@ func _on_asset_revenues_recalculated(data = null) -> void:
 		)
 	_last_market_summary = current_summary
 	_last_stock_holdings = current_holdings
+	_last_available_stock_tickers = current_tickers
 
 func _on_locked_lot_interest_registered(data = null) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
@@ -353,7 +427,6 @@ func _on_locked_lot_interest_registered(data = null) -> void:
 		return
 	var lot_id := str(data.get("lot_id", ""))
 	if bool(data.get("unlocked", false)):
-		notify_success("Área liberada", "Lote %s disponível para negociação." % lot_id)
 		return
 	var reason := str(data.get("reason", "Manifestação recusada."))
 	var required := float(data.get("required_reputation", 0.0))
@@ -367,14 +440,6 @@ func _on_stock_purchased(data = null) -> void:
 		return
 	if str(data.get("participant_id", "")) != "player":
 		return
-	notify_success(
-		"Bolsa Imperial",
-		"Compra: %d %s por R$ %.2f." % [
-			int(data.get("quantity", 0)),
-			str(data.get("ticker", "")),
-			float(data.get("amount", 0.0))
-		]
-	)
 	_seed_market_signal_state()
 
 func _on_stock_sold(data = null) -> void:
@@ -382,16 +447,6 @@ func _on_stock_sold(data = null) -> void:
 		return
 	if str(data.get("participant_id", "")) != "player":
 		return
-	notify(
-		"Bolsa Imperial",
-		"Venda: %d %s por R$ %.2f." % [
-			int(data.get("quantity", 0)),
-			str(data.get("ticker", "")),
-			float(data.get("amount", 0.0))
-		],
-		"info",
-		4.0
-	)
 	_seed_market_signal_state()
 
 # ─── Eventos de Crédito (Módulo 11) ───────────────────────

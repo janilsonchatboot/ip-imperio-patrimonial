@@ -11,10 +11,15 @@ const BODY_FONT_SIZE := 14
 const SUMMARY_FONT_SIZE := 14
 const PREFERRED_BUILDINGS := [
 	"casa_simples",
-	"loja_pequena",
+	"kitnet_1_andar",
+	"kitnet_2_andares",
 	"kitnet_simples",
+	"loja_pequena",
 	"casa_media",
-	"apartamento_medio"
+	"apartamento_medio",
+	"condominio_4_andares",
+	"condominio_8_andares",
+	"condominio_10_andares"
 ]
 
 signal auction_action_completed(auction_id: String, result: Dictionary)

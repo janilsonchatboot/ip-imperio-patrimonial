@@ -20,12 +20,14 @@ Controlar hotéis, pousadas, sazonalidade, ocupação turística, praias, evento
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Bairros já possuem fator turístico e vocações costeiras/turísticas.
+- Parcial funcional.
+- Hotéis/pousadas existem no catálogo de empreendimentos turísticos.
+- Bairros já possuem fator turístico, vocações costeiras/turísticas e demanda turística regional.
 - O módulo de mapa já separa capacidade turística como submódulo territorial.
+- O ciclo mensal aplica sazonalidade de ocupação em ativos turísticos e registra temporada, ocupação, multiplicador e demanda reprimida inicial.
 
 ## Pendências macro
 
-- Criar calendário turístico e sazonalidade anual.
-- Calcular ocupação hoteleira e demanda reprimida.
-- Integrar eventos, transportes, localização e renda de hotéis.
+- Integrar eventos, transportes, atrativos especiais e renda turística avançada.
+- Criar UI dedicada de turismo/hotelaria.
+- Consolidar capacidade turística por bairro para demanda reprimida regional.

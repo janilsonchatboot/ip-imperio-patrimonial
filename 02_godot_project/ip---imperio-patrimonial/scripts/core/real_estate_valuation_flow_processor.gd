@@ -15,7 +15,8 @@ static func apply_annual_rent_valuation(
 	regional_population: Dictionary,
 	demand_rules: Dictionary,
 	rent_rules: Dictionary,
-	occupancy_rules: Dictionary
+	occupancy_rules: Dictionary,
+	current_year: int = 1
 ) -> Dictionary:
 	var lot_updates: Dictionary = {}
 	var player_rent_result := RealEstateValuationProcessor.apply_annual_rent_valuation(
@@ -32,7 +33,8 @@ static func apply_annual_rent_valuation(
 		demand_rules,
 		rent_rules,
 		occupancy_rules,
-		false
+		false,
+		current_year
 	)
 	updated_player = player_revenue_result.get("participant", updated_player)
 	_merge_lot_updates(lot_updates, player_revenue_result.get("lot_updates", {}))
@@ -57,7 +59,8 @@ static func apply_annual_rent_valuation(
 			demand_rules,
 			rent_rules,
 			occupancy_rules,
-			false
+			false,
+			current_year
 		)
 		updated_npc = npc_revenue_result.get("participant", updated_npc)
 		_merge_lot_updates(lot_updates, npc_revenue_result.get("lot_updates", {}))

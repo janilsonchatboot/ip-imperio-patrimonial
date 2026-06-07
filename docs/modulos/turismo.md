@@ -21,15 +21,20 @@ Controlar hotéis, pousadas, sazonalidade, ocupação turística, praias, evento
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
-- Bairros já possuem fator turístico e vocações costeiras/turísticas.
+- Parcial funcional.
+- Bairros já possuem fator turístico, vocações costeiras/turísticas e demanda turística regional calculada pelo Módulo 6.
 - O módulo de mapa já separa capacidade turística como submódulo territorial.
+- `TourismSeasonProcessor` define a curva anual por mês e alimenta o resumo anual emitido pelo ciclo de ano.
+- O ciclo mensal do `GameState` aplica sazonalidade em hotéis, pousadas e ativos `seasonal_tourism` depois do recálculo de renda por demanda regional.
+- A renda turística usa ocupação de equilíbrio de 65%; alta temporada aumenta a receita efetiva, baixa temporada reduz, sem acumular multiplicadores de um mês para outro.
+- Ativos e lotes recebem metadados de temporada, ocupação, multiplicador de receita e índice inicial de demanda reprimida.
 
 ## Pendências principais
 
-- Criar calendário turístico e sazonalidade anual.
-- Calcular ocupação hoteleira e demanda reprimida.
-- Integrar eventos, transportes, localização e renda de hotéis.
+- Integrar eventos turísticos, transportes, aeroporto/porto e atrativos especiais ao cálculo.
+- Exibir ocupação, sazonalidade e demanda reprimida em UI dedicada.
+- Refinar demanda reprimida com capacidade total regional, não apenas leitura inicial por ativo.
+- Fazer NPCs reagirem narrativamente a notícias e ciclos turísticos além do score econômico já existente.
 
 ## Critério para considerar completo
 

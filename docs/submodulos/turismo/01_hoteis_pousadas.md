@@ -9,9 +9,12 @@ Tipos de hospedagem, custo, capacidade e operação.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Bairros já possuem fator turístico e vocações costeiras/turísticas.
+- Parcial funcional.
+- `pousada_simples` e `hotel_pequeno` existem em `property_types.csv` como categoria `tourism`, regime `seasonal_tourism` e capacidade turística própria.
+- Bairros já possuem fator turístico, vocações costeiras/turísticas e demanda turística regional.
 - O módulo de mapa já separa capacidade turística como submódulo territorial.
+- A renda mensal desses ativos é recalculada por demanda/localização e depois ajustada pela ocupação sazonal do mês.
+- O ativo e o lote registram temporada, ocupação, multiplicador sazonal e demanda reprimida inicial.
 
 ## Integrações esperadas
 
@@ -23,9 +26,9 @@ Tipos de hospedagem, custo, capacidade e operação.
 
 ## Pendências
 
-- Criar calendário turístico e sazonalidade anual.
-- Calcular ocupação hoteleira e demanda reprimida.
-- Integrar eventos, transportes, localização e renda de hotéis.
+- Adicionar mais categorias de hospedagem com quartos/diária/capacidade explícitos.
+- Integrar eventos, transportes, localização especial e atrativos ao score hoteleiro.
+- Criar UI dedicada para ocupação e desempenho hoteleiro.
 
 ## Critério de conclusão
 

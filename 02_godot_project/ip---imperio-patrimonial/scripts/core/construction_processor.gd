@@ -16,6 +16,7 @@ extends RefCounted
 #   participant_has_active_construction() — para NPCs
 
 const Participant := preload("res://scripts/participants/participant.gd")
+const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
 
 # ═══════════════════════════════════════════════════════════
 # API Pública
@@ -105,12 +106,16 @@ static func complete_construction_project(
 
 	# Atualiza o lote
 	var updated_lot := lot.duplicate(true)
+	var land_value := float(updated_lot.get("price", updated_lot.get("market_value", 0.0)))
+	var sale_market_value := RealEstateValuationProcessor.calculate_private_sale_market_value(updated_lot, building_data)
 	updated_lot["status"] = "owned"
 	updated_lot["building_type"] = building_id
 	updated_lot["planned_building_type"] = ""
 	updated_lot["construction_days_remaining"] = 0
 	updated_lot["visual_state"] = "ativo_concluido"
-	updated_lot["building_market_value"] = float(building_data.get("market_value", 0.0))
+	updated_lot["building_market_value"] = maxf(sale_market_value - land_value, 0.0)
+	updated_lot["taxable_market_value"] = sale_market_value
+	updated_lot["sale_market_value"] = sale_market_value
 	updated_lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
 	updated_lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
 	updated_lot["monthly_property_tax"] = float(building_data.get("monthly_property_tax", 0.0))
@@ -246,12 +251,16 @@ static func _finalize_construction(lot: Dictionary, building_data: Dictionary) -
 
 	# Atualiza o lote
 	var updated_lot := lot.duplicate(true)
+	var land_value := float(updated_lot.get("price", updated_lot.get("market_value", 0.0)))
+	var sale_market_value := RealEstateValuationProcessor.calculate_private_sale_market_value(updated_lot, building_data)
 	updated_lot["status"] = "owned"
 	updated_lot["building_type"] = building_id
 	updated_lot["planned_building_type"] = ""
 	updated_lot["construction_days_remaining"] = 0
 	updated_lot["visual_state"] = "ativo_concluido"
-	updated_lot["building_market_value"] = float(building_data.get("market_value", 0.0))
+	updated_lot["building_market_value"] = maxf(sale_market_value - land_value, 0.0)
+	updated_lot["taxable_market_value"] = sale_market_value
+	updated_lot["sale_market_value"] = sale_market_value
 	updated_lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
 	updated_lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
 	updated_lot["monthly_property_tax"] = float(building_data.get("monthly_property_tax", 0.0))
@@ -275,6 +284,9 @@ static func _finalize_construction(lot: Dictionary, building_data: Dictionary) -
 
 ## Cria um dicionário de asset do tipo building.
 static func _create_building_asset(asset_id: String, lot: Dictionary, building_data: Dictionary) -> Dictionary:
+	var sale_market_value := RealEstateValuationProcessor.calculate_private_sale_market_value(lot, building_data)
+	var land_market_value := float(lot.get("price", lot.get("market_value", 0.0)))
+	var building_market_value := maxf(sale_market_value - land_market_value, 0.0)
 	return {
 		"id": asset_id,
 		"type": "building",
@@ -294,8 +306,12 @@ static func _create_building_asset(asset_id: String, lot: Dictionary, building_d
 		"regional_vocation": str(lot.get("regional_vocation", "")),
 		"upt_capacity": int(lot.get("combined_upt_capacity", lot.get("upt_capacity", 0))),
 		"upt_occupied": int(lot.get("building_upt_occupied", lot.get("upt_occupied", 0))),
-		"market_value": float(building_data.get("market_value", 0.0)),
-		"base_market_value": float(building_data.get("market_value", 0.0)),
+		"market_value": building_market_value,
+		"base_market_value": building_market_value,
+		"taxable_market_value": sale_market_value,
+		"sale_market_value": sale_market_value,
+		"land_market_value": land_market_value,
+		"building_cost": float(lot.get("building_cost", building_data.get("cost", 0.0))),
 		"visual_state": str(lot.get("visual_state", "ativo_concluido")),
 		"landplot_ids": lot.get("linked_lot_ids", [str(lot.get("lot_id", ""))]),
 		"catalog_base_monthly_cash_rent": float(building_data.get("base_monthly_cash_rent", building_data.get("monthly_income", 0.0))),

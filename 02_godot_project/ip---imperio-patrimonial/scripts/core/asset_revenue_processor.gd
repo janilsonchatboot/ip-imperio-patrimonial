@@ -19,8 +19,11 @@ const Participant := preload("res://scripts/participants/participant.gd")
 const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const PopulationSystem := preload("res://scripts/population/population_system.gd")
+const SIMPLE_HOUSE_BUILDING_ID := "casa_simples"
 const DEFAULT_DAYS_PER_MONTH := 30.0
 const DAILY_BUSINESS_REGIMES := ["day_business", "essential_business"]
+const KITNET_BUILDING_PREFIX := "kitnet"
+const CONDO_BUILDING_PREFIX := "condominio"
 
 # ═══════════════════════════════════════════════════════════
 # API Pública
@@ -47,7 +50,9 @@ static func recalculate_participant_asset_revenues(
 	demand_rules: Dictionary,
 	rent_rules: Dictionary = {},
 	occupancy_rules: Dictionary = {},
-	advance_maturity: bool = true
+	advance_maturity: bool = true,
+	current_year: int = 1,
+	tax_rules: Dictionary = {}
 ) -> Dictionary:
 	var updated := participant.duplicate(true)
 	var assets: Array = updated.get("assets", [])
@@ -68,11 +73,12 @@ static func recalculate_participant_asset_revenues(
 			continue
 
 		var valuation_data := RealEstateValuationProcessor.calculate_building_valuation(
-			asset, building_data, regional_population, rent_rules
+			asset, building_data, regional_population, rent_rules, tax_rules
 		)
 		var base_market_value: float = valuation_data["base_market_value"]
 		var valuation_factor: float = valuation_data["valuation_factor"]
 		var adjusted_market_value: float = valuation_data["market_value"]
+		var taxable_market_value: float = valuation_data["taxable_market_value"]
 		var base_cash_rent: float = valuation_data["base_monthly_cash_rent"]
 		var demand_factor := _calculate_asset_revenue_demand_factor(asset, building_data, regional_population, demand_rules)
 		var location_fit := LocationVocationFitProcessor.calculate_fit(asset, building_data, regional_population)
@@ -81,17 +87,36 @@ static func recalculate_participant_asset_revenues(
 		var maturity_factor := _calculate_asset_maturity_revenue_factor(asset)
 		var visual_revenue_factor := _calculate_asset_visual_revenue_factor(asset, occupancy_rules)
 		var adjusted_cash_rent := _round_to(base_cash_rent * demand_factor * location_revenue_factor * maturity_factor * visual_revenue_factor, 2)
+		var salary_rent_data := _calculate_salary_based_unit_rent(asset, building_data, regional_population, rent_rules, current_year)
+		if not salary_rent_data.is_empty():
+			adjusted_cash_rent = float(salary_rent_data.get("monthly_income", adjusted_cash_rent))
+			demand_factor = float(salary_rent_data.get("occupancy_rate", demand_factor))
 		var monthly_cost: float = valuation_data["monthly_cost"]
 		var monthly_property_tax: float = valuation_data["monthly_property_tax"]
-		var property_costs := _calculate_property_monthly_costs(adjusted_cash_rent, monthly_cost, monthly_property_tax, asset, building_data)
-		monthly_cost = property_costs["monthly_cost"]
-		monthly_property_tax = property_costs["monthly_property_tax"]
-		var pass_through_cap_rate: float = property_costs["pass_through_cap_rate"]
-		var cost_model: String = property_costs["cost_model"]
+		if not salary_rent_data.is_empty():
+			monthly_cost = float(building_data.get("monthly_cost", monthly_cost))
+		var pass_through_cap_rate: float = float(building_data.get("pass_through_cap_rate", _get_pass_through_cap_rate(building_data)))
+		var cost_model: String = str(building_data.get("cost_model", "residential_pass_through"))
+		if salary_rent_data.is_empty():
+			var property_costs := _calculate_property_monthly_costs(adjusted_cash_rent, monthly_cost, monthly_property_tax, asset, building_data)
+			monthly_cost = property_costs["monthly_cost"]
+			monthly_property_tax = property_costs["monthly_property_tax"]
+			pass_through_cap_rate = property_costs["pass_through_cap_rate"]
+			cost_model = property_costs["cost_model"]
 		var adjusted_revenue := _round_to(adjusted_cash_rent + monthly_cost + monthly_property_tax, 2)
+		if not salary_rent_data.is_empty():
+			adjusted_revenue = _round_to(adjusted_cash_rent + monthly_cost, 2)
+		var land_market_value_for_asset: float = float(asset.get("land_market_value", 0.0))
+		var sale_market_value_for_asset: float = (
+			round(land_market_value_for_asset + adjusted_market_value)
+			if land_market_value_for_asset > 0.0
+			else round(taxable_market_value)
+		)
 
 		asset["base_market_value"] = base_market_value
 		asset["market_value"] = adjusted_market_value
+		asset["taxable_market_value"] = sale_market_value_for_asset
+		asset["sale_market_value"] = sale_market_value_for_asset
 		asset["valuation_factor"] = valuation_factor
 		var catalog_base_cash_rent := float(asset.get(
 			"catalog_base_monthly_cash_rent",
@@ -120,6 +145,21 @@ static func recalculate_participant_asset_revenues(
 		asset["monthly_revenue"] = adjusted_revenue
 		asset["monthly_cost"] = monthly_cost
 		asset["monthly_income"] = adjusted_cash_rent
+		if not salary_rent_data.is_empty():
+			asset["salary_rent_model"] = str(salary_rent_data.get("model", "salary_unit_occupancy"))
+			asset["salary_rent_rate"] = float(salary_rent_data.get("salary_rent_rate", 0.0))
+			asset["minimum_salary_base_current"] = float(salary_rent_data.get("minimum_salary", 0.0))
+			asset["salary_rent_total_units"] = float(salary_rent_data.get("total_units", 0.0))
+			asset["salary_rent_occupied_units"] = float(salary_rent_data.get("occupied_units", 0.0))
+			asset["salary_rent_occupancy_rate"] = float(salary_rent_data.get("occupancy_rate", 0.0))
+			if _is_kitnet_building_id(building_id):
+				asset["kitnet_total_units"] = float(salary_rent_data.get("total_units", 0.0))
+				asset["kitnet_occupied_units"] = float(salary_rent_data.get("occupied_units", 0.0))
+				asset["kitnet_occupancy_rate"] = float(salary_rent_data.get("occupancy_rate", 0.0))
+			if _is_condo_building_id(building_id):
+				asset["condo_total_apartments"] = float(salary_rent_data.get("total_units", 0.0))
+				asset["condo_occupied_apartments"] = float(salary_rent_data.get("occupied_units", 0.0))
+				asset["condo_occupancy_rate"] = float(salary_rent_data.get("occupancy_rate", 0.0))
 		if advance_maturity:
 			asset = _advance_asset_maturity(asset)
 		assets[index] = asset
@@ -130,6 +170,8 @@ static func recalculate_participant_asset_revenues(
 		if not lot_id.is_empty():
 			lot_updates[lot_id] = {
 				"building_market_value": adjusted_market_value,
+				"taxable_market_value": sale_market_value_for_asset,
+				"sale_market_value": sale_market_value_for_asset,
 				"monthly_revenue": adjusted_revenue,
 				"monthly_cost": monthly_cost,
 				"monthly_property_tax": monthly_property_tax,
@@ -149,6 +191,21 @@ static func recalculate_participant_asset_revenues(
 				"visual_revenue_factor": visual_revenue_factor,
 				"business_maturity": float(asset.get("business_maturity", 100.0))
 			}
+			if not salary_rent_data.is_empty():
+				lot_updates[lot_id]["salary_rent_model"] = str(salary_rent_data.get("model", "salary_unit_occupancy"))
+				lot_updates[lot_id]["salary_rent_rate"] = float(salary_rent_data.get("salary_rent_rate", 0.0))
+				lot_updates[lot_id]["minimum_salary_base_current"] = float(salary_rent_data.get("minimum_salary", 0.0))
+				lot_updates[lot_id]["salary_rent_total_units"] = float(salary_rent_data.get("total_units", 0.0))
+				lot_updates[lot_id]["salary_rent_occupied_units"] = float(salary_rent_data.get("occupied_units", 0.0))
+				lot_updates[lot_id]["salary_rent_occupancy_rate"] = float(salary_rent_data.get("occupancy_rate", 0.0))
+				if _is_kitnet_building_id(building_id):
+					lot_updates[lot_id]["kitnet_total_units"] = float(salary_rent_data.get("total_units", 0.0))
+					lot_updates[lot_id]["kitnet_occupied_units"] = float(salary_rent_data.get("occupied_units", 0.0))
+					lot_updates[lot_id]["kitnet_occupancy_rate"] = float(salary_rent_data.get("occupancy_rate", 0.0))
+				if _is_condo_building_id(building_id):
+					lot_updates[lot_id]["condo_total_apartments"] = float(salary_rent_data.get("total_units", 0.0))
+					lot_updates[lot_id]["condo_occupied_apartments"] = float(salary_rent_data.get("occupied_units", 0.0))
+					lot_updates[lot_id]["condo_occupancy_rate"] = float(salary_rent_data.get("occupancy_rate", 0.0))
 
 	updated["assets"] = assets
 	updated = Participant.refresh_financials(updated)
@@ -292,6 +349,52 @@ static func _calculate_asset_revenue_demand_factor(
 	var max_factor: float = _get_rule_value(demand_rules, "full_demand_max_revenue_factor", 1.25)
 	return _round_to(clamp(demand_index / required_demand, min_factor, max_factor), 3)
 
+static func _calculate_salary_based_unit_rent(
+	asset: Dictionary,
+	building_data: Dictionary,
+	regional_population: Dictionary,
+	rent_rules: Dictionary,
+	current_year: int
+) -> Dictionary:
+	var building_id := str(asset.get("building_type", building_data.get("id", "")))
+	if not _is_salary_based_residential_building_id(building_id):
+		return {}
+	var neighborhood_id := str(asset.get("neighborhood_id", ""))
+	var summary: Dictionary = regional_population.get(neighborhood_id, {})
+	var occupancy_rate: float = clampf(float(summary.get("occupancy_rate", 1.0)), 0.0, 1.0)
+	var capacity: float = float(building_data.get("residential_capacity", asset.get("residential_capacity", 0.0)))
+	var people_per_unit: float = max(1.0, _get_rule_value(rent_rules, "kitnet_people_per_unit", 2.0))
+	if _is_simple_house_building_id(building_id):
+		people_per_unit = max(1.0, capacity)
+	elif _is_condo_building_id(building_id):
+		people_per_unit = max(1.0, _get_rule_value(rent_rules, "condo_people_per_unit", 3.0))
+	var total_units: float = max(1.0, capacity / people_per_unit)
+	var occupied_units: float = total_units * occupancy_rate
+	var salary_base: float = _get_rule_value(rent_rules, "minimum_salary_base", 1621.0)
+	var salary_growth: float = _get_rule_value(rent_rules, "minimum_salary_annual_growth", 0.08)
+	var year_index: int = max(0, current_year - 1)
+	var minimum_salary: float = _round_to(salary_base * pow(1.0 + salary_growth, year_index), 2)
+	var rent_rate: float = _get_rule_value(rent_rules, "kitnet_salary_rent_rate", 0.27)
+	if _is_simple_house_building_id(building_id):
+		rent_rate = _get_rule_value(rent_rules, "simple_house_salary_rent_rate", 0.30)
+	elif _is_condo_building_id(building_id):
+		rent_rate = _get_rule_value(rent_rules, "condo_salary_rent_rate", 0.52)
+	var monthly_income: float = _round_to(occupied_units * minimum_salary * rent_rate, 2)
+	var model := "kitnet_salary_occupancy"
+	if _is_simple_house_building_id(building_id):
+		model = "simple_house_salary_occupancy"
+	elif _is_condo_building_id(building_id):
+		model = "condo_salary_occupancy"
+	return {
+		"model": model,
+		"monthly_income": monthly_income,
+		"minimum_salary": minimum_salary,
+		"salary_rent_rate": rent_rate,
+		"total_units": total_units,
+		"occupied_units": _round_to(occupied_units, 3),
+		"occupancy_rate": occupancy_rate
+	}
+
 static func _get_asset_sector_demand_index(building_data: Dictionary, summary: Dictionary) -> float:
 	var category := str(building_data.get("category", ""))
 	if category == "tourism":
@@ -357,6 +460,18 @@ static func _get_rule_value(rules: Dictionary, rule_id: String, fallback: float)
 		return fallback
 	return float(rule.get("value", fallback))
 
+static func _is_simple_house_building_id(building_id: String) -> bool:
+	return building_id == SIMPLE_HOUSE_BUILDING_ID
+
+static func _is_kitnet_building_id(building_id: String) -> bool:
+	return building_id.begins_with(KITNET_BUILDING_PREFIX)
+
+static func _is_condo_building_id(building_id: String) -> bool:
+	return building_id.begins_with(CONDO_BUILDING_PREFIX)
+
+static func _is_salary_based_residential_building_id(building_id: String) -> bool:
+	return _is_simple_house_building_id(building_id) or _is_kitnet_building_id(building_id) or _is_condo_building_id(building_id)
+
 ## Arredonda para casas decimais.
 static func _round_to(value: float, decimals: int) -> float:
 	var multiplier := pow(10.0, float(decimals))
@@ -372,41 +487,29 @@ static func _calculate_property_monthly_costs(
 	var cap_rate := float(asset.get("pass_through_cap_rate", building_data.get("pass_through_cap_rate", _get_pass_through_cap_rate(building_data))))
 	if _uses_business_fixed_cost(asset, building_data):
 		var fixed_total: float = max(base_cash_rent * cap_rate, 0.0)
-		var total_costs: float = monthly_cost + monthly_property_tax
-		if total_costs <= 0.0:
-			return {
-				"monthly_cost": fixed_total,
-				"monthly_property_tax": 0.0,
-				"pass_through_cap_rate": cap_rate,
-				"cost_model": "business_utilities_tax_fixed"
-			}
-
-		var scale: float = fixed_total / total_costs
 		return {
-			"monthly_cost": monthly_cost * scale,
-			"monthly_property_tax": monthly_property_tax * scale,
+			"monthly_cost": fixed_total,
+			"monthly_property_tax": monthly_property_tax,
 			"pass_through_cap_rate": cap_rate,
-			"cost_model": "business_utilities_tax_fixed"
+			"cost_model": "business_utilities_fixed_tax_separate"
 		}
 
-	var capped_costs := _cap_rent_pass_through_costs(base_cash_rent, monthly_cost, monthly_property_tax, cap_rate)
+	var capped_costs := _cap_utility_pass_through_cost(base_cash_rent, monthly_cost, monthly_property_tax, cap_rate)
 	capped_costs["pass_through_cap_rate"] = cap_rate
-	capped_costs["cost_model"] = "residential_pass_through"
+	capped_costs["cost_model"] = "residential_utilities_capped_tax_separate"
 	return capped_costs
 
-static func _cap_rent_pass_through_costs(base_cash_rent: float, monthly_cost: float, monthly_property_tax: float, cap_rate: float = 0.55) -> Dictionary:
+static func _cap_utility_pass_through_cost(base_cash_rent: float, monthly_cost: float, monthly_property_tax: float, cap_rate: float = 0.55) -> Dictionary:
 	var max_pass_through: float = max(base_cash_rent * cap_rate, 0.0)
-	var total_pass_through: float = monthly_cost + monthly_property_tax
-	if total_pass_through <= max_pass_through or total_pass_through <= 0.0:
+	if monthly_cost <= max_pass_through or monthly_cost <= 0.0:
 		return {
 			"monthly_cost": monthly_cost,
 			"monthly_property_tax": monthly_property_tax
 		}
 
-	var scale: float = max_pass_through / total_pass_through
 	return {
-		"monthly_cost": monthly_cost * scale,
-		"monthly_property_tax": monthly_property_tax * scale
+		"monthly_cost": max_pass_through,
+		"monthly_property_tax": monthly_property_tax
 	}
 
 static func _get_pass_through_cap_rate(building_data: Dictionary) -> float:

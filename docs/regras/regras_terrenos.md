@@ -127,12 +127,13 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 ## Precificação, aluguel e depreciação
 
 - Ativos que geram lucro usam como referência: valor de venda = lucro anual líquido x 5.
-- Todos os imóveis usam aluguel-caixa base mensal perto de 1% do custo de construção ou aquisição do ativo.
-- O preço final cobrado do inquilino residencial soma o aluguel-caixa, utilidades e IPTU; utilidades e IPTU depois aparecem como contas pendentes do proprietário.
-- Utilidades + IPTU do ativo não podem ultrapassar 55% do aluguel-caixa líquido em imóveis residenciais.
-- Comércios, hotéis, pousadas e negócios até nível 3 não usam aluguel residencial; usam custo fixo mensal de utilidades + IPTU equivalente a 70% da base líquida (`custo_de_construcao_ou_aquisicao * 1%`), ajustada por demanda/sazonalidade quando aplicável.
+- Imóveis usam fórmula de aluguel do próprio tipo: casa simples, kitnets e condomínios simples são ancorados no salário mínimo base; outros imóveis ainda podem usar base mensal de catálogo enquanto não tiverem fórmula específica.
+- O bruto operacional residencial por salário soma aluguel-caixa líquido e utilidades repassadas; IPTU permanece como conta/custo fiscal separado.
+- IPTU é anual sobre valor do ativo e parcelado mensalmente. Residenciais usam 0,6% ao ano em bairros fracos (`C`/`D`), 0,8% em bairros médios (`B`) e 1,0% em bairros melhores (`A`/`S`). Comerciais, turismo, hotelaria e negócios usam 2,0%, 2,5% e 3,0% ao ano nas mesmas faixas.
+- Utilidades não comprimem mais o IPTU. Comércios, hotéis, pousadas e negócios mantêm utilidades operacionais próprias, mas o IPTU segue a regra fiscal por valor do ativo.
 - Hotéis, pousadas e imóveis sensíveis a turismo usam essa base de 1%, mas têm renda efetiva ajustada por ocupação, sazonalidade, demanda e gestão.
 - Hotéis, condomínios e prédios com várias unidades usam cálculo próprio com unidades, ocupação, diária/aluguel, custos, vacância, sazonalidade, lucro líquido, localização e gestão.
+- Valorização/desvalorização patrimonial deve seguir principalmente o bairro: `urban_growth_score` valoriza e `decay_score` desvaloriza. População, ocupação, demanda e empregos podem explicar receita, ocupação, risco e vocação, mas não devem inflar o valor de mercado sozinhos.
 - NPCs podem pedir 10% a 20% acima do valor justo; ativos estratégicos podem ter sobrepreço maior.
 - Depreciação considera queda populacional, má gestão, degradação, vacância, abandono, queda regional e custo de recuperação.
 
@@ -210,6 +211,13 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 - NPCs não aceleram calendário, mas podem pagar aceleração pela mesma regra quando a decisão estratégica considerar caixa, perfil e pressão de prazo.
 - `Participant.assets` já funciona como carteira inicial de ativos físicos.
 - `property_types.csv` define catálogo inicial com custo, valor, renda, custo mensal, sensibilidade turística e UPT.
+- `property_types.csv.visual_height` define escala visual simplificada no mapa. Pequenos ativos devem permanecer baixos: casa simples como casa térrea, loja pequena como loja térrea, mercado de bairro como volume baixo/médio e kitnets como prédios baixos compactos.
+- `property_types.csv.residential_capacity` é a capacidade populacional preferencial. Casa simples custa R$ 60.000 para construir, fica ancorada em aluguel-caixa líquido de 30% do salário mínimo base do ano e funciona como base de utilidade residencial média: R$ 270/mês. Como já acompanha o salário base anual, a casa simples não entra na valorização anual comum dos aluguéis. Kitnets têm 2 moradores por unidade e três tamanhos iniciais: `kitnet_1_andar` com 2 unidades, 4 moradores e obra de R$ 50.000; `kitnet_2_andares` com 4 unidades, 8 moradores e obra de R$ 100.000; `kitnet_simples` com 3 andares, 6 unidades, 12 moradores e obra de R$ 150.000. Casa simples fica no intervalo residencial de 2 a 6 pessoas.
+- A reforma de kitnet é vertical no mesmo lote: `kitnet_1_andar` pode virar `kitnet_2_andares` ou `kitnet_simples` diretamente, e `kitnet_2_andares` pode virar `kitnet_simples`. Essa reforma não ocupa nem reserva terreno adicional, porque sobe no mesmo lote micro. O custo da reforma é a diferença direta entre os custos de obra: 1->2 custa R$ 50.000, 2->3 custa R$ 50.000 e 1->3 direta custa R$ 100.000.
+- O aluguel-caixa líquido das kitnets não usa a valorização anual comum dos aluguéis. Ele é calculado por ocupação: `unidades_ocupadas * 27% do salário mínimo base do ano`. Como cada unidade comporta 2 pessoas, uma kitnet de 6 unidades com 100% de ocupação gera `6 * 27% * salário mínimo`, com 50% de ocupação gera `3 * 27% * salário mínimo`. O salário mínimo base parte de R$ 1.621,00 no Ano 1 e cresce 8% ao ano. O bruto da kitnet é esse aluguel líquido mais utilidades repassadas; IPTU permanece como conta/custo separado, não como parte do bruto da kitnet.
+- Condomínios simples ocupam 2 lotes micro e têm 4 apartamentos por andar. A escala inicial é `condominio_4_andares` com 16 apartamentos e 48 moradores médios, `condominio_8_andares` com 32 apartamentos e 96 moradores médios, e `condominio_10_andares` com 40 apartamentos e 120 moradores médios. Cada apartamento usa média de 3 moradores para cálculo de ocupação, admitindo variação de 2 a 4 pessoas.
+- A reforma de condomínio simples também é vertical: 4 andares pode virar 8 ou 10 andares diretamente, e 8 andares pode virar 10 andares. A reforma reutiliza os mesmos 2 lotes já anexados e custa a diferença direta entre os custos de obra.
+- O aluguel-caixa líquido do condomínio simples é `apartamentos ocupados * 52% do salário mínimo base do ano`. Ele também não usa a valorização anual comum dos aluguéis, pois acompanha o reajuste anual do salário base. O bruto soma esse aluguel líquido às utilidades repassadas; IPTU permanece separado. Cada apartamento de condomínio usa a utilidade média de uma casa simples; cada kitnet usa 15% menos que essa média por unidade.
 - `upt.csv` define lotes e capacidade UPT.
 - O mapa já persiste lotes, status, dono e construção básica.
 

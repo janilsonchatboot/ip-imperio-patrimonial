@@ -2,6 +2,7 @@ extends GutTest
 
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
+const UtilityServiceProcessor := preload("res://scripts/core/utility_service_processor.gd")
 
 var stock_enip := {
 	"id": "energia_imperial",
@@ -156,6 +157,9 @@ func test_dynamic_stock_catalog_values_utilities_from_city_growth() -> void:
 	assert_gt(float(active_catalog["ENIP3"].get("annual_dividend_yield", 0.0)), float(empty_catalog["ENIP3"].get("annual_dividend_yield", 0.0)), "Energia deve pagar mais dividendos com carga urbana")
 	assert_gt(float(active_catalog["AGUA3"].get("current_price", 0.0)), float(empty_catalog["AGUA3"].get("current_price", 0.0)), "Água/saneamento deve valorizar com moradores e casas")
 	assert_true(str(active_catalog["ENIP3"].get("market_driver_summary", "")).contains("predios"), "Papel deve carregar resumo do fator urbano")
+	assert_true(bool(active_catalog["ENIP3"].get("listed_from_start", false)), "Papel de utilidade deve existir desde o inicio")
+	assert_eq(str(active_catalog["ENIP3"].get("initial_controller_id", "")), "imperio", "Empresa de utilidade deve iniciar controlada pelo Imperio")
+	assert_eq(str(active_catalog["ENIP3"].get("current_controller_id", "")), "imperio", "Controle inicial do papel deve permanecer com o Imperio")
 
 func test_city_market_metrics_splits_service_loads_by_usage_profile() -> void:
 	var residential_metrics := InvestmentProcessor.calculate_city_market_metrics(
@@ -176,6 +180,32 @@ func test_city_market_metrics_splits_service_loads_by_usage_profile() -> void:
 	assert_gt(float(commercial_loads.get("telecom", 0.0)), float(commercial_loads.get("agua", 0.0)), "Comercio deve puxar telecom acima de agua")
 	assert_gt(float(commercial_financials.get("telecom", {}).get("monthly_revenue", 0.0)), 0.0, "Telecom deve gerar estimativa tarifaria")
 	assert_gt(float(commercial_financials.get("coleta", {}).get("fiscalization_pressure", 0.0)), 0.0, "Coleta deve carregar pressao de fiscalizacao")
+
+func test_utility_service_processor_assigns_territorial_coverage() -> void:
+	var metrics := UtilityServiceProcessor.calculate_city_market_metrics(
+		_market_lots_by_neighborhood({
+			"bairro_a": 20,
+			"bairro_b": 18,
+			"bairro_c": 16,
+			"bairro_d": 14
+		}, "casa_simples"),
+		_market_building_types(),
+		{
+			"bairro_a": {"population": 240, "commercial_demand_index": 3.0, "service_demand_index": 2.0},
+			"bairro_b": {"population": 210, "commercial_demand_index": 2.5, "service_demand_index": 2.0},
+			"bairro_c": {"population": 180, "commercial_demand_index": 2.0, "service_demand_index": 1.5},
+			"bairro_d": {"population": 150, "commercial_demand_index": 1.5, "service_demand_index": 1.2}
+		}
+	)
+	var energy_coverage: Dictionary = UtilityServiceProcessor.get_service_coverage(metrics, "energia")
+	var gas_coverage: Dictionary = UtilityServiceProcessor.get_service_coverage(metrics, "gas")
+
+	assert_eq(int(energy_coverage.get("coverage_target", 0)), 2)
+	assert_eq((energy_coverage.get("neighborhood_ids", []) as Array).size(), 2)
+	assert_eq(int(gas_coverage.get("coverage_target", 0)), 3)
+	assert_eq((gas_coverage.get("neighborhood_ids", []) as Array).size(), 3)
+	assert_ne(energy_coverage.get("neighborhood_ids", []), gas_coverage.get("neighborhood_ids", []))
+	assert_gt(float(energy_coverage.get("service_load", 0.0)), 0.0)
 
 func test_telecom_stock_uses_service_specific_demand() -> void:
 	var empty_catalog := InvestmentProcessor.build_dynamic_stock_catalog(
@@ -211,13 +241,33 @@ func test_gas_and_waste_stocks_cover_essential_concession_services() -> void:
 	)
 	var active_catalog := InvestmentProcessor.build_dynamic_stock_catalog(
 		{"GASI3": stock_gas, "COLE3": stock_coleta},
-		_market_lots(30, "mercado_bairro"),
+		_market_lots_by_neighborhood({
+			"bairro_a": 14,
+			"bairro_b": 12,
+			"bairro_c": 10,
+			"bairro_d": 8
+		}, "mercado_bairro"),
 		_market_building_types(),
-		{"nova_esperanca": {
+		{"bairro_a": {
 			"population": 260,
 			"commercial_demand_index": 10.0,
 			"service_demand_index": 8.0,
 			"jobs_generated": 360
+		}, "bairro_b": {
+			"population": 220,
+			"commercial_demand_index": 8.0,
+			"service_demand_index": 6.0,
+			"jobs_generated": 280
+		}, "bairro_c": {
+			"population": 180,
+			"commercial_demand_index": 6.0,
+			"service_demand_index": 5.0,
+			"jobs_generated": 220
+		}, "bairro_d": {
+			"population": 140,
+			"commercial_demand_index": 4.0,
+			"service_demand_index": 3.0,
+			"jobs_generated": 160
 		}}
 	)
 	var gas: Dictionary = active_catalog.get("GASI3", {})
@@ -225,6 +275,11 @@ func test_gas_and_waste_stocks_cover_essential_concession_services() -> void:
 
 	assert_eq(str(gas.get("service_driver", "")), "gas", "Papel de gas deve declarar gas como servico condutor")
 	assert_eq(str(coleta.get("service_driver", "")), "coleta", "Papel de coleta deve declarar coleta como servico condutor")
+	assert_eq(int(gas.get("service_coverage_target", 0)), 3, "Gas deve atender 3 bairros por area de atuacao")
+	assert_eq(int(coleta.get("service_coverage_target", 0)), 2, "Coleta deve atender 2 bairros nesta primeira regra")
+	assert_eq((gas.get("service_coverage_neighborhood_ids", []) as Array).size(), 3, "Gas deve listar bairros cobertos")
+	var gas_asset := InvestmentProcessor.build_stock_asset(gas, 10)
+	assert_eq(int(gas_asset.get("service_coverage_target", 0)), 3, "Papel comprado deve nascer com cobertura territorial")
 	assert_gt(float(gas.get("current_price", 0.0)), float(empty_catalog.get("GASI3", {}).get("current_price", 0.0)), "Gas deve valorizar com comercio, moradores e carga urbana")
 	assert_gt(float(coleta.get("current_price", 0.0)), float(empty_catalog.get("COLE3", {}).get("current_price", 0.0)), "Coleta deve valorizar com predios, comercio e moradores")
 	assert_gt(float(gas.get("service_financials", {}).get("monthly_margin", 0.0)), 0.0, "Gas deve expor margem tarifaria estimada")
@@ -233,12 +288,26 @@ func test_gas_and_waste_stocks_cover_essential_concession_services() -> void:
 func test_market_asset_recalculation_updates_stock_and_concession_income() -> void:
 	var dynamic_stocks := InvestmentProcessor.build_dynamic_stock_catalog(
 		{"ENIP3": stock_enip},
-		_market_lots(100, "casa_simples"),
+		_market_lots_by_neighborhood({
+			"bairro_a": 60,
+			"bairro_b": 40,
+			"bairro_c": 20
+		}, "casa_simples"),
 		_market_building_types(),
-		{"nova_esperanca": {
+		{"bairro_a": {
 			"population": 400,
 			"commercial_demand_index": 6.0,
 			"service_demand_index": 5.0,
+			"jobs_generated": 0
+		}, "bairro_b": {
+			"population": 320,
+			"commercial_demand_index": 5.0,
+			"service_demand_index": 4.0,
+			"jobs_generated": 0
+		}, "bairro_c": {
+			"population": 240,
+			"commercial_demand_index": 4.0,
+			"service_demand_index": 3.0,
 			"jobs_generated": 0
 		}}
 	)
@@ -252,12 +321,26 @@ func test_market_asset_recalculation_updates_stock_and_concession_income() -> vo
 			"monthly_revenue": 8500.0,
 			"monthly_cost": 3200.0
 		}},
-		_market_lots(100, "casa_simples"),
+		_market_lots_by_neighborhood({
+			"bairro_a": 60,
+			"bairro_b": 40,
+			"bairro_c": 20
+		}, "casa_simples"),
 		_market_building_types(),
-		{"nova_esperanca": {
+		{"bairro_a": {
 			"population": 400,
 			"commercial_demand_index": 6.0,
 			"service_demand_index": 5.0,
+			"jobs_generated": 0
+		}, "bairro_b": {
+			"population": 320,
+			"commercial_demand_index": 5.0,
+			"service_demand_index": 4.0,
+			"jobs_generated": 0
+		}, "bairro_c": {
+			"population": 240,
+			"commercial_demand_index": 4.0,
+			"service_demand_index": 3.0,
 			"jobs_generated": 0
 		}}
 	)
@@ -291,6 +374,8 @@ func test_market_asset_recalculation_updates_stock_and_concession_income() -> vo
 	assert_gt(float(holding.get("monthly_dividend", 0.0)), 25.5, "Holding deve receber dividendo maior com economia urbana")
 	assert_gt(float(concession.get("monthly_income", 0.0)), 5300.0, "Concessão deve lucrar mais com a cidade usando seus serviços")
 	assert_gt(float(concession.get("market_value", 0.0)), 900000.0, "Concessão deve valorizar com demanda urbana")
+	assert_eq(int(concession.get("service_coverage_target", 0)), 2, "Concessao de energia deve carregar cobertura territorial de 2 bairros")
+	assert_eq((concession.get("service_coverage_neighborhood_ids", []) as Array).size(), 2, "Concessao deve listar bairros de atuacao")
 
 func _market_building_types() -> Dictionary:
 	return {
@@ -329,4 +414,22 @@ func _market_lots(count: int, building_id: String) -> Dictionary:
 			"monthly_revenue": 1317.5,
 			"monthly_income": 850.0
 		}
+	return lots
+
+func _market_lots_by_neighborhood(neighborhood_counts: Dictionary, building_id: String) -> Dictionary:
+	var lots := {}
+	var index := 0
+	for neighborhood_id_value in neighborhood_counts.keys():
+		var neighborhood_id := str(neighborhood_id_value)
+		for region_index in range(int(neighborhood_counts.get(neighborhood_id_value, 0))):
+			lots["Lot_%03d" % index] = {
+				"lot_id": "Lot_%03d" % index,
+				"neighborhood_id": neighborhood_id,
+				"building_type": building_id,
+				"visual_state": "ativo_concluido",
+				"monthly_revenue": 1317.5,
+				"monthly_income": 850.0,
+				"region_index": region_index
+			}
+			index += 1
 	return lots

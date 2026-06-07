@@ -12,24 +12,45 @@ Para ativos que geram lucro:
 valor de venda = lucro anual líquido × 5
 ```
 
-## Imóveis
+## Valorização e desvalorização imobiliária
 
-Todos os imóveis usam aluguel-caixa base de cerca de 1% do custo de construção ou aquisição do ativo por mês.
+O valor patrimonial de terreno/imóvel deve variar principalmente pelo estado do bairro:
 
-O preço final cobrado do inquilino soma:
+- `urban_growth_score` representa valorização urbana do bairro e aumenta o valor do ativo.
+- `decay_score` representa degradação da área e reduz o valor do ativo.
+- População, ocupação, demanda comercial, demanda de serviços e empregos afetam receita, ocupação, vocação e risco operacional; não devem inflar o valor de mercado sozinhos.
+- Compatibilidade de localização/vocação pode aplicar ajuste leve, mas não substitui valorização/degradação regional.
 
-```text
-aluguel_bruto = (custo_de_construcao_ou_aquisicao * 0,01) + utilidades + IPTU
-```
+## Imóveis e Aluguéis
 
-No fechamento mensal, utilidades e IPTU entram como `pending_bills` do proprietário. Assim, depois de pagar as contas, o caixa efetivo do imóvel é o valor da fórmula de 1%. O valor de mercado segue separado para patrimônio, avaliação e IPTU.
+O aluguel-caixa depende do tipo de imóvel:
 
-Regra operacional:
+- Casa simples: 30% do salário mínimo base do ano, ajustado pela ocupação regional.
+- Kitnets: unidades ocupadas × 27% do salário mínimo base do ano.
+- Condomínios simples: apartamentos ocupados × 52% do salário mínimo base do ano.
+- Demais imóveis residenciais ainda podem usar a regra de aluguel-caixa do catálogo enquanto não receberem fórmula própria.
 
-- Residenciais: utilidades + IPTU não podem ultrapassar 55% do aluguel-caixa líquido.
-- Comerciais, hotéis, pousadas e negócios até nível 3: não usam aluguel residencial; usam custo fixo mensal de utilidades + IPTU equivalente a 70% da base líquida (`custo_de_construcao_ou_aquisicao * 1%`), ajustada por demanda/sazonalidade quando aplicável.
+O bruto operacional exibido para imóveis residenciais por salário soma aluguel líquido + utilidades repassadas. IPTU permanece como conta/custo separado do proprietário.
 
-Se demanda, sazonalidade ou ajuste de balanceamento reduzirem a base líquida, utilidades + IPTU são recalculados proporcionalmente para respeitar a regra da categoria.
+## IPTU
+
+IPTU é uma regra fiscal própria, calculada sobre o valor do ativo imobiliário, não sobre custo de obra nem caixa do jogador. A alíquota é anual e o pagamento é distribuído em 12 parcelas mensais.
+
+Residencial:
+
+- Bairros fracos (`C`/`D`): 0,6% ao ano do valor do ativo, dividido por 12.
+- Bairros médios (`B`): 0,8% ao ano do valor do ativo, dividido por 12.
+- Bairros melhores (`A`/`S`): 1,0% ao ano do valor do ativo, dividido por 12.
+
+Comercial, turismo, hotelaria e negócios:
+
+- Bairros fracos (`C`/`D`): 2,0% ao ano do valor do ativo, dividido por 12.
+- Bairros médios (`B`): 2,5% ao ano do valor do ativo, dividido por 12.
+- Bairros melhores (`A`/`S`): 3,0% ao ano do valor do ativo, dividido por 12.
+
+Exemplo: uma casa simples avaliada em R$ 60.000 em bairro fraco paga 0,6% ao ano, ou R$ 360 anuais, parcelados em R$ 30 mensais.
+
+Utilidades e IPTU não são mais comprimidos na mesma fórmula: utilidades seguem o modelo operacional do ativo, enquanto IPTU segue a regra fiscal acima.
 
 ## Hotéis e prédios com unidades
 
@@ -45,7 +66,7 @@ Hotéis, condomínios e prédios com várias unidades usam regra diferente, cons
 - localização;
 - gestão.
 
-Nesses casos, o 1% continua sendo a base de caixa, mas ocupação, sazonalidade, demanda, vacância e gestão ajustam o valor efetivo.
+Nesses casos, ocupação, sazonalidade, demanda, vacância e gestão ajustam o valor efetivo.
 
 ## Negociação
 

@@ -680,11 +680,11 @@ static func get_preferred_building_ids(personality_id: String) -> Array[String]:
 		"empresarial", "gestor_organizado":
 			return ["loja_pequena", "mercado_bairro", "sala_comercial", "casa_simples"]
 		"imobiliario_patrimonialista", "conservador", "especulador":
-			return ["casa_simples", "casa_media", "apartamento_medio", "kitnet_simples"]
+			return ["casa_simples", "kitnet_1_andar", "kitnet_2_andares", "kitnet_simples", "casa_media", "apartamento_medio", "condominio_4_andares", "condominio_8_andares", "condominio_10_andares"]
 		"agressivo_leiloes", "problematico_legal":
 			return ["loja_pequena", "casa_simples", "sala_comercial"]
 		_:
-			return ["casa_simples", "loja_pequena", "kitnet_simples"]
+			return ["casa_simples", "kitnet_1_andar", "loja_pequena", "kitnet_2_andares", "kitnet_simples"]
 
 ## Calcula o score de adequação entre NPC, lote e construção.
 ## Quanto maior o score, melhor a escolha para o perfil do NPC.

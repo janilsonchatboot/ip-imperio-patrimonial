@@ -90,7 +90,9 @@ Eventos mínimos do MVP:
 - `Gazeta.news_items` mantém a fila de publicações.
 - `Gazeta.publish_news()` cria `NewsItem` com os campos mínimos.
 - A fila entra no snapshot/save-load em `GameState.gazeta.news_items`.
-- Eventos já conectados: leilão público aberto, leilão finalizado, compra direta de lote e construção concluída.
+- Eventos já conectados: leilão público aberto, leilão de concessão aberto, leilão finalizado, compra direta de lote e construção concluída.
+- Leilões comuns e expansão/liberação de lotes podem virar registro histórico, mas não devem disparar toast por padrão. Toast de leilão fica reservado para concessões de utilidades e empreendimentos de nível 5 ou superior.
+- Compra/venda de ações pelo jogador não deve gerar toast transacional. A Bolsa Imperial só deve avisar quando novos papéis ficarem disponíveis ou quando houver sinal relevante de mercado.
 - Notícias ainda não alteram estratégia de NPCs; memória estratégica e reação a manchetes ficam como evolução do Módulo 14. A memória relacional inicial dos NPCs já existe, mas é alimentada por eventos de relação, não por leitura automática da Gazeta.
 
 Ainda faltam UI, notificações para publicações importantes, templates por evento, filtro de repetição e gatilhos de falência, títulos, multas, turismo, concessões, parceria e escândalos.

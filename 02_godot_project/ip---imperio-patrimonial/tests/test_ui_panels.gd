@@ -26,6 +26,7 @@ const ManagementLauncherPanel := preload("res://scripts/ui/management_launcher_p
 const BackendModulePanel := preload("res://scripts/ui/backend_module_panel.gd")
 const ProfessionalDetailDialog := preload("res://scripts/ui/professional_detail_dialog.gd")
 const NotificationManager := preload("res://scripts/ui/notification_manager.gd")
+const BasePanelViewModel := preload("res://scripts/ui/viewmodels/base_panel_view_model.gd")
 const LotPanelViewModel := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
 const NPCPanelViewModel := preload("res://scripts/ui/viewmodels/npc_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
@@ -790,9 +791,10 @@ func test_lot_view_model_uses_current_building_financials_over_selected_build_op
 	var view_model: Dictionary = LotPanelViewModel.build(lot_data, loja, lot_node_data, {"cash": 10000.0, "cash_text": "R$ 10.000,00"})
 	var income_text := str(view_model.get("income_label", ""))
 
-	assert_true(income_text.contains("Bruto: R$ 1.252,19"), "Lote construido deve exibir bruto da Casa Simples atual")
-	assert_true(income_text.contains("Custo: R$ 402,19"), "Custo deve somar utilidades + IPTU da Casa Simples")
-	assert_true(income_text.contains("Líquido: R$ 850,00/mês"), "Liquido deve ser o aluguel-caixa da Casa Simples")
+	var expected_casa_cost: float = float(casa.get("monthly_cost", 0.0)) + float(casa.get("monthly_property_tax", 0.0))
+	assert_true(income_text.contains("Bruto: %s" % BasePanelViewModel.format_money(float(casa.get("monthly_revenue", 0.0)))), "Lote construido deve exibir bruto da Casa Simples atual")
+	assert_true(income_text.contains("Custo: %s" % BasePanelViewModel.format_money(expected_casa_cost)), "Custo deve somar utilidades + IPTU da Casa Simples")
+	assert_true(income_text.contains("Líquido: %s/mês" % BasePanelViewModel.format_money(float(casa.get("monthly_income", 0.0)))), "Liquido deve ser o aluguel-caixa da Casa Simples")
 	assert_false(income_text.contains("R$ 1.530,00"), "Dropdown Loja Pequena não deve contaminar lote ja construido")
 
 # ====================================================================
@@ -1360,9 +1362,17 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 	var summary_text := str(panel.get("_summary_label").text)
 	assert_false(panel.get("_empty_label").visible, "Label vazio deve ficar escondido com empreendimentos")
 	assert_true(summary_text.contains("Empreendimentos: 2"), "Resumo deve contar dois empreendimentos")
-	assert_true(summary_text.contains("Bruto mensal: R$ 2.782,19"), "Resumo deve somar bruto mensal")
-	assert_true(summary_text.contains("Custos: R$ 1.032,19"), "Resumo deve somar utilidades + IPTU")
-	assert_true(summary_text.contains("Líquido mensal: R$ 1.750,00"), "Resumo deve somar líquido mensal")
+	var total_gross: float = float(casa.get("monthly_revenue", 0.0)) + float(loja.get("monthly_revenue", 0.0))
+	var total_cost: float = (
+		float(casa.get("monthly_cost", 0.0))
+		+ float(casa.get("monthly_property_tax", 0.0))
+		+ float(loja.get("monthly_cost", 0.0))
+		+ float(loja.get("monthly_property_tax", 0.0))
+	)
+	var total_net: float = float(casa.get("monthly_income", 0.0)) + float(loja.get("monthly_income", 0.0))
+	assert_true(summary_text.contains("Bruto mensal: %s" % BasePanelViewModel.format_money(total_gross)), "Resumo deve somar bruto mensal")
+	assert_true(summary_text.contains("Custos: %s" % BasePanelViewModel.format_money(total_cost)), "Resumo deve somar utilidades + IPTU")
+	assert_true(summary_text.contains("Líquido mensal: %s" % BasePanelViewModel.format_money(total_net)), "Resumo deve somar líquido mensal")
 
 	var content_text := _collect_label_text(panel)
 	assert_true(content_text.contains("Casa Simples"), "Lista deve exibir Casa Simples")
@@ -1869,6 +1879,54 @@ func test_notification_manager_skips_silent_gazeta_news() -> void:
 	var history := nm.get_notification_history()
 	assert_eq(history.size(), 1, "Evento direto de construção deve continuar gerando toast")
 	assert_true(str(history[0].get("message", "")).contains("Lot_00_01"), "Toast específico deve manter o lote")
+	nm.clear_all()
+
+func test_notification_manager_filters_routine_auction_stock_and_unlock_noise() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+	nm.clear_all()
+
+	EventBus.emit("public_land_auction_started", {
+		"auction": {"type": "public_land", "lot_id": "Lot_00_00"},
+		"lot": {"lot_id": "Lot_00_00"}
+	})
+	EventBus.emit("auction_finalized", {
+		"auction": {"type": "public_land", "lot_id": "Lot_00_00", "winner_id": "player"},
+		"lot": {"lot_id": "Lot_00_00"}
+	})
+	EventBus.emit("stock_purchased", {"participant_id": "player", "ticker": "AGUA3", "quantity": 100, "amount": 2500.0})
+	EventBus.emit("stock_sold", {"participant_id": "player", "ticker": "AGUA3", "quantity": 50, "amount": 1300.0})
+	EventBus.emit("locked_lot_interest_registered", {"participant_id": "player", "lot_id": "Lot_10_10", "unlocked": true})
+	await get_tree().process_frame
+
+	assert_eq(nm.get_notification_history().size(), 0, "Leilão comum, transação de ação e lote liberado não devem gerar toast")
+
+func test_notification_manager_toasts_concession_and_new_stock_availability() -> void:
+	var nm := NotificationManager.new()
+	add_child_autofree(nm)
+	await get_tree().process_frame
+	nm.clear_all()
+
+	EventBus.emit("concession_auction_started", {
+		"auction": {
+			"type": "concession",
+			"concession_id": "energia_urbana",
+			"concession_name": "Energia Imperial"
+		}
+	})
+	await get_tree().process_frame
+
+	var history := nm.get_notification_history()
+	assert_eq(history.size(), 1, "Leilão de concessionária deve gerar toast")
+	assert_true(str(history[0].get("message", "")).contains("Energia Imperial"), "Toast deve identificar a concessão")
+
+	var availability_notifications: Array[Dictionary] = nm._build_new_stock_availability_notifications(
+		{"ENIP3": true, "AGUA3": true},
+		{"ENIP3": true}
+	)
+	assert_eq(availability_notifications.size(), 1, "Apenas papel novo deve gerar aviso de disponibilidade")
+	assert_true(str(availability_notifications[0].get("message", "")).contains("AGUA3"), "Aviso deve citar o novo ticker")
 	nm.clear_all()
 
 func test_notification_manager_event_with_invalid_data() -> void:

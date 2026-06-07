@@ -19,7 +19,9 @@ Alta e baixa temporada por mês e evento.
   - retomada em outubro;
   - baixa temporada nos demais meses.
 - `AnnualCycleProcessor` inclui `seasonality` no payload de `year_started`, com meses, ocupação média, meses de alta e meses de baixa.
-- A sazonalidade ainda não altera receita mensal de hotéis/pousadas; por enquanto é base de relatório anual e integração futura.
+- O ciclo mensal do `GameState` chama `TourismSeasonProcessor.apply_monthly_tourism_seasonality()` após recalcular a renda por demanda regional.
+- Hotéis, pousadas e ativos marcados como `seasonal_tourism` recebem multiplicador sazonal mensal sobre a renda base do mês.
+- A ocupação de equilíbrio é 65%; janeiro/dezembro sobem a renda, meses fracos reduzem, e a renda volta a ser recalculada no mês seguinte antes do novo multiplicador.
 
 ## Integrações esperadas
 
@@ -31,9 +33,9 @@ Alta e baixa temporada por mês e evento.
 
 ## Pendências
 
-- Fazer sazonalidade anual afetar receita turística e ocupação mensal.
-- Calcular ocupação hoteleira e demanda reprimida.
-- Integrar eventos, transportes, localização e renda de hotéis.
+- Integrar eventos, transportes, localização especial, aeroporto/porto e renda de hotéis em um score turístico mais completo.
+- Criar UI dedicada para histórico mensal de ocupação.
+- Calibrar a curva com eventos excepcionais e feriados móveis quando esses dados existirem.
 
 ## Critério de conclusão
 

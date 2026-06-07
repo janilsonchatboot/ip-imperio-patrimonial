@@ -2,7 +2,7 @@
   {
     "id": "rental_baseline",
     "category": "real_estate",
-    "formula_notes": "1% do custo de construcao/aquisicao por mes como caixa; residenciais limitam utilidades + IPTU a 55%; comercio/turismo/hotel/negocio nivel ate 3 usa utilidades + IPTU fixos em 70% da base liquida"
+    "formula_notes": "aluguel depende do tipo: casa simples 30% do salario minimo base; kitnet 27% por unidade ocupada; condominio simples 52% por apartamento ocupado; IPTU e fiscal separado por valor do ativo, categoria e classe do bairro"
   },
   {
     "id": "hotel_seasonal",

@@ -9,7 +9,11 @@ Consumo elétrico, fornecimento e concessionária.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
+- Parcial funcional.
+- `UtilityServiceProcessor` calcula carga elétrica a partir de prédios, moradores, negócios, empregos e demanda regional.
+- A Energia Imperial / `ENIP3` usa essa carga no mercado dinâmico e nas concessões de energia.
+- A regra territorial inicial faz a concessionária/papel de energia atuar em 2 bairros por área de cobertura.
+- A leitura já estima tarifa, custo, margem, risco de falha e pressão de fiscalização.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
 
 ## Integrações esperadas
@@ -22,8 +26,10 @@ Consumo elétrico, fornecimento e concessionária.
 
 ## Pendências
 
-- Criar consumo por prédio, casa, hotel e negócio.
-- Criar concessões, tarifas, fiscalização e falhas de serviço.
+- Abrir a conta agregada em consumo elétrico separado por ativo.
+- Evoluir a cobertura por bairro para rede física por lote/concessionária.
+- Criar novas companhias/papéis de energia conforme novos blocos de bairros forem desbloqueados.
+- Transformar fiscalização e falhas de energia em eventos, multas e exigências de investimento.
 - Integrar infraestrutura com governança, leilões e NPC concessionário.
 
 ## Critério de conclusão

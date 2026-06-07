@@ -1,7 +1,7 @@
 extends Node
 
 const AssetRevenueFlowProcessor := preload("res://scripts/core/asset_revenue_flow_processor.gd")
-const AssetVisualStateProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
+const AssetVisualStateRuntimeProcessor := preload("res://scripts/core/asset_visual_state_processor.gd")
 const AnnualCycleProcessor := preload("res://scripts/core/annual_cycle_processor.gd")
 const AuctionFlowProcessor := preload("res://scripts/core/auction_flow_processor.gd")
 const AuctionProcessor := preload("res://scripts/core/auction_processor.gd")
@@ -24,7 +24,7 @@ const InvestmentFlowProcessor := preload("res://scripts/core/investment_flow_pro
 const InvestmentProcessor := preload("res://scripts/core/investment_processor.gd")
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
 const RealEstateValuationFlowProcessor := preload("res://scripts/core/real_estate_valuation_flow_processor.gd")
-const MapState := preload("res://scripts/map/map_state.gd")
+const MapStateRuntime := preload("res://scripts/map/map_state.gd")
 const MonthlyCycleProcessor := preload("res://scripts/core/monthly_cycle_processor.gd")
 const NpcActionExecutor := preload("res://scripts/npcs/npc_action_executor.gd")
 const NpcAuctionExecutor := preload("res://scripts/npcs/npc_auction_executor.gd")
@@ -35,10 +35,12 @@ const Participant := preload("res://scripts/participants/participant.gd")
 const PopulationNewsConnector := preload("res://scripts/population/population_news_connector.gd")
 const PropertyCatalogProcessor := preload("res://scripts/core/property_catalog_processor.gd")
 const RegionalDevelopmentFlowProcessor := preload("res://scripts/core/regional_development_flow_processor.gd")
-const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
+const RegionUnlockRuntimeProcessor := preload("res://scripts/map/region_unlock_processor.gd")
 const RegionUnlockFlowProcessor := preload("res://scripts/map/region_unlock_flow_processor.gd")
 const TerrainFlowProcessor := preload("res://scripts/core/terrain_flow_processor.gd")
 const TerrainProcessor := preload("res://scripts/core/terrain_processor.gd")
+const TourismSeasonProcessor := preload("res://scripts/core/tourism_season_processor.gd")
+const UtilityServiceProcessor := preload("res://scripts/core/utility_service_processor.gd")
 
 const PROPERTY_TYPES_CSV := "res://data/balance/property_types.csv"
 const STOCKS_CSV := "res://data/balance/stocks.csv"
@@ -282,8 +284,8 @@ func advance_time_seconds(seconds: int = 1) -> Dictionary:
 			current_second = 0
 			day_results.append(_complete_day_cycle())
 		else:
-			current_hour = int(current_total_seconds / 3600)
-			current_minute = int((current_total_seconds % 3600) / 60)
+			current_hour = floori(float(current_total_seconds) / 3600.0)
+			current_minute = floori(float(current_total_seconds % 3600) / 60.0)
 			current_second = current_total_seconds % 60
 	_emit_time_advanced(seconds_to_advance, day_results.size())
 	return {
@@ -293,7 +295,7 @@ func advance_time_seconds(seconds: int = 1) -> Dictionary:
 		"minute": current_minute,
 		"second": current_second,
 		"seconds_advanced": seconds_to_advance,
-		"hours_advanced": int(seconds_to_advance / 3600),
+		"hours_advanced": floori(float(seconds_to_advance) / 3600.0),
 		"days_completed": day_results.size(),
 		"day_results": day_results
 	}
@@ -354,7 +356,7 @@ func _emit_time_advanced(seconds_advanced: int, days_completed: int) -> void:
 		"minute": current_minute,
 		"second": current_second,
 		"seconds_advanced": seconds_advanced,
-		"hours_advanced": int(seconds_advanced / 3600),
+		"hours_advanced": floori(float(seconds_advanced) / 3600.0),
 		"days_completed": days_completed
 	})
 
@@ -440,6 +442,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 		monthly_lots = get_monthly_active_map_lots()
 		regional_result = recalculate_regional_population_demand("monthly_visual_state", monthly_lots)
 	var revenue_result := recalculate_asset_revenues_from_regional_demand("monthly_cycle")
+	var tourism_result := _apply_monthly_tourism_seasonality()
 	var business_operations_result := _process_monthly_business_operations()
 	var market_result: Dictionary = revenue_result.get("market_assets", {})
 	var player_monthly_result := _process_player_monthly_finances()
@@ -462,6 +465,7 @@ func _process_monthly_game_cycle() -> Dictionary:
 		"pending_total": float(player_monthly_result.get("pending_total", 0.0)),
 		"regional_population": regional_result,
 		"asset_revenues": revenue_result,
+		"tourism": tourism_result,
 		"business_operations": business_operations_result,
 		"visual_state_changes": visual_state_result.get("changes", []),
 		"investment_market": market_result,
@@ -507,7 +511,8 @@ func _apply_annual_rent_valuation() -> Dictionary:
 		regional_population,
 		demand_rules,
 		rent_rules,
-		occupancy_rules
+		occupancy_rules,
+		current_year
 	)
 	player = result.get("player", player)
 	npcs = result.get("npcs", npcs)
@@ -581,6 +586,20 @@ func _process_daily_business_revenues() -> Dictionary:
 	player = result.get("player", player)
 	npcs = result.get("npcs", npcs)
 	return result
+
+func _apply_monthly_tourism_seasonality() -> Dictionary:
+	var result := TourismSeasonProcessor.apply_monthly_tourism_seasonality(
+		player,
+		npcs,
+		map_lots,
+		building_types,
+		regional_population,
+		current_month
+	)
+	player = result.get("player", player)
+	npcs = result.get("npcs", npcs)
+	_apply_lot_updates(result.get("lot_updates", {}))
+	return result.get("summary", {})
 
 func _apply_monthly_governance() -> void:
 	var governance_result := GovernanceFlowProcessor.process_monthly_governance(
@@ -963,6 +982,16 @@ func get_concession_catalog() -> Dictionary:
 
 func get_concession_state(concession_id: String) -> Dictionary:
 	return _get_dynamic_concession_catalog().get(concession_id, {})
+
+func get_utility_service_market_summary() -> Dictionary:
+	ensure_map_lots_initialized()
+	if regional_population.is_empty():
+		recalculate_regional_population_demand("utility_service_summary")
+	return UtilityServiceProcessor.build_utility_service_summary(
+		map_lots,
+		building_types,
+		regional_population
+	)
 
 func purchase_lot(lot_id: String, participant_id: String = "player") -> Dictionary:
 	ensure_map_lots_initialized()
@@ -1553,7 +1582,7 @@ func get_road_infrastructure_for_region(neighborhood_id: String) -> Dictionary:
 	return road_infrastructure.get(neighborhood_id, {}).duplicate(true)
 
 func get_initial_map_neighborhood_id() -> String:
-	return MapState.get_initial_neighborhood_id(neighborhood_rows)
+	return MapStateRuntime.get_initial_neighborhood_id(neighborhood_rows)
 
 func get_upt_lot_types() -> Dictionary:
 	return upt_lot_types.duplicate()
@@ -1647,20 +1676,20 @@ func get_npc_professionals(npc_id: String) -> Array:
 	return []
 
 func create_lot_config(grid_x: int, grid_z: int, grid_depth: int = DEFAULT_MAP_GRID_DEPTH) -> Dictionary:
-	return MapState.create_lot_config(map_lots, neighborhood_rows, upt_lot_types, grid_x, grid_z, grid_depth)
+	return MapStateRuntime.create_lot_config(map_lots, neighborhood_rows, upt_lot_types, grid_x, grid_z, grid_depth)
 
 func ensure_map_lots_initialized(
 	grid_width: int = DEFAULT_MAP_GRID_WIDTH,
 	grid_depth: int = DEFAULT_MAP_GRID_DEPTH
 ) -> void:
-	MapState.ensure_lots_initialized(map_lots, neighborhood_rows, upt_lot_types, grid_width, grid_depth)
+	MapStateRuntime.ensure_lots_initialized(map_lots, neighborhood_rows, upt_lot_types, grid_width, grid_depth)
 
 func update_lot_state(lot_state: Dictionary) -> void:
-	MapState.update_lot_state(map_lots, lot_state)
+	MapStateRuntime.update_lot_state(map_lots, lot_state)
 
 func set_lot_visual_state(lot_id: String, visual_state: String, reason: String = "") -> Dictionary:
 	ensure_map_lots_initialized()
-	var result := MapState.set_lot_visual_state(map_lots, lot_id, visual_state, reason)
+	var result := MapStateRuntime.set_lot_visual_state(map_lots, lot_id, visual_state, reason)
 	if bool(result.get("ok", false)):
 		_sync_asset_visual_state_for_lot(lot_id, visual_state, reason)
 		EventBus.emit(EventCatalog.LOT_VISUAL_STATE_CHANGED, result)
@@ -1670,7 +1699,7 @@ func set_lot_visual_state(lot_id: String, visual_state: String, reason: String =
 	return result
 
 func _process_monthly_asset_visual_states() -> Dictionary:
-	var result := AssetVisualStateProcessor.process_monthly_visual_states(
+	var result := AssetVisualStateRuntimeProcessor.process_monthly_visual_states(
 		map_lots,
 		player,
 		npcs,
@@ -1728,18 +1757,18 @@ func _sync_asset_visual_state_for_lot(lot_id: String, visual_state: String, reas
 	var owner_id := str(lot.get("owner_id", ""))
 	var date_text := get_game_date_text()
 	if owner_id == "player":
-		player = AssetVisualStateProcessor.sync_participant_asset_visual_state(player, lot_id, visual_state, reason, date_text)
+		player = AssetVisualStateRuntimeProcessor.sync_participant_asset_visual_state(player, lot_id, visual_state, reason, date_text)
 		return
 	for index in range(npcs.size()):
 		if typeof(npcs[index]) != TYPE_DICTIONARY:
 			continue
 		if str(npcs[index].get("id", "")) != owner_id:
 			continue
-		npcs[index] = AssetVisualStateProcessor.sync_participant_asset_visual_state(npcs[index], lot_id, visual_state, reason, date_text)
+		npcs[index] = AssetVisualStateRuntimeProcessor.sync_participant_asset_visual_state(npcs[index], lot_id, visual_state, reason, date_text)
 		return
 
 func get_lot_state(lot_id: String) -> Dictionary:
-	return MapState.get_lot_state(map_lots, lot_id)
+	return MapStateRuntime.get_lot_state(map_lots, lot_id)
 
 func _get_primary_building_lot_id(lot_id: String) -> String:
 	var lot := get_lot_state(lot_id)
@@ -1749,11 +1778,11 @@ func _get_primary_building_lot_id(lot_id: String) -> String:
 	return lot_id
 
 func get_map_lots_snapshot() -> Dictionary:
-	return MapState.get_map_lots_snapshot(map_lots)
+	return MapStateRuntime.get_map_lots_snapshot(map_lots)
 
 func get_monthly_active_map_lots() -> Dictionary:
 	ensure_map_lots_initialized()
-	return MapState.get_monthly_active_lots(map_lots)
+	return MapStateRuntime.get_monthly_active_lots(map_lots)
 
 func get_regional_population_snapshot() -> Dictionary:
 	if regional_population.is_empty():
@@ -1854,11 +1883,13 @@ func recalculate_asset_revenues_from_regional_demand(reason: String = "manual") 
 		building_types,
 		regional_population,
 		demand_rules,
+		tax_rules,
 		rent_rules,
 		occupancy_rules,
 		stock_types,
 		AuctionProcessor.get_concession_catalog(),
-		reason
+		reason,
+		current_year
 	)
 	player = flow_result.get("player", player)
 	npcs = flow_result.get("npcs", npcs)
@@ -1907,23 +1938,23 @@ func _get_dynamic_concession_catalog() -> Dictionary:
 
 func get_region_upt_summary(neighborhood_id: String) -> Dictionary:
 	ensure_map_lots_initialized()
-	return MapState.get_region_upt_summary(map_lots, neighborhoods, neighborhood_id)
+	return MapStateRuntime.get_region_upt_summary(map_lots, neighborhoods, neighborhood_id)
 
 func get_all_region_upt_summaries() -> Dictionary:
 	ensure_map_lots_initialized()
-	return MapState.get_all_region_upt_summaries(map_lots, neighborhoods)
+	return MapStateRuntime.get_all_region_upt_summaries(map_lots, neighborhoods)
 
 func get_map_upt_summary() -> Dictionary:
 	ensure_map_lots_initialized()
-	return MapState.get_map_upt_summary(map_lots)
+	return MapStateRuntime.get_map_upt_summary(map_lots)
 
 func unlock_next_lots_for_region(neighborhood_id: String, count: int = 3) -> Array[String]:
 	ensure_map_lots_initialized()
-	return MapState.unlock_next_lots_for_region(map_lots, neighborhood_id, count)
+	return MapStateRuntime.unlock_next_lots_for_region(map_lots, neighborhood_id, count)
 
-func unlock_next_area_batch_for_region(neighborhood_id: String, area_percent: float = MapState.REGION_RELEASE_AREA_PERCENT) -> Array[String]:
+func unlock_next_area_batch_for_region(neighborhood_id: String, area_percent: float = MapStateRuntime.REGION_RELEASE_AREA_PERCENT) -> Array[String]:
 	ensure_map_lots_initialized()
-	return MapState.unlock_next_area_batch_for_region(map_lots, neighborhood_id, area_percent)
+	return MapStateRuntime.unlock_next_area_batch_for_region(map_lots, neighborhood_id, area_percent)
 
 func get_region_adjacency_rows() -> Array[Dictionary]:
 	return region_adjacency_rows.duplicate(true)
@@ -1944,7 +1975,7 @@ func get_available_region_unlock_projects(participant_id: String = "player") -> 
 	var participant := _get_participant_by_id(participant_id)
 	if participant.is_empty():
 		return []
-	return RegionUnlockProcessor.get_available_projects(
+	return RegionUnlockRuntimeProcessor.get_available_projects(
 		region_unlock_rules,
 		region_adjacency_rows,
 		get_all_region_upt_summaries(),
@@ -1960,7 +1991,7 @@ func get_region_expansion_visual_states(participant_id: String = "player") -> Di
 	var participant := _get_participant_by_id(participant_id)
 	if participant.is_empty():
 		return {}
-	return RegionUnlockProcessor.get_region_visual_states(
+	return RegionUnlockRuntimeProcessor.get_region_visual_states(
 		region_unlock_rules,
 		region_adjacency_rows,
 		get_all_region_upt_summaries(),
@@ -1994,7 +2025,7 @@ func start_region_unlock_project(project_id: String, participant_id: String = "p
 	EventBus.emit(EventCatalog.REGION_UNLOCK_PROJECT_STARTED, project)
 
 	var completed: Array[Dictionary] = []
-	if str(project.get("status", "")) == RegionUnlockProcessor.STATUS_COMPLETED:
+	if str(project.get("status", "")) == RegionUnlockRuntimeProcessor.STATUS_COMPLETED:
 		completed = _complete_region_unlock_projects([project])
 
 	return {
@@ -2009,7 +2040,7 @@ func manifest_interest_in_lot(lot_id: String, participant_id: String = "player")
 	if participant_id != "player":
 		participant = _get_npc_by_id(participant_id)
 	var previous_lot := get_lot_state(lot_id)
-	var result := MapState.manifest_interest_in_lot(map_lots, lot_id, participant)
+	var result := MapStateRuntime.manifest_interest_in_lot(map_lots, lot_id, participant)
 	var history_entry := _build_lot_interest_history_entry(lot_id, participant_id, participant, result)
 	lot_interest_history.append(history_entry.duplicate(true))
 	EventBus.emit(EventCatalog.LOCKED_LOT_INTEREST_REGISTERED, history_entry.duplicate(true))
@@ -2030,7 +2061,7 @@ func _build_lot_interest_history_entry(lot_id: String, participant_id: String, p
 	var current_reputation := float(participant.get("reputation", {}).get("institutional", result.get("current_reputation", 0.0)))
 	var required_reputation := float(result.get("required_reputation", 0.0))
 	if not lot.is_empty():
-		required_reputation = MapState.get_unlock_reputation_requirement(str(lot.get("location_class", "C")))
+		required_reputation = MapStateRuntime.get_unlock_reputation_requirement(str(lot.get("location_class", "C")))
 	return {
 		"date": get_game_date_text(),
 		"time": get_game_time_text(),
@@ -2048,7 +2079,7 @@ func _build_lot_interest_history_entry(lot_id: String, participant_id: String, p
 func _process_region_unlock_projects() -> Array[Dictionary]:
 	if region_unlock_projects.is_empty():
 		return []
-	var result := RegionUnlockProcessor.process_projects(region_unlock_projects, get_game_date_text())
+	var result := RegionUnlockRuntimeProcessor.process_projects(region_unlock_projects, get_game_date_text())
 	region_unlock_projects = result.get("projects", region_unlock_projects)
 	return _complete_region_unlock_projects(result.get("completed", []))
 
@@ -2067,19 +2098,19 @@ func _complete_region_unlock_projects(projects: Array) -> Array[Dictionary]:
 	return completed_results
 
 func calculate_land_price(neighborhood: Dictionary, lot_type_id: String) -> float:
-	return MapState.calculate_land_price(neighborhood, lot_type_id, upt_lot_types)
+	return MapStateRuntime.calculate_land_price(neighborhood, lot_type_id, upt_lot_types)
 
 func _get_neighborhood_for_lot(grid_x: int, grid_z: int, grid_depth: int) -> Dictionary:
-	return MapState.get_neighborhood_for_lot(neighborhood_rows, grid_x, grid_z, grid_depth)
+	return MapStateRuntime.get_neighborhood_for_lot(neighborhood_rows, grid_x, grid_z, grid_depth)
 
 func _get_neighborhood_rows_by_access_order() -> Array[Dictionary]:
-	return MapState.get_neighborhood_rows_by_access_order(neighborhood_rows)
+	return MapStateRuntime.get_neighborhood_rows_by_access_order(neighborhood_rows)
 
 func _select_lot_type_for_neighborhood(neighborhood: Dictionary, grid_x: int, grid_z: int) -> String:
-	return MapState.select_lot_type_for_neighborhood(neighborhood, grid_x, grid_z)
+	return MapStateRuntime.select_lot_type_for_neighborhood(neighborhood, grid_x, grid_z)
 
 func _get_location_class_factor(location_class: String) -> float:
-	return MapState.get_location_class_factor(location_class)
+	return MapStateRuntime.get_location_class_factor(location_class)
 
 
 

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Participant := preload("res://scripts/participants/participant.gd")
+const UtilityServiceProcessor := preload("res://scripts/core/utility_service_processor.gd")
 
 const STOCK_ASSET_TYPE := "stock"
 const CONCESSION_ASSET_TYPE := "concession"
@@ -54,70 +55,7 @@ static func calculate_city_market_metrics(
 	building_types: Dictionary,
 	regional_population: Dictionary
 ) -> Dictionary:
-	var metrics := {
-		"active_buildings": 0.0,
-		"residential_buildings": 0.0,
-		"commercial_buildings": 0.0,
-		"tourism_buildings": 0.0,
-		"utility_load": 0.0,
-		"service_loads": _empty_service_float_map(),
-		"service_financials": {},
-		"residential_capacity": 0.0,
-		"commercial_capacity": 0.0,
-		"tourism_capacity": 0.0,
-		"jobs_generated": 0.0,
-		"asset_revenue": 0.0,
-		"asset_income": 0.0,
-		"population": 0.0,
-		"commercial_demand": 0.0,
-		"service_demand": 0.0,
-		"urban_growth": 0.0
-	}
-
-	for lot_value in map_lots.values():
-		if typeof(lot_value) != TYPE_DICTIONARY:
-			continue
-		var lot: Dictionary = lot_value
-		var building_id := str(lot.get("building_type", ""))
-		if building_id.is_empty():
-			continue
-		var visual_state := str(lot.get("visual_state", ""))
-		if visual_state in ["degradado_abandonado", "interditado", "bloqueado"]:
-			continue
-		var building_data: Dictionary = building_types.get(building_id, {})
-		if building_data.is_empty():
-			continue
-		var category := str(building_data.get("category", ""))
-		metrics["active_buildings"] = float(metrics["active_buildings"]) + 1.0
-		match category:
-			"residential":
-				metrics["residential_buildings"] = float(metrics["residential_buildings"]) + 1.0
-			"commercial":
-				metrics["commercial_buildings"] = float(metrics["commercial_buildings"]) + 1.0
-			"tourism", "hotel":
-				metrics["tourism_buildings"] = float(metrics["tourism_buildings"]) + 1.0
-		metrics["utility_load"] = float(metrics["utility_load"]) + float(building_data.get("utility_consumption", 0.0))
-		metrics["residential_capacity"] = float(metrics["residential_capacity"]) + float(building_data.get("residential_capacity", 0.0))
-		metrics["commercial_capacity"] = float(metrics["commercial_capacity"]) + float(building_data.get("commercial_capacity", 0.0))
-		metrics["tourism_capacity"] = float(metrics["tourism_capacity"]) + float(building_data.get("tourism_capacity", 0.0))
-		metrics["jobs_generated"] = float(metrics["jobs_generated"]) + float(building_data.get("jobs_generated", 0.0))
-		metrics["asset_revenue"] = float(metrics["asset_revenue"]) + float(lot.get("monthly_revenue", building_data.get("monthly_revenue", 0.0)))
-		metrics["asset_income"] = float(metrics["asset_income"]) + float(lot.get("monthly_income", building_data.get("monthly_income", 0.0)))
-		_add_building_service_load(metrics, building_data)
-
-	for region_value in regional_population.values():
-		if typeof(region_value) != TYPE_DICTIONARY:
-			continue
-		var region: Dictionary = region_value
-		metrics["population"] = float(metrics["population"]) + float(region.get("population", 0.0))
-		metrics["commercial_demand"] = float(metrics["commercial_demand"]) + float(region.get("commercial_demand_index", 0.0))
-		metrics["service_demand"] = float(metrics["service_demand"]) + float(region.get("service_demand_index", 0.0))
-		metrics["urban_growth"] = float(metrics["urban_growth"]) + float(region.get("urban_growth_score", 0.0))
-		metrics["jobs_generated"] = max(float(metrics["jobs_generated"]), float(region.get("jobs_generated", 0.0)))
-		_add_regional_service_load(metrics, region)
-
-	metrics["service_financials"] = _calculate_service_financials(metrics)
-	return metrics
+	return UtilityServiceProcessor.calculate_city_market_metrics(map_lots, building_types, regional_population)
 
 static func build_dynamic_stock_catalog(
 	stock_catalog: Dictionary,
@@ -154,6 +92,8 @@ static func build_dynamic_stock_catalog(
 		stock_data["service_driver"] = _get_sector_service_type(sector)
 		stock_data["service_load"] = _get_service_load(metrics, str(stock_data["service_driver"]))
 		stock_data["service_financials"] = _get_service_financial(metrics, str(stock_data["service_driver"]))
+		stock_data = _apply_service_coverage_fields(stock_data, metrics, str(stock_data["service_driver"]))
+		stock_data = _apply_default_company_control_fields(stock_data)
 		result[ticker] = stock_data
 	return result
 
@@ -195,6 +135,7 @@ static func build_dynamic_concession_catalog(
 		concession["operational_margin_estimate"] = _round_to(float(financials.get("monthly_margin", 0.0)), 2)
 		concession["failure_risk"] = _round_to(failure_risk, 3)
 		concession["fiscalization_pressure"] = _round_to(fiscalization_pressure, 3)
+		concession = _apply_service_coverage_fields(concession, metrics, service_type)
 		result[concession_id] = concession
 	return result
 
@@ -232,7 +173,7 @@ static func build_stock_asset(stock_data: Dictionary, quantity: int) -> Dictiona
 	var market_value := float(quantity) * price
 	var annual_yield := float(stock_data.get("annual_dividend_yield", 0.0))
 	var monthly_dividend := calculate_monthly_dividend(market_value, annual_yield)
-	return {
+	var asset := {
 		"id": "stock_%s" % ticker.to_lower(),
 		"type": STOCK_ASSET_TYPE,
 		"category": "investment",
@@ -251,6 +192,8 @@ static func build_stock_asset(stock_data: Dictionary, quantity: int) -> Dictiona
 		"volatility": float(stock_data.get("volatility", 0.0)),
 		"source_module": "investment"
 	}
+	asset = _copy_company_control_fields(asset, stock_data)
+	return _copy_service_coverage_fields(asset, stock_data)
 
 static func buy_stock(
 	participant: Dictionary,
@@ -465,6 +408,8 @@ static func _refresh_holding(holding: Dictionary, stock_data: Dictionary) -> Dic
 	updated["risk"] = str(stock_data.get("risk", updated.get("risk", "")))
 	updated["volatility"] = float(stock_data.get("volatility", updated.get("volatility", 0.0)))
 	updated["market_driver_score"] = float(stock_data.get("market_driver_score", updated.get("market_driver_score", 0.0)))
+	updated = _copy_company_control_fields(updated, stock_data)
+	updated = _copy_service_coverage_fields(updated, stock_data)
 	return updated
 
 static func _refresh_concession_asset(asset: Dictionary, concession_data: Dictionary) -> Dictionary:
@@ -485,37 +430,11 @@ static func _refresh_concession_asset(asset: Dictionary, concession_data: Dictio
 	updated["operational_margin_estimate"] = float(concession_data.get("operational_margin_estimate", updated.get("operational_margin_estimate", 0.0)))
 	updated["failure_risk"] = float(concession_data.get("failure_risk", updated.get("failure_risk", 0.0)))
 	updated["fiscalization_pressure"] = float(concession_data.get("fiscalization_pressure", updated.get("fiscalization_pressure", 0.0)))
+	updated = _copy_service_coverage_fields(updated, concession_data)
 	return updated
 
 static func _calculate_sector_score(sector: String, metrics: Dictionary) -> float:
-	var normalized_utility := _normalized(float(metrics.get("utility_load", 0.0)), 160.0)
-	var normalized_buildings := _normalized(float(metrics.get("active_buildings", 0.0)), 60.0)
-	var normalized_population := _normalized(float(metrics.get("population", 0.0)), 1200.0)
-	var normalized_commercial := _normalized(float(metrics.get("commercial_demand", 0.0)) + float(metrics.get("service_demand", 0.0)), 24.0)
-	var normalized_jobs := _normalized(float(metrics.get("jobs_generated", 0.0)), 220.0)
-	var normalized_revenue := _normalized(float(metrics.get("asset_income", 0.0)), 120000.0)
-	var normalized_tourism := _normalized(float(metrics.get("tourism_capacity", 0.0)) + (float(metrics.get("tourism_buildings", 0.0)) * 20.0), 180.0)
-	match sector:
-		"energia":
-			return _round_to((_service_score("energia", metrics) * 0.58) + (normalized_buildings * 0.14) + (normalized_population * 0.10) + (normalized_revenue * 0.18), 3)
-		"saneamento":
-			var water_sanitation_score := (_service_score("agua", metrics) * 0.48) + (_service_score("saneamento", metrics) * 0.52)
-			return _round_to((water_sanitation_score * 0.58) + (normalized_population * 0.18) + (_normalized(float(metrics.get("residential_buildings", 0.0)), 40.0) * 0.16) + (normalized_buildings * 0.08), 3)
-		"telecom":
-			return _round_to((_service_score("telecom", metrics) * 0.48) + (normalized_commercial * 0.22) + (normalized_jobs * 0.18) + (normalized_population * 0.12), 3)
-		"gas":
-			return _round_to((_service_score("gas", metrics) * 0.56) + (_normalized(float(metrics.get("commercial_buildings", 0.0)) + float(metrics.get("tourism_buildings", 0.0)), 35.0) * 0.24) + (normalized_population * 0.10) + (normalized_revenue * 0.10), 3)
-		"coleta":
-			return _calculate_concession_score("coleta", metrics)
-		"imoveis_shoppings":
-			return _round_to((normalized_commercial * 0.45) + (normalized_population * 0.30) + (normalized_revenue * 0.25), 3)
-		"turismo":
-			return _round_to((normalized_tourism * 0.45) + (normalized_commercial * 0.25) + (normalized_revenue * 0.20) + (normalized_buildings * 0.10), 3)
-		"logistica":
-			return _round_to((normalized_commercial * 0.30) + (normalized_jobs * 0.25) + (normalized_buildings * 0.18) + (_service_score("coleta", metrics) * 0.17) + (normalized_utility * 0.10), 3)
-		"bancos", "seguros":
-			return _round_to((normalized_revenue * 0.35) + (normalized_buildings * 0.25) + (normalized_commercial * 0.25) + (normalized_population * 0.15), 3)
-	return 0.25
+	return UtilityServiceProcessor.calculate_sector_score(sector, metrics)
 
 static func _uses_city_market_driver(sector: String) -> bool:
 	return sector in [
@@ -532,25 +451,7 @@ static func _uses_city_market_driver(sector: String) -> bool:
 	]
 
 static func _calculate_concession_score(service_type: String, metrics: Dictionary) -> float:
-	match service_type:
-		"energia":
-			return _calculate_sector_score("energia", metrics)
-		"agua":
-			return _round_to((_service_score("agua", metrics) * 0.68) + (_calculate_sector_score("saneamento", metrics) * 0.32), 3)
-		"saneamento":
-			return _round_to((_service_score("saneamento", metrics) * 0.68) + (_calculate_sector_score("saneamento", metrics) * 0.32), 3)
-		"agua_saneamento":
-			return _calculate_sector_score("saneamento", metrics)
-		"telecom":
-			return _calculate_sector_score("telecom", metrics)
-		"gas":
-			return _round_to((_service_score("gas", metrics) * 0.70) + (_normalized(float(metrics.get("commercial_buildings", 0.0)) + float(metrics.get("tourism_buildings", 0.0)), 35.0) * 0.30), 3)
-		"coleta":
-			var normalized_buildings := _normalized(float(metrics.get("active_buildings", 0.0)), 60.0)
-			var normalized_commercial := _normalized(float(metrics.get("commercial_demand", 0.0)) + float(metrics.get("service_demand", 0.0)), 24.0)
-			var normalized_population := _normalized(float(metrics.get("population", 0.0)), 1200.0)
-			return _round_to((_service_score("coleta", metrics) * 0.52) + (normalized_buildings * 0.18) + (normalized_commercial * 0.14) + (normalized_population * 0.16), 3)
-	return _calculate_sector_score("logistica", metrics)
+	return UtilityServiceProcessor.calculate_concession_score(service_type, metrics)
 
 static func _calculate_price_multiplier(sector_score: float) -> float:
 	return clamp(0.85 + (sector_score * 0.85), 0.70, 2.40)
@@ -564,15 +465,7 @@ static func _normalized(value: float, reference: float) -> float:
 	return clamp(value / reference, 0.0, 2.0)
 
 static func _build_market_driver_summary(sector: String, metrics: Dictionary) -> String:
-	var service_type := _get_sector_service_type(sector)
-	var service_text := "serv. %s %.1f" % [service_type, _get_service_load(metrics, service_type)] if not service_type.is_empty() else "util. %.0f" % float(metrics.get("utility_load", 0.0))
-	return "%s | predios %.0f | pop. %.0f | %s | comercio %.1f" % [
-		sector,
-		float(metrics.get("active_buildings", 0.0)),
-		float(metrics.get("population", 0.0)),
-		service_text,
-		float(metrics.get("commercial_demand", 0.0)) + float(metrics.get("service_demand", 0.0))
-	]
+	return UtilityServiceProcessor.build_market_driver_summary(sector, metrics)
 
 static func _empty_service_float_map() -> Dictionary:
 	var result: Dictionary = {}
@@ -653,45 +546,62 @@ static func _calculate_service_financials(metrics: Dictionary) -> Dictionary:
 	return result
 
 static func _get_service_load(metrics: Dictionary, service_type: String) -> float:
-	if service_type.is_empty():
-		return 0.0
-	var service_loads: Dictionary = metrics.get("service_loads", {})
-	if service_type == "agua_saneamento":
-		return float(service_loads.get("agua", 0.0)) + float(service_loads.get("saneamento", 0.0))
-	return float(service_loads.get(service_type, 0.0))
+	return UtilityServiceProcessor.get_service_load(metrics, service_type)
 
 static func _get_service_financial(metrics: Dictionary, service_type: String) -> Dictionary:
-	var financials: Dictionary = metrics.get("service_financials", {})
-	if service_type == "agua_saneamento":
-		var water: Dictionary = financials.get("agua", {})
-		var sanitation: Dictionary = financials.get("saneamento", {})
-		return {
-			"service_type": "agua_saneamento",
-			"load": float(water.get("load", 0.0)) + float(sanitation.get("load", 0.0)),
-			"monthly_revenue": float(water.get("monthly_revenue", 0.0)) + float(sanitation.get("monthly_revenue", 0.0)),
-			"monthly_cost": float(water.get("monthly_cost", 0.0)) + float(sanitation.get("monthly_cost", 0.0)),
-			"monthly_margin": float(water.get("monthly_margin", 0.0)) + float(sanitation.get("monthly_margin", 0.0)),
-			"failure_risk": maxf(float(water.get("failure_risk", 0.0)), float(sanitation.get("failure_risk", 0.0))),
-			"fiscalization_pressure": maxf(float(water.get("fiscalization_pressure", 0.0)), float(sanitation.get("fiscalization_pressure", 0.0)))
-		}
-	return financials.get(service_type, {})
+	return UtilityServiceProcessor.get_service_financial(metrics, service_type)
 
 static func _service_score(service_type: String, metrics: Dictionary) -> float:
 	return _normalized(_get_service_load(metrics, service_type), float(SERVICE_REFERENCE_LOADS.get(service_type, 160.0)))
 
 static func _get_sector_service_type(sector: String) -> String:
-	match sector:
-		"energia":
-			return "energia"
-		"saneamento":
-			return "agua_saneamento"
-		"telecom":
-			return "telecom"
-		"gas":
-			return "gas"
-		"coleta":
-			return "coleta"
-	return ""
+	return UtilityServiceProcessor.get_sector_service_type(sector)
+
+static func _apply_service_coverage_fields(data: Dictionary, metrics: Dictionary, service_type: String) -> Dictionary:
+	if service_type.is_empty():
+		return data
+	var updated := data.duplicate(true)
+	var coverage := UtilityServiceProcessor.get_service_coverage(metrics, service_type)
+	updated["service_coverage_target"] = int(coverage.get("coverage_target", 0))
+	updated["service_coverage_neighborhood_ids"] = coverage.get("neighborhood_ids", [])
+	updated["service_coverage_neighborhood_count"] = int(coverage.get("neighborhood_count", 0))
+	updated["service_coverage_summary"] = str(coverage.get("coverage_summary", ""))
+	return updated
+
+static func _apply_default_company_control_fields(data: Dictionary) -> Dictionary:
+	var updated := data.duplicate(true)
+	var service_type := str(updated.get("service_driver", ""))
+	if service_type.is_empty():
+		return updated
+	updated["listed_from_start"] = true
+	updated["initial_controller_id"] = str(updated.get("initial_controller_id", "imperio"))
+	updated["current_controller_id"] = str(updated.get("current_controller_id", "imperio"))
+	updated["ownership_status"] = str(updated.get("ownership_status", "imperial_listed_company"))
+	return updated
+
+static func _copy_company_control_fields(target: Dictionary, source: Dictionary) -> Dictionary:
+	var updated := target.duplicate(true)
+	for field in [
+		"listed_from_start",
+		"initial_controller_id",
+		"current_controller_id",
+		"ownership_status"
+	]:
+		if source.has(field):
+			updated[field] = source.get(field)
+	return updated
+
+static func _copy_service_coverage_fields(target: Dictionary, source: Dictionary) -> Dictionary:
+	var updated := target.duplicate(true)
+	for field in [
+		"service_coverage_target",
+		"service_coverage_neighborhood_ids",
+		"service_coverage_neighborhood_count",
+		"service_coverage_summary"
+	]:
+		if source.has(field):
+			updated[field] = source.get(field)
+	return updated
 
 static func _round_to(value: float, decimals: int) -> float:
 	var multiplier := pow(10.0, float(decimals))

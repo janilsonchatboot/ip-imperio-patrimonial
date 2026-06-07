@@ -9,9 +9,11 @@ Turistas não atendidos por falta de capacidade.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Bairros já possuem fator turístico e vocações costeiras/turísticas.
-- O módulo de mapa já separa capacidade turística como submódulo territorial.
+- Parcial funcional.
+- Bairros já possuem fator turístico, vocações costeiras/turísticas e `tourism_demand_index`.
+- A demanda reprimida inicial é calculada por ativo turístico quando a ocupação mensal está em 90% ou mais.
+- O índice compara demanda turística regional com a capacidade do ativo, registra `tourism_suppressed_demand_index` no ativo e propaga o valor para o lote.
+- O resumo mensal do `GameState` retorna `tourism.suppressed_demand_index` consolidado para jogador e NPCs.
 
 ## Integrações esperadas
 
@@ -23,9 +25,9 @@ Turistas não atendidos por falta de capacidade.
 
 ## Pendências
 
-- Criar calendário turístico e sazonalidade anual.
-- Calcular ocupação hoteleira e demanda reprimida.
-- Integrar eventos, transportes, localização e renda de hotéis.
+- Consolidar capacidade total por bairro, considerando todos os hotéis/pousadas ativos.
+- Fazer demanda reprimida gerar oportunidades, notícias da Gazeta e pressão por novos empreendimentos.
+- Integrar transportes, eventos e atrativos especiais na demanda reprimida.
 
 ## Critério de conclusão
 

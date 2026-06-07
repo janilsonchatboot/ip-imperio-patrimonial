@@ -21,11 +21,16 @@ Controlar energia, água, saneamento, internet/telecom, gás, coleta, concession
 
 ## Implementação atual
 
-- Não implementado como sistema ativo.
+- Parcial funcional.
+- `UtilityServiceProcessor` calcula carga urbana separada por energia, água, saneamento, telecom, gás e coleta.
+- Papéis e concessões de utilidade recebem cobertura territorial inicial por 2 ou 3 bairros conforme o serviço.
+- A leitura atual ainda alimenta mercado, concessões e relatórios; o boleto mensal do ativo segue agregado como `utility`.
 - Já há decisão de design: utilidades são ativos estratégicos raros, caros e poderosos.
 
 ## Pendências macro
 
-- Criar consumo por prédio, casa, hotel e negócio.
-- Criar concessões, tarifas, fiscalização e falhas de serviço.
+- Abrir o boleto agregado em contas separadas por serviço.
+- Evoluir a cobertura por bairro para rede física por lote/concessionária.
+- Criar novas companhias/papéis conforme novos bairros forem desbloqueados.
+- Criar eventos de fiscalização e falhas de serviço.
 - Integrar infraestrutura com governança, leilões e NPC concessionário.

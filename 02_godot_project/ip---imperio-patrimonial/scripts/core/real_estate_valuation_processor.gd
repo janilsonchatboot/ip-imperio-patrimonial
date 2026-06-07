@@ -8,23 +8,29 @@ extends RefCounted
 
 const Participant := preload("res://scripts/participants/participant.gd")
 const LocationVocationFitProcessor := preload("res://scripts/core/location_vocation_fit_processor.gd")
+const SIMPLE_HOUSE_BUILDING_ID := "casa_simples"
+const KITNET_BUILDING_PREFIX := "kitnet"
+const CONDO_BUILDING_PREFIX := "condominio"
 
 static func calculate_building_valuation(
 	asset: Dictionary,
 	building_data: Dictionary,
 	regional_population: Dictionary,
-	rent_rules: Dictionary = {}
+	rent_rules: Dictionary = {},
+	tax_rules: Dictionary = {}
 ) -> Dictionary:
 	var base_market_value := float(asset.get("base_market_value", asset.get("market_value", building_data.get("market_value", 0.0))))
 	var valuation_factor := calculate_real_estate_valuation_factor(asset, building_data, regional_population)
 	var adjusted_market_value := _round_to(base_market_value * valuation_factor, 2)
+	var taxable_market_value := calculate_taxable_market_value(asset, building_data, adjusted_market_value)
 	return {
 		"base_market_value": base_market_value,
 		"market_value": adjusted_market_value,
+		"taxable_market_value": taxable_market_value,
 		"valuation_factor": valuation_factor,
 		"base_monthly_cash_rent": calculate_current_base_cash_rent(asset, building_data, rent_rules),
 		"monthly_cost": calculate_valued_monthly_cost(adjusted_market_value, valuation_factor, asset, building_data),
-		"monthly_property_tax": calculate_valued_monthly_property_tax(valuation_factor, asset, building_data)
+		"monthly_property_tax": calculate_monthly_property_tax(asset, building_data, taxable_market_value, tax_rules)
 	}
 
 static func apply_annual_rent_valuation(
@@ -43,6 +49,8 @@ static func apply_annual_rent_valuation(
 		var asset: Dictionary = asset_data.duplicate(true)
 		var building_id := str(asset.get("building_type", ""))
 		if building_id.is_empty():
+			continue
+		if is_salary_based_residential_building_id(building_id):
 			continue
 		var building_data: Dictionary = building_types.get(building_id, {})
 		if building_data.is_empty():
@@ -73,6 +81,7 @@ static func recalculate_participant_land_values(
 	var assets: Array = updated.get("assets", [])
 	var updated_assets := 0
 	var lot_updates: Dictionary = {}
+	var land_values_by_lot: Dictionary = {}
 
 	for index in range(assets.size()):
 		var asset_data = assets[index]
@@ -90,16 +99,33 @@ static func recalculate_participant_land_values(
 		var adjusted_market_value := _round_to(base_market_value * valuation_factor, 2)
 		asset["base_market_value"] = base_market_value
 		asset["market_value"] = adjusted_market_value
+		asset["taxable_market_value"] = adjusted_market_value
+		asset["sale_market_value"] = adjusted_market_value
 		asset["valuation_factor"] = valuation_factor
 		assets[index] = asset
 		updated_assets += 1
 
 		var lot_id := str(asset.get("id", ""))
 		if not lot_id.is_empty():
+			land_values_by_lot[lot_id] = adjusted_market_value
 			lot_updates[lot_id] = {
 				"market_value": adjusted_market_value,
+				"taxable_market_value": adjusted_market_value,
+				"sale_market_value": adjusted_market_value,
 				"valuation_factor": valuation_factor
 			}
+
+	for index in range(assets.size()):
+		var asset_data = assets[index]
+		if typeof(asset_data) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = asset_data.duplicate(true)
+		if str(asset.get("type", "")) == "land":
+			continue
+		var landplot_id := str(asset.get("landplot_id", ""))
+		if land_values_by_lot.has(landplot_id):
+			asset["land_market_value"] = float(land_values_by_lot.get(landplot_id, 0.0))
+			assets[index] = asset
 
 	updated["assets"] = assets
 	updated = Participant.refresh_financials(updated)
@@ -119,29 +145,18 @@ static func calculate_real_estate_valuation_factor(
 	if summary.is_empty():
 		return 1.0
 
-	var population: float = float(summary.get("population", 0.0))
-	var occupancy: float = clampf(float(summary.get("occupancy_rate", 0.0)), 0.0, 1.0)
-	var commercial_demand: float = float(summary.get("commercial_demand_index", summary.get("market_demand", 1.0)))
-	var service_demand: float = float(summary.get("service_demand_index", summary.get("market_demand", 1.0)))
-	var demand_average: float = (commercial_demand + service_demand) / 2.0
 	var growth_score: float = float(summary.get("urban_growth_score", 0.0))
-	var jobs_balance: float = float(summary.get("jobs_balance", 0.0))
 	var decay_score: float = clampf(float(summary.get("decay_score", 0.0)), 0.0, 1.0)
 
-	var population_factor: float = 1.0 + minf(population / 5000.0, 1.0) * 0.25
-	var occupancy_factor: float = 1.0 + occupancy * 0.18
-	var demand_factor: float = 1.0 + clampf((demand_average - 1.0) * 0.08, -0.08, 0.20)
-	var growth_factor: float = 1.0 + clampf(growth_score * 0.18, 0.0, 0.45)
-	var jobs_factor: float = 1.0 + clampf(jobs_balance / 5000.0, -0.08, 0.10)
-	var decay_factor: float = 1.0 - (decay_score * 0.35)
+	var neighborhood_growth_factor: float = clampf(growth_score * 0.35, 0.0, 0.55)
+	var neighborhood_decay_factor: float = clampf(decay_score * 0.55, 0.0, 0.55)
 
 	var location_fit := LocationVocationFitProcessor.calculate_fit(asset, building_data, regional_population)
 	var location_valuation_factor := float(location_fit.get("valuation_factor", 1.0)) if not building_data.is_empty() else 1.0
-	var factor: float = population_factor * occupancy_factor * demand_factor * growth_factor * jobs_factor * decay_factor * location_valuation_factor
-	if decay_score <= 0.0:
-		factor = maxf(1.0, factor)
+	var location_adjustment: float = clampf((location_valuation_factor - 1.0) * 0.35, -0.08, 0.08)
+	var factor: float = 1.0 + neighborhood_growth_factor - neighborhood_decay_factor + location_adjustment
 	var class_ceiling: float = _get_location_class_valuation_ceiling(str(asset.get("location_class", building_data.get("location_class", "B"))))
-	return _round_to(clampf(factor, 0.65, class_ceiling), 3)
+	return _round_to(clampf(factor, 0.45, class_ceiling), 3)
 
 static func calculate_current_base_cash_rent(
 	asset: Dictionary,
@@ -181,6 +196,18 @@ static func calculate_catalog_base_cash_rent(
 		base_cash_rent *= 0.65
 	return _round_to(base_cash_rent, 2)
 
+static func is_simple_house_building_id(building_id: String) -> bool:
+	return building_id == SIMPLE_HOUSE_BUILDING_ID
+
+static func is_kitnet_building_id(building_id: String) -> bool:
+	return building_id.begins_with(KITNET_BUILDING_PREFIX)
+
+static func is_condo_building_id(building_id: String) -> bool:
+	return building_id.begins_with(CONDO_BUILDING_PREFIX)
+
+static func is_salary_based_residential_building_id(building_id: String) -> bool:
+	return is_simple_house_building_id(building_id) or is_kitnet_building_id(building_id) or is_condo_building_id(building_id)
+
 static func calculate_valued_monthly_cost(
 	adjusted_market_value: float,
 	valuation_factor: float,
@@ -193,16 +220,65 @@ static func calculate_valued_monthly_cost(
 	var base_cost := float(asset.get("base_monthly_cost", building_data.get("monthly_cost", asset.get("monthly_cost", 0.0))))
 	return _round_to(base_cost * valuation_factor, 2)
 
-static func calculate_valued_monthly_property_tax(
-	valuation_factor: float,
+static func calculate_monthly_property_tax(
 	asset: Dictionary,
-	building_data: Dictionary
+	building_data: Dictionary,
+	asset_value: float,
+	tax_rules: Dictionary
 ) -> float:
-	var base_property_tax := float(asset.get(
-		"base_monthly_property_tax",
-		building_data.get("monthly_property_tax", asset.get("monthly_property_tax", 0.0))
-	))
-	return _round_to(base_property_tax * valuation_factor, 2)
+	var annual_rate := get_property_tax_annual_rate(asset, building_data, tax_rules)
+	return _round_to(maxf(asset_value, 0.0) * annual_rate / 12.0, 2)
+
+static func calculate_taxable_market_value(asset: Dictionary, building_data: Dictionary, fallback_market_value: float) -> float:
+	var land_value := float(asset.get("land_market_value", asset.get("land_price", 0.0)))
+	if land_value > 0.0:
+		return _round_to(land_value + maxf(fallback_market_value, 0.0), 2)
+	var explicit_value := float(asset.get("taxable_market_value", asset.get("sale_market_value", 0.0)))
+	if explicit_value > 0.0:
+		return _round_to(explicit_value, 2)
+	var building_cost := float(asset.get("building_cost", building_data.get("cost", 0.0)))
+	if land_value > 0.0 or building_cost > 0.0:
+		return _round_to(max(land_value + building_cost, land_value, building_cost), 2)
+	return _round_to(maxf(fallback_market_value, 0.0), 2)
+
+static func calculate_private_sale_market_value(lot: Dictionary, building_data: Dictionary = {}) -> float:
+	var land_value := float(lot.get("price", lot.get("market_value", 0.0)))
+	var building_cost := float(lot.get("building_cost", building_data.get("cost", 0.0)))
+	return max(1.0, round(max(land_value + building_cost, land_value, building_cost) * 1.05))
+
+static func get_property_tax_annual_rate(asset: Dictionary, building_data: Dictionary, tax_rules: Dictionary) -> float:
+	var category := str(asset.get("category", building_data.get("category", "")))
+	var location_class := _get_primary_location_class(str(asset.get("location_class", building_data.get("location_class", building_data.get("recommended_class", building_data.get("class_hint", "D"))))))
+	var band := _get_property_tax_class_band(location_class)
+	if category in ["commercial", "tourism", "hotel", "business"]:
+		match band:
+			"strong":
+				return _get_rule_value(tax_rules, "commercial_property_tax_strong_annual_rate", 0.03)
+			"mid":
+				return _get_rule_value(tax_rules, "commercial_property_tax_mid_annual_rate", 0.025)
+			_:
+				return _get_rule_value(tax_rules, "commercial_property_tax_weak_annual_rate", 0.02)
+	match band:
+		"strong":
+			return _get_rule_value(tax_rules, "residential_property_tax_strong_annual_rate", 0.01)
+		"mid":
+			return _get_rule_value(tax_rules, "residential_property_tax_mid_annual_rate", 0.008)
+		_:
+			return _get_rule_value(tax_rules, "residential_property_tax_weak_annual_rate", 0.006)
+
+static func _get_primary_location_class(class_text: String) -> String:
+	if class_text.contains("_"):
+		return class_text.split("_")[0]
+	return class_text
+
+static func _get_property_tax_class_band(location_class: String) -> String:
+	match location_class:
+		"S", "A":
+			return "strong"
+		"B":
+			return "mid"
+		_:
+			return "weak"
 
 static func _get_rule_value(rules: Dictionary, rule_id: String, fallback: float) -> float:
 	var rule: Dictionary = rules.get(rule_id, {})

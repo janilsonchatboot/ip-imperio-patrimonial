@@ -8,6 +8,7 @@ extends RefCounted
 
 const ConstructionProcessor := preload("res://scripts/core/construction_processor.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
+const RealEstateValuationProcessor := preload("res://scripts/core/real_estate_valuation_processor.gd")
 const RoadLayerBuilder := preload("res://scripts/map/road_layer_builder.gd")
 
 const LOT_TYPE_RANKS := {
@@ -20,6 +21,8 @@ const LOT_TYPE_RANKS := {
 const DEMOLITION_COST_RATE := 0.05
 const REFORM_MIN_COST_RATE := 0.35
 const REFORM_DAY_FACTOR := 0.65
+const KITNET_BUILDING_PREFIX := "kitnet"
+const CONDO_BUILDING_PREFIX := "condominio"
 
 static func purchase_lot(
 	lot: Dictionary,
@@ -90,10 +93,14 @@ static func construct_on_lot(
 		return {"ok": false, "reason": "Falha ao descontar caixa.", "lot_id": lot_id, "building_id": building_id}
 
 	var updated_lot := lot.duplicate(true)
+	var land_value := float(updated_lot.get("price", updated_lot.get("market_value", 0.0)))
+	var sale_market_value := RealEstateValuationProcessor.calculate_private_sale_market_value(updated_lot, building_data)
 	updated_lot["building_type"] = building_id
 	updated_lot["visual_state"] = "ativo_concluido"
 	updated_lot["building_cost"] = cost
-	updated_lot["building_market_value"] = float(building_data.get("market_value", 0.0))
+	updated_lot["building_market_value"] = maxf(sale_market_value - land_value, 0.0)
+	updated_lot["taxable_market_value"] = sale_market_value
+	updated_lot["sale_market_value"] = sale_market_value
 	updated_lot["monthly_revenue"] = float(building_data.get("monthly_revenue", 0.0))
 	updated_lot["monthly_cost"] = float(building_data.get("monthly_cost", 0.0))
 	updated_lot["monthly_property_tax"] = float(building_data.get("monthly_property_tax", 0.0))
@@ -175,6 +182,8 @@ static func create_land_asset(lot: Dictionary) -> Dictionary:
 		"upt_capacity": int(lot.get("upt_capacity", 0)),
 		"upt_occupied": int(lot.get("upt_occupied", 0)),
 		"market_value": float(lot.get("price", 0.0)),
+		"taxable_market_value": float(lot.get("price", 0.0)),
+		"sale_market_value": float(lot.get("price", 0.0)),
 		"monthly_revenue": 0.0,
 		"monthly_cost": 0.0,
 		"monthly_income": 0.0
@@ -390,6 +399,17 @@ static func get_reform_lot_group_preview(
 	if not bool(validation.get("ok", false)):
 		return validation
 
+	var current_building_id: String = str(primary_lot.get("building_type", ""))
+	if _is_vertical_same_family_reform(current_building_id, target_building_id):
+		var lot_ids := _get_existing_vertical_reform_lot_ids(primary_lot, map_lots)
+		return {
+			"ok": true,
+			"lot_ids": lot_ids,
+			"total_upt": _sum_lot_upt_capacity(map_lots, lot_ids),
+			"required_upt": int(target_building_data.get("upt_cost", 1)),
+			"vertical_reform": true
+		}
+
 	var simulated_primary_lot: Dictionary = primary_lot.duplicate(true)
 	simulated_primary_lot["building_type"] = ""
 	simulated_primary_lot["planned_building_type"] = ""
@@ -466,6 +486,8 @@ static func reform_building_group(
 static func get_reform_cost(current_lot: Dictionary, target_building_data: Dictionary) -> float:
 	var current_cost: float = float(current_lot.get("building_cost", 0.0))
 	var target_cost: float = float(target_building_data.get("cost", 0.0))
+	if _is_vertical_same_family_reform(str(current_lot.get("building_type", "")), str(target_building_data.get("id", ""))):
+		return _round_to(maxf(target_cost - current_cost, 0.0), 2)
 	return _round_to(maxf(target_cost - current_cost, target_cost * REFORM_MIN_COST_RATE), 2)
 
 static func get_construction_fast_track_quote(lot: Dictionary, building_data: Dictionary) -> Dictionary:
@@ -794,9 +816,57 @@ static func _validate_reform_target(
 	var current_building_id: String = str(primary_lot.get("building_type", ""))
 	if current_building_id == target_building_id:
 		return {"ok": false, "reason": "Escolha um empreendimento diferente para reformar.", "lot_id": str(primary_lot.get("lot_id", "")), "building_id": target_building_id}
+	if _is_vertical_building_family_id(current_building_id) or _is_vertical_building_family_id(target_building_id):
+		if not _is_vertical_same_family_reform(current_building_id, target_building_id):
+			return {"ok": false, "reason": "Reforma vertical deve evoluir dentro da mesma familia de empreendimento.", "lot_id": str(primary_lot.get("lot_id", "")), "building_id": target_building_id}
 	if float(target_building_data.get("cost", 0.0)) <= float(primary_lot.get("building_cost", 0.0)):
 		return {"ok": false, "reason": "Reforma deve evoluir para empreendimento de maior valor.", "lot_id": str(primary_lot.get("lot_id", "")), "building_id": target_building_id}
 	return {"ok": true}
+
+static func _is_kitnet_building_id(building_id: String) -> bool:
+	return building_id.begins_with(KITNET_BUILDING_PREFIX)
+
+static func _is_condo_building_id(building_id: String) -> bool:
+	return building_id.begins_with(CONDO_BUILDING_PREFIX)
+
+static func _is_vertical_building_family_id(building_id: String) -> bool:
+	return _is_kitnet_building_id(building_id) or _is_condo_building_id(building_id)
+
+static func _is_vertical_same_family_reform(current_building_id: String, target_building_id: String) -> bool:
+	return (
+		(
+			(
+				_is_kitnet_building_id(current_building_id)
+				and _is_kitnet_building_id(target_building_id)
+			)
+			or (
+				_is_condo_building_id(current_building_id)
+				and _is_condo_building_id(target_building_id)
+			)
+		)
+		and current_building_id != target_building_id
+	)
+
+static func _get_existing_vertical_reform_lot_ids(primary_lot: Dictionary, map_lots: Dictionary) -> Array[String]:
+	var primary_id := str(primary_lot.get("lot_id", ""))
+	var linked_lot_ids: Array = primary_lot.get("linked_lot_ids", [])
+	var lot_ids: Array[String] = []
+	if linked_lot_ids.is_empty():
+		lot_ids.append(primary_id)
+	else:
+		for lot_id_data in linked_lot_ids:
+			var lot_id := str(lot_id_data)
+			if not lot_id.is_empty() and map_lots.has(lot_id) and not lot_ids.has(lot_id):
+				lot_ids.append(lot_id)
+	if lot_ids.is_empty():
+		lot_ids.append(primary_id)
+	return lot_ids
+
+static func _sum_lot_upt_capacity(map_lots: Dictionary, lot_ids: Array[String]) -> int:
+	var total := 0
+	for lot_id in lot_ids:
+		total += int(map_lots.get(lot_id, {}).get("upt_capacity", 0))
+	return total
 
 static func _get_reform_construction_days(target_building_data: Dictionary) -> int:
 	return maxi(30, int(ceil(float(ConstructionProcessor.get_building_construction_days(target_building_data)) * REFORM_DAY_FACTOR)))

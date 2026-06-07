@@ -20,16 +20,33 @@ Utilidades incluem:
 
 O custo depende de tipo, porte, nível, consumo, região, ocupação, eficiência e qualidade do serviço.
 
-No MVP atual, utilidades ainda são um agregado financeiro mensal junto com IPTU:
+No MVP atual, utilidades são custo operacional mensal do ativo. IPTU foi separado como regra fiscal própria:
 
-- Residenciais: utilidades + IPTU não podem ultrapassar 55% do aluguel-caixa líquido.
-- Comércios, hotéis, pousadas e negócios até nível 3: utilidades + IPTU são custo fixo mensal de 70% da base líquida de 1% do custo de construção ou aquisição, sem tratar o ativo como aluguel residencial.
+- Residenciais por salário: utilidades entram no bruto operacional; IPTU fica como conta/custo separado.
+- Comércios, hotéis, pousadas e negócios até nível 3: utilidades são custo operacional; IPTU não é comprimido nesse custo.
+- IPTU usa valor do ativo, categoria e classe do bairro, com alíquota anual dividida em 12 parcelas mensais.
 
 Quando o sistema completo de utilidades for implementado, esse agregado deve ser aberto em energia, água, saneamento, telecom, gás e coleta, preservando a régua econômica definida acima.
+
+## Cobertura territorial
+
+Serviços essenciais não cobrem a cidade inteira por padrão. Cada companhia/papel/concessão atua em uma área territorial limitada, inicialmente por bairro:
+
+| Serviço | Cobertura inicial |
+|---|---:|
+| Energia | 2 bairros |
+| Água/saneamento | 2 bairros |
+| Internet/telecom | 3 bairros |
+| Gás | 3 bairros |
+| Coleta | 2 bairros |
+
+Quando novos bairros forem desbloqueados e a carga urbana justificar expansão, novas companhias/papéis do mesmo serviço podem surgir para cobrir outro grupo de 2 ou 3 bairros. A regra atual já registra bairros atendidos, alvo de cobertura, carga, tarifa estimada, custo, margem, risco de falha e pressão de fiscalização.
 
 ## Empresas de utilidade
 
 Empresas de utilidades são ativos estratégicos raros. Não podem ser abertas livremente como negócios comuns.
+
+No início, as companhias de utilidade já existem sob controle do Império e seus papéis já podem existir na Bolsa Imperial. Comprar papéis representa participação financeira/minoritária e dividendos; controlar a concessão operacional exige vencer o leilão institucional quando o participante cumprir nível, reputação e estado legal.
 
 Só podem ser adquiridas por:
 
@@ -38,6 +55,15 @@ Só podem ser adquiridas por:
 - participação societária, se existir.
 
 Concessões exigem reputação limpa. Se o controlador sujar reputação, pode perder concessão.
+
+Regra operacional atual:
+
+- nível abaixo de Prata não abre concessão;
+- reputação institucional abaixo de 20 bloqueia concessão;
+- nível Ouro com reputação institucional a partir de 70 pode operar até 3 concessões;
+- estado legal `notificado`, `restrito`, `bloqueado` ou `falido` pode bloquear concessões;
+- o leilão de concessão começa com vendedor/controlador `imperio`;
+- o ativo arrematado preserva `initial_controller_id = imperio`, `previous_controller_id = imperio`, ticker listado e novo `current_controller_id`.
 
 ## Duração
 

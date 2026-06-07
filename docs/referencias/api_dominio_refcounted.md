@@ -208,6 +208,16 @@ sequenceDiagram
 | `AssetRevenueProcessor` | `calculate_asset_maturity_revenue_factor(asset)` | Ativo | `float` | Mostrar/depurar maturidade |
 | `AssetRevenueProcessor` | `advance_asset_maturity(asset)` | Ativo | Ativo atualizado | Progressão mensal de maturidade |
 
+## Turismo e sazonalidade
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `TourismSeasonProcessor` | `get_month_profile(month)` | Mês 1-12 | `Dictionary` com mês, nome, temporada, ocupação e motivo | UI, relatórios e ciclo mensal/anual de turismo |
+| `TourismSeasonProcessor` | `build_annual_seasonality_summary(year)` | Ano do jogo | `Dictionary` com meses, ocupação média, alta/baixa temporada e versão de regra | Payload anual e Gazeta |
+| `TourismSeasonProcessor` | `apply_monthly_tourism_seasonality(player, npcs, map_lots, building_types, regional_population, month)` | Participantes, mapa, catálogo, demanda regional e mês | `Dictionary` com jogador/NPCs atualizados, updates de lotes e resumo mensal | Aplicar sazonalidade turística no ciclo mensal do `GameState` |
+| `TourismSeasonProcessor` | `apply_monthly_seasonality_to_participant(participant, building_types, regional_population, month_profile)` | Um participante, catálogo, demanda regional e perfil mensal | `Dictionary` com participante atualizado, contadores, lotes e demanda reprimida | Testes, NPCs e fluxos pontuais de ativos turísticos |
+| `TourismSeasonProcessor` | `is_tourism_asset(asset, building_data)` | Ativo e dados do prédio | `bool` | Identificar hotéis, pousadas e ativos `seasonal_tourism` |
+
 ## Terrenos e obras
 
 | Classe | Função | Entrada principal | Retorno | Usar para |
@@ -252,6 +262,18 @@ sequenceDiagram
 | `BankProcessor` | `build_collection_events(participant_id, result)` | ID e resultado de cobrança | `Array[Dictionary]` de eventos | Emissão pelo `GameState` |
 | `BankProcessor` | `calculate_total_debt(participant)` | Participante | `float` | Painéis financeiros |
 | `BankProcessor` | `get_active_contracts(participant)` | Participante | `Array[Dictionary]` | UI e relatórios |
+
+## Utilidades
+
+| Classe | Função | Entrada principal | Retorno | Usar para |
+|---|---|---|---|---|
+| `UtilityServiceProcessor` | `calculate_city_market_metrics(map_lots, building_types, regional_population)` | Mapa, catálogo de construções e retrato regional | `Dictionary` com carga global, carga por serviço, cobertura por bairro, tarifas, custos, margem, risco e fiscalização | Papéis, concessões e leitura técnica do Módulo 10 |
+| `UtilityServiceProcessor` | `build_utility_service_summary(map_lots, building_types, regional_population)` | Mapa, catálogo e retrato regional | `Dictionary` resumido por serviço | UI, painéis e depuração de cobertura territorial |
+| `UtilityServiceProcessor` | `get_service_coverage(metrics, service_type)` | Métricas e serviço | `Dictionary` com alvo, bairros atendidos, contagem e resumo | Exibir/usar área de atuação da concessionária |
+| `UtilityServiceProcessor` | `get_service_load(metrics, service_type)` | Métricas e serviço | `float` | Mercado, concessões e risco por serviço |
+| `UtilityServiceProcessor` | `get_service_financial(metrics, service_type)` | Métricas e serviço | `Dictionary` com tarifa, receita, custo, margem, risco e fiscalização | Mercado, concessões, Gazeta e futura fiscalização |
+| `UtilityServiceProcessor` | `calculate_sector_score(sector, metrics)` / `calculate_concession_score(service_type, metrics)` | Setor/serviço e métricas | `float` | Precificar papéis e concessões por carga urbana |
+| `GameState` | `get_utility_service_market_summary()` | Estado atual do jogo | `Dictionary` resumido por serviço | Fachada para UI e módulos consumidores |
 
 ## Investimentos
 

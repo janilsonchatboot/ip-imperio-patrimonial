@@ -9,9 +9,12 @@ Taxa de quartos ocupados e demanda atendida.
 
 ## Estado atual
 
-- Não implementado como sistema ativo.
-- Bairros já possuem fator turístico e vocações costeiras/turísticas.
-- O módulo de mapa já separa capacidade turística como submódulo territorial.
+- Parcial funcional.
+- Bairros já possuem fator turístico, vocações costeiras/turísticas e `tourism_demand_index` calculado no retrato regional.
+- `TourismSeasonProcessor.get_month_profile(month)` define a ocupação turística mensal.
+- `TourismSeasonProcessor.apply_monthly_tourism_seasonality()` aplica essa ocupação em ativos turísticos do jogador e dos NPCs.
+- Cada ativo afetado recebe `tourism_season`, `tourism_occupancy_factor`, `tourism_revenue_factor` e `pre_tourism_monthly_income`.
+- O lote vinculado recebe os mesmos indicadores principais para leitura por UI/mapa.
 
 ## Integrações esperadas
 
@@ -23,9 +26,9 @@ Taxa de quartos ocupados e demanda atendida.
 
 ## Pendências
 
-- Criar calendário turístico e sazonalidade anual.
-- Calcular ocupação hoteleira e demanda reprimida.
-- Integrar eventos, transportes, localização e renda de hotéis.
+- Criar UI dedicada de ocupação hoteleira por bairro/ativo.
+- Diferenciar diária, quartos e capacidade real por categoria de hotel/pousada.
+- Integrar eventos, transportes, localização especial e renda de hotéis.
 
 ## Critério de conclusão
 

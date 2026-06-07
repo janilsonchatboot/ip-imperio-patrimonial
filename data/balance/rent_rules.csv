@@ -1,5 +1,15 @@
 id,description,factor_type,value
 base_rent_rate,Aluguel mensal base como percentual do custo de construcao/aquisicao,rent_rate,0.01
+minimum_salary_base,Salario minimo base do Ano 1 usado em alugueis sociais e renda regional,currency,1621.0
+minimum_salary_annual_growth,Reajuste anual do salario minimo base,factor,0.08
+simple_house_salary_rent_rate,Percentual do salario minimo cobrado por casa simples ocupada,rent_rate,0.30
+kitnet_salary_rent_rate,Percentual do salario minimo cobrado por kitnet ocupada,rent_rate,0.27
+kitnet_people_per_unit,Pessoas por unidade de kitnet para calcular ocupacao,capacity,2.0
+condo_salary_rent_rate,Percentual do salario minimo cobrado por apartamento ocupado em condominio,rent_rate,0.52
+condo_people_per_unit,Pessoas medias por apartamento de condominio para calcular ocupacao,capacity,3.0
+simple_house_monthly_utility_base,Utilidade mensal media de uma casa simples usada como base residencial,currency,270.0
+kitnet_utility_house_factor,Fator de utilidade da kitnet em relacao a casa simples por unidade,factor,0.85
+condo_utility_house_factor,Fator de utilidade do apartamento em relacao a casa simples por apartamento,factor,1.0
 residential_demand_low,Demanda residencial baixa,demand_factor,0.85
 residential_demand_normal,Demanda residencial normal,demand_factor,1.00
 residential_demand_high,Demanda residencial alta,demand_factor,1.15

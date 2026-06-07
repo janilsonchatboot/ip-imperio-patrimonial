@@ -6,8 +6,38 @@
   },
   {
     "id": "property_tax_rate",
-    "description": "Aliquota do IPTU mensal sobre ativos imobiliarios tributaveis",
+    "description": "Aliquota legado do IPTU mensal sobre ativos imobiliarios tributaveis",
     "value": 0.0001
+  },
+  {
+    "id": "residential_property_tax_weak_annual_rate",
+    "description": "IPTU anual residencial em bairros fracos dividido em 12 parcelas",
+    "value": 0.006
+  },
+  {
+    "id": "residential_property_tax_mid_annual_rate",
+    "description": "IPTU anual residencial em bairros medios dividido em 12 parcelas",
+    "value": 0.008
+  },
+  {
+    "id": "residential_property_tax_strong_annual_rate",
+    "description": "IPTU anual residencial em bairros melhores dividido em 12 parcelas",
+    "value": 0.01
+  },
+  {
+    "id": "commercial_property_tax_weak_annual_rate",
+    "description": "IPTU anual comercial em bairros fracos dividido em 12 parcelas",
+    "value": 0.02
+  },
+  {
+    "id": "commercial_property_tax_mid_annual_rate",
+    "description": "IPTU anual comercial em bairros medios dividido em 12 parcelas",
+    "value": 0.025
+  },
+  {
+    "id": "commercial_property_tax_strong_annual_rate",
+    "description": "IPTU anual comercial em bairros melhores dividido em 12 parcelas",
+    "value": 0.03
   },
   {
     "id": "tax_free_threshold",
