@@ -230,6 +230,13 @@ static func _get_occupancy_text(lot_data: Dictionary, building_type: String) -> 
 				_format_count(condo_total),
 				_format_count(condo_people)
 			]
+	var residential_capacity := BasePanelViewModel.safe_float(lot_data, "residential_capacity", 0.0)
+	var residential_people := BasePanelViewModel.safe_float(lot_data, "residential_occupied_people", 0.0)
+	if residential_capacity > 0.0:
+		return "%s/%s pessoas morando" % [
+			_format_count(residential_people),
+			_format_count(residential_capacity)
+		]
 	var generic_total := BasePanelViewModel.safe_float(lot_data, "salary_rent_total_units", 0.0)
 	if generic_total > 0.0:
 		return "%s/%s unidades ocupadas | %s pessoas" % [

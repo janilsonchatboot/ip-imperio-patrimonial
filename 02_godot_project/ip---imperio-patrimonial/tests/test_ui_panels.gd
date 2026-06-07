@@ -777,7 +777,13 @@ func test_lot_view_model_uses_current_building_financials_over_selected_build_op
 		"monthly_revenue": casa.get("monthly_revenue"),
 		"monthly_cost": casa.get("monthly_cost"),
 		"monthly_property_tax": casa.get("monthly_property_tax"),
-		"monthly_income": casa.get("monthly_income")
+		"monthly_income": casa.get("monthly_income"),
+		"residential_capacity": 6.0,
+		"residential_occupied_people": 4.0,
+		"residential_occupancy_rate": 4.0 / 6.0,
+		"salary_rent_total_units": 1.0,
+		"salary_rent_occupied_units": 0.67,
+		"salary_rent_occupied_people": 4.0
 	}
 	var lot_node_data := {
 		"building_text": "Casa Simples",
@@ -792,6 +798,8 @@ func test_lot_view_model_uses_current_building_financials_over_selected_build_op
 	assert_true(income_text.contains("Bruto: %s" % BasePanelViewModelScript.format_money(float(casa.get("monthly_revenue", 0.0)))), "Lote construido deve exibir bruto da Casa Simples atual")
 	assert_true(income_text.contains("Custo: %s" % BasePanelViewModelScript.format_money(expected_casa_cost)), "Custo deve somar utilidades + IPTU da Casa Simples")
 	assert_true(income_text.contains("Líquido: %s/mês" % BasePanelViewModelScript.format_money(float(casa.get("monthly_income", 0.0)))), "Liquido deve ser o aluguel-caixa da Casa Simples")
+	assert_true(income_text.contains("Ocupação: 4/6 pessoas morando"), "Casa simples deve exibir pessoas morando")
+	assert_false(income_text.contains("unidades ocupadas"), "Casa simples nao deve cair no texto generico de unidades")
 	assert_false(income_text.contains("R$ 1.530,00"), "Dropdown Loja Pequena não deve contaminar lote ja construido")
 
 func test_lot_view_model_shows_residential_occupancy_details() -> void:
@@ -1388,6 +1396,12 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 			"monthly_cost": casa.get("monthly_cost"),
 			"monthly_property_tax": casa.get("monthly_property_tax"),
 			"monthly_income": casa.get("monthly_income"),
+			"residential_capacity": 6.0,
+			"residential_occupied_people": 4.0,
+			"residential_occupancy_rate": 4.0 / 6.0,
+			"salary_rent_total_units": 1.0,
+			"salary_rent_occupied_units": 0.67,
+			"salary_rent_occupied_people": 4.0,
 		},
 		{
 			"id": "Lot_00_02_kitnet",
@@ -1448,6 +1462,8 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 	assert_true(content_text.contains("Casa Simples"), "Lista deve exibir Casa Simples")
 	assert_true(content_text.contains("Kitnet Simples"), "Lista deve exibir Kitnet Simples")
 	assert_true(content_text.contains("Loja Pequena"), "Lista deve exibir Loja Pequena")
+	assert_true(content_text.contains("Ocupação: 4/6 pessoas morando"), "Empreendimentos deve exibir pessoas morando em casas")
+	assert_false(content_text.contains("0.67/1 unidades ocupadas"), "Empreendimentos nao deve usar texto generico para casas")
 	assert_true(content_text.contains("Ocupação: 2/6 quartos alugados | 4 pessoas"), "Empreendimentos deve exibir ocupação residencial")
 	assert_true(content_text.contains("Líquido R$ 900,00"), "Lista deve exibir líquido individual da Loja Pequena")
 	assert_true(content_text.contains("Risco 18%"), "Lista deve exibir risco operacional")

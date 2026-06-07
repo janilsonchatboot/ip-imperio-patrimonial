@@ -94,8 +94,10 @@ static func recalculate_participant_asset_revenues(
 			demand_factor = float(salary_rent_data.get("occupancy_rate", demand_factor))
 		var monthly_cost: float = valuation_data["monthly_cost"]
 		var monthly_property_tax: float = valuation_data["monthly_property_tax"]
+		var residential_occupancy_data := _calculate_residential_occupancy_data(asset, building_data, regional_population)
 		if not salary_rent_data.is_empty():
 			monthly_cost = float(salary_rent_data.get("monthly_cost", monthly_cost))
+			residential_occupancy_data = salary_rent_data
 		elif _is_residential_rental_building(building_data):
 			monthly_cost = _calculate_catalog_residential_utilities(asset, building_data, regional_population, monthly_cost)
 		var pass_through_cap_rate: float = float(building_data.get("pass_through_cap_rate", _get_pass_through_cap_rate(building_data)))
@@ -159,6 +161,11 @@ static func recalculate_participant_asset_revenues(
 		asset["monthly_revenue"] = adjusted_revenue
 		asset["monthly_cost"] = monthly_cost
 		asset["monthly_income"] = adjusted_cash_rent
+		if not residential_occupancy_data.is_empty():
+			asset["residential_capacity"] = float(residential_occupancy_data.get("capacity", 0.0))
+			asset["residential_occupied_people"] = float(residential_occupancy_data.get("occupied_people", 0.0))
+			asset["residential_occupancy_rate"] = float(residential_occupancy_data.get("occupancy_rate", 0.0))
+			asset["residential_average_utility_people"] = float(residential_occupancy_data.get("average_utility_people", 0.0))
 		if not salary_rent_data.is_empty():
 			asset["salary_rent_model"] = str(salary_rent_data.get("model", "salary_unit_occupancy"))
 			asset["salary_rent_rate"] = float(salary_rent_data.get("salary_rent_rate", 0.0))
@@ -215,6 +222,11 @@ static func recalculate_participant_asset_revenues(
 				"visual_revenue_factor": visual_revenue_factor,
 				"business_maturity": float(asset.get("business_maturity", 100.0))
 			}
+			if not residential_occupancy_data.is_empty():
+				lot_updates[lot_id]["residential_capacity"] = float(residential_occupancy_data.get("capacity", 0.0))
+				lot_updates[lot_id]["residential_occupied_people"] = float(residential_occupancy_data.get("occupied_people", 0.0))
+				lot_updates[lot_id]["residential_occupancy_rate"] = float(residential_occupancy_data.get("occupancy_rate", 0.0))
+				lot_updates[lot_id]["residential_average_utility_people"] = float(residential_occupancy_data.get("average_utility_people", 0.0))
 			if not salary_rent_data.is_empty():
 				lot_updates[lot_id]["salary_rent_model"] = str(salary_rent_data.get("model", "salary_unit_occupancy"))
 				lot_updates[lot_id]["salary_rent_rate"] = float(salary_rent_data.get("salary_rent_rate", 0.0))
@@ -400,9 +412,9 @@ static func _calculate_salary_based_unit_rent(
 	elif _is_condo_building_id(building_id):
 		people_per_unit = max(1.0, _get_rule_value(rent_rules, "condo_people_per_unit", 3.0))
 	var total_units: float = max(1.0, capacity / people_per_unit)
-	var utility_occupied_units: float = total_units * occupancy_rate
-	var occupied_people: float = utility_occupied_units * people_per_unit
-	var rented_units := utility_occupied_units
+	var occupied_people: float = _calculate_occupied_people(capacity, occupancy_rate)
+	var utility_occupied_units: float = occupied_people / people_per_unit
+	var rented_units := total_units * occupancy_rate
 	if not _is_simple_house_building_id(building_id) and occupied_people > 0.0:
 		rented_units = minf(total_units, ceilf(occupied_people / people_per_unit))
 	var salary_base: float = _get_rule_value(rent_rules, "minimum_salary_base", 1621.0)
@@ -434,10 +446,32 @@ static func _calculate_salary_based_unit_rent(
 		"salary_rent_rate": rent_rate,
 		"total_units": total_units,
 		"occupied_units": _round_to(rented_units, 3),
-		"occupied_people": _round_to(occupied_people, 2),
+		"occupied_people": occupied_people,
 		"people_per_unit": people_per_unit,
 		"monthly_cost": monthly_cost,
 		"utility_occupied_units": _round_to(utility_occupied_units, 3),
+		"capacity": capacity,
+		"average_utility_people": _get_average_utility_people(building_data, people_per_unit),
+		"occupancy_rate": occupancy_rate
+	}
+
+static func _calculate_residential_occupancy_data(
+	asset: Dictionary,
+	building_data: Dictionary,
+	regional_population: Dictionary
+) -> Dictionary:
+	if not _is_residential_rental_building(building_data):
+		return {}
+	var capacity: float = float(building_data.get("residential_capacity", asset.get("residential_capacity", 0.0)))
+	if capacity <= 0.0:
+		return {}
+	var neighborhood_id := str(asset.get("neighborhood_id", ""))
+	var summary: Dictionary = regional_population.get(neighborhood_id, {})
+	var occupancy_rate: float = clampf(float(summary.get("occupancy_rate", 1.0)), 0.0, 1.0)
+	return {
+		"capacity": capacity,
+		"occupied_people": _calculate_occupied_people(capacity, occupancy_rate),
+		"average_utility_people": _get_average_utility_people(building_data, capacity),
 		"occupancy_rate": occupancy_rate
 	}
 
@@ -473,10 +507,16 @@ static func _calculate_catalog_residential_utilities(
 	var neighborhood_id := str(asset.get("neighborhood_id", ""))
 	var summary: Dictionary = regional_population.get(neighborhood_id, {})
 	var occupancy_rate: float = clampf(float(summary.get("occupancy_rate", 1.0)), 0.0, 1.0)
-	var occupied_people: float = capacity * occupancy_rate
+	var occupied_people: float = _calculate_occupied_people(capacity, occupancy_rate)
 	var average_people: float = _get_average_utility_people(building_data, capacity)
 	var usage_factor: float = maxf(occupied_people, 0.0) / maxf(average_people, 1.0)
 	return _round_to(base_monthly_cost * usage_factor, 2)
+
+static func _calculate_occupied_people(capacity: float, occupancy_rate: float) -> float:
+	var raw_people := maxf(capacity, 0.0) * clampf(occupancy_rate, 0.0, 1.0)
+	if raw_people <= 0.0:
+		return 0.0
+	return minf(maxf(round(raw_people), 1.0), maxf(capacity, 1.0))
 
 static func _get_average_utility_people(building_data: Dictionary, fallback: float) -> float:
 	var average_people := float(building_data.get("utility_consumption", 0.0))

@@ -1226,12 +1226,12 @@ func test_asset_revenue_recalculation_uses_salary_based_kitnet_rent():
 	assert_eq(float(first_asset.get("base_monthly_cash_rent", 0.0)), float(kitnet.get("base_monthly_cash_rent", 0.0)))
 	assert_eq(float(second_asset.get("base_monthly_cash_rent", 0.0)), float(kitnet.get("base_monthly_cash_rent", 0.0)))
 	assert_eq(float(second_asset.get("monthly_income", 0.0)), float(first_asset.get("monthly_income", 0.0)))
-	assert_true(abs(float(second_asset.get("monthly_income", 0.0)) - 2626.02) < 0.01)
+	assert_true(abs(float(second_asset.get("monthly_income", 0.0)) - 2188.35) < 0.01)
 	assert_eq(str(second_asset.get("salary_rent_model", "")), "kitnet_salary_occupancy")
-	assert_true(abs(float(second_asset.get("kitnet_occupied_units", 0.0)) - 6.0) < 0.01)
-	assert_true(abs(float(second_asset.get("kitnet_utility_occupied_units", 0.0)) - 5.1) < 0.01)
-	assert_true(abs(float(second_asset.get("kitnet_occupied_people", 0.0)) - 10.2) < 0.01)
-	assert_true(abs(float(second_asset.get("monthly_cost", 0.0)) - 1170.45) < 0.01)
+	assert_true(abs(float(second_asset.get("kitnet_occupied_units", 0.0)) - 5.0) < 0.01)
+	assert_true(abs(float(second_asset.get("kitnet_utility_occupied_units", 0.0)) - 5.0) < 0.01)
+	assert_true(abs(float(second_asset.get("kitnet_occupied_people", 0.0)) - 10.0) < 0.01)
+	assert_true(abs(float(second_asset.get("monthly_cost", 0.0)) - 1147.5) < 0.01)
 	assert_true(abs(float(second_asset.get("monthly_revenue", 0.0)) - (float(second_asset.get("monthly_income", 0.0)) + float(second_asset.get("monthly_cost", 0.0)) + float(second_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 
 func test_kitnet_rent_uses_minimum_salary_growth_and_occupancy_rate():
@@ -1322,6 +1322,7 @@ func test_house_utilities_follow_people_count_without_changing_rent_rule():
 	var asset_two: Dictionary = (result_two.get("participant", {}).get("assets", [])[0] as Dictionary)
 	assert_true(abs(float(asset_two.get("monthly_cost", 0.0)) - 270.0) < 0.01)
 	assert_true(abs(float(asset_two.get("monthly_income", 0.0)) - 162.10) < 0.01)
+	assert_true(abs(float(asset_two.get("residential_occupied_people", 0.0)) - 2.0) < 0.01)
 
 	var regional_four_people := {
 		"nova_esperanca": {
@@ -1346,6 +1347,32 @@ func test_house_utilities_follow_people_count_without_changing_rent_rule():
 	var asset_four: Dictionary = (result_four.get("participant", {}).get("assets", [])[0] as Dictionary)
 	assert_true(abs(float(asset_four.get("monthly_cost", 0.0)) - 540.0) < 0.01)
 	assert_true(abs(float(asset_four.get("monthly_income", 0.0)) - 324.20) < 0.01)
+	assert_true(abs(float(asset_four.get("residential_occupied_people", 0.0)) - 4.0) < 0.01)
+
+	var regional_one_person := {
+		"nova_esperanca": {
+			"occupancy_rate": 0.20,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"urban_growth_score": 0.0,
+			"jobs_balance": 0,
+			"decay_score": 0.0
+		}
+	}
+	var result_one: Dictionary = AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		participant,
+		GameState.building_types,
+		regional_one_person,
+		GameState.get_demand_rules(),
+		GameState.rent_rules,
+		GameState.get_occupancy_rules(),
+		true,
+		1
+	)
+	var asset_one: Dictionary = (result_one.get("participant", {}).get("assets", [])[0] as Dictionary)
+	assert_true(abs(float(asset_one.get("monthly_cost", 0.0)) - 135.0) < 0.01)
+	assert_true(abs(float(asset_one.get("monthly_income", 0.0)) - 97.26) < 0.01)
+	assert_true(abs(float(asset_one.get("residential_occupied_people", 0.0)) - 1.0) < 0.01)
 
 func test_kitnet_rent_counts_whole_rented_unit_but_utilities_follow_people():
 	var kitnet: Dictionary = GameState.get_building_data("kitnet_1_andar")

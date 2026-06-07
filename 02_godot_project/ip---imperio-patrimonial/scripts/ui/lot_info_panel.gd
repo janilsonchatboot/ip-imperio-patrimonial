@@ -458,6 +458,13 @@ func _get_lot_occupancy_text(building_type: String) -> String:
 				_format_count(condo_total),
 				_format_count(condo_people)
 			]
+	var residential_capacity := _get_lot_float("residential_capacity", 0.0)
+	var residential_people := _get_lot_float("residential_occupied_people", 0.0)
+	if residential_capacity > 0.0:
+		return "%s/%s pessoas morando" % [
+			_format_count(residential_people),
+			_format_count(residential_capacity)
+		]
 	var generic_total := _get_lot_float("salary_rent_total_units", 0.0)
 	if generic_total > 0.0:
 		return "%s/%s unidades ocupadas | %s pessoas" % [
