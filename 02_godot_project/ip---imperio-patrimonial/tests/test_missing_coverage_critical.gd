@@ -42,12 +42,17 @@ func test_01_residential_iptu_consistent_across_terrain_and_construction():
 		"visual_state": "terreno_vazio"
 	}
 	
+	# Criar um participante para a construção
+	var participant := Participant.create_player(500000.0, 0.0, 500000.0)
+	
 	# Simular construção no lote usando TerrainProcessor
 	var construct_result := TerrainProcessor.construct_on_lot(
 		lot,
+		building_data,
 		building_id,
-		{},  # map_lots (empty for unit test)
-		GameState.building_types
+		participant,
+		"player",
+		"Ano 1, Mês 1, Dia 1"
 	)
 	
 	assert_true(bool(construct_result.get("ok")))
@@ -350,7 +355,7 @@ func test_04_location_fit_and_revenue_factor_no_duplication():
 	# Ganho total: não deve ser *n², deve ser composição linear/suave
 	# (fit afeta valorização do imóvel; demand afeta receita)
 	# Garantir que ganho não explode
-	var total_gain := (location_valuation - 1.0) + (revenue_factor - 1.0)
+	var total_gain: float = (location_valuation - 1.0) + (revenue_factor - 1.0)
 	assert_true(total_gain < 2.0,
 		"Ganho total de fit + revenue não deve ser > 2x (evitar buff duplo): %f" % total_gain)
 
