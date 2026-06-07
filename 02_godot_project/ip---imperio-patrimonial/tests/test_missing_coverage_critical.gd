@@ -58,10 +58,14 @@ func test_01_residential_iptu_consistent_across_terrain_and_construction():
 	
 	assert_true(bool(construct_result.get("ok")))
 	var lot_after_construct = construct_result.get("lot", lot)
+	var sale_market_value := float(lot_after_construct.get("sale_market_value", 0.0))
+	var expected_tax := sale_market_value * 0.006 / 12.0
 	
 	# O lote deve ter IPTU recalculado de acordo com a fórmula residencial (0,6% ao ano = 0,006)
 	var monthly_tax_from_terrain := float(lot_after_construct.get("monthly_property_tax", 0.0))
 	assert_true(monthly_tax_from_terrain > 0.0, "Lote deve ter IPTU após construção")
+	assert_almost_eq(monthly_tax_from_terrain, expected_tax, 0.01,
+		"IPTU no TerrainProcessor deve usar valor de venda atual: %f esperado %f" % [monthly_tax_from_terrain, expected_tax])
 	
 	# Agora simular a receita do ativo através do processor de receitas
 	var updated_participant = construct_result.get("participant", participant)
@@ -71,12 +75,14 @@ func test_01_residential_iptu_consistent_across_terrain_and_construction():
 		"id": "%s_%s" % [lot_id, building_id],
 		"type": "building",
 		"building_type": building_id,
-		"landplot_id": lot_id,
-		"neighborhood_id": "nova_esperanca",
-		"market_value": catalog_market_value,
-		"base_market_value": catalog_market_value,
-		"location_class": "C"
-	}
+			"landplot_id": lot_id,
+			"neighborhood_id": "nova_esperanca",
+			"market_value": catalog_market_value,
+			"base_market_value": catalog_market_value,
+			"taxable_market_value": sale_market_value,
+			"sale_market_value": sale_market_value,
+			"location_class": "C"
+		}
 	
 	var regional_pop := {
 		"nova_esperanca": {
@@ -97,13 +103,12 @@ func test_01_residential_iptu_consistent_across_terrain_and_construction():
 	var monthly_tax_from_valuation := float(valuation.get("monthly_property_tax", 0.0))
 	assert_true(monthly_tax_from_valuation > 0.0, "Valuation processor deve calcular IPTU")
 	
-	# Para residencial sem crescimento urbano (valuation_factor = 1.0), IPTU deve ser:
-	# taxable_value = market_value = 225.000
+	# Para residencial, IPTU deve usar o valor de venda atual do imovel:
+	# taxable_value = sale_market_value
 	# annual_rate = 0,006 (residencial)
-	# monthly = 225.000 * 0,006 / 12 = 112,5
-	var expected_tax := catalog_market_value * 0.006 / 12.0
+	# monthly = sale_market_value * 0,006 / 12
 	assert_almost_eq(monthly_tax_from_valuation, expected_tax, 0.01,
-		"IPTU residencial deve ser 0,6% ao ano: %f (esperado: %f)" % [monthly_tax_from_valuation, expected_tax])
+		"IPTU residencial deve ser 0,6%% ao ano sobre valor de venda: %f esperado %f" % [monthly_tax_from_valuation, expected_tax])
 
 # ============================================================================
 # TESTE 2: BusinessOperationProcessor com múltiplos empreendimentos em risco crítico
