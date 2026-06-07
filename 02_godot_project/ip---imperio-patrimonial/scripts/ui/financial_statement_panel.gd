@@ -525,7 +525,7 @@ func _add_entry_item(entry: Dictionary) -> void:
 
 # ─── Filtro ────────────────────────────────────────────────
 
-func _on_filter_selected(filter_val: int, btn: Button) -> void:
+func _on_filter_selected(filter_val: int, _btn: Button) -> void:
 	_current_filter = filter_val
 	_refresh()
 

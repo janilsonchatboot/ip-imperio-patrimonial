@@ -11,18 +11,18 @@
   },
   {
     "id": "residential_property_tax_weak_annual_rate",
-    "description": "IPTU anual residencial em bairros fracos dividido em 12 parcelas",
+    "description": "IPTU anual residencial sobre valor de venda dividido em 12 parcelas",
     "value": 0.006
   },
   {
     "id": "residential_property_tax_mid_annual_rate",
-    "description": "IPTU anual residencial em bairros medios dividido em 12 parcelas",
-    "value": 0.008
+    "description": "IPTU anual residencial sobre valor de venda dividido em 12 parcelas",
+    "value": 0.006
   },
   {
     "id": "residential_property_tax_strong_annual_rate",
-    "description": "IPTU anual residencial em bairros melhores dividido em 12 parcelas",
-    "value": 0.01
+    "description": "IPTU anual residencial sobre valor de venda dividido em 12 parcelas",
+    "value": 0.006
   },
   {
     "id": "commercial_property_tax_weak_annual_rate",

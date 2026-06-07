@@ -24,7 +24,7 @@ No MVP atual, utilidades são custo operacional mensal do ativo. IPTU foi separa
 
 - Residenciais por salário: utilidades entram no bruto operacional; IPTU fica como conta/custo separado.
 - Comércios, hotéis, pousadas e negócios até nível 3: utilidades são custo operacional; IPTU não é comprimido nesse custo.
-- IPTU usa valor do ativo, categoria e classe do bairro, com alíquota anual dividida em 12 parcelas mensais.
+- IPTU residencial usa o valor de venda atual do imóvel, com alíquota anual de 0,6% dividida em 12 parcelas mensais.
 
 Quando o sistema completo de utilidades for implementado, esse agregado deve ser aberto em energia, água, saneamento, telecom, gás e coleta, preservando a régua econômica definida acima.
 

@@ -231,8 +231,33 @@ def test_neighborhood_class_price_anchors():
     assert prices_by_class["D"] == {Decimal("3440")}
 
 
-def test_property_types_csv_rent_uses_one_percent_rule():
-    """Validar regra de aluguel-caixa mensal de 1% para todos os imóveis"""
+def _quantize_money(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"))
+
+
+def _is_salary_based_residential(row: dict[str, str]) -> bool:
+    return row["id"] == "casa_simples" or row["id"].startswith("kitnet") or row["id"].startswith("condominio")
+
+
+def _salary_based_residential_rent(row: dict[str, str], rent_rules: dict[str, Decimal]) -> Decimal:
+    salary_base = rent_rules["minimum_salary_base"]
+    building_id = row["id"]
+    capacity = Decimal(row["residential_capacity"])
+    if building_id == "casa_simples":
+        rent_rate = rent_rules["simple_house_salary_rent_rate"]
+        people_per_unit = max(Decimal("1"), capacity)
+    elif building_id.startswith("condominio"):
+        rent_rate = rent_rules["condo_salary_rent_rate"]
+        people_per_unit = max(Decimal("1"), rent_rules["condo_people_per_unit"])
+    else:
+        rent_rate = rent_rules["kitnet_salary_rent_rate"]
+        people_per_unit = max(Decimal("1"), rent_rules["kitnet_people_per_unit"])
+    total_units = max(Decimal("1"), capacity / people_per_unit)
+    return _quantize_money(total_units * salary_base * rent_rate)
+
+
+def test_property_types_csv_rent_uses_current_rent_rules():
+    """Validar regra atual de aluguel-caixa: residencial por salario, demais por CSV"""
     columns, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
 
     assert "upt_cost" in columns
@@ -245,8 +270,9 @@ def test_property_types_csv_rent_uses_one_percent_rule():
     assert "initial_maturity" in columns
     assert len(rows) >= 10
     _, tax_rows = read_csv_rows(BALANCE_DATA_DIR / "tax_rules.csv")
+    _, rent_rule_rows = read_csv_rows(BALANCE_DATA_DIR / "rent_rules.csv")
     tax_rules = {row["id"]: Decimal(row["value"]) for row in tax_rows}
-    property_tax_rate = tax_rules["property_tax_rate"]
+    rent_rules = {row["id"]: Decimal(row["value"]) for row in rent_rule_rows}
     for row in rows:
         construction_cost = Decimal(row["construction_cost"])
         value = Decimal(row["base_class_b_value"])
@@ -258,13 +284,15 @@ def test_property_types_csv_rent_uses_one_percent_rule():
         assert construction_cost > 0
         assert construction_cost < value
         assert rent_rate == Decimal("0.01")
-        assert rent == (construction_cost * rent_rate).quantize(Decimal("0.01"))
-        cap_rate = Decimal("0.70") if row["category"] in {"commercial", "tourism", "hotel", "business"} and int(row["asset_level"]) <= 3 else Decimal("0.55")
-        pass_through_total = (
-            value * Decimal(row["monthly_cost_rate"])
-            + value * property_tax_rate
-        )
-        assert pass_through_total <= rent * cap_rate
+        if _is_salary_based_residential(row):
+            assert rent == _salary_based_residential_rent(row, rent_rules)
+        else:
+            assert rent > 0
+        if row["category"] == "residential":
+            assert Decimal(row["monthly_cost_rate"]) == Decimal("0.0012")
+            assert tax_rules["residential_property_tax_weak_annual_rate"] == Decimal("0.006")
+            assert tax_rules["residential_property_tax_mid_annual_rate"] == Decimal("0.006")
+            assert tax_rules["residential_property_tax_strong_annual_rate"] == Decimal("0.006")
 
     by_id = {row["id"]: row for row in rows}
     assert by_id["loja_pequena"]["business_size"] == "pequeno"
@@ -335,23 +363,25 @@ def test_monthly_dividend_average_formula():
 
 
 def test_60_month_property_simulation():
-    """Simular 60 meses de aluguel-caixa de um imóvel simples"""
+    """Simular 60 meses de aluguel-caixa de uma Casa Simples"""
     _, rows = read_csv_rows(BALANCE_DATA_DIR / "property_types.csv")
+    _, rent_rule_rows = read_csv_rows(BALANCE_DATA_DIR / "rent_rules.csv")
     casa_simples = next(row for row in rows if row["id"] == "casa_simples")
+    rent_rules = {row["id"]: Decimal(row["value"]) for row in rent_rule_rows}
 
-    market_value = Decimal(casa_simples["base_class_b_value"])
-    construction_cost = Decimal(casa_simples["construction_cost"])
+    sale_market_value = Decimal("90186.00")
     monthly_rent = Decimal(casa_simples["base_monthly_rent"])
-    monthly_cost = market_value * Decimal(casa_simples["monthly_cost_rate"])
-    monthly_property_tax = market_value * Decimal("0.0001")
+    monthly_cost = Decimal("270.00")
+    monthly_property_tax = sale_market_value * Decimal("0.006") / Decimal("12")
     gross_monthly_rent = monthly_rent + monthly_cost + monthly_property_tax
     net_monthly_income = gross_monthly_rent - monthly_cost - monthly_property_tax
     accumulated_cash = net_monthly_income * Decimal("60")
 
-    assert monthly_rent == (construction_cost * Decimal("0.01")).quantize(Decimal("0.01"))
-    assert (monthly_cost + monthly_property_tax) <= monthly_rent * Decimal("0.55")
-    assert net_monthly_income.quantize(Decimal("0.01")) == Decimal("850.00")
-    assert accumulated_cash.quantize(Decimal("0.01")) == Decimal("51000.00")
+    assert monthly_rent == _salary_based_residential_rent(casa_simples, rent_rules)
+    assert monthly_cost.quantize(Decimal("0.01")) == Decimal("270.00")
+    assert monthly_property_tax.quantize(Decimal("0.01")) == Decimal("45.09")
+    assert net_monthly_income.quantize(Decimal("0.01")) == Decimal("486.30")
+    assert accumulated_cash.quantize(Decimal("0.01")) == Decimal("29178.00")
 
 
 def test_upt_map_share_formula_and_building_fit():

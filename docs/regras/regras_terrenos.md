@@ -128,8 +128,8 @@ Consumo varia por tipo, porte, nível, ocupação, região, eficiência e qualid
 
 - Ativos que geram lucro usam como referência: valor de venda = lucro anual líquido x 5.
 - Imóveis usam fórmula de aluguel do próprio tipo: casa simples, kitnets e condomínios simples são ancorados no salário mínimo base; outros imóveis ainda podem usar base mensal de catálogo enquanto não tiverem fórmula específica.
-- O bruto operacional residencial por salário soma aluguel-caixa líquido e utilidades repassadas; IPTU permanece como conta/custo fiscal separado.
-- IPTU é anual sobre valor do ativo e parcelado mensalmente. Residenciais usam 0,6% ao ano em bairros fracos (`C`/`D`), 0,8% em bairros médios (`B`) e 1,0% em bairros melhores (`A`/`S`). Comerciais, turismo, hotelaria e negócios usam 2,0%, 2,5% e 3,0% ao ano nas mesmas faixas.
+- O bruto operacional residencial por salário soma aluguel-caixa líquido, utilidades repassadas e IPTU como custo fiscal do proprietário.
+- IPTU residencial é anual sobre o valor de venda atual e parcelado mensalmente: 0,6% ao ano dividido por 12. O valor de venda já soma terreno + construção + valorização ou desvalorização do bairro/área. Comerciais, turismo, hotelaria e negócios usam 2,0%, 2,5% e 3,0% ao ano por faixa de bairro.
 - Utilidades não comprimem mais o IPTU. Comércios, hotéis, pousadas e negócios mantêm utilidades operacionais próprias, mas o IPTU segue a regra fiscal por valor do ativo.
 - Hotéis, pousadas e imóveis sensíveis a turismo usam essa base de 1%, mas têm renda efetiva ajustada por ocupação, sazonalidade, demanda e gestão.
 - Hotéis, condomínios e prédios com várias unidades usam cálculo próprio com unidades, ocupação, diária/aluguel, custos, vacância, sazonalidade, lucro líquido, localização e gestão.

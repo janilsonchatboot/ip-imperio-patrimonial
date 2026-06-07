@@ -103,15 +103,19 @@ static func recalculate_participant_asset_revenues(
 			monthly_property_tax = property_costs["monthly_property_tax"]
 			pass_through_cap_rate = property_costs["pass_through_cap_rate"]
 			cost_model = property_costs["cost_model"]
-		var adjusted_revenue := _round_to(adjusted_cash_rent + monthly_cost + monthly_property_tax, 2)
-		if not salary_rent_data.is_empty():
-			adjusted_revenue = _round_to(adjusted_cash_rent + monthly_cost, 2)
 		var land_market_value_for_asset: float = float(asset.get("land_market_value", 0.0))
 		var sale_market_value_for_asset: float = (
 			round(land_market_value_for_asset + adjusted_market_value)
 			if land_market_value_for_asset > 0.0
 			else round(taxable_market_value)
 		)
+		monthly_property_tax = RealEstateValuationProcessor.calculate_monthly_property_tax(
+			asset,
+			building_data,
+			sale_market_value_for_asset,
+			tax_rules
+		)
+		var adjusted_revenue := _round_to(adjusted_cash_rent + monthly_cost + monthly_property_tax, 2)
 
 		asset["base_market_value"] = base_market_value
 		asset["market_value"] = adjusted_market_value
