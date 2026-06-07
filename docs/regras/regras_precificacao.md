@@ -26,15 +26,19 @@ O valor patrimonial de terreno/imóvel deve variar principalmente pelo estado do
 O aluguel-caixa depende do tipo de imóvel:
 
 - Casa simples: 30% do salário mínimo base do ano, ajustado pela ocupação regional.
-- Kitnets: unidades ocupadas × 27% do salário mínimo base do ano.
-- Condomínios simples: apartamentos ocupados × 52% do salário mínimo base do ano.
+- Kitnets: unidades alugadas inteiras × 27% do salário mínimo base do ano.
+- Condomínios simples: apartamentos alugados inteiros × 52% do salário mínimo base do ano.
 - Demais imóveis residenciais ainda podem usar a regra de aluguel-caixa do catálogo enquanto não receberem fórmula própria.
+
+Unidade/apartamento alugado conta inteiro para aluguel mesmo com ocupação parcial de moradores. Exemplo: uma kitnet com 1 morador paga 1 aluguel de kitnet, não metade do aluguel; a utilidade pode ser menor porque acompanha consumo equivalente.
 
 O bruto operacional exibido para imóveis residenciais por salário soma aluguel líquido + utilidades repassadas. IPTU permanece como conta/custo separado do proprietário.
 
 ## IPTU
 
 IPTU é uma regra fiscal própria, calculada sobre o valor de venda atual do imóvel, não sobre custo de obra nem caixa do jogador. O valor de venda já inclui terreno + construção + valorização ou desvalorização do bairro/área. A alíquota é anual e o pagamento é distribuído em 12 parcelas mensais.
+
+O valor do IPTU não muda a cada recálculo mensal. Na virada de ano, o jogo reavalia o valor de venda atual do imóvel, calcula o IPTU anual pela alíquota vigente e fixa a nova parcela mensal para os 12 meses daquele ano fiscal. Valorização ou desvalorização ocorrida durante o ano só afeta o IPTU na próxima virada anual.
 
 Residencial:
 

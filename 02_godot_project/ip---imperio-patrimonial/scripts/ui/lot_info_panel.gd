@@ -236,15 +236,17 @@ func _refresh() -> void:
 	)
 	build_type_option.disabled = not can_build_lot and not has_completed_building
 
-	var building_data: Dictionary = GameState.get_building_data(selected_building_type)
-	var building_cost: float = building_data.get("cost", 0.0)
-	var building_upt_cost: int = int(building_data.get("upt_cost", 0))
-	var revenue: float = _get_lot_float("monthly_revenue", building_data.get("monthly_revenue", 0.0))
-	var monthly_cost: float = _get_lot_float("monthly_cost", building_data.get("monthly_cost", 0.0))
-	var monthly_property_tax: float = _get_lot_float("monthly_property_tax", building_data.get("monthly_property_tax", 0.0))
+	var selected_building_data: Dictionary = GameState.get_building_data(selected_building_type)
+	var financial_building_type := current_building_type if has_completed_building else selected_building_type
+	var financial_building_data: Dictionary = GameState.get_building_data(financial_building_type)
+	var building_cost: float = selected_building_data.get("cost", 0.0)
+	var building_upt_cost: int = int(selected_building_data.get("upt_cost", 0))
+	var revenue: float = _get_lot_float("monthly_revenue", financial_building_data.get("monthly_revenue", 0.0))
+	var monthly_cost: float = _get_lot_float("monthly_cost", financial_building_data.get("monthly_cost", 0.0))
+	var monthly_property_tax: float = _get_lot_float("monthly_property_tax", financial_building_data.get("monthly_property_tax", 0.0))
 	var total_monthly_cost := monthly_cost + monthly_property_tax
-	var income: float = _get_lot_float("monthly_income", building_data.get("monthly_income", 0.0))
-	var building_name: String = building_data.get("name", "Desconhecido")
+	var income: float = _get_lot_float("monthly_income", financial_building_data.get("monthly_income", 0.0))
+	var building_name: String = selected_building_data.get("name", "Desconhecido")
 	var lot_group_preview: Dictionary = {}
 	if can_build_lot:
 		lot_group_preview = GameState.get_building_lot_group_preview(lot_id, selected_building_type)
@@ -254,7 +256,7 @@ func _refresh() -> void:
 		reform_group_preview = GameState.get_reform_lot_group_preview(lot_id, selected_building_type)
 		reform_cost = GameState.get_reform_cost(lot_id, selected_building_type)
 
-	var location_fit := GameState.get_lot_building_location_fit(lot_id, selected_building_type)
+	var location_fit := GameState.get_lot_building_location_fit(lot_id, financial_building_type)
 	var fit_text := "Adequação: %s | Receita x%.2f | Val. x%.2f" % [
 		str(location_fit.get("label", "Neutro")),
 		float(location_fit.get("revenue_factor", 1.0)),
@@ -266,14 +268,19 @@ func _refresh() -> void:
 	if not fit_reason.is_empty():
 		fit_text = "%s\nMotivo: %s" % [fit_text, fit_reason]
 
-	income_label.text = "Vocação: %s\nZona: %s\n%s\nBruto: R$ %.2f\nCusto: R$ %.2f\nLíquido: R$ %.2f/mês" % [
+	var occupancy_text := _get_lot_occupancy_text(current_building_type)
+	income_label.text = "Vocação: %s\nZona: %s\n%s\nBruto: R$ %.2f\nCusto: R$ %.2f (Util. R$ %.2f + IPTU R$ %.2f)\nLíquido: R$ %.2f/mês" % [
 		regional_vocation,
 		zone,
 		fit_text,
 		revenue,
 		total_monthly_cost,
+		monthly_cost,
+		monthly_property_tax,
 		income
 	]
+	if not occupancy_text.is_empty():
+		income_label.text = "%s\nOcupação: %s" % [income_label.text, occupancy_text]
 	if status == "blocked":
 		income_label.text = "Vocação: %s\nZona: %s\nÁrea aguardando liberação do Império" % [regional_vocation, zone]
 	elif building_text == "Nenhuma":
@@ -403,28 +410,67 @@ func _translate_status(status: String) -> String:
 			return status
 
 func _get_lot_string(key: String, fallback: String = "") -> String:
-	if selected_lot == null:
-		return fallback
-	var value: Variant = selected_lot.get(key)
+	var value: Variant = _get_lot_value(key)
 	if value == null:
 		return fallback
 	return str(value)
 
 func _get_lot_int(key: String, fallback: int = 0) -> int:
-	if selected_lot == null:
-		return fallback
-	var value: Variant = selected_lot.get(key)
+	var value: Variant = _get_lot_value(key)
 	if value == null:
 		return fallback
 	return int(value)
 
 func _get_lot_float(key: String, fallback: float = 0.0) -> float:
-	if selected_lot == null:
-		return fallback
-	var value: Variant = selected_lot.get(key)
+	var value: Variant = _get_lot_value(key)
 	if value == null:
 		return fallback
 	return float(value)
+
+func _get_lot_value(key: String) -> Variant:
+	if selected_lot == null:
+		return null
+	var lot_id_value: Variant = selected_lot.get("lot_id")
+	if lot_id_value != null:
+		var lot_state := GameState.get_lot_state(str(lot_id_value))
+		if not lot_state.is_empty() and lot_state.has(key):
+			return lot_state.get(key)
+	return selected_lot.get(key)
+
+func _get_lot_occupancy_text(building_type: String) -> String:
+	if building_type.begins_with("kitnet"):
+		var kitnet_total := _get_lot_float("kitnet_total_units", _get_lot_float("salary_rent_total_units", 0.0))
+		var kitnet_occupied := _get_lot_float("kitnet_occupied_units", _get_lot_float("salary_rent_occupied_units", 0.0))
+		var kitnet_people := _get_lot_float("kitnet_occupied_people", _get_lot_float("salary_rent_occupied_people", 0.0))
+		if kitnet_total > 0.0:
+			return "%s/%s quartos alugados | %s pessoas" % [
+				_format_count(kitnet_occupied),
+				_format_count(kitnet_total),
+				_format_count(kitnet_people)
+			]
+	if building_type.begins_with("condominio"):
+		var condo_total := _get_lot_float("condo_total_apartments", _get_lot_float("salary_rent_total_units", 0.0))
+		var condo_occupied := _get_lot_float("condo_occupied_apartments", _get_lot_float("salary_rent_occupied_units", 0.0))
+		var condo_people := _get_lot_float("condo_occupied_people", _get_lot_float("salary_rent_occupied_people", 0.0))
+		if condo_total > 0.0:
+			return "%s/%s apartamentos alugados | %s pessoas" % [
+				_format_count(condo_occupied),
+				_format_count(condo_total),
+				_format_count(condo_people)
+			]
+	var generic_total := _get_lot_float("salary_rent_total_units", 0.0)
+	if generic_total > 0.0:
+		return "%s/%s unidades ocupadas | %s pessoas" % [
+			_format_count(_get_lot_float("salary_rent_occupied_units", 0.0)),
+			_format_count(generic_total),
+			_format_count(_get_lot_float("salary_rent_occupied_people", 0.0))
+		]
+	return ""
+
+func _format_count(value: float) -> String:
+	if is_equal_approx(value, round(value)):
+		return "%d" % int(round(value))
+	return "%.1f" % value
 
 func _get_construction_progress_percent(total_days: int, remaining_days: int) -> int:
 	if total_days <= 0:

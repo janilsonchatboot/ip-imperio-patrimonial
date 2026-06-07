@@ -439,6 +439,32 @@ func test_npc_monthly_cycle_applies_partial_bill_payment():
 	assert_true(bool(bills[0].get("paid", false)), "Conta priorizada foi paga")
 	assert_false(bool(bills[1].get("paid", false)), "Conta restante continua pendente")
 
+func test_npc_monthly_cycle_uses_asset_monthly_property_tax_like_player():
+	var npc := Participant.create_npc("npc_test", "NPC Teste", 0.0, "conservador")
+	npc = Participant.add_asset(npc, {
+		"id": "asset_iptu_npc",
+		"type": "building",
+		"market_value": 1000000.0,
+		"taxable_market_value": 1000000.0,
+		"monthly_property_tax": 45.0,
+		"property_tax_year": 1
+	})
+	var tax_rules := {
+		"property_tax_rate": {"id": "property_tax_rate", "description": "IPTU mensal legado", "value": 0.0003},
+		"income_tax_rate": {"id": "income_tax_rate", "description": "IR", "value": 0.10},
+		"tax_free_threshold": {"id": "tax_free_threshold", "description": "Limite isencao", "value": 5000.0}
+	}
+
+	var result := MonthlyCycleProcessor.process_single_npc_monthly_cycle(npc, tax_rules, 2, 1, "Ano 1, Mês 2, Dia 1")
+	var property_tax_bill := {}
+	for bill in result.get("new_bills", []):
+		if str(bill.get("type", "")) == "property_tax":
+			property_tax_bill = bill
+			break
+
+	assert_false(property_tax_bill.is_empty(), "NPC com ativo tributavel deve gerar IPTU")
+	assert_almost_eq(float(property_tax_bill.get("amount", 0.0)), 45.0, 0.01, "NPC deve usar a parcela anual fixa do ativo, igual ao jogador")
+
 func test_monthly_cycle_processor_player_generates_pending_bills_and_income():
 	var participant := Participant.create_player(1000.0, 250.0, 1000.0)
 	var tax_rules := {
@@ -930,6 +956,70 @@ func test_game_state_year_cycle_emits_event_and_keeps_monthly_processing():
 	GameState.current_month = original_month
 	GameState.current_year = original_year
 	GameState.player = original_player
+
+func test_game_state_year_turn_reassesses_iptu_before_january_bill():
+	var original_player := GameState.player.duplicate(true)
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	var original_day := GameState.current_day
+	var original_month := GameState.current_month
+	var original_year := GameState.current_year
+	var original_autosave := GameState.autosave_enabled
+
+	GameState.autosave_enabled = false
+	GameState.player = Participant.create_player(500000.0, 0.0, 500000.0)
+	GameState.map_lots = {}
+	GameState.regional_population = {}
+	GameState.ensure_map_lots_initialized()
+	GameState.pay_player_pending_bills()
+
+	var lot_id := "Lot_00_00"
+	assert_true(bool(GameState.purchase_lot(lot_id).get("ok")))
+	assert_true(bool(GameState.construct_on_lot(lot_id, "casa_simples").get("ok")))
+
+	var stale_monthly_property_tax := 1.0
+	var assets: Array = GameState.player.get("assets", [])
+	for index in range(assets.size()):
+		if typeof(assets[index]) != TYPE_DICTIONARY:
+			continue
+		var asset: Dictionary = (assets[index] as Dictionary).duplicate(true)
+		if str(asset.get("landplot_id", "")) != lot_id:
+			continue
+		asset["monthly_property_tax"] = stale_monthly_property_tax
+		asset["property_tax_year"] = 1
+		asset["annual_property_tax_base_value"] = 1000.0
+		asset["annual_property_tax_amount"] = stale_monthly_property_tax * 12.0
+		assets[index] = asset
+	GameState.player["assets"] = assets
+	GameState.player = Participant.refresh_financials(GameState.player)
+	var stale_lot: Dictionary = GameState.get_lot_state(lot_id).duplicate(true)
+	stale_lot["monthly_property_tax"] = stale_monthly_property_tax
+	stale_lot["property_tax_year"] = 1
+	stale_lot["annual_property_tax_base_value"] = 1000.0
+	stale_lot["annual_property_tax_amount"] = stale_monthly_property_tax * 12.0
+	GameState.map_lots[lot_id] = stale_lot
+
+	GameState.current_day = 30
+	GameState.current_month = 12
+	GameState.current_year = 1
+	var result := GameState.advance_day()
+	var updated_lot := GameState.get_lot_state(lot_id)
+	var reassessed_monthly_property_tax := float(updated_lot.get("monthly_property_tax", 0.0))
+	var bills_total := GameState.get_player_pending_bills_total()
+
+	assert_true(bool(result.get("month_changed", false)))
+	assert_true(bool(result.get("year_changed", false)))
+	assert_true(reassessed_monthly_property_tax > stale_monthly_property_tax, "Virada anual deve recalcular IPTU antes da conta de janeiro")
+	assert_eq(int(updated_lot.get("property_tax_year", 0)), 2)
+	assert_almost_eq(float(bills_total.get("by_type", {}).get("property_tax", 0.0)), reassessed_monthly_property_tax, 0.01, "Conta de janeiro deve usar IPTU reavaliado do novo ano")
+
+	GameState.autosave_enabled = original_autosave
+	GameState.current_day = original_day
+	GameState.current_month = original_month
+	GameState.current_year = original_year
+	GameState.player = original_player
+	GameState.map_lots = original_map_lots
+	GameState.regional_population = original_regional_population
 
 func test_game_state_snapshot_and_save_load_roundtrip():
 	var path := "user://test_core_save.json"

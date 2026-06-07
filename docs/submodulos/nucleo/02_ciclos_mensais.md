@@ -403,7 +403,8 @@ Regras vigentes:
 - Nível 1 usa R$ 1.621,00.
 - Níveis 2 e 3 aumentam 30% por nível.
 - Níveis 4 e 5 aumentam 50% por nível.
-- IPTU (`property_tax`) usa somente a base imobiliária tributável.
+- IPTU (`property_tax`) usa somente ativos imobiliários tributáveis.
+- A conta mensal usa a soma de `monthly_property_tax` dos ativos, recalculada na virada anual e fixa durante os 12 meses do ano fiscal.
 - Sem ativo imobiliário tributável, não há IPTU.
 
 ```gdscript

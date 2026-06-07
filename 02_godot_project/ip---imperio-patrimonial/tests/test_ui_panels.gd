@@ -13,6 +13,7 @@ const BillsManagementDialog := preload("res://scripts/ui/bills_management_dialog
 const FinancialStatementPanel := preload("res://scripts/ui/financial_statement_panel.gd")
 const PortfolioPanel := preload("res://scripts/ui/portfolio_panel.gd")
 const VentureReturnsPanel := preload("res://scripts/ui/venture_returns_panel.gd")
+const LotInfoPanel := preload("res://scripts/ui/lot_info_panel.gd")
 const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
 const NPCPanel := preload("res://scripts/ui/npc_panel.gd")
 const NPCDetailDialog := preload("res://scripts/ui/npc_detail_dialog.gd")
@@ -30,6 +31,12 @@ const BasePanelViewModelScript := preload("res://scripts/ui/viewmodels/base_pane
 const LotPanelViewModelScript := preload("res://scripts/ui/viewmodels/lot_panel_view_model.gd")
 const NPCPanelViewModelScript := preload("res://scripts/ui/viewmodels/npc_panel_view_model.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
+
+class FakeLotForInfoPanel:
+	extends Node
+	var lot_id := ""
+	var monthly_cost := 511.21
+	var monthly_property_tax := 64.92
 
 func _event_history_has(event_name: String) -> bool:
 	for event: Dictionary in EventBus.get_event_history():
@@ -787,6 +794,62 @@ func test_lot_view_model_uses_current_building_financials_over_selected_build_op
 	assert_true(income_text.contains("Líquido: %s/mês" % BasePanelViewModelScript.format_money(float(casa.get("monthly_income", 0.0)))), "Liquido deve ser o aluguel-caixa da Casa Simples")
 	assert_false(income_text.contains("R$ 1.530,00"), "Dropdown Loja Pequena não deve contaminar lote ja construido")
 
+func test_lot_view_model_shows_residential_occupancy_details() -> void:
+	var kitnet := GameState.get_building_data("kitnet_simples")
+	var lot_data := {
+		"lot_id": "Lot_KIT_UI",
+		"price": 50000.0,
+		"status": "owned",
+		"owner_id": "player",
+		"neighborhood_name": "Nova Esperança",
+		"location_class": "D",
+		"regional_vocation": "residencial_inicial",
+		"zone": "oeste",
+		"lot_type_id": "lot_micro",
+		"upt_capacity": 1,
+		"upt_occupied": 1,
+		"visual_state": "ativo_concluido",
+		"building_type": "kitnet_simples",
+		"monthly_revenue": 1334.34,
+		"monthly_cost": 459.0,
+		"monthly_property_tax": 0.0,
+		"monthly_income": 875.34,
+		"kitnet_total_units": 6.0,
+		"kitnet_occupied_units": 2.0,
+		"kitnet_occupied_people": 4.0,
+	}
+	var lot_node_data := {
+		"building_text": "Kitnet Simples",
+		"visual_state_text": "Ativo concluído",
+		"can_build": false
+	}
+
+	var view_model: Dictionary = LotPanelViewModelScript.build(lot_data, kitnet, lot_node_data, {"cash": 10000.0, "cash_text": "R$ 10.000,00"})
+	var income_text := str(view_model.get("income_label", ""))
+	assert_true(income_text.contains("Ocupação: 2/6 quartos alugados | 4 pessoas"), "Painel do lote deve mostrar quartos alugados e pessoas")
+
+func test_lot_info_panel_prefers_backend_lot_financials_over_visual_node() -> void:
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var lot_id := "Lot_PANEL_BACKEND"
+	GameState.map_lots[lot_id] = {
+		"lot_id": lot_id,
+		"monthly_cost": 229.96,
+		"monthly_property_tax": 64.92,
+		"monthly_income": 438.55,
+	}
+	var fake_lot := FakeLotForInfoPanel.new()
+	fake_lot.lot_id = lot_id
+	var panel := LotInfoPanel.new()
+	panel.selected_lot = fake_lot
+
+	assert_almost_eq(float(panel.call("_get_lot_float", "monthly_cost", 0.0)), 229.96, 0.01)
+	assert_almost_eq(float(panel.call("_get_lot_float", "monthly_property_tax", 0.0)), 64.92, 0.01)
+	assert_almost_eq(float(panel.call("_get_lot_float", "monthly_income", 0.0)), 438.55, 0.01)
+
+	fake_lot.free()
+	panel.free()
+	GameState.map_lots = original_map_lots
+
 # ====================================================================
 # FINANCIAL STATEMENT PANEL
 # ====================================================================
@@ -1327,6 +1390,22 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 			"monthly_income": casa.get("monthly_income"),
 		},
 		{
+			"id": "Lot_00_02_kitnet",
+			"type": "building",
+			"building_type": "kitnet_simples",
+			"category": "residential",
+			"landplot_id": "Lot_00_02",
+			"neighborhood_id": "nova_esperanca",
+			"market_value": 150000.0,
+			"monthly_revenue": 1334.34,
+			"monthly_cost": 459.0,
+			"monthly_property_tax": 0.0,
+			"monthly_income": 875.34,
+			"kitnet_total_units": 6.0,
+			"kitnet_occupied_units": 2.0,
+			"kitnet_occupied_people": 4.0,
+		},
+		{
 			"id": "Lot_00_01_loja",
 			"type": "building",
 			"building_type": "loja_pequena",
@@ -1351,22 +1430,25 @@ func test_venture_returns_panel_lists_monthly_return_by_asset() -> void:
 
 	var summary_text := str(panel.get("_summary_label").text)
 	assert_false(panel.get("_empty_label").visible, "Label vazio deve ficar escondido com empreendimentos")
-	assert_true(summary_text.contains("Empreendimentos: 2"), "Resumo deve contar dois empreendimentos")
-	var total_gross: float = float(casa.get("monthly_revenue", 0.0)) + float(loja.get("monthly_revenue", 0.0))
+	assert_true(summary_text.contains("Empreendimentos: 3"), "Resumo deve contar três empreendimentos")
+	var total_gross: float = float(casa.get("monthly_revenue", 0.0)) + 1334.34 + float(loja.get("monthly_revenue", 0.0))
 	var total_cost: float = (
 		float(casa.get("monthly_cost", 0.0))
 		+ float(casa.get("monthly_property_tax", 0.0))
+		+ 459.0
 		+ float(loja.get("monthly_cost", 0.0))
 		+ float(loja.get("monthly_property_tax", 0.0))
 	)
-	var total_net: float = float(casa.get("monthly_income", 0.0)) + float(loja.get("monthly_income", 0.0))
+	var total_net: float = float(casa.get("monthly_income", 0.0)) + 875.34 + float(loja.get("monthly_income", 0.0))
 	assert_true(summary_text.contains("Bruto mensal: %s" % BasePanelViewModelScript.format_money(total_gross)), "Resumo deve somar bruto mensal")
 	assert_true(summary_text.contains("Custos: %s" % BasePanelViewModelScript.format_money(total_cost)), "Resumo deve somar utilidades + IPTU")
 	assert_true(summary_text.contains("Líquido mensal: %s" % BasePanelViewModelScript.format_money(total_net)), "Resumo deve somar líquido mensal")
 
 	var content_text := _collect_label_text(panel)
 	assert_true(content_text.contains("Casa Simples"), "Lista deve exibir Casa Simples")
+	assert_true(content_text.contains("Kitnet Simples"), "Lista deve exibir Kitnet Simples")
 	assert_true(content_text.contains("Loja Pequena"), "Lista deve exibir Loja Pequena")
+	assert_true(content_text.contains("Ocupação: 2/6 quartos alugados | 4 pessoas"), "Empreendimentos deve exibir ocupação residencial")
 	assert_true(content_text.contains("Líquido R$ 900,00"), "Lista deve exibir líquido individual da Loja Pequena")
 	assert_true(content_text.contains("Risco 18%"), "Lista deve exibir risco operacional")
 	assert_true(content_text.contains("Operação Estável"), "Lista deve exibir status operacional")

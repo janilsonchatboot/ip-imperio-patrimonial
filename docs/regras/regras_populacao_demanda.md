@@ -39,7 +39,7 @@ No código atual, esse resumo fica em `GameState.regional_population`.
 
 `GameState.recalculate_regional_population_demand()` calcula o resumo regional a partir dos lotes, construções, categoria do ativo, classe de localização, demanda de mercado, fator turístico e estado visual.
 
-Ativos degradados, interditados ou bloqueados não contam como população ativa.
+Ativos degradados contam com ocupação reduzida, não zerada. No MVP atual, `degradado_abandonado` usa fator 0,35 para representar ocupação residual em imóvel barato ou simples. Apenas ativos `interditado` ou `bloqueado` deixam de contar como população ativa.
 
 `GameState.recalculate_asset_revenues_from_regional_demand()` ajusta a receita mensal equivalente de negócios comerciais comuns usando o índice de demanda comercial do bairro. Para comércios com venda diária, essa receita equivalente é a base de cálculo, mas a entrada de caixa ocorre diariamente em `GameState.advance_day()` via `AssetRevenueProcessor`. Residenciais continuam usando aluguel base e turismo será calibrado no módulo próprio.
 
@@ -60,7 +60,7 @@ senão:
 
 Regra de calibração ativa: a capacidade declarada no catálogo é a fonte principal para imóveis residenciais. Isso permite balancear kitnets, casas e apartamentos pela regra de gameplay, sem depender apenas da área física aproximada.
 
-Casa simples é uma unidade residencial salarial: o aluguel líquido base é 30% do salário mínimo base do ano e o recálculo efetivo considera ocupação regional. Kitnets usam a capacidade para derivar unidades de aluguel: `residential_capacity / 2`. A escala inicial é 1 andar com 2 unidades, 2 andares com 4 unidades e 3 andares com 6 unidades. Condomínios simples usam `residential_capacity / 3` para estimar apartamentos ocupados, com 4 apartamentos por andar e variação populacional esperada de 2 a 4 pessoas por apartamento. A renda mensal efetiva considera a ocupação regional, não apenas o valor bruto do catálogo.
+Casa simples é uma unidade residencial salarial: o aluguel líquido base é 30% do salário mínimo base do ano e o recálculo efetivo considera ocupação regional. Kitnets usam a capacidade para derivar unidades de aluguel: `residential_capacity / 2`. A escala inicial é 1 andar com 2 unidades, 2 andares com 4 unidades e 3 andares com 6 unidades. Condomínios simples usam `residential_capacity / 3` para estimar apartamentos alugados, com 4 apartamentos por andar e variação populacional esperada de 2 a 4 pessoas por apartamento. Unidade/apartamento alugado conta inteiro para aluguel, enquanto utilidades usam consumo equivalente por moradores. A renda mensal efetiva considera a ocupação regional, não apenas o valor bruto do catálogo.
 
 Ocupação residencial:
 
