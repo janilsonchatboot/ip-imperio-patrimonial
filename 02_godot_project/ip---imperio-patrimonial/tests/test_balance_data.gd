@@ -1229,6 +1229,7 @@ func test_asset_revenue_recalculation_uses_salary_based_kitnet_rent():
 	assert_true(abs(float(second_asset.get("monthly_income", 0.0)) - 2232.12) < 0.01)
 	assert_eq(str(second_asset.get("salary_rent_model", "")), "kitnet_salary_occupancy")
 	assert_true(abs(float(second_asset.get("kitnet_occupied_units", 0.0)) - 5.1) < 0.01)
+	assert_true(abs(float(second_asset.get("monthly_cost", 0.0)) - 1170.45) < 0.01)
 	assert_true(abs(float(second_asset.get("monthly_revenue", 0.0)) - (float(second_asset.get("monthly_income", 0.0)) + float(second_asset.get("monthly_cost", 0.0)) + float(second_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 
 func test_kitnet_rent_uses_minimum_salary_growth_and_occupancy_rate():
@@ -1273,8 +1274,52 @@ func test_kitnet_rent_uses_minimum_salary_growth_and_occupancy_rate():
 	assert_true(abs(float(updated_asset.get("minimum_salary_base_current", 0.0)) - 1750.68) < 0.01)
 	assert_true(abs(float(updated_asset.get("kitnet_occupied_units", 0.0)) - 3.0) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 1418.05) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_cost", 0.0)) - 688.5) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - (float(updated_asset.get("monthly_income", 0.0)) + float(updated_asset.get("monthly_cost", 0.0)) + float(updated_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 	assert_false(updated_asset.has("annual_rent_valuation_factor"), "Kitnet nao deve entrar na valorizacao anual comum de aluguel")
+
+func test_kitnet_utilities_charge_only_occupied_units():
+	var kitnet: Dictionary = GameState.get_building_data("kitnet_simples")
+	var participant := Participant.create_player(250000.0, 0.0, 250000.0)
+	var asset := {
+		"id": "Lot_KITNET_2_OF_6_kitnet_simples",
+		"type": "building",
+		"building_type": "kitnet_simples",
+		"category": "residential",
+		"landplot_id": "Lot_KITNET_2_OF_6",
+		"neighborhood_id": "nova_esperanca",
+		"location_class": "D",
+		"market_value": float(kitnet.get("market_value", 0.0)),
+		"monthly_revenue": float(kitnet.get("monthly_revenue", 0.0)),
+		"monthly_cost": float(kitnet.get("monthly_cost", 0.0)),
+		"monthly_property_tax": float(kitnet.get("monthly_property_tax", 0.0)),
+		"monthly_income": float(kitnet.get("monthly_income", 0.0))
+	}
+	participant = Participant.add_asset(participant, asset)
+	var regional := {
+		"nova_esperanca": {
+			"occupancy_rate": 2.0 / 6.0,
+			"commercial_demand_index": 1.0,
+			"service_demand_index": 1.0,
+			"urban_growth_score": 0.0,
+			"jobs_balance": 0,
+			"decay_score": 0.0
+		}
+	}
+	var result: Dictionary = AssetRevenueProcessor.recalculate_participant_asset_revenues(
+		participant,
+		GameState.building_types,
+		regional,
+		GameState.get_demand_rules(),
+		GameState.rent_rules,
+		GameState.get_occupancy_rules(),
+		true,
+		1
+	)
+	var updated_asset: Dictionary = (result.get("participant", {}).get("assets", [])[0] as Dictionary)
+	assert_true(abs(float(updated_asset.get("kitnet_occupied_units", 0.0)) - 2.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_cost", 0.0)) - 459.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 875.34) < 0.01)
 
 func test_condo_rent_uses_salary_base_per_occupied_apartment():
 	var condo: Dictionary = GameState.get_building_data("condominio_4_andares")
@@ -1320,7 +1365,7 @@ func test_condo_rent_uses_salary_base_per_occupied_apartment():
 	assert_true(abs(float(updated_asset.get("condo_total_apartments", 0.0)) - 16.0) < 0.01)
 	assert_true(abs(float(updated_asset.get("condo_occupied_apartments", 0.0)) - 8.0) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_income", 0.0)) - 7282.83) < 0.01)
-	assert_true(abs(float(updated_asset.get("monthly_cost", 0.0)) - 4320.0) < 0.01)
+	assert_true(abs(float(updated_asset.get("monthly_cost", 0.0)) - 2160.0) < 0.01)
 	assert_true(abs(float(updated_asset.get("monthly_revenue", 0.0)) - (float(updated_asset.get("monthly_income", 0.0)) + float(updated_asset.get("monthly_cost", 0.0)) + float(updated_asset.get("monthly_property_tax", 0.0)))) < 0.01)
 	assert_false(updated_asset.has("annual_rent_valuation_factor"), "Condominio nao deve entrar na valorizacao anual comum de aluguel")
 
