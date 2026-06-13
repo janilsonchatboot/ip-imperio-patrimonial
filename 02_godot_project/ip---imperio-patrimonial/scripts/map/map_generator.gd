@@ -11,6 +11,9 @@ const QuadraLayerBuilder := preload("res://scripts/map/quadra_layer_builder.gd")
 const RegionCoverBuilder := preload("res://scripts/map/region_cover_builder.gd")
 const RoadLayerBuilder := preload("res://scripts/map/road_layer_builder.gd")
 const StrategicLandmarkLayerBuilder := preload("res://scripts/map/strategic_landmark_layer_builder.gd")
+const CrosswalkLayerBuilder := preload("res://scripts/map/crosswalk_layer_builder.gd")
+const TrafficLightLayerBuilder := preload("res://scripts/map/traffic_light_layer_builder.gd")
+const UrbanTreeLayerBuilder := preload("res://scripts/map/urban_tree_layer_builder.gd")
 const EventCatalog := preload("res://scripts/core/event_catalog.gd")
 
 const MAX_IMMEDIATE_REGION_LABELS := 3
@@ -66,6 +69,9 @@ var _sector_layer_root: Node3D = null
 var _neighborhood_context_root: Node3D = null
 var _region_cover_root: Node3D = null
 var _strategic_landmark_root: Node3D = null
+var _crosswalk_layer_root: Node3D = null
+var _traffic_light_layer_root: Node3D = null
+var _urban_tree_layer_root: Node3D = null
 var _region_overlays_dirty: bool = true
 var _region_overlay_visual_mode: String = ""
 var _lot_nodes_by_id: Dictionary = {}
@@ -140,6 +146,21 @@ func _run_visual_bootstrap() -> void:
 		return
 	if _strategic_landmark_root == null or not is_instance_valid(_strategic_landmark_root):
 		_create_strategic_landmarks()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _crosswalk_layer_root == null or not is_instance_valid(_crosswalk_layer_root):
+		_create_crosswalk_layer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _traffic_light_layer_root == null or not is_instance_valid(_traffic_light_layer_root):
+		_create_traffic_light_layer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if _urban_tree_layer_root == null or not is_instance_valid(_urban_tree_layer_root):
+		_create_urban_tree_layer()
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
@@ -283,6 +304,33 @@ func _create_strategic_landmarks() -> void:
 	_strategic_landmark_root = StrategicLandmarkLayerBuilder.create(self)
 	add_child(_strategic_landmark_root)
 	_apply_landmark_visibility()
+
+func _create_crosswalk_layer() -> void:
+	if _crosswalk_layer_root != null and is_instance_valid(_crosswalk_layer_root):
+		_crosswalk_layer_root.free()
+
+	_crosswalk_layer_root = CrosswalkLayerBuilder.create(self)
+	add_child(_crosswalk_layer_root)
+	_apply_detail_level_to_crosswalks()
+
+
+func _create_traffic_light_layer() -> void:
+	if _traffic_light_layer_root != null and is_instance_valid(_traffic_light_layer_root):
+		_traffic_light_layer_root.free()
+
+	_traffic_light_layer_root = TrafficLightLayerBuilder.create(self)
+	add_child(_traffic_light_layer_root)
+	_apply_detail_level_to_traffic_lights()
+
+
+func _create_urban_tree_layer() -> void:
+	if _urban_tree_layer_root != null and is_instance_valid(_urban_tree_layer_root):
+		_urban_tree_layer_root.free()
+
+	_urban_tree_layer_root = UrbanTreeLayerBuilder.create(self)
+	add_child(_urban_tree_layer_root)
+	_apply_detail_level_to_trees()
+
 
 func _create_lots() -> void:
 	_lot_nodes_by_id.clear()
@@ -500,6 +548,9 @@ func _apply_detail_level() -> void:
 	_apply_detail_level_to_sectors()
 	_apply_detail_level_to_blocks()
 	_apply_detail_level_to_context()
+	_apply_detail_level_to_crosswalks()
+	_apply_detail_level_to_traffic_lights()
+	_apply_detail_level_to_trees()
 	_apply_landmark_visibility()
 	_update_region_overlay_visibility()
 
@@ -541,6 +592,24 @@ func _apply_detail_level_to_context() -> void:
 	if _neighborhood_context_root == null:
 		return
 	_neighborhood_context_root.visible = current_detail_level != "near"
+
+func _apply_detail_level_to_crosswalks() -> void:
+	if _crosswalk_layer_root == null:
+		return
+	_crosswalk_layer_root.visible = current_detail_level != "far"
+
+
+func _apply_detail_level_to_traffic_lights() -> void:
+	if _traffic_light_layer_root == null:
+		return
+	_traffic_light_layer_root.visible = current_detail_level != "far"
+
+
+func _apply_detail_level_to_trees() -> void:
+	if _urban_tree_layer_root == null:
+		return
+	_urban_tree_layer_root.visible = current_detail_level != "far"
+
 
 func _apply_landmark_visibility() -> void:
 	if _strategic_landmark_root == null:
@@ -642,6 +711,9 @@ func set_focused_region(region_id: String) -> void:
 	_create_region_covers()
 	_create_neighborhood_context_layer()
 	_create_strategic_landmarks()
+	_create_crosswalk_layer()
+	_create_traffic_light_layer()
+	_create_urban_tree_layer()
 	if _uses_region_overlays():
 		_create_region_overlays()
 	else:
@@ -710,6 +782,9 @@ func _refresh_lots_from_state() -> void:
 	_create_neighborhood_context_layer()
 	_create_region_covers()
 	_create_strategic_landmarks()
+	_create_crosswalk_layer()
+	_create_traffic_light_layer()
+	_create_urban_tree_layer()
 	if _uses_region_overlays():
 		_create_region_overlays()
 	else:
