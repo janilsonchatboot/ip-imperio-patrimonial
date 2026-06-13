@@ -2,13 +2,11 @@
 
 ## Documento Mestre de Planejamento, Arquitetura e Regras
 
-**Versão:** 0.4 — UI consolidada com UIManager, estilo mockup (borda dourada, texto parchment), MainHUD/PanelManager/PanelTab removidos do projeto ativo, Dashboard no LeftDock e conteúdo/lote no RightDock em gavetas recolhíveis, núcleo mensal extraído para MonthlyCycleProcessor, 163 testes
-**Status:** documentação mestre vigente; módulos 1 a 6, 8, 13, 14, 20 e 22 já possuem base documental e/ou implementação parcial validada
-**Foco atual:** concluir o MVP jogável com núcleo, mapa, terrenos, leilões públicos, construção, população/demanda, negócios simples, NPC patrimonialista, Gazeta simples, notificações e governança básica
+**Versão:** 0.5 — UI 22A.1.13 consolidada (Cockpit, gavetas recolhíveis, Dashboard, cards de ação), MainHUD/PanelManager removidos, MonthlyCycleProcessor, 282 testes
+**Status:** documentação mestre vigente; módulos 1 a 6, 8, 11, 13, 14, 15, 16, 19, 20 e 22 com implementação parcial validada
+**Foco atual:** concluir o MVP jogável com núcleo, mapa, terrenos, leilões públicos, construção, população/demanda, negócios simples, NPC patrimonialista, Gazeta simples, notificações, governança básica, banco/crédito e reputação
 
-**Estado validado em 2026-05-31:** 163 testes GUT com 863 asserts, 20 testes Python, inicialização headless sem erro.
-Módulo 1.2 — `MonthlyCycleProcessor` extraído para manter `GameState.advance_day()` como orquestrador fino da virada mensal.
-22A.1.15 — UI consolidada: `MainHUD.tscn`, `main_hud.gd`, `PanelManager`, `PanelTab` e cenas temporárias de layout foram removidos do projeto ativo; o `DashboardPanel` abre como Resumo no `LeftDock`; lote e demais conteúdos são abertos por `UIManager` via `PanelRegistry` no `RightDock`; os dois docks funcionam como gavetas recolhíveis.
+**Estado validado em 2026-06-05:** 282 testes GUT com 2232 asserts, 22 testes Python, inicialização headless sem erro. UI 22A.1.13 consolidada: Cockpit com indicadores, gavetas recolhíveis, DashboardPanel no LeftDock, painéis no RightDock, estilo mockup. MainHUD/PanelManager/PanelTab removidos do runtime ativo.
 Documentação atualizada para refletir o estado real pós-implementação.
 
 ---
@@ -1902,7 +1900,7 @@ Gráficos e painéis:
 - Dívidas e obrigações
 - Leilões ativos
 
-## 26.4 Arquitetura de UI Implementada (22A.1 + 22A.1.5)
+## 26.4 Arquitetura de UI Implementada (22A.1.13 — Cockpit)
 
 A interface foi reestruturada em módulos independentes com um controlador central.
 
@@ -1911,20 +1909,36 @@ A interface foi reestruturada em módulos independentes com um controlador centr
 | Componente | Tipo | Descrição |
 |---|---|---|
 | **UIManager** | `Node` (autoload) | Controlador central da UI. Gerencia painéis, modais e toasts via API pública. |
-| **PanelRegistry** | `RefCounted` | Catálogo dos 11 painéis: id, título, dock, cena. Fonte única de verdade. |
+| **PanelRegistry** | `RefCounted` | Catálogo de 12 painéis: id, título, dock, cena. Fonte única de verdade. |
 | **PanelState** | `RefCounted` | Estado individual de painel aberto (nó, contexto, visibilidade). |
 | **DockManager** | `RefCounted` | Gerencia qual painel está ativo em cada dock (left/right). |
+
+### Painéis no RightDock
+
+| Painel | Descrição |
+|--------|-----------|
+| **DashboardPanel** | Cards em grade com indicador, alerta e ação sugerida |
+| **LotInfoPanel** | Blocos de Identificação, Situação, Vocação e Ações |
+| **BillsPanel** | Contas pendentes com pagamento |
+| **FinancialStatementPanel** | Extrato financeiro com filtros |
+| **PortfolioPanel** | Carteira de papéis/ações e dividendos |
+| **VentureReturnsPanel** | Empreendimentos: bruto, custos, líquido |
+| **RegionalInfoPanel** | Dados regionais com cabeçalho fixo |
+| **GazetaPanel** | Jornal/notícias |
+| **NPCPanel** | Oponentes |
+| **AuctionsPanel** | Leilões ativos |
+| **AuctionDetailDialog** | Popup central para leilão de lote/imóvel/concessão |
 
 ### Componentes de Layout
 
 | Componente | Hierarquia | Descrição |
 |---|---|---|
-| **TopBar** | ColorRect | Barra superior: caixa, patrimônio, renda, reputação, data completa e comando `Avancar Dia`. |
-| **LeftDock** | PanelContainer | Gaveta esquerda com `DashboardPanel` fixo: Resumo inicial e indicadores patrimoniais. |
-| **RightDock** | PanelContainer | Gaveta direita de navegação e conteúdo: Lote, Contas, Extrato, Carteira, Região, Gazeta, NPCs, Leilões, Banco, Equipe e Governança. |
-| **BottomStatusBar** | ColorRect | Barra inferior: estado legal, alertas, NPCs, resumo do dia. |
-| **ToastLayer** | CanvasLayer (layer=10) | Camada de notificações toast com pooling (máx. 4 simultâneos). |
-| **ModalLayer** | CanvasLayer (layer=20) | Camada de modais com overlay escuro + container central. |
+| **TopBar** | ColorRect | Barra superior: caixa, patrimônio, renda, ativos, data completa e comando `Avancar Dia` (compacto com ícones) |
+| **LeftDock** | PanelContainer | Gaveta recolhível com `DashboardPanel` fixo: cards de Resumo com ação sugerida |
+| **RightDock** | PanelContainer | Gaveta recolhível de navegação e conteúdo; abre lote automaticamente se recolhido |
+| **BottomStatusBar** | ColorRect | Barra inferior: estado legal, alertas, NPCs, resumo do dia |
+| **ToastLayer** | CanvasLayer (layer=10) | Camada de notificações toast com pooling (máx. 4 simultâneos) |
+| **ModalLayer** | CanvasLayer (layer=20) | Camada de modais com overlay escuro + container central |
 
 ### Arquitetura de Autoloads (ordem atual)
 

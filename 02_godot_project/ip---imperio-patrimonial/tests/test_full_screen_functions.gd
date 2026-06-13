@@ -349,6 +349,7 @@ func test_map_visual_layers_expose_territorial_state():
 	_assert_landmark_clear_of_local_roads(local_government, road_layer, "nova_esperanca")
 	_assert_landmark_clear_of_local_roads(community_plaza, road_layer, "nova_esperanca")
 	_assert_landmark_clear_of_local_roads(community_service, road_layer, "nova_esperanca")
+	_assert_trees_avoid_road_centerlines(map, road_layer)
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul"), "Mapa deve ter avenida principal norte-sul")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul_Faixa_Central"), "Avenida principal deve ter faixa central para leitura de hierarquia")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Central_Norte_Sul_Borda_Oeste"), "Avenida principal deve ter borda visual discreta")
@@ -583,6 +584,35 @@ func test_map_visual_layers_expose_territorial_state():
 		"Bairro com projeto territorial disponível deve aparecer em azul/ciano no modo Expansão"
 	)
 	assert_true(target_lot.get_node("StatusMarker").visible, "Modo Expansão deve mostrar marcador territorial")
+
+	GameState.map_lots = original_map_lots
+	GameState.player = original_player
+	GameState.region_unlock_projects = original_projects
+	GameState.regional_population = original_regional_population
+	GameState.strategic_landmark_projects = original_landmark_projects
+
+
+func test_urban_tree_layer_keeps_trees_out_of_road_centerlines():
+	var original_map_lots := GameState.get_map_lots_snapshot()
+	var original_player := GameState.player.duplicate(true)
+	var original_projects := GameState.get_region_unlock_projects_snapshot()
+	var original_regional_population := GameState.get_regional_population_snapshot()
+	var original_landmark_projects := GameState.get_strategic_landmark_projects_snapshot()
+
+	GameState.map_lots = {}
+	GameState.region_unlock_projects = {}
+	GameState.regional_population = {}
+	GameState.strategic_landmark_projects = {}
+	GameState.player = Participant.create_player(10000000.0, 0.0, 10000000.0)
+	GameState.ensure_map_lots_initialized()
+	GameState.call("_sync_strategic_landmark_projects", "test_map_visual")
+
+	var map: Node3D = MapGenerator.new()
+	add_child_autofree(map)
+	await _wait_for_map_visual_bootstrap(map)
+	var road_layer: Node = map.get_node_or_null("RoadLayer")
+	assert_not_null(road_layer, "Mapa deve ter camada de ruas")
+	_assert_trees_avoid_road_centerlines(map, road_layer)
 
 	GameState.map_lots = original_map_lots
 	GameState.player = original_player
@@ -913,6 +943,44 @@ func _assert_landmark_clear_of_local_roads(landmark: Node, road_layer: Node, reg
 				conflict_name = child_name
 				break
 	assert_true(conflict_name.is_empty(), "Marco %s deve assentar no miolo de quadra, fora da rua local %s" % [str(landmark.name), conflict_name])
+
+func _assert_trees_avoid_road_centerlines(map: Node, road_layer: Node) -> void:
+	var tree_layer: Node = map.get_node_or_null("UrbanTreeLayer")
+	assert_not_null(tree_layer, "Mapa deve ter camada de arvores urbanas")
+	if tree_layer == null or road_layer == null:
+		return
+
+	var roads: Array[Node3D] = []
+	for child in road_layer.get_children():
+		if child is Node3D and not str(child.name).contains("Calcada"):
+			roads.append(child as Node3D)
+
+	for tree in tree_layer.get_children():
+		if not (tree is Node3D):
+			continue
+		var tree_3d := tree as Node3D
+		for road in roads:
+			var road_mesh := road.mesh as BoxMesh
+			if road_mesh == null:
+				continue
+			var road_name := str(road.name)
+			var road_pos := road.global_position
+			if (
+				(road_name.begins_with("Rua_Local_") and road_name.contains("_X_"))
+				or road_name.contains("Avenida_Central_Norte_Sul")
+				or road_name.contains("_Oeste")
+				or road_name.contains("_Leste")
+			):
+				if absf(tree_3d.global_position.x - road_pos.x) <= 0.05 and absf(tree_3d.global_position.z - road_pos.z) <= (road_mesh.size.z * 0.5 + 0.2):
+					assert_true(false, "Arvore %s nao deve ficar no centro da via vertical %s" % [str(tree.name), road_name])
+			elif (
+				(road_name.begins_with("Rua_Local_") and road_name.contains("_Z_"))
+				or road_name.contains("Avenida_Imperial_Leste_Oeste")
+				or road_name.contains("_Norte")
+				or road_name.contains("_Sul")
+			):
+				if absf(tree_3d.global_position.z - road_pos.z) <= 0.05 and absf(tree_3d.global_position.x - road_pos.x) <= (road_mesh.size.x * 0.5 + 0.2):
+					assert_true(false, "Arvore %s nao deve ficar no centro da via horizontal %s" % [str(tree.name), road_name])
 
 func _assert_landmark_centered_on_single_lot(map: Node, landmark: Node) -> void:
 	assert_not_null(map, "Mapa deve existir antes de validar centro de lote")
