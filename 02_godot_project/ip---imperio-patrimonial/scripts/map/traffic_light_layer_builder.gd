@@ -98,7 +98,7 @@ static func create(map_generator) -> Node3D:
 static func _get_corner_offset(bx: int, bz: int, seed: int, step: float) -> Vector3:
 	var dir_x: float = 1.0 if (seed % 2) == 0 else -1.0
 	var dir_z: float = 1.0 if ((seed / 2) % 2) == 0 else -1.0
-	return Vector3(dir_x * step * 0.22, 0.0, dir_z * step * 0.22)
+	return Vector3(dir_x * step * 0.30, 0.0, dir_z * step * 0.30)
 
 
 static func _add_traffic_light(

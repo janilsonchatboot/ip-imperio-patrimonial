@@ -356,6 +356,7 @@ func test_map_visual_layers_expose_territorial_state():
 	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste"), "Mapa deve ter avenida principal leste-oeste")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste_Faixa_Central"), "Avenida horizontal deve ter faixa central")
 	assert_not_null(road_layer.get_node_or_null("Avenida_Imperial_Leste_Oeste_Borda_Norte"), "Avenida horizontal deve ter borda visual discreta")
+	_assert_road_layer_runs_close_to_ground(road_layer)
 	assert_not_null(road_layer.get_node_or_null("Ponte_Rio_Lagoa"), "Mapa deve ter ponte/acesso visual entre bairros")
 	assert_not_null(road_layer.get_node_or_null("Via_Portuaria"), "Mapa deve ter via portuária visual")
 	var block_layer: Node = map.get_node_or_null("QuadraLayer")
@@ -981,6 +982,20 @@ func _assert_trees_avoid_road_centerlines(map: Node, road_layer: Node) -> void:
 			):
 				if absf(tree_3d.global_position.z - road_pos.z) <= 0.05 and absf(tree_3d.global_position.x - road_pos.x) <= (road_mesh.size.x * 0.5 + 0.2):
 					assert_true(false, "Arvore %s nao deve ficar no centro da via horizontal %s" % [str(tree.name), road_name])
+
+func _assert_road_layer_runs_close_to_ground(road_layer: Node) -> void:
+	assert_not_null(road_layer, "RoadLayer deve existir antes de validar altura")
+	if road_layer == null:
+		return
+	for child in road_layer.get_children():
+		if not (child is Node3D):
+			continue
+		var road := child as Node3D
+		if str(road.name).contains("Calcada"):
+			continue
+		if str(road.name).contains("Faixa_") or str(road.name).contains("Borda_"):
+			continue
+		assert_true(road.global_position.y <= 0.04, "Via %s deve ficar próxima ao solo, nao acima de objetos urbanos" % str(road.name))
 
 func _assert_landmark_centered_on_single_lot(map: Node, landmark: Node) -> void:
 	assert_not_null(map, "Mapa deve existir antes de validar centro de lote")

@@ -13,7 +13,7 @@ const TREE_SPACING := 4
 # Recuo da árvore em relação ao centro da rua
 const TREE_ROAD_OFFSET := 0.22
 # Recuo adicional para manter a árvore fora da faixa de rolamento
-const TREE_SIDEWALK_OFFSET := 0.16
+const TREE_SIDEWALK_OFFSET := 0.24
 # Tamanhos da copa
 const CANOPY_SMALL := 0.07
 const CANOPY_MEDIUM := 0.10
@@ -86,45 +86,7 @@ static func _add_sidewalk_trees_east_west(
 	min_grid_z: int, max_grid_z: int,
 	region_seed: int
 ) -> void:
-	# Ruas no eixo X (correm na direção L-O): obtém os boundaries X
-	var x_boundaries: Array[int] = _collect_x_road_boundaries(
-		map_generator, region_seed, min_grid_x, max_grid_x
-	)
-	var span_z: float = (float(max_grid_z) - float(min_grid_z) + 1.0) * step
-
-	for boundary_x in x_boundaries:
-		var pos_x: float = (float(boundary_x) - 0.5) * step - offset_x
-		var tree_seed: int = absi(region_seed * 7 + boundary_x * 13)
-
-		# Árvores no lado oeste da rua
-		var x_west: float = pos_x - TREE_SIDEWALK_OFFSET
-		var z_start_north: float = float(min_grid_z) * step - offset_z - step * 0.3
-		var z_end_north: float = float(max_grid_z) * step - offset_z + step * 0.3
-		var count_north: int = maxi(1, int(floor(span_z / (step * float(TREE_SPACING)))))
-
-		for i in range(count_north):
-			var t: float = (float(i) + 0.5) / float(count_north)
-			var pos_z: float = lerpf(z_start_north, z_end_north, t)
-			var rng_seed: int = absi(tree_seed * 31 + i * 17)
-			var skip: bool = (rng_seed % 7) == 0  # 1 em 7 não tem árvore
-			if skip:
-				continue
-			_add_single_tree(map_generator, layer, Vector3(x_west, 0.05, pos_z), rng_seed)
-
-		# Árvores no lado leste da rua
-		var x_east: float = pos_x + TREE_SIDEWALK_OFFSET
-		var z_start_south: float = float(max_grid_z) * step - offset_z + step * 0.3
-		var z_end_south: float = float(min_grid_z) * step - offset_z - step * 0.3
-		var count_south: int = count_north
-
-		for i in range(count_south):
-			var t: float = (float(i) + 0.5) / float(count_south)
-			var pos_z: float = lerpf(z_start_south, z_end_south, t)
-			var rng_seed: int = absi(tree_seed * 37 + i * 23 + 5)
-			var skip: bool = (rng_seed % 7) == 0
-			if skip:
-				continue
-			_add_single_tree(map_generator, layer, Vector3(x_east, 0.05, pos_z), rng_seed)
+	return
 
 
 static func _add_sidewalk_trees_north_south(
@@ -134,45 +96,7 @@ static func _add_sidewalk_trees_north_south(
 	min_grid_z: int, max_grid_z: int,
 	region_seed: int
 ) -> void:
-	# Ruas no eixo Z (correm na direção N-S): obtém os boundaries Z
-	var z_boundaries: Array[int] = _collect_z_road_boundaries(
-		map_generator, region_seed, min_grid_z, max_grid_z
-	)
-	var span_x: float = (float(max_grid_x) - float(min_grid_x) + 1.0) * step
-
-	for boundary_z in z_boundaries:
-		var pos_z: float = (float(boundary_z) - 0.5) * step - offset_z
-		var tree_seed: int = absi(region_seed * 11 + boundary_z * 19)
-
-		# Árvores no lado norte da rua
-		var z_north: float = pos_z - TREE_SIDEWALK_OFFSET
-		var x_start_west: float = float(min_grid_x) * step - offset_x - step * 0.3
-		var x_end_west: float = float(max_grid_x) * step - offset_x + step * 0.3
-		var count_west: int = maxi(1, int(floor(span_x / (step * float(TREE_SPACING)))))
-
-		for i in range(count_west):
-			var t: float = (float(i) + 0.5) / float(count_west)
-			var pos_x: float = lerpf(x_start_west, x_end_west, t)
-			var rng_seed: int = absi(tree_seed * 41 + i * 29)
-			var skip: bool = (rng_seed % 7) == 0
-			if skip:
-				continue
-			_add_single_tree(map_generator, layer, Vector3(pos_x, 0.05, z_north), rng_seed)
-
-		# Árvores no lado sul da rua
-		var z_south: float = pos_z + TREE_SIDEWALK_OFFSET
-		var x_start_east: float = float(max_grid_x) * step - offset_x + step * 0.3
-		var x_end_east: float = float(min_grid_x) * step - offset_x - step * 0.3
-		var count_east: int = count_west
-
-		for i in range(count_east):
-			var t: float = (float(i) + 0.5) / float(count_east)
-			var pos_x: float = lerpf(x_start_east, x_end_east, t)
-			var rng_seed: int = absi(tree_seed * 43 + i * 53 + 7)
-			var skip: bool = (rng_seed % 7) == 0
-			if skip:
-				continue
-			_add_single_tree(map_generator, layer, Vector3(pos_x, 0.05, z_south), rng_seed)
+	return
 
 
 static func _add_block_inner_trees(

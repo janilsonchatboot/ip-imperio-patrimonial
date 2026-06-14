@@ -45,7 +45,7 @@ static func _add_local_street_grid(map_generator, parent: Node3D) -> void:
 				parent,
 				"Rua_Local_%s_X_%02d" % [region_id, x],
 				Vector3(road_width, 0.050, span_z),
-				Vector3(pos_x, 0.24, center_z),
+				Vector3(pos_x, 0.03, center_z),
 				false
 			)
 
@@ -57,7 +57,7 @@ static func _add_local_street_grid(map_generator, parent: Node3D) -> void:
 				parent,
 				"Rua_Local_%s_Z_%02d" % [region_id, z],
 				Vector3(span_x, 0.050, road_width),
-				Vector3(center_x, 0.24, pos_z),
+				Vector3(center_x, 0.03, pos_z),
 				true
 			)
 
@@ -116,7 +116,7 @@ static func _add_region_perimeter_roads(
 		parent,
 		"Rua_Perimetral_%s_Norte" % region_id,
 		Vector3(road_extent_x, 0.052, perimeter_width),
-		Vector3(center_x, 0.25, min_z - outside_offset),
+		Vector3(center_x, 0.035, min_z - outside_offset),
 		true
 	)
 	_add_local_road_with_sidewalks(
@@ -124,7 +124,7 @@ static func _add_region_perimeter_roads(
 		parent,
 		"Rua_Perimetral_%s_Sul" % region_id,
 		Vector3(road_extent_x, 0.052, perimeter_width),
-		Vector3(center_x, 0.25, max_z + outside_offset),
+		Vector3(center_x, 0.035, max_z + outside_offset),
 		true
 	)
 	_add_local_road_with_sidewalks(
@@ -132,7 +132,7 @@ static func _add_region_perimeter_roads(
 		parent,
 		"Rua_Perimetral_%s_Oeste" % region_id,
 		Vector3(perimeter_width, 0.052, road_extent_z),
-		Vector3(min_x - outside_offset, 0.25, center_z),
+		Vector3(min_x - outside_offset, 0.035, center_z),
 		false
 	)
 	_add_local_road_with_sidewalks(
@@ -140,7 +140,7 @@ static func _add_region_perimeter_roads(
 		parent,
 		"Rua_Perimetral_%s_Leste" % region_id,
 		Vector3(perimeter_width, 0.052, road_extent_z),
-		Vector3(max_x + outside_offset, 0.25, center_z),
+		Vector3(max_x + outside_offset, 0.035, center_z),
 		false
 	)
 
@@ -159,7 +159,7 @@ static func _add_main_avenues(map_generator, parent: Node3D) -> void:
 		parent,
 		"Avenida_Central_Norte_Sul",
 		Vector3(avenue_width, 0.045, span_z),
-		Vector3(center_x, 0.18, 0.0),
+		Vector3(center_x, 0.028, 0.0),
 		map_generator.road_avenue_material,
 		false
 	)
@@ -168,7 +168,7 @@ static func _add_main_avenues(map_generator, parent: Node3D) -> void:
 		parent,
 		"Avenida_Imperial_Leste_Oeste",
 		Vector3(span_x, 0.045, avenue_width),
-		Vector3(0.0, 0.18, center_z),
+		Vector3(0.0, 0.028, center_z),
 		map_generator.road_avenue_material,
 		true
 	)
@@ -261,7 +261,7 @@ static func _add_road_connector(
 	if length <= 0.01:
 		return
 	var center: Vector3 = (start + end) * 0.5
-	center.y = 0.20
+	center.y = 0.028
 	var rotation_y: float = atan2(delta.x, delta.z)
 	_add_hierarchical_road_segment(map_generator, parent, road_name, Vector3(width, 0.055, length), center, material, false, rotation_y)
 
@@ -279,17 +279,17 @@ static func _add_hierarchical_road_segment(
 
 	var edge_size: Vector3 = size
 	var marking_size: Vector3 = size
-	var edge_offset: float = maxf(0.015, minf(size.x, size.z) * 0.44)
+	var edge_offset: float = maxf(0.012, minf(size.x, size.z) * 0.40)
 	var side_axis: Vector3 = Vector3(cos(rotation_y), 0.0, -sin(rotation_y))
 	if horizontal:
 		side_axis = Vector3(sin(rotation_y), 0.0, cos(rotation_y))
-		edge_size.z = maxf(0.020, size.z * 0.10)
-		marking_size.z = maxf(0.018, size.z * 0.08)
+		edge_size.z = maxf(0.016, size.z * 0.06)
+		marking_size.z = maxf(0.016, size.z * 0.05)
 		map_generator._add_road_segment(parent, "%s_Borda_Norte" % road_name, edge_size, position_value - side_axis * edge_offset + Vector3(0.0, 0.012, 0.0), map_generator.road_edge_material, rotation_y)
 		map_generator._add_road_segment(parent, "%s_Borda_Sul" % road_name, edge_size, position_value + side_axis * edge_offset + Vector3(0.0, 0.012, 0.0), map_generator.road_edge_material, rotation_y)
 	else:
-		edge_size.x = maxf(0.020, size.x * 0.10)
-		marking_size.x = maxf(0.018, size.x * 0.08)
+		edge_size.x = maxf(0.016, size.x * 0.06)
+		marking_size.x = maxf(0.016, size.x * 0.05)
 		map_generator._add_road_segment(parent, "%s_Borda_Oeste" % road_name, edge_size, position_value - side_axis * edge_offset + Vector3(0.0, 0.012, 0.0), map_generator.road_edge_material, rotation_y)
 		map_generator._add_road_segment(parent, "%s_Borda_Leste" % road_name, edge_size, position_value + side_axis * edge_offset + Vector3(0.0, 0.012, 0.0), map_generator.road_edge_material, rotation_y)
 	map_generator._add_road_segment(
