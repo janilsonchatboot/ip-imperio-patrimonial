@@ -2,7 +2,7 @@
 
 Status: oficial
 Função: painel de navegação e localização do projeto
-Última atualização: 2026-06-04
+Última atualização: 2026-12-24
 
 Este painel é o guia rápido para uso no Obsidian e para navegação humana. A ordem prática de execução fica em `11_modulos/ORDEM_DE_IMPLEMENTACAO.md`.
 
@@ -127,15 +127,17 @@ Uso oficial:
 
 ## Foco atual
 
-Prioridade ativa: avançar o Módulo 3 no mapa visual.
+Prioridade ativa: bloco do mapa do Módulo 3 fechado em 2026-12-24; próximo passo é expandir o padrão do bairro inicial para o próximo bairro liberado.
 
-Próximo bloco recomendado:
+Bloco do mapa (concluído):
 
-1. Implementar estado visual de liberação por bairro.
-2. Melhorar modo `Expansão` para explicar bloqueio, prévia, projeto ativo, liberação parcial e maturidade.
-3. Ajustar rótulos de bairro para não cortar nomes.
-4. Conectar painel regional ao estado territorial real.
-5. Registrar histórico simples de desbloqueios.
+1. ✅ Estado visual de liberação por bairro implementado.
+2. ✅ Modo `Expansão` explica bloqueio, prévia, projeto disponível/ativo, liberação parcial, liberado e maturidade.
+3. ✅ Rótulos de bairro contextuais, sem cortar nomes.
+4. ✅ Painel regional conectado ao estado territorial real (estado de expansão e percentual liberado por bairro, nas linhas e no detalhe).
+5. ✅ Histórico persistente de desbloqueios (`map.region_unlock_history` no save, derivado de projetos concluídos em saves antigos), exibido no painel regional e no detalhe do bairro.
+6. ✅ Dica discreta dos controles do mapa no rodapé, sem capturar o mouse.
+7. ✅ Testes de regressão dos estados visuais/territoriais e do histórico em `tests/test_map_expansion_block.gd`.
 
 Andamento 2026-06-01:
 
@@ -154,7 +156,7 @@ Andamento 2026-06-01:
 - bairros totalmente bloqueados agora usam `RegionCovers`, e lotes bloqueados ficam fora da renderização detalhada até liberação territorial;
 - virada mensal agora usa subconjunto de lotes ativos (`disponível`, `comprado`, `obra`, `leilão`, dono/prédio/UPT) para população/demanda e planejamento simples de NPCs, evitando processar os 2.000 lotes quando só poucos estão jogáveis;
 - streaming inicial por bairro aplicado no mapa: a abertura cria nós 3D detalhados só para lotes não bloqueados; bairros bloqueados ficam como cobertura e bairros focados criam chunk sob demanda;
-- pendente: dica visual dos controles, foco territorial a partir de outros painéis, histórico de desbloqueios e refinamento estético das ruas.
+- pendente na época: dica visual dos controles e histórico de desbloqueios (concluídos no fechamento do bloco, ver abaixo), foco territorial a partir de outros painéis e refinamento estético das ruas.
 
 Andamento 2026-06-03:
 
@@ -168,12 +170,25 @@ Andamento 2026-06-03:
 - bairro inicial recebeu marcos não econômicos clicáveis: Praça de Nova Esperança e Ponto de Serviços de Nova Esperança, ambos abrindo `StrategicLandmarkDetailDialog`;
 - guia de órgãos do Governo Imperial no mapa foi concluído e movido para histórico em `01_documentacao/historico/guias/20260603_guia_orgaos_governo_mapa_HISTORICO.md`.
 
+Andamento 2026-06-13 (último commit antes do fechamento do bloco):
+
+- ajuste das árvores e faixas de pedestre (PR #14) e utilidades por ocupação com número inteiro de pessoas;
+- estado visual de liberação por bairro, exibição no modo `Expansão`, rótulos contextuais e profissional mínimo já estavam concluídos no código, embora os guias ainda os listassem como pendentes em parte.
+
+Fechamento do bloco do mapa em 2026-12-24:
+
+- guias sincronizados com o estado real de 2026-06-13, sem apagar o histórico;
+- histórico persistente de desbloqueios no save, com bairro origem/alvo, data do jogo, mês/ano, lotes liberados e percentual liberado do alvo;
+- painel regional ligado ao estado territorial real via `get_region_expansion_visual_states()` e resumos de UPT;
+- dica de controles no rodapé do mapa (botão do meio/WASD, roda, botão direito/QE, F, Home), sem capturar o mouse;
+- suíte de regressão nova dos estados visuais/territoriais e do histórico.
+
 ## Validação atual
 
 - Contagem oficial de testes e asserts: `02_godot_project/ip---imperio-patrimonial/README_TESTS.md`.
 - Pytest: registrado no README de testes.
 - Suíte de painéis/dashboard: `test_ui_panels.gd` + `test_ui_manager_22a.gd`.
-- Suíte de mapa relevante: `test_balance_data.gd`, `test_full_screen_functions.gd`, `test_ui_manager_22a.gd`.
+- Suíte de mapa relevante: `test_balance_data.gd`, `test_full_screen_functions.gd`, `test_ui_manager_22a.gd`, `test_map_expansion_block.gd`.
 
 ## Ordem de consulta rápida
 

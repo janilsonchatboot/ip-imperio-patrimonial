@@ -1,6 +1,6 @@
 # Status dos Módulos — Implementação Atual
 
-Data: 2026-06-05
+Data: 2026-12-24
 
 Este documento compara os módulos definidos na documentação com o que já existe no projeto Godot/dados/testes.
 
@@ -338,6 +338,8 @@ Nesta rodada foi criada uma base documental inicial para os submódulos dos mód
 - cada submódulo registra objetivo, estado atual, integrações esperadas, pendências e critério de conclusão;
 - os arquivos `docs/modulos/*.md` dos módulos 4-13 e 15-24 foram padronizados com responsabilidade, tabela de submódulos, implementação atual, pendências e critério de conclusão.
 
+Nota 2026-12-24 — fechamento do bloco do mapa Módulo 3/22A: guias (`PAINEL_IP.md`, `11_modulos/ORDEM_DE_IMPLEMENTACAO.md` e este status) sincronizados com o estado real de 2026-06-13, marcando como concluídos estado visual de liberação por bairro, exibição no modo `Expansão`, rótulos contextuais e profissional mínimo, sem apagar o histórico de notas. `RegionUnlockProcessor` ganhou histórico persistente de desbloqueios (`region_unlock_history`, salvo em `map.region_unlock_history`), registrado na conclusão do projeto com bairro origem/alvo, data do jogo, dia/mês/ano, lotes liberados, percentual da área e percentual liberado do alvo; saves antigos derivam o histórico dos projetos concluídos na hidratação. `RegionalInfoPanel` passou a ligar cada linha e o detalhe do bairro ao estado territorial real (`get_region_expansion_visual_states()` + resumos de UPT), exibindo estado de expansão e percentual liberado, além do histórico recente de desbloqueios. `Main` ganhou dica discreta de controles no rodapé do mapa, sem capturar o mouse. Nova suíte `tests/test_map_expansion_block.gd` cobre estados visuais, histórico, save/load, painel e dica de controles.
+
 ## Resumo numérico de implementação
 
 | Status | Quantidade |
@@ -458,6 +460,6 @@ Seguir pela ordem do MVP:
 
 1. ✅ Notificações básicas implementadas (NotificationManager, eventos relevantes conectados; `day_started` sem toast).
 2. ✅ Governança mínima implementada (governance_processor.gd, multas por atraso, profissionais obrigatórios, escalada de estado legal).
-3. Criar profissional mínimo com custo e bônus operacional.
+3. ✅ Profissional mínimo com custo e bônus operacional já implementado (16 profissionais, contratação/demissão, custo no ciclo mensal).
 4. Evoluir leilão privado e leilão forçado depois do leilão público básico.
 5. ✅ Testes GUT para BillsPanel, FinancialStatementPanel e PortfolioPanel implementados em test_ui_panels.gd.
