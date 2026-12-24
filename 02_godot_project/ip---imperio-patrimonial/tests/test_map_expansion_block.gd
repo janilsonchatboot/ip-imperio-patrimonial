@@ -13,7 +13,7 @@ const GameStateSnapshotProcessor := preload("res://scripts/core/game_state_snaps
 const RegionalInfoPanel := preload("res://scripts/ui/regional_info_panel.gd")
 const MainScript := preload("res://scripts/main/main.gd")
 
-func _summary(available: int, owned: int, blocked: int, upt_occupied: int = 0) -> Dictionary:
+func _make_summary(available: int, owned: int, blocked: int, upt_occupied: int = 0) -> Dictionary:
 	return {
 		"neighborhood_name": "Bairro",
 		"upt_total": 100,
@@ -23,7 +23,7 @@ func _summary(available: int, owned: int, blocked: int, upt_occupied: int = 0) -
 		"blocked_lots": blocked
 	}
 
-func _rule(rule_id: String, source_id: String, target_id: String) -> Dictionary:
+func _make_rule(rule_id: String, source_id: String, target_id: String) -> Dictionary:
 	return {
 		"id": rule_id,
 		"region_id": source_id,
@@ -39,20 +39,20 @@ func _rule(rule_id: String, source_id: String, target_id: String) -> Dictionary:
 
 func test_visual_states_cover_every_release_stage() -> void:
 	var rules := {
-		"unlock_r1_r2": _rule("unlock_r1_r2", "r1", "r2"),
-		"unlock_r2_r3": _rule("unlock_r2_r3", "r2", "r3")
+		"unlock_r1_r2": _make_rule("unlock_r1_r2", "r1", "r2"),
+		"unlock_r2_r3": _make_rule("unlock_r2_r3", "r2", "r3")
 	}
 	var adjacency_rows: Array[Dictionary] = [
 		{"from_region": "r1", "to_region": "r2", "access_type": "land_growth", "blocked_by": "initial_maturity", "priority": 1},
 		{"from_region": "r2", "to_region": "r3", "access_type": "land_growth", "blocked_by": "initial_maturity", "priority": 2}
 	]
 	var summaries := {
-		"r1": _summary(3, 1, 6, 10),
-		"r2": _summary(0, 0, 10),
-		"r3": _summary(0, 0, 10),
-		"r4": _summary(5, 5, 0, 80),
-		"r5": _summary(2, 2, 6, 30),
-		"r6": _summary(0, 0, 0)
+		"r1": _make_summary(3, 1, 6, 10),
+		"r2": _make_summary(0, 0, 10),
+		"r3": _make_summary(0, 0, 10),
+		"r4": _make_summary(5, 5, 0, 80),
+		"r5": _make_summary(2, 2, 6, 30),
+		"r6": _make_summary(0, 0, 0)
 	}
 	var participant := Participant.create_player(1000.0, 0.0, 1000.0)
 
@@ -89,7 +89,11 @@ func test_visual_states_cover_every_release_stage() -> void:
 		}
 	}
 	states = RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, completed_projects)
-	assert_eq(str(states.get("r2")), "unlocked", "Alvo de projeto concluído aparece liberado")
+	assert_eq(str(states.get("r2")), "project_available", "Alvo concluído mas ainda com lotes bloqueados oferece a próxima leva de 25%")
+
+	summaries["r2"] = _make_summary(10, 0, 0)
+	states = RegionUnlockProcessor.get_region_visual_states(rules, adjacency_rows, summaries, {}, participant, completed_projects)
+	assert_eq(str(states.get("r2")), "unlocked", "Alvo de projeto concluído sem lotes bloqueados aparece liberado")
 
 func test_history_entry_records_source_target_date_and_percent() -> void:
 	var project := {
