@@ -21,6 +21,7 @@ const STARTUP_LOADING_IMAGE_PATHS: Array[String] = [
 var map: Node3D
 var camera: Camera3D
 var map_mode_selector: Control = null
+var map_controls_hint: Label = null
 var selected_lot: Node = null
 var governance_detail_dialog: Window = null
 var strategic_landmark_detail_dialog: Window = null
@@ -42,6 +43,7 @@ var _is_panning_map: bool = false
 var _is_rotating_map: bool = false
 var _startup_bootstrap_complete: bool = false
 
+const MAP_CONTROLS_HINT_TEXT := "Mover: botão do meio ou WASD  •  Zoom: roda do mouse  •  Girar: botão direito ou Q/E  •  F: focar lote  •  Home: centro"
 const STRATEGIC_CAMERA_PITCH := -36.0
 const NEIGHBORHOOD_CAMERA_PITCH := -25.0
 const STREET_CAMERA_PITCH := -14.0
@@ -197,6 +199,10 @@ func _setup_new_ui() -> void:
 	var bottom_bar: Control = BottomStatusBarScene.instantiate()
 	new_ui.add_child(bottom_bar)
 
+	# Dica discreta dos controles do mapa, acima da barra inferior e sem capturar o mouse.
+	map_controls_hint = _create_map_controls_hint()
+	new_ui.add_child(map_controls_hint)
+
 	# MapModeSelector
 	map_mode_selector = MapModeSelectorScene.instantiate()
 	new_ui.add_child(map_mode_selector)
@@ -220,6 +226,38 @@ func _setup_new_ui() -> void:
 			modal_layer
 		)
 		print("UIManager: layout references set.")
+
+static func get_map_controls_hint_text() -> String:
+	return MAP_CONTROLS_HINT_TEXT
+
+func _create_map_controls_hint() -> Label:
+	var hint := Label.new()
+	hint.name = "MapControlsHint"
+	hint.text = MAP_CONTROLS_HINT_TEXT
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.clip_text = true
+	hint.anchor_left = 0.5
+	hint.anchor_right = 0.5
+	hint.anchor_top = 1.0
+	hint.anchor_bottom = 1.0
+	hint.offset_left = -440.0
+	hint.offset_right = 440.0
+	hint.offset_top = -58.0
+	hint.offset_bottom = -34.0
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.add_theme_color_override("font_color", Color(0.82, 0.80, 0.72, 0.92))
+	var hint_background := StyleBoxFlat.new()
+	hint_background.bg_color = Color(0.05, 0.05, 0.06, 0.55)
+	hint_background.corner_radius_top_left = 6
+	hint_background.corner_radius_top_right = 6
+	hint_background.corner_radius_bottom_left = 6
+	hint_background.corner_radius_bottom_right = 6
+	hint_background.content_margin_left = 10.0
+	hint_background.content_margin_right = 10.0
+	hint.add_theme_stylebox_override("normal", hint_background)
+	return hint
 
 func _on_lot_selected(lot: Node) -> void:
 	selected_lot = lot
