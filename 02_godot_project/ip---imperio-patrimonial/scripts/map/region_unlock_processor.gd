@@ -151,6 +151,128 @@ static func _can_mark_preview(
 		return false
 	return _source_region_has_presence(region_summaries.get(source_id, {}))
 
+static func build_unlock_history_entry(
+	project: Dictionary,
+	unlocked_lots: Array,
+	date_text: String,
+	day: int = 0,
+	month: int = 0,
+	year: int = 0,
+	target_released_percent: float = -1.0
+) -> Dictionary:
+	var project_id := str(project.get("id", ""))
+	var completed_at := str(project.get("completed_at", ""))
+	if completed_at.is_empty():
+		completed_at = date_text
+	var parsed := _parse_game_date(completed_at)
+	var entry_day := day if day > 0 else int(parsed.get("day", 0))
+	var entry_month := month if month > 0 else int(parsed.get("month", 0))
+	var entry_year := year if year > 0 else int(parsed.get("year", 0))
+	var area_release_percent := float(project.get("area_release_percent", 0.25))
+	var released_percent := target_released_percent
+	if released_percent < 0.0:
+		released_percent = area_release_percent
+	return {
+		"id": "%s@%s" % [project_id, completed_at],
+		"project_id": project_id,
+		"region_id": str(project.get("region_id", "")),
+		"region_name": str(project.get("region_name", project.get("region_id", ""))),
+		"unlock_target": str(project.get("unlock_target", "")),
+		"target_name": str(project.get("target_name", project.get("unlock_target", ""))),
+		"project_type": str(project.get("project_type", "")),
+		"participant_id": str(project.get("participant_id", "player")),
+		"status": STATUS_COMPLETED,
+		"date": completed_at,
+		"completed_at": completed_at,
+		"day": entry_day,
+		"month": entry_month,
+		"year": entry_year,
+		"unlocked_lots": unlocked_lots.duplicate(true),
+		"unlocked_lot_count": unlocked_lots.size(),
+		"area_release_percent": area_release_percent,
+		"target_released_percent": clampf(released_percent, 0.0, 1.0)
+	}
+
+static func derive_unlock_history(projects: Dictionary) -> Array[Dictionary]:
+	var history: Array[Dictionary] = []
+	for project_value in projects.values():
+		if typeof(project_value) != TYPE_DICTIONARY:
+			continue
+		var project: Dictionary = project_value
+		if str(project.get("status", "")) != STATUS_COMPLETED:
+			continue
+		var unlocked_lots: Array = []
+		if typeof(project.get("unlocked_lots", [])) == TYPE_ARRAY:
+			unlocked_lots = (project.get("unlocked_lots", []) as Array).duplicate(true)
+		history.append(build_unlock_history_entry(
+			project,
+			unlocked_lots,
+			str(project.get("completed_at", project.get("started_at", "")))
+		))
+	return _sort_unlock_history(history)
+
+static func merge_unlock_history(history: Array, projects: Dictionary) -> Array[Dictionary]:
+	var merged: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for entry_value in history:
+		if typeof(entry_value) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = (entry_value as Dictionary).duplicate(true)
+		var key := _unlock_history_key(entry)
+		if seen.has(key):
+			continue
+		seen[key] = true
+		merged.append(entry)
+	for derived_entry in derive_unlock_history(projects):
+		var derived_key := _unlock_history_key(derived_entry)
+		if seen.has(derived_key):
+			continue
+		seen[derived_key] = true
+		merged.append(derived_entry)
+	return _sort_unlock_history(merged)
+
+static func _unlock_history_key(entry: Dictionary) -> String:
+	var entry_id := str(entry.get("id", ""))
+	if not entry_id.is_empty():
+		return entry_id
+	return "%s@%s" % [str(entry.get("project_id", "")), str(entry.get("completed_at", entry.get("date", "")))]
+
+static func _sort_unlock_history(history: Array[Dictionary]) -> Array[Dictionary]:
+	var sorted_history := history.duplicate(true)
+	sorted_history.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_year := int(a.get("year", 0))
+		var b_year := int(b.get("year", 0))
+		if a_year != b_year:
+			return a_year < b_year
+		var a_month := int(a.get("month", 0))
+		var b_month := int(b.get("month", 0))
+		if a_month != b_month:
+			return a_month < b_month
+		var a_day := int(a.get("day", 0))
+		var b_day := int(b.get("day", 0))
+		if a_day != b_day:
+			return a_day < b_day
+		return str(a.get("project_id", "")) < str(b.get("project_id", ""))
+	)
+	var result: Array[Dictionary] = []
+	for entry in sorted_history:
+		if typeof(entry) == TYPE_DICTIONARY:
+			result.append(entry)
+	return result
+
+static func _parse_game_date(date_text: String) -> Dictionary:
+	var parsed := {"day": 0, "month": 0, "year": 0}
+	var regex := RegEx.new()
+	if regex.compile("Ano (\\d+), Mês (\\d+), Dia (\\d+)") != OK:
+		return parsed
+	var match_result := regex.search(date_text)
+	if match_result == null:
+		return parsed
+	parsed["year"] = int(match_result.get_string(1))
+	parsed["month"] = int(match_result.get_string(2))
+	parsed["day"] = int(match_result.get_string(3))
+	return parsed
+
 static func start_project(available_projects: Array[Dictionary], project_id: String, date_text: String = "") -> Dictionary:
 	for project in available_projects:
 		if str(project.get("id", "")) != project_id:

@@ -87,6 +87,7 @@ var map_lots: Dictionary = {}
 var auctions: Dictionary = {}
 var regional_population: Dictionary = {}
 var region_unlock_projects: Dictionary = {}
+var region_unlock_history: Array = []
 var civic_landmarks_built: Dictionary = {}
 var strategic_landmark_projects: Dictionary = {}
 var lot_interest_history: Array = []
@@ -686,7 +687,8 @@ func get_state_snapshot() -> Dictionary:
 		strategic_landmark_projects,
 		lot_interest_history,
 		auctions,
-		_get_gazeta_news_snapshot()
+		_get_gazeta_news_snapshot(),
+		region_unlock_history
 	)
 
 func save_game(path: String = "user://savegame.json") -> bool:
@@ -724,6 +726,7 @@ func load_game(path: String = "user://savegame.json") -> bool:
 	map_lots = hydrate_result.get("map_lots", map_lots)
 	regional_population = hydrate_result.get("regional_population", regional_population)
 	region_unlock_projects = hydrate_result.get("region_unlock_projects", region_unlock_projects)
+	region_unlock_history = hydrate_result.get("region_unlock_history", region_unlock_history)
 	civic_landmarks_built = hydrate_result.get("civic_landmarks", civic_landmarks_built)
 	strategic_landmark_projects = hydrate_result.get("strategic_landmark_projects", strategic_landmark_projects)
 	lot_interest_history = hydrate_result.get("lot_interest_history", lot_interest_history)
@@ -1985,6 +1988,9 @@ func get_region_unlock_rules() -> Dictionary:
 func get_region_unlock_projects_snapshot() -> Dictionary:
 	return region_unlock_projects.duplicate(true)
 
+func get_region_unlock_history_snapshot() -> Array:
+	return RegionUnlockRuntimeProcessor.merge_unlock_history(region_unlock_history, region_unlock_projects)
+
 func get_lot_interest_history_snapshot() -> Array:
 	return lot_interest_history.duplicate(true)
 
@@ -2108,9 +2114,16 @@ func _complete_region_unlock_projects(projects: Array) -> Array[Dictionary]:
 		projects,
 		map_lots,
 		region_unlock_projects,
-		get_game_date_text()
+		get_game_date_text(),
+		current_day,
+		current_month,
+		current_year
 	)
 	region_unlock_projects = flow_result.get("projects", region_unlock_projects)
+	region_unlock_history = RegionUnlockRuntimeProcessor.merge_unlock_history(
+		region_unlock_history + flow_result.get("history_entries", []),
+		region_unlock_projects
+	)
 	var completed_results: Array[Dictionary] = flow_result.get("completed", [])
 	for event_data in completed_results:
 		EventBus.emit(EventCatalog.REGION_UNLOCKED, event_data)

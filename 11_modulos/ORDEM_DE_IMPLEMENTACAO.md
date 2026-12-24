@@ -2,7 +2,7 @@
 
 Status: oficial
 Função: guia executivo de implementação
-Última atualização: 2026-06-03
+Última atualização: 2026-12-24
 
 Este é o guia oficial de sequência prática. Ele deve ser usado junto com `PAINEL_IP.md` e `docs/status_modulos_implementacao.md`.
 
@@ -29,7 +29,7 @@ O MVP já possui:
 - notificações toast sem ruído de "Novo dia" durante aceleração;
 - banco/crédito MVP, governança básica, penalidades iniciais, profissionais MVP e reputação básica;
 - Gazeta básica e painéis para contas, extrato, carteira, região, NPCs, leilões, banco, equipe e governo;
-- suíte GUT validada recentemente com 182 testes e 1266 asserts, além de pytest 20/20.
+- suíte GUT registrada em `README_TESTS.md` (303 testes e 2371 asserts em 2026-06-05), além de pytest 22/22; CI no GitHub roda contratos CSV/JSON, pytest e GUT em push/PR.
 
 ## Prioridade atual
 
@@ -49,9 +49,9 @@ Tarefas:
    - maduro.
 2. ✅ Exibir esse estado no modo `Expansão` do mapa.
 3. ✅ Melhorar rótulos de bairro para não cortar nomes em duas linhas.
-4. Ligar o painel regional ao estado territorial real do bairro.
-5. Criar histórico simples de desbloqueios concluídos.
-6. Adicionar testes de regressão para os estados visuais territoriais.
+4. ✅ Ligar o painel regional ao estado territorial real do bairro (estado de expansão e percentual liberado nas linhas e no detalhe).
+5. ✅ Criar histórico persistente de desbloqueios concluídos (`map.region_unlock_history`, derivado de saves antigos).
+6. ✅ Adicionar testes de regressão para os estados visuais territoriais (`tests/test_map_expansion_block.gd`).
 7. ✅ Evoluir a malha viária de bandas simples para ruas/quadras mais legíveis, mantendo ruas não clicáveis e ligadas a projetos de desbloqueio.
 8. Usar as referências visuais oficiais da raiz:
    - `333.png` como referência principal do mapa jogável;
@@ -69,9 +69,11 @@ Tarefas:
    - marcos locais integrados à malha;
    - rótulos mais discretos;
    - bloqueados e próxima abertura mais claros.
-12. Próximo refinamento do Módulo 3:
-   - histórico de desbloqueios concluídos;
-   - expansão do padrão do bairro inicial para o próximo bairro liberado.
+12. ✅ Fechamento do bloco do mapa em 2026-12-24: histórico de desbloqueios, painel regional ligado ao estado real, dica de controles e testes de regressão.
+13. Próximo refinamento do Módulo 3:
+   - expansão do padrão do bairro inicial para o próximo bairro liberado;
+   - foco territorial a partir de outros painéis;
+   - refinamento estético das ruas.
 
 Fonte de detalhe:
 
@@ -111,9 +113,9 @@ Objetivo: fechar o MVP operacional de profissionais.
 
 Tarefas:
 
-1. Criar UI dedicada de contratação/demissão.
-2. Exibir custo mensal e bônus por profissional.
-3. Integrar custo automático ao ciclo mensal quando aplicável.
+1. ✅ UI de contratação/demissão na página Equipe da Central de Gestão, com detalhe do profissional.
+2. ✅ Exibir custo mensal e bônus por profissional.
+3. ✅ Integrar custo automático ao ciclo mensal (boleto operacional recorrente).
 4. Adicionar notificações úteis sem excesso de ruído.
 5. ✅ Manter contratação/demissão no `ProfessionalProcessor`, com `GameState` apenas aplicando resultado e emitindo eventos.
 

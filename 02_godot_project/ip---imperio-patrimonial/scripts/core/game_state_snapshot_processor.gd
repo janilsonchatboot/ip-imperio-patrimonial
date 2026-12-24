@@ -7,6 +7,7 @@ extends RefCounted
 
 const NpcCatalog := preload("res://scripts/npcs/npc_catalog.gd")
 const Participant := preload("res://scripts/participants/participant.gd")
+const RegionUnlockProcessor := preload("res://scripts/map/region_unlock_processor.gd")
 
 static func build_snapshot(
 	date_text: String,
@@ -25,7 +26,8 @@ static func build_snapshot(
 	strategic_landmark_projects: Dictionary,
 	lot_interest_history: Array,
 	auctions: Dictionary,
-	gazeta_news: Array
+	gazeta_news: Array,
+	region_unlock_history: Array = []
 ) -> Dictionary:
 	var refreshed_player: Dictionary = Participant.refresh_financials(player)
 	var refreshed_npcs: Array[Dictionary] = _refresh_npcs(npcs)
@@ -46,6 +48,7 @@ static func build_snapshot(
 			"lots": map_lots.duplicate(true),
 			"regional_population": regional_population.duplicate(true),
 			"region_unlock_projects": region_unlock_projects.duplicate(true),
+			"region_unlock_history": RegionUnlockProcessor.merge_unlock_history(region_unlock_history, region_unlock_projects),
 			"civic_landmarks": civic_landmarks.duplicate(true),
 			"strategic_landmark_projects": strategic_landmark_projects.duplicate(true),
 			"lot_interest_history": lot_interest_history.duplicate(true)
@@ -98,6 +101,7 @@ static func hydrate_snapshot(
 		"map_lots": map_data.get("lots", {}),
 		"regional_population": map_data.get("regional_population", {}),
 		"region_unlock_projects": map_data.get("region_unlock_projects", {}),
+		"region_unlock_history": map_data.get("region_unlock_history", []),
 		"civic_landmarks": map_data.get("civic_landmarks", {}),
 		"strategic_landmark_projects": map_data.get("strategic_landmark_projects", {}),
 		"lot_interest_history": map_data.get("lot_interest_history", []),
@@ -136,16 +140,22 @@ static func _hydrate_map_data(data: Dictionary) -> Dictionary:
 			"lots": {},
 			"regional_population": {},
 			"region_unlock_projects": {},
+			"region_unlock_history": [],
 			"civic_landmarks": {},
 			"strategic_landmark_projects": {},
 			"lot_interest_history": []
 		}
 
 	var map_dict: Dictionary = map_data
+	var unlock_projects := _hydrate_dictionary(map_dict.get("region_unlock_projects", {}))
 	return {
 		"lots": _hydrate_dictionary(map_dict.get("lots", {})),
 		"regional_population": _hydrate_dictionary(map_dict.get("regional_population", {})),
-		"region_unlock_projects": _hydrate_dictionary(map_dict.get("region_unlock_projects", {})),
+		"region_unlock_projects": unlock_projects,
+		"region_unlock_history": RegionUnlockProcessor.merge_unlock_history(
+			_hydrate_array(map_dict.get("region_unlock_history", [])),
+			unlock_projects
+		),
 		"civic_landmarks": _hydrate_dictionary(map_dict.get("civic_landmarks", {})),
 		"strategic_landmark_projects": _hydrate_dictionary(map_dict.get("strategic_landmark_projects", {})),
 		"lot_interest_history": _hydrate_array(map_dict.get("lot_interest_history", []))

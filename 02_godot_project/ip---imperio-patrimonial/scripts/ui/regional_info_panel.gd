@@ -190,7 +190,6 @@ func _refresh_projects() -> void:
 		empty.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_projects_container.add_child(empty)
-		return
 
 	var active_list: Array[Dictionary] = []
 	for project in active_projects.values():
@@ -205,6 +204,75 @@ func _refresh_projects() -> void:
 	var max_visible: int = min(projects.size(), 3)
 	for index in range(max_visible):
 		_projects_container.add_child(_create_region_project_card(projects[index], false))
+
+	_add_unlock_history_summary()
+
+func _add_unlock_history_summary() -> void:
+	var history_title := Label.new()
+	history_title.name = "RegionUnlockHistoryTitle"
+	history_title.text = "Histórico de desbloqueios"
+	history_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	history_title.add_theme_font_size_override("font_size", 12)
+	history_title.add_theme_color_override("font_color", Color(0.88, 0.75, 0.38))
+	_projects_container.add_child(history_title)
+
+	var history: Array = []
+	if GameState.has_method("get_region_unlock_history_snapshot"):
+		history = GameState.get_region_unlock_history_snapshot()
+	if history.is_empty():
+		var empty_history := Label.new()
+		empty_history.name = "RegionUnlockHistoryEmpty"
+		empty_history.text = "Nenhum desbloqueio concluído ainda."
+		empty_history.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty_history.add_theme_font_size_override("font_size", 11)
+		empty_history.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
+		empty_history.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_projects_container.add_child(empty_history)
+		return
+
+	var shown := 0
+	var index := history.size() - 1
+	while index >= 0 and shown < 3:
+		var entry_value = history[index]
+		index -= 1
+		if typeof(entry_value) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = entry_value
+		var line := Label.new()
+		line.name = "RegionUnlockHistoryEntry"
+		line.text = "%s | %s → %s | %d lotes | %.0f%% liberado" % [
+			str(entry.get("completed_at", entry.get("date", ""))),
+			str(entry.get("region_name", entry.get("region_id", ""))),
+			str(entry.get("target_name", entry.get("unlock_target", ""))),
+			int(entry.get("unlocked_lot_count", (entry.get("unlocked_lots", []) as Array).size())),
+			float(entry.get("target_released_percent", entry.get("area_release_percent", 0.0))) * 100.0
+		]
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_theme_font_size_override("font_size", 11)
+		line.add_theme_color_override("font_color", Color(0.66, 0.68, 0.74))
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_projects_container.add_child(line)
+		shown += 1
+
+static func _expansion_state_label(state: String) -> String:
+	match state:
+		"blocked": return "bloqueado"
+		"preview": return "em prévia"
+		"partial": return "liberação parcial"
+		"mature": return "maduro"
+		"project_source": return "origem de projeto"
+		"project_available": return "projeto disponível"
+		"project_active": return "projeto ativo"
+		"unlocked": return "liberado"
+	return "sem estado territorial"
+
+static func _expansion_state_color(state: String) -> Color:
+	match state:
+		"unlocked", "mature": return Color(0.55, 0.82, 0.54)
+		"project_available", "project_active", "project_source": return Color(0.44, 0.68, 0.95)
+		"partial", "preview": return Color(0.88, 0.75, 0.38)
+		"blocked": return Color(0.72, 0.52, 0.52)
+	return Color(0.58, 0.60, 0.66)
 
 func _create_region_project_card(project: Dictionary, active: bool) -> PanelContainer:
 	var card := PanelContainer.new()
@@ -303,7 +371,7 @@ func _add_table_header() -> void:
 func _add_region_row(region: Dictionary) -> void:
 	var row := PanelContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.custom_minimum_size = Vector2(0, 70)
+	row.custom_minimum_size = Vector2(0, 88)
 	var row_index: int = _table_container.get_child_count()
 	var row_color := Color(0.09, 0.09, 0.11, 0.42)
 	if row_index % 2 == 0:
@@ -359,6 +427,21 @@ func _add_region_row(region: Dictionary) -> void:
 	view_button.add_theme_font_size_override("font_size", 11)
 	view_button.pressed.connect(_on_view_region_pressed.bind(region.duplicate(true)))
 	main_line.add_child(view_button)
+
+	var territorial_state := str(region.get("territorial_state", "none"))
+	var territorial_label := Label.new()
+	territorial_label.name = "TerritorialStateLabel"
+	territorial_label.text = "Expansão: %s | %.0f%% liberado (%d/%d lotes)" % [
+		_expansion_state_label(territorial_state),
+		float(region.get("released_percent", 0.0)) * 100.0,
+		int(region.get("released_lot_count", 0)),
+		int(region.get("territorial_lot_count", 0))
+	]
+	territorial_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	territorial_label.add_theme_font_size_override("font_size", 11)
+	territorial_label.add_theme_color_override("font_color", _expansion_state_color(territorial_state))
+	territorial_label.clip_text = true
+	body.add_child(territorial_label)
 
 	var metrics_grid := GridContainer.new()
 	metrics_grid.columns = 7
@@ -438,6 +521,8 @@ func _get_all_regional_data() -> Array[Dictionary]:
 	if raw.is_empty():
 		return []
 	var expansion_order := _get_region_expansion_order()
+	var territorial_states: Dictionary = GameState.get_region_expansion_visual_states()
+	var territorial_summaries: Dictionary = GameState.get_all_region_upt_summaries()
 
 	var result: Array[Dictionary] = []
 	for neighborhood_id in raw.keys():
@@ -446,6 +531,14 @@ func _get_all_regional_data() -> Array[Dictionary]:
 			continue
 		var region_summary: Dictionary = summary.duplicate(true)
 		region_summary["neighborhood_id"] = str(neighborhood_id)
+		var territorial: Dictionary = territorial_summaries.get(neighborhood_id, {})
+		var territorial_lot_count := int(territorial.get("lot_count", 0))
+		var released_lot_count := int(territorial.get("available_lots", 0)) + int(territorial.get("owned_lots", 0))
+		region_summary["territorial_state"] = str(territorial_states.get(neighborhood_id, "none"))
+		region_summary["territorial_lot_count"] = territorial_lot_count
+		region_summary["released_lot_count"] = released_lot_count
+		region_summary["blocked_lot_count"] = int(territorial.get("blocked_lots", 0))
+		region_summary["released_percent"] = float(released_lot_count) / float(territorial_lot_count) if territorial_lot_count > 0 else 0.0
 		result.append(region_summary)
 
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -601,7 +694,12 @@ func _show_region_detail(region: Dictionary) -> void:
 		{"label": "Demanda serviços", "value": "%.2f" % float(region.get("service_demand_index", 0.0))}
 	]))
 
+	var detail_released_lots := int(region_upt.get("available_lots", 0)) + int(region_upt.get("owned_lots", 0))
+	var detail_total_lots := int(region_upt.get("lot_count", 0))
+	var detail_released_percent := float(detail_released_lots) / float(detail_total_lots) if detail_total_lots > 0 else 0.0
 	columns.add_child(_create_detail_section("Território e risco", [
+		{"label": "Estado de expansão", "value": _expansion_state_label(str(region.get("territorial_state", GameState.get_region_expansion_visual_state(region_id))))},
+		{"label": "Liberado", "value": "%.0f%% (%d/%d lotes)" % [detail_released_percent * 100.0, detail_released_lots, detail_total_lots]},
 		{"label": "UPT ocupada", "value": "%d / %d" % [int(region_upt.get("upt_occupied", 0)), int(region_upt.get("upt_total", 0))]},
 		{"label": "Lotes", "value": "%d total | %d livres | %d bloqueados" % [
 			int(region_upt.get("lot_count", 0)),
@@ -742,16 +840,23 @@ func _build_territorial_history_rows(region_id: String) -> Array[Dictionary]:
 
 	for project in _get_region_unlock_history(region_id):
 		var status := str(project.get("status", ""))
-		var date_text := str(project.get("completed_at", project.get("started_at", "")))
+		var date_text := str(project.get("completed_at", project.get("started_at", project.get("date", ""))))
 		var unlocked_lots: Array = project.get("unlocked_lots", [])
-		var lot_text := "%d lotes" % unlocked_lots.size() if not unlocked_lots.is_empty() else "sem lote liberado ainda"
+		var lot_count := int(project.get("unlocked_lot_count", unlocked_lots.size()))
+		var lot_text := "%d lotes" % lot_count if lot_count > 0 else "sem lote liberado ainda"
+		var source_name := str(project.get("region_name", project.get("region_id", "")))
 		var target_name := str(project.get("target_name", project.get("unlock_target", "")))
+		var percent_text := ""
+		if project.has("target_released_percent"):
+			percent_text = " | %.0f%% liberado" % (float(project.get("target_released_percent", 0.0)) * 100.0)
 		rows.append({
-			"label": "Projeto %s" % _project_status_label(status),
-			"value": "%s %s | %s | %s" % [
+			"label": "Desbloqueio %s" % _project_status_label(status),
+			"value": "%s | %s → %s | %s%s | %s" % [
 				date_text,
+				source_name,
 				target_name,
 				lot_text,
+				percent_text,
 				_get_project_type_label(str(project.get("project_type", "")))
 			]
 		})
@@ -778,10 +883,20 @@ func _get_region_interest_history(region_id: String) -> Array[Dictionary]:
 
 func _get_region_unlock_history(region_id: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	if GameState.has_method("get_region_unlock_history_snapshot"):
+		for entry_value in GameState.get_region_unlock_history_snapshot():
+			if typeof(entry_value) != TYPE_DICTIONARY:
+				continue
+			var entry: Dictionary = entry_value
+			if str(entry.get("region_id", "")) != region_id and str(entry.get("unlock_target", "")) != region_id:
+				continue
+			result.append(entry.duplicate(true))
 	for project_value in GameState.get_region_unlock_projects_snapshot().values():
 		if typeof(project_value) != TYPE_DICTIONARY:
 			continue
 		var project: Dictionary = project_value
+		if str(project.get("status", "")) != "active":
+			continue
 		if str(project.get("region_id", "")) != region_id and str(project.get("unlock_target", "")) != region_id:
 			continue
 		result.append(project.duplicate(true))
