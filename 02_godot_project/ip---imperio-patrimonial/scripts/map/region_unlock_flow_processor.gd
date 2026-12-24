@@ -57,9 +57,13 @@ static func complete_projects(
 	projects: Array,
 	map_lots: Dictionary,
 	region_unlock_projects: Dictionary,
-	date_text: String
+	date_text: String,
+	day: int = 0,
+	month: int = 0,
+	year: int = 0
 ) -> Dictionary:
 	var completed_results: Array[Dictionary] = []
+	var history_entries: Array[Dictionary] = []
 	var updated_projects: Dictionary = region_unlock_projects.duplicate(true)
 
 	for project in projects:
@@ -70,17 +74,47 @@ static func complete_projects(
 		var area_percent: float = float(project_data.get("area_release_percent", MapState.REGION_RELEASE_AREA_PERCENT))
 		var unlocked_lots: Array[String] = MapState.unlock_next_area_batch_for_region(map_lots, target_id, area_percent)
 		project_data["unlocked_lots"] = unlocked_lots
+		if str(project_data.get("completed_at", "")).is_empty():
+			project_data["completed_at"] = date_text
+		var history_entry := RegionUnlockProcessor.build_unlock_history_entry(
+			project_data,
+			unlocked_lots,
+			date_text,
+			day,
+			month,
+			year,
+			_get_region_released_percent(map_lots, target_id)
+		)
+		history_entries.append(history_entry.duplicate(true))
 		updated_projects[str(project_data.get("id", ""))] = project_data.duplicate(true)
 		completed_results.append({
 			"project": project_data.duplicate(true),
 			"region_id": target_id,
 			"unlocked_lots": unlocked_lots,
 			"area_release_percent": area_percent,
-			"date": date_text
+			"date": date_text,
+			"history_entry": history_entry.duplicate(true)
 		})
 
 	return {
 		"ok": true,
 		"projects": updated_projects,
-		"completed": completed_results
+		"completed": completed_results,
+		"history_entries": history_entries
 	}
+
+static func _get_region_released_percent(map_lots: Dictionary, region_id: String) -> float:
+	var total_lots := 0
+	var released_lots := 0
+	for lot_value in map_lots.values():
+		if typeof(lot_value) != TYPE_DICTIONARY:
+			continue
+		var lot: Dictionary = lot_value
+		if str(lot.get("neighborhood_id", "")) != region_id:
+			continue
+		total_lots += 1
+		if str(lot.get("status", "")) != "blocked":
+			released_lots += 1
+	if total_lots <= 0:
+		return 0.0
+	return float(released_lots) / float(total_lots)
